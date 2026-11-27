@@ -94,7 +94,7 @@ function writeConfig(s: WriteSuite): openpgp.PartialConfig {
 	};
 }
 
-function readConfig(): openpgp.Config {
+export function readConfig(): openpgp.Config {
 	return {
 		...openpgp.config,
 		...writeConfig(suiteFor(MAIL_CLASSIC)),

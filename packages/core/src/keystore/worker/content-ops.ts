@@ -3,7 +3,7 @@
 import * as openpgp from 'openpgp';
 import { isProductIdentity } from '$core/keys/productIdentity';
 import { isAllowedBlobUrl } from '../blobOrigins';
-import { PgpProfileError, open, seal } from '../pgp/profileAdapter';
+import { PgpProfileError, open, readConfig, seal } from '../pgp/profileAdapter';
 import { currentProduct, isProductVault } from '../../products';
 import { MAX_HEADER_BYTES, parseHeaderPrefix } from '$core/mail/attframe';
 import type { DecryptedAttachmentHeader } from '$core/mail/attframe';
@@ -381,6 +381,9 @@ export const HEADER_PEEK_CIPHERTEXT_LIMIT = 512 * 1024;
 export const ATTACHMENT_BYTES_TIMEOUT_MS = 170_000;
 
 export function attachmentFailure(err: unknown): AttachmentFailureCode {
+	if (err instanceof PgpProfileError) {
+		return err.reason === 'no_matching_key' ? 'no_matching_key' : 'invalid_ciphertext';
+	}
 	const msg = err instanceof Error ? err.message : String(err);
 	if (/no decryption key|session key decryption failed/i.test(msg)) return 'no_matching_key';
 	if (/attframe|armor|message|read|decrypt|modification detected/i.test(msg)) {
@@ -437,15 +440,18 @@ export async function decryptAttachmentStream(
 	ciphertextLimit?: number
 ): Promise<ReadableStreamDefaultReader<Uint8Array>> {
 	const fetched = await openAttachmentStream(url, headers, signal);
-	const body = ciphertextLimit ? truncateStream(fetched, ciphertextLimit) : fetched;
-	const message = await openpgp.readMessage({ binaryMessage: body });
-	const { data } = await openpgp.decrypt({
-		message,
-		decryptionKeys: decryptionKeysFor(v, keyFingerprintHex),
-		expectSigned: false,
-		format: 'binary',
-		config: allowUnauthenticated ? { allowUnauthenticatedStream: true } : undefined
-	});
+	const keys = decryptionKeysFor(v, keyFingerprintHex);
+	let data: Uint8Array | ReadableStream<Uint8Array>;
+	if (allowUnauthenticated) {
+		const body = ciphertextLimit ? truncateStream(fetched, ciphertextLimit) : fetched;
+		const config = { ...readConfig(), allowUnauthenticatedStream: true };
+		const message = await openpgp.readMessage({ binaryMessage: body, config });
+		({ data } = (await openpgp.decrypt({ message, decryptionKeys: keys, expectSigned: false, format: 'binary', config })) as { data: Uint8Array | ReadableStream<Uint8Array> });
+	} else {
+		const ciphertext = new Uint8Array(await new Response(fetched).arrayBuffer());
+		const out = await open({ scope: 'storage', message: ciphertext, decryptionKeys: Array.isArray(keys) ? keys : [keys], format: 'binary' });
+		data = out.data as Uint8Array;
+	}
 	if (data instanceof Uint8Array) {
 		return new ReadableStream<Uint8Array>({
 			start(controller) {
