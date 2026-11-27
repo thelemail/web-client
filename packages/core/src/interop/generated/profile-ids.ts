@@ -1,4 +1,4 @@
-export type ProfileId = 'account-authority-ed25519-v1' | 'calendar-identity-v1' | 'device-preview-current' | 'ingress-binding-v1' | 'legacy-import-amk-wrap-v1' | 'legacy-import-openpgp-curve25519-legacy' | 'legacy-import-openpgp-curve25519-v4' | 'legacy-import-srp-v1' | 'mail-classic-v1' | 'mail-import-dedup-v1' | 'mail-pq-v1' | 'mail-search-index-v1' | 'mail-search-root-v1' | 'opaque-current' | 'product-bundle-v1' | 'secret-wrap-v2';
+export type ProfileId = 'account-authority-ed25519-v1' | 'calendar-identity-v1' | 'device-preview-current' | 'ingress-binding-v1' | 'legacy-import-amk-wrap-v1' | 'legacy-import-openpgp-curve25519-legacy' | 'legacy-import-openpgp-curve25519-v4' | 'legacy-import-openpgp-seipd-v2' | 'legacy-import-srp-v1' | 'mail-classic-v1' | 'mail-import-dedup-v1' | 'mail-pq-v1' | 'mail-search-index-v1' | 'mail-search-root-v1' | 'opaque-current' | 'product-bundle-v1' | 'secret-wrap-v2';
 
 export type ProfileStatus = 'admitted' | 'legacy-import' | 'recognized';
 
@@ -10,7 +10,7 @@ export type SlotPurpose = 'password-amk' | 'recovery-amk' | 'passkey-amk';
 
 export type WrapPurpose = SlotPurpose | 'secret-bundle';
 
-export const PROFILE_IDS: readonly ProfileId[] = ['account-authority-ed25519-v1', 'calendar-identity-v1', 'device-preview-current', 'ingress-binding-v1', 'legacy-import-amk-wrap-v1', 'legacy-import-openpgp-curve25519-legacy', 'legacy-import-openpgp-curve25519-v4', 'legacy-import-srp-v1', 'mail-classic-v1', 'mail-import-dedup-v1', 'mail-pq-v1', 'mail-search-index-v1', 'mail-search-root-v1', 'opaque-current', 'product-bundle-v1', 'secret-wrap-v2'];
+export const PROFILE_IDS: readonly ProfileId[] = ['account-authority-ed25519-v1', 'calendar-identity-v1', 'device-preview-current', 'ingress-binding-v1', 'legacy-import-amk-wrap-v1', 'legacy-import-openpgp-curve25519-legacy', 'legacy-import-openpgp-curve25519-v4', 'legacy-import-openpgp-seipd-v2', 'legacy-import-srp-v1', 'mail-classic-v1', 'mail-import-dedup-v1', 'mail-pq-v1', 'mail-search-index-v1', 'mail-search-root-v1', 'opaque-current', 'product-bundle-v1', 'secret-wrap-v2'];
 
 export const LEGACY_IMPORT_PREFIX = 'legacy-import-';
 
@@ -27,6 +27,9 @@ export const LIMITS = {
 	"maxHistoryPageEntries": 128,
 	"maxExternalRecipients": 64,
 	"maxOwnerStorageRecipients": 1,
+	"maxImportDecompressedBytes": 67108864,
+	"maxImportExpansionRatio": 100,
+	"maxImportNesting": 2,
 	"maxProfileIdBytes": 128
 } as const;
 

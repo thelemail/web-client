@@ -1,0 +1,561 @@
+{
+  "schema": "thelemail-vectors/openpgp-profile/v1",
+  "profile": "mail-classic-v1",
+  "keys": [
+    {
+      "name": "owner",
+      "privateKeyArmored": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nxUsGapYVgBsAAAAg0e6W6oR3sh/+Fqu5nYQBkyiHtcuIhxv+NGWalu5w+WQAAluH\nxDTQLVZZOorH/t066JFQc9EDo5oFAlwe0uQhTgTCrwYfGwoAAABABYJqlhWAAwsJ\nBwMVCggCFgACmwMCHgkioQaJjsYLLJD39+HVRaXfuwe2sObnsr2kmEb8TZMbJrXS\nRwUnCQIHAgAAAABSWyDw3uY7/OhENxQuE5wq6s3SgumsAStSGTD/U4E0nmfoRlsF\n6Nmaikf9UjN5Jm7SBwfNJoG7eMpGZPruQfuCmwYi+swyd1GHHrTXegQCeBZM3Ikh\nHiNCCB/EwNPGSe+xxw/NJUNhbGxvd2F5IG93bmVyIDxvd25lckB0aGVsZW1haWwu\ndGVzdD7CmwYTGwoAAAAsBYJqlhWAAhkBIqEGiY7GCyyQ9/fh1UWl37sHtrDm57K9\npJhG/E2TGya10kcAAAAAypMgI8CU5MNgWRUKRDr8oRQ9Q+5YRNmru89HdU5zvqXG\nSGRIvfyu/1arGHIdAnDypV5zza65MMGZ1Eh9i1m7A7UBgK5ZTjWIlFtvDNjDtraY\njheUeTyQdWsXCGpCUNnPj9YPx0sGapYVgBkAAAAgdu3hR6syXPLhx3Kvd82v4woA\nZLPpxbkg1kbnRmRwalwABobyLOpqgmJx3vZ/g5u1xOQM7l0nLZc9MpqXtA0/0SPC\nmwYYGwoAAAAsBYJqlhWAApsMIqEGiY7GCyyQ9/fh1UWl37sHtrDm57K9pJhG/E2T\nGya10kcAAAAAUQ4gkzOHP5SPlYjsxzKW6Diy1w/65lwOefVY+9vRIUITIT5Wb1jS\nfDpg3lnWzWFqcHnSe0/DBf/vhYqxhHtPhCN7TpasgTuNS4Olb+m90AaoOfvtxbY0\nm2gsukol07TMaEMM\n=wckt\n-----END PGP PRIVATE KEY BLOCK-----",
+      "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxioGapYVgBsAAAAg0e6W6oR3sh/+Fqu5nYQBkyiHtcuIhxv+NGWalu5w+WTCrwYf\nGwoAAABABYJqlhWAAwsJBwMVCggCFgACmwMCHgkioQaJjsYLLJD39+HVRaXfuwe2\nsObnsr2kmEb8TZMbJrXSRwUnCQIHAgAAAABSWyDw3uY7/OhENxQuE5wq6s3Sgums\nAStSGTD/U4E0nmfoRlsF6Nmaikf9UjN5Jm7SBwfNJoG7eMpGZPruQfuCmwYi+swy\nd1GHHrTXegQCeBZM3IkhHiNCCB/EwNPGSe+xxw/NJUNhbGxvd2F5IG93bmVyIDxv\nd25lckB0aGVsZW1haWwudGVzdD7CmwYTGwoAAAAsBYJqlhWAAhkBIqEGiY7GCyyQ\n9/fh1UWl37sHtrDm57K9pJhG/E2TGya10kcAAAAAypMgI8CU5MNgWRUKRDr8oRQ9\nQ+5YRNmru89HdU5zvqXGSGRIvfyu/1arGHIdAnDypV5zza65MMGZ1Eh9i1m7A7UB\ngK5ZTjWIlFtvDNjDtraYjheUeTyQdWsXCGpCUNnPj9YPzioGapYVgBkAAAAgdu3h\nR6syXPLhx3Kvd82v4woAZLPpxbkg1kbnRmRwalzCmwYYGwoAAAAsBYJqlhWAApsM\nIqEGiY7GCyyQ9/fh1UWl37sHtrDm57K9pJhG/E2TGya10kcAAAAAUQ4gkzOHP5SP\nlYjsxzKW6Diy1w/65lwOefVY+9vRIUITIT5Wb1jSfDpg3lnWzWFqcHnSe0/DBf/v\nhYqxhHtPhCN7TpasgTuNS4Olb+m90AaoOfvtxbY0m2gsukol07TMaEMM\n=mOmp\n-----END PGP PUBLIC KEY BLOCK-----",
+      "fingerprint": "898ec60b2c90f7f7e1d545a5dfbb07b6b0e6e7b2bda49846fc4d931b26b5d247"
+    },
+    {
+      "name": "owner-v4",
+      "privateKeyArmored": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nxUkEapYVgBuJOH8dBjscjhSkSiAIBbzflJiEoBfRKzWyesRoasYI4ACRXqMSyg23\nwcf/OaDs10o/zWuq7BlwCXRssB1OPSCwuA/+zStDYWxsb3dheSBvd25lci12NCA8\nb3duZXItdjRAdGhlbGVtYWlsLnRlc3Q+wsALBBMbCgCBBYJqlhWAAwsJBwkQzAJp\nRppvSA5FFAAAAAAAHAAgc2FsdEBub3RhdGlvbnMub3BlbnBncGpzLm9yZ0mxN0I+\nlnSDMTdy+ZbsCvwDanJ58C3KYGn/z8KFHw+8AxUKCAIWAAIZAQKbAwIeARYhBC3E\nBH/VVJEqBh37IMwCaUaab0gOAADVQ64LGnqWidsTN0M6GyFwTXIxkogsqWFvVP+F\nbUu4QNApQs+WorqSRpmBzK4WN62qmI0jeU0qYh5ZZtbXpSGjXQfHSQRqlhWAGbJc\n6ps1kMVLkp88a/sUQFfZtzY85J311maZ6hfKTwkGAPjh2kqIclNygu5bzHlJbmKo\nhqfWqDC8hGsjrk7Zz9avEl/CugQYGwoAcAWCapYVgAkQzAJpRppvSA5FFAAAAAAA\nHAAgc2FsdEBub3RhdGlvbnMub3BlbnBncGpzLm9yZ3EqPQ1qJQzOLDERxN0Aq++Z\niobmDMsC29Kt9n7rqJEQApsMFiEELcQEf9VUkSoGHfsgzAJpRppvSA4AAOc5YIpe\nup7uMj2HN6ijBUxGD3li+7eWxJWDIyowKOtiFcifPBAZrrdWOcGvnJlH0hfgeNYf\nJyszVGxXpmwAXV5wBA==\n=slRB\n-----END PGP PRIVATE KEY BLOCK-----",
+      "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxiYEapYVgBuJOH8dBjscjhSkSiAIBbzflJiEoBfRKzWyesRoasYI4M0rQ2FsbG93\nYXkgb3duZXItdjQgPG93bmVyLXY0QHRoZWxlbWFpbC50ZXN0PsLACwQTGwoAgQWC\napYVgAMLCQcJEMwCaUaab0gORRQAAAAAABwAIHNhbHRAbm90YXRpb25zLm9wZW5w\nZ3Bqcy5vcmdJsTdCPpZ0gzE3cvmW7Ar8A2pyefAtymBp/8/ChR8PvAMVCggCFgAC\nGQECmwMCHgEWIQQtxAR/1VSRKgYd+yDMAmlGmm9IDgAA1UOuCxp6lonbEzdDOhsh\ncE1yMZKILKlhb1T/hW1LuEDQKULPlqK6kkaZgcyuFjetqpiNI3lNKmIeWWbW16Uh\no10HziYEapYVgBmyXOqbNZDFS5KfPGv7FEBX2bc2POSd9dZmmeoXyk8JBsK6BBgb\nCgBwBYJqlhWACRDMAmlGmm9IDkUUAAAAAAAcACBzYWx0QG5vdGF0aW9ucy5vcGVu\ncGdwanMub3JncSo9DWolDM4sMRHE3QCr75mKhuYMywLb0q32fuuokRACmwwWIQQt\nxAR/1VSRKgYd+yDMAmlGmm9IDgAA5zlgil66nu4yPYc3qKMFTEYPeWL7t5bElYMj\nKjAo62IVyJ88EBmut1Y5wa+cmUfSF+B41h8nKzNUbFembABdXnAE\n=lm3o\n-----END PGP PUBLIC KEY BLOCK-----",
+      "fingerprint": "2dc4047fd554912a061dfb20cc0269469a6f480e"
+    },
+    {
+      "name": "member",
+      "privateKeyArmored": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nxUsGapYVgBsAAAAgkFhgOuN5FkBjdkDuNBe1/b5PMwW6yv0cl0cT7vWNKmsAXiAu\nR5I5D/Nen4LGY4KR0HUJWn58TRthV7F6XlnA9lHCrwYfGwoAAABABYJqlhWAAwsJ\nBwMVCggCFgACmwMCHgkioQbaJk+SLnWvZm9qaxZb2DRC3Y0V6h8cDsmZtiLKh0x8\npQUnCQIHAgAAAABrMiCdSIv14093UNjZMoHsF2A5iLcbK/p3lmgXO68+MOLvAS/Y\neC5yqvpU6FVhllPw54cDXQDKUjyTg8aQC3HKo2GHDBjE9mvRyvlU52Iwsl84pKqd\n7VNwOQtwDbGqsCzF2AXNJ0NhbGxvd2F5IG1lbWJlciA8bWVtYmVyQHRoZWxlbWFp\nbC50ZXN0PsKbBhMbCgAAACwFgmqWFYACGQEioQbaJk+SLnWvZm9qaxZb2DRC3Y0V\n6h8cDsmZtiLKh0x8pQAAAADzuCD5e7Jj8R3gEHVhYJi6aak2ZPJ9ezji2jlVQSmW\nghxqW/tTvvP10SsgIDigUstNGvF2SyQA9YyvWwelfejicflIIYac9cYm/QPH9tzD\nRPgS0fhUYPNahxxN422jG3kZdAvHSwZqlhWAGQAAACCZvWellVRxnHkzJZOSCHYb\nfr6XygFQBR1AfXe7KQvXJABNNxqQ1BNeW98E275P+qPo4VfXzOLffO+MfVZ9fubk\nycKbBhgbCgAAACwFgmqWFYACmwwioQbaJk+SLnWvZm9qaxZb2DRC3Y0V6h8cDsmZ\ntiLKh0x8pQAAAAAH5SC+LBNgai9ByimCDN3zsCTLIpY+O3HOOe/txi911d58ELoV\nVKTTYOIdAKvgcL1WBFNCZC76PtYayNXyO4THp6rBaa2GuLQkGp76CgmIYq/+oc8K\nTWAJNDiAKwk3JUDLxw4=\n=4rtJ\n-----END PGP PRIVATE KEY BLOCK-----",
+      "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxioGapYVgBsAAAAgkFhgOuN5FkBjdkDuNBe1/b5PMwW6yv0cl0cT7vWNKmvCrwYf\nGwoAAABABYJqlhWAAwsJBwMVCggCFgACmwMCHgkioQbaJk+SLnWvZm9qaxZb2DRC\n3Y0V6h8cDsmZtiLKh0x8pQUnCQIHAgAAAABrMiCdSIv14093UNjZMoHsF2A5iLcb\nK/p3lmgXO68+MOLvAS/YeC5yqvpU6FVhllPw54cDXQDKUjyTg8aQC3HKo2GHDBjE\n9mvRyvlU52Iwsl84pKqd7VNwOQtwDbGqsCzF2AXNJ0NhbGxvd2F5IG1lbWJlciA8\nbWVtYmVyQHRoZWxlbWFpbC50ZXN0PsKbBhMbCgAAACwFgmqWFYACGQEioQbaJk+S\nLnWvZm9qaxZb2DRC3Y0V6h8cDsmZtiLKh0x8pQAAAADzuCD5e7Jj8R3gEHVhYJi6\naak2ZPJ9ezji2jlVQSmWghxqW/tTvvP10SsgIDigUstNGvF2SyQA9YyvWwelfeji\ncflIIYac9cYm/QPH9tzDRPgS0fhUYPNahxxN422jG3kZdAvOKgZqlhWAGQAAACCZ\nvWellVRxnHkzJZOSCHYbfr6XygFQBR1AfXe7KQvXJMKbBhgbCgAAACwFgmqWFYAC\nmwwioQbaJk+SLnWvZm9qaxZb2DRC3Y0V6h8cDsmZtiLKh0x8pQAAAAAH5SC+LBNg\nai9ByimCDN3zsCTLIpY+O3HOOe/txi911d58ELoVVKTTYOIdAKvgcL1WBFNCZC76\nPtYayNXyO4THp6rBaa2GuLQkGp76CgmIYq/+oc8KTWAJNDiAKwk3JUDLxw4=\n=8KDS\n-----END PGP PUBLIC KEY BLOCK-----",
+      "fingerprint": "da264f922e75af666f6a6b165bd83442dd8d15ea1f1c0ec999b622ca874c7ca5"
+    },
+    {
+      "name": "member-two",
+      "privateKeyArmored": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nxUsGapYVgBsAAAAgOJ5dGPn+m8xLpiyPUbFKbuIGvlgOReXJ92MRpz71TEEANZZ6\nfMMBbPWMutDtEM/paH1DyCH0ph6VrYQoTDCSgw7CrwYfGwoAAABABYJqlhWAAwsJ\nBwMVCggCFgACmwMCHgkioQbkyO6GVfF2XHFmgKUUmRgoOUgZHqpGVdijm5rqOfzw\nmwUnCQIHAgAAAAAT7CDD023tb8eQQIlWDbGMEMAY4ShbKhhklfZZwA2Z7gP4njBT\nR2qit4PdeRpdyfP6O8OXodFTdVQ6orF4tqnD135KUohFQMLCmgIM4RbAqnkAFXKW\n/8EAVT6iSGgjw60kNQbNL0NhbGxvd2F5IG1lbWJlci10d28gPG1lbWJlci10d29A\ndGhlbGVtYWlsLnRlc3Q+wpsGExsKAAAALAWCapYVgAIZASKhBuTI7oZV8XZccWaA\npRSZGCg5SBkeqkZV2KObmuo5/PCbAAAAAOm7IAukN9e+xkVS1fHfw9XWH9TwTq64\nTxqTUuH2I866tddGGMOZlZ/1a6wNmfvSnQsPpguD2W5CPk4NKzvl1cj0aSUl1Wl4\n8kuS2ANHlJy/ap1Y9PszqKLk4NH2aI+cLbcSBMdLBmqWFYAZAAAAIACcvMhD9aPy\n1sdhxa2Eir49CX/EkbmkvNybAlLORBYJAM3GubL2Bj5cRYzEjRCE3I9Cf4brzhfu\nYVBXWFQ87lYgwpsGGBsKAAAALAWCapYVgAKbDCKhBuTI7oZV8XZccWaApRSZGCg5\nSBkeqkZV2KObmuo5/PCbAAAAAIOjIP3ynC3YuDzG4gR1PuAv5vQjO7sKI8C/Xs2q\nXXErn9CIxnpZIi98KMQ3gSlQ5bHKKoEwA81m8fe7ZcHNwqtgqIZv2cpGsIcCb64O\nfnFczITNROEM7onJ8ku4M/LSMGQUAQ==\n=TyB9\n-----END PGP PRIVATE KEY BLOCK-----",
+      "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxioGapYVgBsAAAAgOJ5dGPn+m8xLpiyPUbFKbuIGvlgOReXJ92MRpz71TEHCrwYf\nGwoAAABABYJqlhWAAwsJBwMVCggCFgACmwMCHgkioQbkyO6GVfF2XHFmgKUUmRgo\nOUgZHqpGVdijm5rqOfzwmwUnCQIHAgAAAAAT7CDD023tb8eQQIlWDbGMEMAY4Shb\nKhhklfZZwA2Z7gP4njBTR2qit4PdeRpdyfP6O8OXodFTdVQ6orF4tqnD135KUohF\nQMLCmgIM4RbAqnkAFXKW/8EAVT6iSGgjw60kNQbNL0NhbGxvd2F5IG1lbWJlci10\nd28gPG1lbWJlci10d29AdGhlbGVtYWlsLnRlc3Q+wpsGExsKAAAALAWCapYVgAIZ\nASKhBuTI7oZV8XZccWaApRSZGCg5SBkeqkZV2KObmuo5/PCbAAAAAOm7IAukN9e+\nxkVS1fHfw9XWH9TwTq64TxqTUuH2I866tddGGMOZlZ/1a6wNmfvSnQsPpguD2W5C\nPk4NKzvl1cj0aSUl1Wl48kuS2ANHlJy/ap1Y9PszqKLk4NH2aI+cLbcSBM4qBmqW\nFYAZAAAAIACcvMhD9aPy1sdhxa2Eir49CX/EkbmkvNybAlLORBYJwpsGGBsKAAAA\nLAWCapYVgAKbDCKhBuTI7oZV8XZccWaApRSZGCg5SBkeqkZV2KObmuo5/PCbAAAA\nAIOjIP3ynC3YuDzG4gR1PuAv5vQjO7sKI8C/Xs2qXXErn9CIxnpZIi98KMQ3gSlQ\n5bHKKoEwA81m8fe7ZcHNwqtgqIZv2cpGsIcCb64OfnFczITNROEM7onJ8ku4M/LS\nMGQUAQ==\n=vqaQ\n-----END PGP PUBLIC KEY BLOCK-----",
+      "fingerprint": "e4c8ee8655f1765c716680a5149918283948191eaa4655d8a39b9aea39fcf09b"
+    },
+    {
+      "name": "signer",
+      "privateKeyArmored": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nxUsGapYVgBsAAAAgMpKUL5pZM37hP6g8fWIzcrzpiX0GFtlkS13uKKzKQ+QA1h2n\nGQK2GEEWyKVjFXKNTa79CMWeOQzxyjemA48j2SbCrwYfGwoAAABABYJqlhWAAwsJ\nBwMVCggCFgACmwMCHgkioQbVNeqvSbjYpUN1YlRIjam94nr/qEa489ZEDtSsptJs\nZgUnCQIHAgAAAACnhCCl/FZGaNHuGOunDKpDZK2R1+UcOIsTjDidXzrP4zP4CfQF\nDkZE48lLBVVq2ODXYAKMZblDAIHdZVqH2UhC4DQJyXEoWueKBs+DXClcr26Tvuar\nWeIIgzcjkXsPNBY2bQ/NJ0NhbGxvd2F5IHNpZ25lciA8c2lnbmVyQHRoZWxlbWFp\nbC50ZXN0PsKbBhMbCgAAACwFgmqWFYACGQEioQbVNeqvSbjYpUN1YlRIjam94nr/\nqEa489ZEDtSsptJsZgAAAACN8iDbI1OZEQr4iaffCxszrHsD+VYHLE9Mc6wIYg14\ngZXgwyORFwME+YaTCGNjzUIsrqHfmMzVtkL59M382TfNr1owiK3IFOiYda6SU5Fm\nLB+/Elhvtv0nwSl5FIewHOpUuwDHSwZqlhWAGQAAACBZ8Z5vd1K1IrRsx45K/w4x\nHzYQyYifK3pIdwCJwGpicQBDLIxW+3Nawa3FfBQp48I9nwWcJ4XOnnEm4HZaE7Hg\nVMKbBhgbCgAAACwFgmqWFYACmwwioQbVNeqvSbjYpUN1YlRIjam94nr/qEa489ZE\nDtSsptJsZgAAAACAyyD8nRsZyunwaBIGJCLuYd/MuoWLjB0R6oU1B9fc1TgDhFWf\n+h5SjilbQFyYtTNvZJW79H9RKKh22PUv+pAJtW+c4iMAYQ03sPiHHM6qMARjj0ge\nQkO0V9ntnwGGgodJxAg=\n=ASWc\n-----END PGP PRIVATE KEY BLOCK-----",
+      "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxioGapYVgBsAAAAgMpKUL5pZM37hP6g8fWIzcrzpiX0GFtlkS13uKKzKQ+TCrwYf\nGwoAAABABYJqlhWAAwsJBwMVCggCFgACmwMCHgkioQbVNeqvSbjYpUN1YlRIjam9\n4nr/qEa489ZEDtSsptJsZgUnCQIHAgAAAACnhCCl/FZGaNHuGOunDKpDZK2R1+Uc\nOIsTjDidXzrP4zP4CfQFDkZE48lLBVVq2ODXYAKMZblDAIHdZVqH2UhC4DQJyXEo\nWueKBs+DXClcr26TvuarWeIIgzcjkXsPNBY2bQ/NJ0NhbGxvd2F5IHNpZ25lciA8\nc2lnbmVyQHRoZWxlbWFpbC50ZXN0PsKbBhMbCgAAACwFgmqWFYACGQEioQbVNeqv\nSbjYpUN1YlRIjam94nr/qEa489ZEDtSsptJsZgAAAACN8iDbI1OZEQr4iaffCxsz\nrHsD+VYHLE9Mc6wIYg14gZXgwyORFwME+YaTCGNjzUIsrqHfmMzVtkL59M382TfN\nr1owiK3IFOiYda6SU5FmLB+/Elhvtv0nwSl5FIewHOpUuwDOKgZqlhWAGQAAACBZ\n8Z5vd1K1IrRsx45K/w4xHzYQyYifK3pIdwCJwGpiccKbBhgbCgAAACwFgmqWFYAC\nmwwioQbVNeqvSbjYpUN1YlRIjam94nr/qEa489ZEDtSsptJsZgAAAACAyyD8nRsZ\nyunwaBIGJCLuYd/MuoWLjB0R6oU1B9fc1TgDhFWf+h5SjilbQFyYtTNvZJW79H9R\nKKh22PUv+pAJtW+c4iMAYQ03sPiHHM6qMARjj0geQkO0V9ntnwGGgodJxAg=\n=zSWz\n-----END PGP PUBLIC KEY BLOCK-----",
+      "fingerprint": "d535eaaf49b8d8a543756254488da9bde27affa846b8f3d6440ed4aca6d26c66"
+    },
+    {
+      "name": "stranger",
+      "privateKeyArmored": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nxUsGapYVgBsAAAAgtlx0P0r5ILGPdd/KFMpO7y9tVoFLhV5FelFK0nHn5xAAzb0j\n0XrW0fQZOp7orGXNBaH1xVfWCWXykTqrDeiIac7CrwYfGwoAAABABYJqlhWAAwsJ\nBwMVCggCFgACmwMCHgkioQbwBTbtXFk+pKc8NIT59PD43riaFdwd0qPHYmNsF2dp\ncQUnCQIHAgAAAABp9yBIgDEyO7CSFh6nAvhTlTAvbk5vuaHYzyDJeEY9+OWpc5bU\nBxrDdQS5CZbK36blz6XMByQsnGeXPpMhvmF7I0jRNjHefg77fStvvHLEQZCy6UAd\nKFFPzaavflq+/7HGDQ/NK0NhbGxvd2F5IHN0cmFuZ2VyIDxzdHJhbmdlckB0aGVs\nZW1haWwudGVzdD7CmwYTGwoAAAAsBYJqlhWAAhkBIqEG8AU27VxZPqSnPDSE+fTw\n+N64mhXcHdKjx2JjbBdnaXEAAAAAKE8gPN7Qlj4AVBl3t4GXZiEifb8IXz+4co5H\nqRTErGwwPUVW6aw0wL+34Ofz9T5FKTPYxlqFRvEWyG1P3cfBppPbcn08wpCTOGWU\nFxawpG1LGxPYB3oIfWWqqHHHpmtTB1MFx0sGapYVgBkAAAAgMoBocHosAn3yvtxv\nqc1g932Gu6tM5ZBRHzl+olOVxAsASOPT0tJHb54EJge5CB401Ys7ZpmIIj4fEqIv\nGbm6atXCmwYYGwoAAAAsBYJqlhWAApsMIqEG8AU27VxZPqSnPDSE+fTw+N64mhXc\nHdKjx2JjbBdnaXEAAAAAfdMgaZZW7U5uRaqeyX38q0vJDvsJs0u8iU4TWuriXDA8\noEWnPVbrIJ29wtTLOidXYtFYEhegJd3oilvJUEPefDSBg3NhXnlNx756c902+ZKs\nizBpaJSEQmksTAByTy1m524N\n=TFB5\n-----END PGP PRIVATE KEY BLOCK-----",
+      "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxioGapYVgBsAAAAgtlx0P0r5ILGPdd/KFMpO7y9tVoFLhV5FelFK0nHn5xDCrwYf\nGwoAAABABYJqlhWAAwsJBwMVCggCFgACmwMCHgkioQbwBTbtXFk+pKc8NIT59PD4\n3riaFdwd0qPHYmNsF2dpcQUnCQIHAgAAAABp9yBIgDEyO7CSFh6nAvhTlTAvbk5v\nuaHYzyDJeEY9+OWpc5bUBxrDdQS5CZbK36blz6XMByQsnGeXPpMhvmF7I0jRNjHe\nfg77fStvvHLEQZCy6UAdKFFPzaavflq+/7HGDQ/NK0NhbGxvd2F5IHN0cmFuZ2Vy\nIDxzdHJhbmdlckB0aGVsZW1haWwudGVzdD7CmwYTGwoAAAAsBYJqlhWAAhkBIqEG\n8AU27VxZPqSnPDSE+fTw+N64mhXcHdKjx2JjbBdnaXEAAAAAKE8gPN7Qlj4AVBl3\nt4GXZiEifb8IXz+4co5HqRTErGwwPUVW6aw0wL+34Ofz9T5FKTPYxlqFRvEWyG1P\n3cfBppPbcn08wpCTOGWUFxawpG1LGxPYB3oIfWWqqHHHpmtTB1MFzioGapYVgBkA\nAAAgMoBocHosAn3yvtxvqc1g932Gu6tM5ZBRHzl+olOVxAvCmwYYGwoAAAAsBYJq\nlhWAApsMIqEG8AU27VxZPqSnPDSE+fTw+N64mhXcHdKjx2JjbBdnaXEAAAAAfdMg\naZZW7U5uRaqeyX38q0vJDvsJs0u8iU4TWuriXDA8oEWnPVbrIJ29wtTLOidXYtFY\nEhegJd3oilvJUEPefDSBg3NhXnlNx756c902+ZKsizBpaJSEQmksTAByTy1m524N\n=b6yJ\n-----END PGP PUBLIC KEY BLOCK-----",
+      "fingerprint": "f00536ed5c593ea4a73c3484f9f4f0f8deb89a15dc1dd2a3c762636c17676971"
+    }
+  ],
+  "cases": [
+    {
+      "id": "classic-storage-signed",
+      "corpus": "T01",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [
+        "signer"
+      ],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRmy+H6XnwheCc5BZQYBNgJ3IMd8+mRi8yv354+UuMYKfSiA6gocTYFkdyAGiYXZ78gmzWz5jNuEg/m9oxZC1A8Rmg4qfiqcNxzJ0sDJAgkCCqe6n5rZvzu8b8m7bFzIJWCYbvCLmG4AlDHRA0i2zvL30x6VfezMBJILREvZOp4XO2rcwrgKPubLsKV4ymvOIvFgsKYlYFWcG900pfaOW6I2mHh+9WmzZq/Y4p/CI+kb0VXmK2QoL/o+xfiQc5zotriu9QEFIAypo7b71hTauEYAZKlL5lAqx0KKdEj4MQsQLkv2j/w6TxuzO4ERJS1kuYb+0HGEa2QFpXSDXx/cSAMdMSIHJsqbsIwmu8oNB9KdO0LkcCBRhOCJsssiBfh1VzPr+BV394fE1X4bzo+fVlb7fJw7TkjGq0tvatZXd8kZnN3mJsfD4fRhFPgmGhfaIqwjzfgath1wPU1l0VKx/uAh1yFfeGRbOoVRUL9ulgYzgK78eyNbipcvXQzmE1oDI0PKvGSLsZS/vysChhnEtVuoDNCq5S79v92601YGDfqLJQqC3B5gRQqa+dvHdrHgmVwJq98XuuxHodjAd8oLbCMWCj1sWl5oJqi6d2qTsl95MbVZnllu",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external",
+          "verified": true
+        },
+        "read": {
+          "result": "accept",
+          "profile": "mail-classic-v1",
+          "verified": true
+        },
+        "strict": {
+          "result": "accept",
+          "profile": "mail-classic-v1",
+          "verified": true
+        }
+      }
+    },
+    {
+      "id": "classic-storage-text-signed",
+      "corpus": "T01",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [
+        "signer"
+      ],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4NCkJyaW5nIHRoZSBDYWxsb3dheSBjb250cmFjdC4NCg==",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRmeeQEQdfVbkVzatre6QmgtHzvk5TXaOTY2TKWnzcpfTyhpLNw11wgOf+YxyiPe1FOmnQKh0jyGtIPY0VpbdRO+KICE0W6+1njc0sDLAgkCCproHSXPGV6tRUPvXITDzUaMcGvVOrb35FIjoB2NWWbu1UK0VuNG2Ob3+oY6tfrXk4dclfCOhDZJOH26/OTrzWYagij4svJ5AuFE6t3aArJfseLRJkRLg/edxn/jW5+B0vQgM1r/55cIK6OCUoGY9uEy+hT+Zvn7btDcRsUfmL+zx9fB469FQO41EpqSEgfpIpNxheTc1hDIUETky1yOw8RUNz7OVzk5nT1lxTIc4sM0px5stx67KQh00l1bhjxlCrhqc1X67FYKCCo6NeouhkDyds+Z1XrDkb0unz9e7Uv4VN+yZP12MitHqm3fxZMDr4hekjzD78yTxnrf/C3dDrfq57zJEZDTIvBZv8fi2ZfR1PDlG4ETf0qpzNnHMierIo/GO26xrZdzLRaWO8cM3p7sCZ074Nrob2ZmJvYzYcPPZ1RIpw3JzxL6a5+JwJG+KMFinrmPX++/mHcBtkspgkivTd/79xxgreKXgLMj5jtzOLwMqllg8n/uUru+wspSjSu5WDuvuZQ=",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external",
+          "verified": true
+        },
+        "read": {
+          "result": "accept",
+          "profile": "mail-classic-v1",
+          "verified": true
+        },
+        "strict": {
+          "result": "accept",
+          "profile": "mail-classic-v1",
+          "verified": true
+        }
+      }
+    },
+    {
+      "id": "classic-storage-unsigned",
+      "corpus": "T01",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRmw8YcN9ntJXieh4WMdqserI5DAmoFRCjKhMosB6dfWICiKFZVTugf/VPbWoTTDK1zlcVLgRDL4B/aEre+J5/MnCIC+BgJI2jr30oQCCQIKs1cenYTYkeyTq+a8Yni/wVm/6xsPS1spyfb3wra9I3Ui7Yc134wt8YVbwl1nOJEP7eyoNG7RtVd8jlfpwnHvfTr62+hI+WrC+hNzYz/947D+JOH5KHabY6+TRE41V/V8K7qIhTiLYlL02hks9UM29sDs5IMOUsqPPAHJ4AVFvxM=",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external"
+        },
+        "read": {
+          "result": "accept",
+          "profile": "mail-classic-v1"
+        },
+        "strict": {
+          "result": "accept",
+          "profile": "mail-classic-v1"
+        }
+      }
+    },
+    {
+      "id": "classic-storage-v4-owner-forced",
+      "corpus": "T01",
+      "scope": "storage",
+      "key": "owner-v4",
+      "senders": [
+        "signer"
+      ],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wWEGFQSRASPhtMXoQ8YMVPND2OX3AWFnRBmVYxci4LC/sregDT6s8bkIo5ceexaA/MAGwU0w53WJPSh89E42dMvyfbEZ16h2OPAp0cxb4msHqp0DAow3aGLkmrqLM7rvoaXq0sC9AgkCCgvomVcNfA+g8z3vRklkp1wLPIW63666XrT1ex2wXbRectPM9G5hOCYWeZZdxkFhbhSuSvAht1Cr4OhhxAdJ7OAbavdDfGEoc8S27BSz787Bn0Ol5PROrLUQp12Pzz3gX3IhK5r3SCR314oO3Ax0IlgfaR5rrZId56bwc5gWrppR6uL6+NgE36Djo+yD7sPx+zhYTdtGcDazqM3R1fuheKAMSx54lDblOXJXj8YrFEqzKuvv/oRgRjhgNKWAmULUtWYh9QRGc3TfcsA0pRr9JVIov8kr8FryIZgbz2pQk6IukxHO+Ax9Gxr3mKZBV95ciOaa8bWvy7OiYmAm85p+eWhyO8EA6vFnYg+fpNl5z/els3k2XSZPUhIBlGwu263bX8w2MB8vMEDskMGmqmsFLbUG4eIACoH5fFtLBO0VqX5xkPdocZShAb4up6m1MJfmKbWDUxZgXqNkuyw0E+51/hVpHHjZp9un4Glbb/Xm/jr84DWdBJl3g4fw",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external",
+          "verified": true
+        },
+        "read": {
+          "result": "accept",
+          "profile": "mail-classic-v1",
+          "verified": true
+        },
+        "strict": {
+          "result": "accept",
+          "profile": "mail-classic-v1",
+          "verified": true
+        }
+      }
+    },
+    {
+      "id": "classic-shared-three",
+      "corpus": "T01",
+      "scope": "shared",
+      "key": "member-two",
+      "senders": [
+        "signer"
+      ],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRmHDrNRyc53O5KQ3KT1x8hKyCkydLeTVPUWXyRlvE0TXihWfxerUKO94QScElIcpeRgeiFUHVqHXZACdUCI3HgH1dpKFYvxeYnawW0GIQZiKi7FBcFvQ/tV07pzzFp5yCiaGQRu5A4L/5mXVC34xRlCFps/ihjpbx7gvuu2P+aJzSUqRVN2onRRD7RJOKvxQygZ66o8cqc3PE7+0piYmtvvQeuTsem2As7pZKpe72NUaSIR7jjgxqmjwW0GIQYb3U/OhLeYG+twD6vXuaXC/ExVdAreCZX1vl9nJbZjOhl+7eg54l0HwysYuv+6UKcN0ntXBaW1VWA+x9aziAUTbCiHQLLLUg4uA4MZjUx88cmMGCdGIXYFW6bpqMQPICks99wzD3JH/ck50sEQAgkCCgayIj2makflFKO+rfpGi19ri/pXOtjthlqNvMFa9ahRziDo7eDGGuTS+o9VYfJOchfknbl1zMCeVDj/xZ55WJBgaNWwhyY730QzZUjpSPG1f7lvsR162/uDi9Kz/GQ76VuRhPsKcr6TJ7/JgiA35ptUkabmHXmbdkpDob7xE2gUlTY3sEzGUcfQhFiJNiziGQFvHEhAPg/9Q7e5WkWUL4ICW6JutTZbOOBh8kQcM20LWi1MV7QihNiTrn1EgZwSPF35AT4eYahz5GRAMZn6vLvkMULxQvAdRKs0q2wyHgAxbCLYf1Shzy4QmmpI0S2C2Ppk4TJ8cC9YOACw5zWaVbG+F3jGOyqqNmKyREKEv+TYjnaL/FZH2RouFO+Fm6CEsag22bANn67wjon9J0vxfvkH7VSRa+tZQ7yRVzZtCsjYlK6FEmAbDX6UOoa9IqAcgFV02KLf8Se2ZhDuEsPw8chalWNTb++DvxHPlj9jeKtdQNHbFz1EdM3Ffme+z+uoSfGsz4r4h6s+ZIVSCRh7EBCGADZpkJ4C/xCOTGaKx84LCGMKJskH6FtJb3JMmk/Ucm+y+N4babl8TGI+SxMmrg4WeUSgp3gF4cGwL2s=",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external",
+          "verified": true
+        },
+        "read": {
+          "result": "accept",
+          "profile": "mail-classic-v1",
+          "verified": true
+        },
+        "strict": {
+          "result": "accept",
+          "profile": "mail-classic-v1",
+          "verified": true
+        }
+      }
+    },
+    {
+      "id": "classic-signed-by-unknown",
+      "corpus": "T01",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [
+        "stranger"
+      ],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRk7Ce+/+6mO+/htNaZB0sOVb9K8DWxGKP6n7+eMPIJOUCh0BAcb1aE6x0c0hJa202kZHVDVxbNDA6nNNBV5WIyd2WEhC/eoKOe50sDJAgkCCovrPO3fSax9N7NuA2Yggwpzy3OG55CRu4dY2W4OkMHPDGDP8jOxjfNu09AU15TF5V0XV9uoqB9bn9L2DjlRHDd+wMevLWbKhiheYuMlfDPHHwDyhRH5HLiCABNn0I1p3Lpror/NurMG2dhxefkRzMrvaUSyGTPtQVhg44wxBa9U9qRKDog/t6j/lDdIGgori0nfNlOaPpjGuu2SzT0mcoPUau9TqCaCDfvlpMu+vCA14XoIRHiDjMuk8oKGEIDWJqz49b4RxMbawqTpGbftXYP5GSOQ/hYivciXeW7+m/SncRuE5YszKSySrt2OpfMcP7dRrp+VHKa5LB+SDsP0T1kq+o1ferlQs7rQZsFwIJ7yZ7bgkdNAXWc0SgXT3Xgp5N+H+FSqfTZg0YjK9FHzAN3NOgxFNq14LQX9Uo4aVuNzxlTeMHR9ZOACpq6Rn1V6eOR5Lk61cegM/yVeAfhbUMGF3aKX9awAwQ1H1X3Bi9kvH0lKv0XLpkWTdz0GNSnsACBlSkY8",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external"
+        },
+        "read": {
+          "result": "accept",
+          "profile": "mail-classic-v1"
+        },
+        "strict": {
+          "result": "accept",
+          "profile": "mail-classic-v1"
+        }
+      }
+    },
+    {
+      "id": "historical-seipd-v1",
+      "corpus": "T01",
+      "scope": "storage",
+      "key": "owner-v4",
+      "senders": [],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wVQDQ9jl9wFhZ0QZaFNNa8uam8cg/s/AWxOUtsrimdRom6+MUa8aKPDknH4pCdypHiXCbMbkSGOrX74HLT1bwkqg0btRJWNN+SwufPOQmbptq8XRNhXSaQFuhPI/Au1XcIpWG5lfq95kA5OLHunFDYsPQ3S9WS8E3+k+Ao2WTXdg7QB7GOsZH5ZmoPeeWnLZaUnM8C4Tk9ulUEZRr3zhzBAgghw+NEg7RW6J238tDKL1aweSFF0jnAErOND0MyGBOQ==",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external"
+        },
+        "read": {
+          "result": "accept",
+          "profile": "legacy-import-openpgp-curve25519-v4"
+        },
+        "strict": {
+          "result": "profile_violation"
+        }
+      }
+    },
+    {
+      "id": "historical-seipd-v2-256k",
+      "corpus": "T01",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [
+        "signer"
+      ],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRl+RRC7I/reKlc4f9AsYUs2/QptzO+7f3cCTzWwT5mYOSiie4MP1KZjmL1Q4tlolm4pHyryAfuel9RsLGmfeNISltAN+V/940t40sDJAgkCDK15tdO0J1fbek9EMqzt/w3xRGRkD5UFqK46K7VmMPW/W2ddbMPU2f7IPauKbkxx1L5wC+AywIHGfSGw4/aHoydS9u/AIwk7Hj57QMYy4WtDX2rcWZ0UZrSU0Ba4cMX+3f/iH4CM1vUjThMXHJeTezxAbxTZU/BE4l26XcQl4zwnRYWO0QRH+J3gsG85HY46iB34r8KbsftLn8WFiMPeLT37XbATW1z+oTkXqMgZaSe+7N1V/zkc9NIrEjls6yQPUs+5mJbKWuSI74mcMBAtXYVV56Z0oEehvtYsn/pN7ASld3rnayDl5MIairZVG/A0cYs8wtvfNHVK3rEgmbhnk/xtxEZ0NKjhItjiqZ2OhIh2AfIB2SM/FjnB5S76OqUNsmPwiY+HJvD/u3sdYNaClMNlIwekjFBN9/xURai8ViJa4ngxDW9esslEY45OyD0q5EI8h6XyKeIvZW/L+yLMYdvQHII3vXeQ89nyfd+MS6ZyCowvid9zH0QsSBWfp3JHzxI90Ijd",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external",
+          "verified": true
+        },
+        "read": {
+          "result": "accept",
+          "profile": "legacy-import-openpgp-seipd-v2",
+          "verified": true
+        },
+        "strict": {
+          "result": "profile_violation"
+        }
+      }
+    },
+    {
+      "id": "external-one-compression",
+      "corpus": "T01",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRk6BNzMq5cyFG9zbCBaIK0WciibYyyfwzKmJIogw8u4UChkmbU6/Nz5jyGTFd8Pa9YgnshEVIZxCZtp3D5eiDgwLnVdX9N76U+P0osCCQIMSJRlWUTQOTC29ggAMF/Y1/ctlUWyUwboBKjQMLjT3W9ua3Ak8BJvPtu/m3oqLF8KaQBEVicO5h7QH/pmsKw7eRkJIHG3OLjlM/oBFFZOzQa8bWF+6pKiz4UrahxX2QyhtEZ2GI670q2lWtnKtmG5V6uNvzwDeTT0pKilzolHd66YSjUBFIpm",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external"
+        },
+        "read": {
+          "result": "accept",
+          "profile": "legacy-import-openpgp-seipd-v2"
+        },
+        "strict": {
+          "result": "profile_violation"
+        }
+      }
+    },
+    {
+      "id": "storage-two-recipients",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRms/VKQBaRyFz8UcMNYbWWrW3peDltLNVhiH8SyFLU8JChKzJLo3/SHbcG5NmzfAVxfT1+3dtu0FJdWFhFHyEEmas2jRaJqsnMcwW0GIQZiKi7FBcFvQ/tV07pzzFp5yCiaGQRu5A4L/5mXVC34xRkhWVjS2kFVM8YlAcbmwtmqdkWsoPO/toO2XesRRfIADyiQvsXRzEzPKacqaZ4QMlOZV1o6K471a4yofaj16D2tiqwdyLl9+8YK0oQCCQIKPnWJpDV3IUhSUfZhRYKtponco//Oqt8FZsI+GJJu35e44exHi8Vur5RBvorHRFWjOLE1yXXhglZ39jQNMxJYxRFpDHvuJtnlHsuyWKFHRGIdDutFsp9RhlKZcXvSqFt0KLqTR2qB5+f0ZHXMUtinqqkbSdZg2y54drk2Vrjg9Lw=",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external"
+        },
+        "read": {
+          "result": "too_many_recipients"
+        },
+        "strict": {
+          "result": "too_many_recipients"
+        }
+      }
+    },
+    {
+      "id": "suite-aes-128",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wV0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRl5UgC/j1v6kaUNmE8lnKw06ZQBPENYHZsUSFy1wGEVJBiKGoqmECfFMZDqbskcUVwd3nDKGjicZvjShAIHAgr+H+l6YaWhyNiOrqmhwU+loMb36CyWID2mhw+LuTsVvBaOJajVt5jBueodbIfcaXx4LFMv7FoYTtRoqgGCkQtbCEp6/oEOJ+4pR7oMmMrmRBQ6+Llgbk2yVEez4pT9/X4j3g8X1RDQrVUTBxXB9wh8PMOE3JfxjgDqWHkr0BuYQg==",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external"
+        },
+        "read": {
+          "result": "accept",
+          "profile": "legacy-import-openpgp-seipd-v2"
+        },
+        "strict": {
+          "result": "profile_violation"
+        }
+      }
+    },
+    {
+      "id": "suite-eax",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRmSfvVUe4/2Zq+daxeQMDOQOiGA5WSnDiTcsnJsMIMqaihMCmAIXaxE9Y7Tns/H9QwLVYuLAoPlpBmyigI40eNfUfUY7HqQwf1b0oQCCQEKN1Xwe4MX115Rr26N7l314xfWG758swgESLy7IQMziKM9O4P4Wozl25qEmktzvp1t1h+lK1ytB5vmddVs1ah5+aDaaN0RvdwI/ArRjn/e9nPtLbrh+nzkeI6pSgbEw6m/IFiO+Pr1dsMS2tPoph5/kKC4ZnOEZz5XUJgAG7wBTHE=",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external"
+        },
+        "read": {
+          "result": "accept",
+          "profile": "legacy-import-openpgp-seipd-v2"
+        },
+        "strict": {
+          "result": "profile_violation"
+        }
+      }
+    },
+    {
+      "id": "compressed-inside-classic",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRn+SpiiInUZaC+JKosARRQBEd+1x10ncc+67L1TNCw1SCjvJ5er80K33Zes47uK6D7BCIlerX+ABhRl8fsZnZJf56emxAxiLvaX0osCCQIK4LpOsCRHHUFw/2/r+nZfVQnN5gCx2aPEZMEPtkSO5Pe3ueTXC4dR1wyi8gW+NECaC0K+OzP02QVekhRb6mt3yZdMZpKw/bhT5xPWyG9ompfofvei05cc2BvRcwgxltW784d6t/KY3xW1uVbbd2RVEstKp5aTB/xV2mu/gK6QjosmDtYb3H3k",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external"
+        },
+        "read": {
+          "result": "profile_violation"
+        },
+        "strict": {
+          "result": "profile_violation"
+        }
+      }
+    },
+    {
+      "id": "nested-compression",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": null,
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRlXXwdo/6QtJI2QH9BJClkBXbubPvZYF1fRqBYv2UjCCShULaNXO0g20EkFq3oWX2xiBgpAXcFjzvnvT/aRC9Qay7FhKstJZFk80psCCQIMwbfKLW6qKYqcMe2YTT+S8AIYHFqLYBz00nCguFTmA48/lR7nSmmN+pFPahZGIFOfcj9fLRCnVc0H9czUlyXXRg7vYuY5j+u19CmTx7Mrco01/1oMQo6U16mPdiVvOXLzaEdFNhbOLRzMAjKffCe3jMy2zCfFsVQ6gXUVK/998QtptKNFaC2024I72m0GKIvEcm1dKPTufQ==",
+      "expect": {
+        "external": {
+          "result": "resource_limit"
+        },
+        "read": {
+          "result": "resource_limit"
+        },
+        "strict": {
+          "result": "profile_violation"
+        }
+      }
+    },
+    {
+      "id": "expansion-ratio",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": null,
+      "message": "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",
+      "expect": {
+        "external": {
+          "result": "resource_limit"
+        },
+        "read": {
+          "result": "resource_limit"
+        },
+        "strict": {
+          "result": "profile_violation"
+        }
+      }
+    },
+    {
+      "id": "trailing-garbage",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": null,
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRkmTxoPWZwzkSM+bqXNwSFW+/gdcoDJYtfCbSVCJRimeyhfu7nNIvQrv07AaNBvmeXmJ/bUMXMgaUMPebcKDaxkW5O/oIqKeSBD0oQCCQIKCKVsqRNat0mop/XHPaVKwEAGs6oi2XSyZe8MpBGHqlhy1i7LKpGNFqMmRCrsOIFx0XFe2tUuL2TbIE4pfgNQzGcl5j+8Fzefbq8wjDjWfyVWfpdfu8b5Tjcp6gV6xsj5bYNGkDRwUquAVg5K4AmykcL+rANfLbDyYAB8Ec375fAAAQ==",
+      "expect": {
+        "external": {
+          "result": "trailing_data"
+        },
+        "read": {
+          "result": "trailing_data"
+        },
+        "strict": {
+          "result": "trailing_data"
+        }
+      }
+    },
+    {
+      "id": "trailing-padding",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": "TWVldGluZyBtb3ZlZCB0byBUaHVyc2RheS4KQnJpbmcgdGhlIENhbGxvd2F5IGNvbnRyYWN0Lgo=",
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRnYn0jw8E5Rt4HwpzRhQLTuxPrvWy9r7g0phIztxSZ6FCjnb3pnFiCGKWGQjMnAI+LDvo4v3ahR/KVG6vL5qxPYfY1FQFXgpk970oQCCQIKIJyr0MVLo5mBjOQqxzvp5peSeCITZeKeqISW/ngKPrQNhzMmjQHL6pnx/17+b8ghxvdnoQAlb/miWpsJeA8aiEKlLgsEa3b+nVE1zW04689ESNn9AhmKqz4a26Ds1S1CTtJ+YoylpMYAvxoq7Xt5tBE3hKfo46m31qJH/bN9IJjVBAAAAAA=",
+      "expect": {
+        "external": {
+          "result": "accept",
+          "profile": "external"
+        },
+        "read": {
+          "result": "trailing_data"
+        },
+        "strict": {
+          "result": "trailing_data"
+        }
+      }
+    },
+    {
+      "id": "truncated-final-tag",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": null,
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRkvm6dD9PRQIvKCAYWYODrpcgIzsppqZ8f/FUwRu7szZChvX6DfcB4rNlKcPfwPakmEDLMMcAOFBc3TKCdMTiiquVCzkdQkDRFV0oQCCQIKYvQgwMj9NQyJAu8BmruQJA0wPzu1a3OQVdUDfOj+tk3SFUcmG5hMIQYeeGfQdlZiAeiPMm6nZN7skYnTzJ5ejF7Mw1wCxVSW3fMOgeTbIU3Vwb9Nz/bsMQbdqKn5Vcb1A76+myi24yfhSjs2JySU8bEsjIPqqXb1k0DR",
+      "expect": {
+        "external": {
+          "result": "malformed"
+        },
+        "read": {
+          "result": "malformed"
+        },
+        "strict": {
+          "result": "malformed"
+        }
+      }
+    },
+    {
+      "id": "flipped-final-tag",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": null,
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRnEVTf1S3eyUgc4GxMVfVGozueNvffd76haUFtj4VwSaCg6+D0vJDkMgh8pU1P7brE5jSfIF1lwWdpYPeJRLLYuv8RE71YlPNyJ0oQCCQIKNaRdT1lJyFbqFb/4x+RDQyexIwCo3TYzEfrup7/x8GEHb2IAEZMmRDJchTa8sz7PK0LS2KBeX5xfLwU4WfMVup/dAvid63JKR6A1OcvSmW2q6NbyPw5EKy2sOJChk0y5VZWH13JNKli4R8KXlpTM8bdxdCF5XsJOB2qk2BVV8v8=",
+      "expect": {
+        "external": {
+          "result": "integrity"
+        },
+        "read": {
+          "result": "integrity"
+        },
+        "strict": {
+          "result": "integrity"
+        }
+      }
+    },
+    {
+      "id": "flipped-pkesk",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": null,
+      "message": "wW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRnhqDhxvHcimznPSceXZRC0hb0ijYBXjbjWxiILMcycGChktJMcIvTHg+kKhhnQ4gqEc2zDw8p8A7ZPU5Du9p56QJsdVgCHKV0x0oQCCQIK6TxP4eAWWEBUZ9dmp0/78V+GGCxefXGZhLYDlnwfuRIvHxYyTH9piTTx4sq9pf7bpTwwvxA+Rx12uDxYQSRDcYgou6vw1Fgy5PtVL3lLbPaeB6QGciJMqRUTFaBK/mi5zddkS1t96ShNNMDkp/6jXbYdwB8mQ7erfCyCZtzpvKs=",
+      "expect": {
+        "external": {
+          "result": "no_matching_key"
+        },
+        "read": {
+          "result": "no_matching_key"
+        },
+        "strict": {
+          "result": "no_matching_key"
+        }
+      }
+    },
+    {
+      "id": "not-for-this-key",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": null,
+      "message": "wW0GIQbc4Kphhja8C4KjIbbcC0HHElbTMCCZd/kfwU8M0HJ15RkZLHv29Fx/Z03og9Fq9O0CWLyR/PutUCvx9bPCKsd1Oyj4T49ruxniNEh0Orl/JYJnGpKfyUFqYyj6h4i9PaTVS9xqyBsBSc0y0oQCCQIKv3/4395D2kJ0gNwCBzHlxqewIWhbsJShxnhByhw9sKJKTliZcY0o8G65d+vP8vR2dWmSRNzUg3epe03Pptdh7a8TieCETaX5rkz1UNFywrFyXCttFD+MfuqmjkV+6iL8ZR3eDf+dwPYoJOC/r/fbyZVEeAjNCpT/SFEkJNao4uc=",
+      "expect": {
+        "external": {
+          "result": "no_matching_key"
+        },
+        "read": {
+          "result": "no_matching_key"
+        },
+        "strict": {
+          "result": "no_matching_key"
+        }
+      }
+    },
+    {
+      "id": "password-encrypted",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": null,
+      "message": "w08GHQkCCwMI5G0aXBJaQzDg7ixa4D95cjuwY8v2+hqLfdg2eCMkKlKZPBKEWHu75pBDJyVckSoFO1jYUVFe3Dyqnb4UuMw5IMMHBiVpwBsswW0GIQbBYFHq4XbHza5namQ958sTE0X3mGSsKHWCV3daqQDNSRm+6fG2px6ZtkU6s11bbKTkAyIu3itYbu65TyeZJLf+FyivXzHuy+xCwnsJhv1PbxE6Sfh/Hq0pvLm/8U/Xt7hnu/ZfezLThbJn0oQCCQIKSYL5JxpAuGsmzs1SRwnNALKkDyuO9AL1/b/El5/3vXOxfR5BS895ZfM/baOUc26PL5C4oAS2GHPOdzbtmo+u2y3bZhUNQTUQkN6Cg9uJZdLzWmFzg3xuYlGaTlzD5gM6xjk6EucK39QJLYlm6sUQUxx5c8zZpB4VligvGrO1ZV4=",
+      "expect": {
+        "external": {
+          "result": "unsupported"
+        },
+        "read": {
+          "result": "unsupported"
+        },
+        "strict": {
+          "result": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "not-encrypted",
+      "corpus": "T02",
+      "scope": "storage",
+      "key": "owner",
+      "senders": [],
+      "plaintext": null,
+      "message": "yz5iAAAAAABNZWV0aW5nIG1vdmVkIHRvIFRodXJzZGF5LgpCcmluZyB0aGUgQ2FsbG93YXkgY29udHJhY3QuCg==",
+      "expect": {
+        "external": {
+          "result": "unsupported"
+        },
+        "read": {
+          "result": "unsupported"
+        },
+        "strict": {
+          "result": "profile_violation"
+        }
+      }
+    }
+  ]
+}
