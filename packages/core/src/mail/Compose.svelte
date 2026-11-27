@@ -701,6 +701,7 @@
 		'no_account',
 		'encrypt',
 		'encryption_downgrade',
+		'encryption_unsupported',
 		'recipient_key_invalid',
 		'rate_limited',
 		'schedule_unsupported',
@@ -723,7 +724,8 @@
 			p.kind === 'tofu' ||
 			p.kind === 'directory' ||
 			p.kind === 'external-key-change' ||
-			p.kind === 'encryption_downgrade'
+			p.kind === 'encryption_downgrade' ||
+			p.kind === 'encryption_unsupported'
 		) {
 			return p.address;
 		}

@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
 import * as openpgp from 'openpgp';
+import { seal } from '../pgp/profileAdapter';
 import { generateDelegationKey } from '$core/keys/delegationKey';
 import { generateCurve25519Key } from '$core/keys/pgpKeys';
 import { keyCreationDate } from '../opaque-params';
@@ -106,11 +107,11 @@ export async function handleCreateAliasKey(args: CreateAliasKeyArgs): Promise<Cr
 		const armoredPrivate = generated.privateKey.armor();
 		const grants = [];
 		for (const r of recipientKeys) {
-			const message = await openpgp.createMessage({ text: armoredPrivate });
-			const wrapped = await openpgp.encrypt({
-				message,
-				encryptionKeys: r.key,
-				signingKeys: v.privateKey,
+			const wrapped = await seal({
+				scope: 'shared',
+				text: armoredPrivate,
+				recipients: [r.key as openpgp.PublicKey],
+				signingKey: v.privateKey,
 				format: 'armored'
 			});
 			grants.push({

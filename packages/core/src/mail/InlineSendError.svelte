@@ -26,6 +26,7 @@
 		| 'no_account'
 		| 'encrypt'
 		| 'encryption_downgrade'
+		| 'encryption_unsupported'
 		| 'recipient_key_invalid'
 		| 'rate_limited'
 		| 'schedule_unsupported'
@@ -147,6 +148,15 @@
 					actionIcon: faPencil,
 					onAction: onDismiss
 				};
+			case 'encryption_unsupported':
+				return {
+					tone: 'warn',
+					ic: faShieldExclamation,
+					title: msg.mail_send_err_unsupported_title(),
+					actionLabel: msg.mail_send_err_edit_recipient(),
+					actionIcon: faPencil,
+					onAction: onEditRecipient
+				};
 			case 'recipient_key_invalid':
 				return {
 					tone: 'warn',
@@ -234,6 +244,8 @@
 				{/if}
 			{:else if code === 'encryption_downgrade'}
 				<Rich text={msg.mail_send_err_downgrade_text({ email: recipient.email })} tags={{ code: mono }} />
+			{:else if code === 'encryption_unsupported'}
+				<Rich text={msg.mail_send_err_unsupported_text({ email: recipient.email })} tags={{ code: mono }} />
 			{:else if code === 'recipient_key_invalid'}
 				{msg.mail_send_err_key_invalid_text()}
 			{:else if code === 'rate_limited'}

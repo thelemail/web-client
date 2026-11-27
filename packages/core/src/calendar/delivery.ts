@@ -67,6 +67,7 @@ async function sealFor(accountId: string, identity: CalendarIdentity, payload: U
 	const key = await openpgp.readKey({ binaryKey: identity.signingKey });
 	const res = await keystore.encryptToKeys({
 		accountId,
+		scope: 'storage',
 		recipientPublicKeysArmored: [key.armor()],
 		plaintext: payload,
 		signWithVaultKey: false
@@ -231,7 +232,7 @@ export async function openDelivery(accountId: string, db: CalendarDb, env: Calen
 	if (message.accountId !== env.senderAccountId || !message.recipients.includes(accountId) || !env.ciphertext) {
 		throw new CalendarDeliveryError('the statement does not address this account');
 	}
-	const res = await keystore.decrypt({ accountId, ciphertextArmored: decoder.decode(b64decode(env.ciphertext)), binary: true });
+	const res = await keystore.decrypt({ accountId, scope: 'storage', ciphertextArmored: decoder.decode(b64decode(env.ciphertext)), binary: true });
 	if (!res.ok || !('plaintextBinary' in res)) throw new CalendarDeliveryError('the invitation does not decrypt');
 	const digest = await sha256(res.plaintextBinary);
 	if (b64encode(digest) !== b64encode(message.contentDigest)) throw new CalendarDeliveryError('the invitation does not match its signature');

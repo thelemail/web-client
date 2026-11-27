@@ -5,6 +5,7 @@ import type { SuccessorOutput } from './productkeys/successor';
 import type { MailCandidateUpload, StoredCandidate, StoredCommittedMailKeys } from './productkeys/mailCandidate';
 import type { CustodyJournal } from '$core/custody/journal';
 import type { DecryptedAttachmentHeader } from '$core/mail/attframe';
+import type { Scope } from './pgp/profileAdapter';
 
 export interface AccountStatus {
 	accountId: string;
@@ -40,7 +41,12 @@ export interface RestoreResponse {
 	reason?: 'no_persistent' | 'server_half_unavailable' | 'unwrap_failed';
 }
 
+export type { Scope };
+
+export type ProfileFailureCode = 'profile_violation' | 'unsupported' | 'trailing_data' | 'resource_limit' | 'too_many_recipients';
+
 export interface DecryptArgs extends AccountScopedArgs {
+	scope: Scope;
 	ciphertextArmored?: string;
 	ciphertextBinary?: Uint8Array;
 	binary?: boolean;
@@ -62,7 +68,7 @@ export interface SignatureVerdict {
 export type DecryptResponse =
 	| { ok: true; plaintext: string; signature?: SignatureVerdict }
 	| { ok: true; plaintextBinary: Uint8Array; signature?: SignatureVerdict }
-	| { ok: false; code: 'locked' | 'invalid_ciphertext' | 'no_matching_key' | 'unknown' };
+	| { ok: false; code: 'locked' | 'invalid_ciphertext' | 'no_matching_key' | ProfileFailureCode | 'unknown' };
 
 export type AttachmentFailureCode =
 	| 'locked'
@@ -218,9 +224,10 @@ export interface EncryptArgs extends AccountScopedArgs {
 
 export type EncryptResponse =
 	| { ok: true; ciphertext: Uint8Array }
-	| { ok: false; code: 'locked' | 'invalid_recipient_key' | 'unknown' };
+	| { ok: false; code: 'locked' | 'invalid_recipient_key' | 'profile_violation' | 'too_many_recipients' | 'unknown' };
 
 export interface EncryptToKeysArgs extends AccountScopedArgs {
+	scope: Scope;
 	recipientPublicKeysArmored: string[];
 	plaintext: Uint8Array;
 	signWithVaultKey?: boolean;
@@ -347,7 +354,8 @@ export type OpenIndexResponse =
 
 export type EncryptToKeysResponse =
 	| { ok: true; armored: string }
-	| { ok: false; code: 'locked' | 'invalid_recipient_key' | 'no_recipients' | 'unknown' };
+	| { ok: false; code: 'locked' | 'invalid_recipient_key' | 'no_recipients' | 'profile_violation' | 'too_many_recipients' | 'unknown' }
+	| { ok: false; code: 'external_profile_required'; recipientIndex: number };
 
 export interface PrepareLoginArgs {
 	email: string;

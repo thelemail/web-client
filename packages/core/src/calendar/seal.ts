@@ -167,6 +167,7 @@ async function decryptOnce(
 ): Promise<string> {
 	const res = await keystore.decrypt({
 		accountId,
+		scope: 'storage',
 		ciphertextBinary: b64ToBytes(sealedB64),
 		keyFingerprintHex: fingerprintHex
 	});

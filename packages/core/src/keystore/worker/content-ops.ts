@@ -3,6 +3,7 @@
 import * as openpgp from 'openpgp';
 import { isProductIdentity } from '$core/keys/productIdentity';
 import { isAllowedBlobUrl } from '../blobOrigins';
+import { PgpProfileError, open, seal } from '../pgp/profileAdapter';
 import { currentProduct, isProductVault } from '../../products';
 import { MAX_HEADER_BYTES, parseHeaderPrefix } from '$core/mail/attframe';
 import type { DecryptedAttachmentHeader } from '$core/mail/attframe';
@@ -148,21 +149,24 @@ export async function handleEncrypt(args: EncryptArgs): Promise<EncryptResponse>
 		console.warn('keystore: encrypt invalid recipient key', err);
 		return { ok: false, code: 'invalid_recipient_key' };
 	}
+	const signWith = args.signWithVaultKey ?? true;
+	const signingKey = aliasSigningKey(v, args.aliasId);
+	if (signWith && !signingKey) {
+		return { ok: false, code: 'locked' };
+	}
 	try {
-		const message = await openpgp.createMessage({ binary: args.plaintext });
-		const signWith = args.signWithVaultKey ?? true;
-		const signingKey = aliasSigningKey(v, args.aliasId);
-		if (signWith && !signingKey) {
-			return { ok: false, code: 'locked' };
-		}
-		const ciphertext = await openpgp.encrypt({
-			message,
-			encryptionKeys: recipientKey,
-			signingKeys: signWith ? (signingKey as openpgp.PrivateKey) : undefined,
-			format: 'binary'
+		const ciphertext = await seal({
+			scope: 'storage',
+			plaintext: args.plaintext,
+			recipients: [recipientKey as openpgp.PublicKey],
+			signingKey: signWith ? (signingKey as openpgp.PrivateKey) : undefined
 		});
-		return { ok: true, ciphertext: ciphertext as Uint8Array };
+		return { ok: true, ciphertext };
 	} catch (err) {
+		if (err instanceof PgpProfileError && (err.reason === 'profile_violation' || err.reason === 'too_many_recipients')) {
+			console.warn('keystore: encrypt refused', err);
+			return { ok: false, code: err.reason };
+		}
 		console.warn('keystore: encrypt failed', err);
 		return { ok: false, code: 'unknown' };
 	}
@@ -216,21 +220,30 @@ export async function handleEncryptToKeys(args: EncryptToKeysArgs): Promise<Encr
 		console.warn('keystore: encryptToKeys invalid recipient key', err);
 		return { ok: false, code: 'invalid_recipient_key' };
 	}
+	const signWith = args.signWithVaultKey ?? true;
+	const signingKey = aliasSigningKey(v, args.aliasId);
+	if (signWith && !signingKey) {
+		return { ok: false, code: 'locked' };
+	}
 	try {
-		const message = await openpgp.createMessage({ binary: args.plaintext });
-		const signWith = args.signWithVaultKey ?? true;
-		const signingKey = aliasSigningKey(v, args.aliasId);
-		if (signWith && !signingKey) {
-			return { ok: false, code: 'locked' };
-		}
-		const armored = await openpgp.encrypt({
-			message,
-			encryptionKeys: recipientKeys,
-			signingKeys: signWith ? (signingKey as openpgp.PrivateKey) : undefined,
+		const armored = await seal({
+			scope: args.scope,
+			plaintext: args.plaintext,
+			recipients: recipientKeys as openpgp.PublicKey[],
+			signingKey: signWith ? (signingKey as openpgp.PrivateKey) : undefined,
 			format: 'armored'
 		});
-		return { ok: true, armored: armored as string };
+		return { ok: true, armored };
 	} catch (err) {
+		if (err instanceof PgpProfileError) {
+			if (err.reason === 'external_profile_required') {
+				return { ok: false, code: err.reason, recipientIndex: err.index ?? 0 };
+			}
+			if (err.reason === 'profile_violation' || err.reason === 'too_many_recipients') {
+				console.warn('keystore: encryptToKeys refused', err);
+				return { ok: false, code: err.reason };
+			}
+		}
 		console.warn('keystore: encryptToKeys failed', err);
 		return { ok: false, code: 'unknown' };
 	}
@@ -325,53 +338,42 @@ export async function handleDecrypt(args: DecryptArgs): Promise<DecryptResponse>
 		verificationKeys = verificationKeys.filter((k) => !isProductIdentity(k));
 	}
 	const wanted = args.verificationKeysArmored?.length ? true : false;
-	const decryptionKeys = decryptionKeysFor(v, args.keyFingerprintHex);
+	const keys = decryptionKeysFor(v, args.keyFingerprintHex);
 	try {
-		const message = args.ciphertextArmored
-			? await openpgp.readMessage({ armoredMessage: args.ciphertextArmored })
-			: await openpgp.readMessage({ binaryMessage: args.ciphertextBinary as Uint8Array });
-		if (args.binary) {
-			const { data, signatures } = await openpgp.decrypt({
-				message,
-				decryptionKeys,
-				verificationKeys: verificationKeys.length ? verificationKeys : undefined,
-				expectSigned: false,
-				format: 'binary'
-			});
-			if (!(data instanceof Uint8Array)) {
-				return { ok: false, code: 'invalid_ciphertext' };
-			}
-			return {
-				ok: true,
-				plaintextBinary: data,
-				signature: wanted ? await verdictFor(signatures, verificationKeys) : undefined
-			};
-		}
-		const { data, signatures } = await openpgp.decrypt({
-			message,
-			decryptionKeys,
-			verificationKeys: verificationKeys.length ? verificationKeys : undefined,
-			expectSigned: false
+		const out = await open({
+			scope: args.scope,
+			message: args.ciphertextArmored ?? (args.ciphertextBinary as Uint8Array),
+			decryptionKeys: Array.isArray(keys) ? keys : [keys],
+			verificationKeys,
+			format: args.binary ? 'binary' : 'utf8'
 		});
-		if (typeof data !== 'string') {
-			return { ok: false, code: 'invalid_ciphertext' };
+		const signature = wanted ? await verdictFor(out.signatures, verificationKeys) : undefined;
+		if (args.binary) {
+			return { ok: true, plaintextBinary: out.data as Uint8Array, signature };
 		}
-		return {
-			ok: true,
-			plaintext: data,
-			signature: wanted ? await verdictFor(signatures, verificationKeys) : undefined
-		};
+		return { ok: true, plaintext: out.data as string, signature };
 	} catch (err) {
-		const msg = err instanceof Error ? err.message : String(err);
-		if (/no decryption key|session key decryption failed/i.test(msg)) {
-			return { ok: false, code: 'no_matching_key' };
-		}
-		if (/armor|message|read|decrypt/i.test(msg)) {
-			return { ok: false, code: 'invalid_ciphertext' };
-		}
-		console.warn('keystore: decrypt failed', err);
-		return { ok: false, code: 'unknown' };
+		return { ok: false, code: decryptFailure(err) };
 	}
+}
+
+export function decryptFailure(err: unknown): Exclude<DecryptResponse, { ok: true }>['code'] {
+	if (err instanceof PgpProfileError) {
+		switch (err.reason) {
+			case 'no_matching_key':
+			case 'profile_violation':
+			case 'unsupported':
+			case 'trailing_data':
+			case 'resource_limit':
+			case 'too_many_recipients':
+				return err.reason;
+			case 'malformed':
+			case 'integrity':
+				return 'invalid_ciphertext';
+		}
+	}
+	console.warn('keystore: decrypt failed', err);
+	return 'unknown';
 }
 
 export const ATTACHMENT_HEADER_TIMEOUT_MS = 25_000;

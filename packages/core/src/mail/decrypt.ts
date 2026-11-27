@@ -1,6 +1,6 @@
 import { keystore } from '$core/keystore/keystore-client';
 import { aliasKeys } from '$core/stores/aliasKeys.svelte';
-import type { SignatureVerdict } from '$core/keystore/protocol';
+import type { DecryptResponse, SignatureVerdict } from '$core/keystore/protocol';
 import type { MessagePreview } from './preview';
 import { isPgpEncryptedMime, extractPgpArmor } from './pgpMime';
 import { apiBlobFetch } from '$core/api/client';
@@ -15,7 +15,7 @@ export interface DecryptedText {
 }
 
 export class DecryptionError extends Error {
-	code: 'locked' | 'invalid_ciphertext' | 'no_matching_key' | 'unknown';
+	code: Exclude<DecryptResponse, { ok: true }>['code'];
 	constructor(code: DecryptionError['code'], message?: string) {
 		super(message ?? code);
 		this.code = code;
@@ -55,6 +55,7 @@ async function decryptBinary(
 	return withAliasKeys(accountId, async () => {
 		const res = await keystore.decrypt({
 			accountId,
+			scope: 'storage',
 			ciphertextBinary: bytes,
 			keyFingerprintHex
 		});
@@ -100,6 +101,7 @@ export async function unwrapPgpMime(
 		}
 		const res = await keystore.decrypt({
 			accountId,
+			scope: 'external',
 			ciphertextArmored: armor,
 			verificationKeysArmored
 		});
@@ -137,6 +139,7 @@ export async function decryptBody(
 	return withAliasKeys(accountId, async () => {
 		const res = await keystore.decrypt({
 			accountId,
+			scope: 'storage',
 			ciphertextBinary: buf,
 			verificationKeysArmored
 		});
@@ -175,7 +178,7 @@ export async function decryptStoredBody(accountId: string, pointer: BlobPointer,
 	if (!(await matchesPointer(ciphertext, pointer))) throw new BlobChangedError();
 	const keyFingerprintHex = pointer.keyFingerprint ? b64ToHex(pointer.keyFingerprint) : undefined;
 	const stored = await withAliasKeys(accountId, async () => {
-		const res = await keystore.decrypt({ accountId, ciphertextBinary: ciphertext, binary: true, keyFingerprintHex });
+		const res = await keystore.decrypt({ accountId, scope: 'storage', ciphertextBinary: ciphertext, binary: true, keyFingerprintHex });
 		if (!res.ok) throw new DecryptionError(res.code);
 		if (!('plaintextBinary' in res)) throw new DecryptionError('invalid_ciphertext', 'expected binary plaintext for body');
 		return res.plaintextBinary;
