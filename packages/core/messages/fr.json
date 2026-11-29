@@ -5176,5 +5176,8 @@
   "mail_search_related_rebuilding": "Les résultats proches sont en cours de mise à jour et peuvent être incomplets.",
   "mail_search_channel_words": "Mots trouvés",
   "mail_search_channel_meaning": "Sens proche",
-  "mail_search_channel_both": "Les deux"
+  "mail_search_channel_both": "Les deux",
+  "mail_send_err_unsupported_title": "La clé de ce destinataire est trop ancienne",
+  "mail_send_err_unsupported_text": "<code>{email}</code> utilise un type de clé de chiffrement plus ancien vers lequel Thelemail n’envoie pas encore, rien n’a donc été envoyé. Retirez le destinataire ou écrivez à une autre adresse.",
+  "send_error_encryption_unsupported": "{address} utilise une clé de chiffrement plus ancienne vers laquelle Thelemail n’envoie pas encore. Rien n’a été envoyé."
 }

@@ -7,7 +7,7 @@ import { utf8 } from './productkeys/canonical';
 import { sha256 } from './productkeys/encoding';
 import { canCreate, canDecrypt, canVerify, checkCounter, convertsTo, CounterError, isLegacyImport, isLegacyImportFormat, nextCounter } from './registry';
 
-const DIGEST = '2a4bfb5422d65e6d87885cb26a9d664588281aeb2327b60c808909ee638fc63c';
+const DIGEST = 'cd9da481c604b2c3a4d2edb540c039660fb4e2aeed641e2d47f27bdfc2c431c6';
 
 const vectorFiles = import.meta.glob('../interop/vectors/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 

@@ -5176,5 +5176,8 @@
 	"mail_search_related_rebuilding": "Os resultados semelhantes estão a ser atualizados e podem estar incompletos.",
 	"mail_search_channel_words": "Palavras encontradas",
 	"mail_search_channel_meaning": "Significado semelhante",
-	"mail_search_channel_both": "Ambos"
+	"mail_search_channel_both": "Ambos",
+	"mail_send_err_unsupported_title": "A chave deste destinatário é demasiado antiga",
+	"mail_send_err_unsupported_text": "<code>{email}</code> usa um tipo de chave de cifragem mais antigo para o qual o Thelemail ainda não envia, por isso nada foi enviado. Remova o destinatário ou envie para outro endereço.",
+	"send_error_encryption_unsupported": "{address} usa uma chave de cifragem mais antiga para a qual o Thelemail ainda não envia. Nada foi enviado."
 }

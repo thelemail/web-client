@@ -59,6 +59,7 @@ export type SendErrorCode =
 	| 'tofu'
 	| 'external_key_change'
 	| 'encryption_downgrade'
+	| 'encryption_unsupported'
 	| 'encrypt'
 	| 'rate_limited'
 	| 'alias_key_stale'
@@ -113,6 +114,10 @@ export type SendErrorPayload =
 	  }
 	| {
 			kind: 'encryption_downgrade';
+			address: string;
+	  }
+	| {
+			kind: 'encryption_unsupported';
 			address: string;
 	  };
 
@@ -267,6 +272,15 @@ export function encryptionDowngradeError(address: string): SendError {
 		m.send_error_encryption_downgrade({ address }),
 		undefined,
 		{ kind: 'encryption_downgrade', address }
+	);
+}
+
+export function encryptionUnsupportedError(address: string): SendError {
+	return new SendError(
+		'encryption_unsupported',
+		m.send_error_encryption_unsupported({ address }),
+		undefined,
+		{ kind: 'encryption_unsupported', address }
 	);
 }
 
@@ -694,6 +708,7 @@ async function buildForwardCopies(
 	for (const [readDelegationId, target] of targets) {
 		const r = await keystore.encryptToKeys({
 			accountId,
+			scope: 'storage',
 			recipientPublicKeysArmored: [target.publicKeyArmored],
 			plaintext,
 			aliasId: input.fromAliasId

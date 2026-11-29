@@ -464,6 +464,69 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 			"approved local device unlock key unwraps the device keystore wrapper"
 		])
 	}),
+	'legacy-import-openpgp-seipd-v2': Object.freeze({
+		"id": "legacy-import-openpgp-seipd-v2",
+		"protocolVersion": 1,
+		"status": "legacy-import",
+		"purpose": "historical v2 SEIPD payloads written before the cipher, chunk size and compression were pinned",
+		"construction": "OpenPGP v6 PKESK and v2 SEIPD with any AEAD suite the library reads, read under the import limits",
+		"primitives": Object.freeze([
+			"x25519",
+			"aes-128",
+			"aes-256",
+			"ocb",
+			"eax",
+			"gcm"
+		]),
+		"parameters": Object.freeze([
+			Object.freeze({
+				"name": "seipdVersion",
+				"value": "2"
+			})
+		]),
+		"keyUses": Object.freeze([
+			"verify",
+			"decrypt"
+		]),
+		"limits": Object.freeze({
+			"maxPublicKeyBytes": 0,
+			"maxPrivateKeyBytes": 0,
+			"maxSignatureBytes": 65536,
+			"maxPayloadBytes": 67108864,
+			"maxRecipients": 64
+		}),
+		"packetGrammar": Object.freeze([
+			"PKESKv6+ SEIPDv2"
+		]),
+		"permissions": Object.freeze({
+			"create": false,
+			"decrypt": true,
+			"verify": true
+		}),
+		"dependencies": Object.freeze([]),
+		"conversionEdges": Object.freeze([
+			"mail-classic-v1"
+		]),
+		"vectorFiles": Object.freeze([]),
+		"dependencyReleases": Object.freeze([
+			Object.freeze({
+				"module": "github.com/thelemail/go-crypto",
+				"version": "v0.2.0"
+			})
+		]),
+		"admitted": "2026-11-27",
+		"newWriteCutoff": "",
+		"activeReadCutoff": "",
+		"incidentStatus": "none",
+		"securityClaim": "read and verify only; authenticated per chunk, but the suite was chosen by recipient preferences rather than the profile",
+		"attackPath": Object.freeze([
+			"mailbox private key sits in an AMK-encrypted secret bundle",
+			"OPAQUE export key unwraps the password-amk slot",
+			"recovery export key unwraps the recovery-amk slot",
+			"tested WebAuthn PRF output unwraps the passkey-amk slot",
+			"approved local device unlock key unwraps the device keystore wrapper"
+		])
+	}),
 	'legacy-import-srp-v1': Object.freeze({
 		"id": "legacy-import-srp-v1",
 		"protocolVersion": 1,
@@ -543,6 +606,18 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 			Object.freeze({
 				"name": "compression",
 				"value": "none"
+			}),
+			Object.freeze({
+				"name": "cipher",
+				"value": "aes-256"
+			}),
+			Object.freeze({
+				"name": "aeadMode",
+				"value": "ocb"
+			}),
+			Object.freeze({
+				"name": "hash",
+				"value": "sha-256"
 			})
 		]),
 		"keyUses": Object.freeze([
@@ -574,7 +649,8 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		]),
 		"vectorFiles": Object.freeze([
 			"key-labels.json",
-			"attachments.json"
+			"attachments.json",
+			"openpgp-profile.json"
 		]),
 		"dependencyReleases": Object.freeze([
 			Object.freeze({

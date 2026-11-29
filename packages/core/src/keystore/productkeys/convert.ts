@@ -1,4 +1,5 @@
 import * as openpgp from 'openpgp';
+import { open } from '../pgp/profileAdapter';
 import { utf8 } from './canonical';
 import { b64decode, bytesEqual, compareBytes, concat, keyId, randomUuid, sha256 } from './encoding';
 import { randomBytes, SECRET_LEN, transcriptHash } from './envelope';
@@ -188,8 +189,7 @@ export async function mailEntries(
 		keys.push({ keyId: h.keyId, profileId: h.profileId, usage: USAGE.mailIdentity, keyEpoch: h.keyEpoch, publicKeyDigest: h.publicKeyHash, privateAvailability: availability });
 	}
 	for (const g of input.aliasKeys) {
-		const message = await openpgp.readMessage({ armoredMessage: g.wrappedPrivateKey });
-		const { data } = await openpgp.decrypt({ message, decryptionKeys: unlocked, expectSigned: false });
+		const { data } = await open({ scope: 'shared', message: g.wrappedPrivateKey, decryptionKeys: unlocked, format: 'utf8' });
 		if (typeof data !== 'string') fail('malformed', 'alias key');
 		const alias = await openpgp.readPrivateKey({ armoredKey: data });
 		const id = keyId(g.aliasId, fingerprintBytes(alias));

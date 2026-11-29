@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
 import * as openpgp from 'openpgp';
+import { open } from '../pgp/profileAdapter';
 import { OpaqueOperations } from '../opaque-ops';
 import { CryptoProxy } from '@protontech/crypto';
 import { Api as CryptoApi } from '@protontech/crypto/proxy/endpoint/api.ts';
@@ -443,14 +444,13 @@ export async function unwrapWithAccountKeys(
 	armored: string,
 	memberFingerprintHex?: string
 ): Promise<string | null> {
-	const message = await openpgp.readMessage({ armoredMessage: armored });
 	const hint = memberFingerprintHex?.toLowerCase();
 	const hinted = hint ? v.accountKeys.get(hint)?.privateKey : undefined;
 	const attempts = hinted ? [hinted, accountKeysByVersion(v)] : [accountKeysByVersion(v)];
 	let lastError: unknown = null;
 	for (const decryptionKeys of attempts) {
 		try {
-			const { data } = await openpgp.decrypt({ message, decryptionKeys, expectSigned: false });
+			const { data } = await open({ scope: 'shared', message: armored, decryptionKeys, format: 'utf8' });
 			return typeof data === 'string' ? data : null;
 		} catch (err) {
 			lastError = err;

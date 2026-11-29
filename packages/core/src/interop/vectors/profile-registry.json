@@ -24,6 +24,9 @@
     "maxHistoryPageEntries": 128,
     "maxExternalRecipients": 64,
     "maxOwnerStorageRecipients": 1,
+    "maxImportDecompressedBytes": 67108864,
+    "maxImportExpansionRatio": 100,
+    "maxImportNesting": 2,
     "maxProfileIdBytes": 128
   },
   "secretWrap": {
@@ -81,6 +84,7 @@
     "jcs.json": "81f5a809f378049c9f5a9598328d8d336be44c04e22ade9a67dfaf8aab4bd9ab",
     "key-labels.json": "be49d653ce4525a2c26092291751f5a21a85c3d6de9c2a384b3a9cd4b86d8103",
     "opaque.json": "48f06be66befea513d9875f5b6383ead9a3fd320b4a4f9837c047f1e38f69a10",
+    "openpgp-profile.json": "88fb8b945d2c74914588c1c0eb66ec0f98961095fc85535cbe39fdb488d6dfcb",
     "product-keys-read-v1.json": "ba71af45ec0ee3e1c18e1d35ce075f1d45b6a079afface8912edb13e8ec0a754",
     "product-keys-v1.json": "16d9cb471d4541a514ca2baa44998fef1c35628adc0420c695fce471f24ea39d",
     "search-keys-v1.json": "740fa7ffc3b3219600f8848c24651ebe6a3ec0f490618d42d6f64aba9ce7df92",
@@ -526,6 +530,70 @@
       ]
     },
     {
+      "id": "legacy-import-openpgp-seipd-v2",
+      "protocolVersion": 1,
+      "status": "legacy-import",
+      "purpose": "historical v2 SEIPD payloads written before the cipher, chunk size and compression were pinned",
+      "construction": "OpenPGP v6 PKESK and v2 SEIPD with any AEAD suite the library reads, read under the import limits",
+      "primitives": [
+        "x25519",
+        "aes-128",
+        "aes-256",
+        "ocb",
+        "eax",
+        "gcm"
+      ],
+      "parameters": [
+        {
+          "name": "seipdVersion",
+          "value": "2"
+        }
+      ],
+      "keyUses": [
+        "verify",
+        "decrypt"
+      ],
+      "limits": {
+        "maxPublicKeyBytes": 0,
+        "maxPrivateKeyBytes": 0,
+        "maxSignatureBytes": 65536,
+        "maxPayloadBytes": 67108864,
+        "maxRecipients": 64
+      },
+      "packetGrammar": [
+        "PKESKv6+ SEIPDv2"
+      ],
+      "permissions": {
+        "create": false,
+        "decrypt": true,
+        "verify": true
+      },
+      "dependencies": [],
+      "conversionEdges": [
+        "mail-classic-v1"
+      ],
+      "vectorFiles": [],
+      "vectorDigest": "",
+      "dependencyReleases": [
+        {
+          "module": "github.com/thelemail/go-crypto",
+          "version": "v0.2.0"
+        }
+      ],
+      "admitted": "2026-11-27",
+      "newWriteCutoff": "",
+      "activeReadCutoff": "",
+      "incidentStatus": "none",
+      "securityClaim": "read and verify only; authenticated per chunk, but the suite was chosen by recipient preferences rather than the profile",
+      "attackPath": [
+        "mailbox private key sits in an AMK-encrypted secret bundle",
+        "OPAQUE export key unwraps the password-amk slot",
+        "recovery export key unwraps the recovery-amk slot",
+        "tested WebAuthn PRF output unwraps the passkey-amk slot",
+        "approved local device unlock key unwraps the device keystore wrapper"
+      ]
+    },
+    {
       "id": "legacy-import-srp-v1",
       "protocolVersion": 1,
       "status": "legacy-import",
@@ -605,6 +673,18 @@
         {
           "name": "compression",
           "value": "none"
+        },
+        {
+          "name": "cipher",
+          "value": "aes-256"
+        },
+        {
+          "name": "aeadMode",
+          "value": "ocb"
+        },
+        {
+          "name": "hash",
+          "value": "sha-256"
         }
       ],
       "keyUses": [
@@ -636,9 +716,10 @@
       ],
       "vectorFiles": [
         "key-labels.json",
-        "attachments.json"
+        "attachments.json",
+        "openpgp-profile.json"
       ],
-      "vectorDigest": "90d6e65c04c9e440298fc62fda42bc748404e58640a057d19bb480324c1a614b",
+      "vectorDigest": "770caabdf04a5984359cad6d5380675c32f417942a3cea2f7be5f28d2210f304",
       "dependencyReleases": [
         {
           "module": "github.com/thelemail/go-crypto",

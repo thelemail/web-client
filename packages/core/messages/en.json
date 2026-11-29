@@ -5176,5 +5176,8 @@
 	"mail_search_related_rebuilding": "Similar results are being updated and may be incomplete.",
 	"mail_search_channel_words": "Words matched",
 	"mail_search_channel_meaning": "Similar meaning",
-	"mail_search_channel_both": "Both"
+	"mail_search_channel_both": "Both",
+	"mail_send_err_unsupported_title": "This recipient's key is too old to encrypt to",
+	"mail_send_err_unsupported_text": "<code>{email}</code> uses an older type of encryption key that Thelemail doesn't send to yet, so nothing was sent. Remove the recipient or send to another address.",
+	"send_error_encryption_unsupported": "{address} uses an older encryption key that Thelemail doesn't send to yet. Nothing was sent."
 }

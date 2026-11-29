@@ -68,6 +68,7 @@ export async function openSignature(
 	}
 	const res = await keystore.decrypt({
 		accountId,
+		scope: 'storage',
 		ciphertextBinary: b64ToBytes(record.sealedBody),
 		keyFingerprintHex: record.bodyKeyFingerprint ? b64ToHex(record.bodyKeyFingerprint) : undefined
 	});
@@ -157,7 +158,7 @@ export async function openSignatureImage(
 	accountId: string,
 	ciphertext: Uint8Array
 ): Promise<OpenedImage> {
-	const res = await keystore.decrypt({ accountId, ciphertextBinary: ciphertext, binary: true });
+	const res = await keystore.decrypt({ accountId, scope: 'storage', ciphertextBinary: ciphertext, binary: true });
 	if (!res.ok) throw new Error(`signature image: decrypt failed (${res.code})`);
 	const plain =
 		'plaintextBinary' in res ? res.plaintextBinary : new TextEncoder().encode(res.plaintext);

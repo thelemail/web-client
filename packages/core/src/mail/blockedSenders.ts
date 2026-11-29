@@ -37,7 +37,7 @@ export async function unsealAddress(
 	} catch {
 		return null;
 	}
-	const res = await keystore.decrypt({ accountId, ciphertextBinary: bytes });
+	const res = await keystore.decrypt({ accountId, scope: 'storage', ciphertextBinary: bytes });
 	if (!res.ok || !('plaintext' in res)) return null;
 	const address = res.plaintext.trim();
 	return address ? address : null;

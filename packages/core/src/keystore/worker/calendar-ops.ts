@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
 import * as openpgp from 'openpgp';
+import { open, seal } from '../pgp/profileAdapter';
 import { generateCurve25519Key } from '$core/keys/pgpKeys';
 import { currentProduct } from '../../products';
 import { keyCreationDate } from '../opaque-params';
@@ -163,10 +164,11 @@ export async function handleCreateCalendarKey(a: CreateCalendarKeyArgs): Promise
 		const keyFingerprint = fingerprintBytes(generated.privateKey);
 		const grants: CreatedCalendarGrant[] = [];
 		for (const m of members) {
-			const wrapped = await openpgp.encrypt({
-				message: await openpgp.createMessage({ text: armoredPrivate }),
-				encryptionKeys: m.key,
-				signingKeys: vault.v.privateKey,
+			const wrapped = await seal({
+				scope: 'shared',
+				text: armoredPrivate,
+				recipients: [m.key],
+				signingKey: vault.v.privateKey,
 				format: 'armored'
 			});
 			const wrappedPrivateKey = encoder.encode(wrapped as string);
@@ -212,8 +214,7 @@ export async function handleLoadCalendarKeys(a: LoadCalendarKeysArgs): Promise<L
 			continue;
 		}
 		try {
-			const message = await openpgp.readMessage({ armoredMessage: decoder.decode(g.wrappedPrivateKey) });
-			const { data } = await openpgp.decrypt({ message, decryptionKeys: v.privateKey, expectSigned: false });
+			const { data } = await open({ scope: 'shared', message: decoder.decode(g.wrappedPrivateKey), decryptionKeys: v.privateKey, format: 'utf8' });
 			if (typeof data !== 'string') throw new Error('calendar key grant is not text');
 			const privateKey = await openpgp.readPrivateKey({ armoredKey: data });
 			const got = fingerprintHexOf(privateKey);

@@ -39,6 +39,11 @@ export function failureOf(error: unknown): BridgeFailure {
 			case 'locked':
 				return { code: 'vault_locked' };
 			case 'invalid_ciphertext':
+			case 'profile_violation':
+			case 'unsupported':
+			case 'trailing_data':
+			case 'resource_limit':
+			case 'too_many_recipients':
 				return { code: 'failed', reason: 'ciphertext' };
 			default:
 				return { code: 'failed', reason: 'unknown' };

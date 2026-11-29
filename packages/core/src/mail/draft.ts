@@ -187,7 +187,7 @@ export async function restoreDraftAttachments(
 	if (pointer.sha256 && (await sha256B64(ciphertext)) !== pointer.sha256) {
 		throw new DecryptionError('invalid_ciphertext', 'attachments checksum mismatch');
 	}
-	const res = await keystore.decrypt({ accountId, ciphertextBinary: ciphertext, binary: true });
+	const res = await keystore.decrypt({ accountId, scope: 'storage', ciphertextBinary: ciphertext, binary: true });
 	if (!res.ok) throw new DecryptionError(res.code);
 	if (!('plaintextBinary' in res)) {
 		throw new DecryptionError('invalid_ciphertext', 'expected binary attachments');

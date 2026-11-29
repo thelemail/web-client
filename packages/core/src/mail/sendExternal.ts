@@ -24,6 +24,7 @@ import {
 	buildPreview,
 	externalKeyChangePayload,
 	encryptionDowngradeError,
+	encryptionUnsupportedError,
 	type ApprovedModes
 } from './send';
 import {
@@ -214,9 +215,13 @@ export async function sendExternalMessage(
 		for (const group of groups) {
 			const enc = await keystore.encryptToKeys({
 				accountId,
+				scope: 'external',
 				recipientPublicKeysArmored: group.armoredKeys,
 				plaintext: bodyEntity
 			});
+			if (!enc.ok && enc.code === 'external_profile_required') {
+				throw encryptionUnsupportedError(group.addresses[enc.recipientIndex] ?? group.addresses[0]);
+			}
 			if (!enc.ok) {
 				throw new SendError(
 					enc.code === 'locked' ? 'locked' : 'encrypt',

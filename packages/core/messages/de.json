@@ -5176,5 +5176,8 @@
 	"mail_search_related_rebuilding": "Ähnliche Ergebnisse werden aktualisiert und können unvollständig sein.",
 	"mail_search_channel_words": "Wörter gefunden",
 	"mail_search_channel_meaning": "Ähnliche Bedeutung",
-	"mail_search_channel_both": "Beides"
+	"mail_search_channel_both": "Beides",
+	"mail_send_err_unsupported_title": "Der Schlüssel dieses Empfängers ist zu alt",
+	"mail_send_err_unsupported_text": "<code>{email}</code> verwendet einen älteren Schlüsseltyp, an den Thelemail noch nicht verschlüsselt sendet. Es wurde nichts gesendet. Entfernen Sie den Empfänger oder senden Sie an eine andere Adresse.",
+	"send_error_encryption_unsupported": "{address} verwendet einen älteren Verschlüsselungsschlüssel, an den Thelemail noch nicht sendet. Es wurde nichts gesendet."
 }
