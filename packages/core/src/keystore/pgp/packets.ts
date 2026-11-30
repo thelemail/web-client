@@ -171,6 +171,8 @@ export interface Suite {
 	cipher: number;
 	aead: number;
 	chunkSizeByte: number;
+	encryptAlgorithm: number;
+	exclusive: boolean;
 }
 
 export interface ScanPolicy {
@@ -278,6 +280,9 @@ export function scanOuter(bytes: Uint8Array, policy: ScanPolicy): Outer {
 		for (const k of pkesks) {
 			if (k.version !== 6) throw violation(policy, 'pkesk', `v${k.version}`);
 			if (k.keyVersion === 0) throw violation(policy, 'pkesk', 'anonymous recipient');
+			if (policy.strict.exclusive && k.algorithm !== policy.strict.encryptAlgorithm) {
+				throw violation(policy, 'pkesk', `algo ${k.algorithm}`);
+			}
 		}
 		const bad = checkSeipd(policy.strict, seipd);
 		if (bad) throw bad;
@@ -285,8 +290,11 @@ export function scanOuter(bytes: Uint8Array, policy: ScanPolicy): Outer {
 	return { pkesks, seipd, pkeskBytes, seipdBytes };
 }
 
-export function isClassic(outer: Outer, suite: Suite): boolean {
-	return outer.pkesks.every((k) => k.version === 6 && k.keyVersion !== 0) && checkSeipd(suite, outer.seipd) === null;
+export function conforms(outer: Outer, suite: Suite): boolean {
+	return (
+		outer.pkesks.every((k) => k.version === 6 && k.keyVersion !== 0 && (!suite.exclusive || k.algorithm === suite.encryptAlgorithm)) &&
+		checkSeipd(suite, outer.seipd) === null
+	);
 }
 
 export function splitPackets(bytes: Uint8Array): Packet[] {

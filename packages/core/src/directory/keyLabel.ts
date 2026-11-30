@@ -1,5 +1,6 @@
 import * as openpgp from 'openpgp';
-import { LABEL_CURVE25519_LEGACY, LABEL_CURVE25519_V4, LABEL_CURVE25519_V6 } from './labels';
+import { ALGO_MLDSA65_ED25519, ALGO_MLKEM768_X25519 } from '../keys/mailShapes';
+import { LABEL_CURVE25519_LEGACY, LABEL_CURVE25519_V4, LABEL_CURVE25519_V6, LABEL_PQ_V6 } from './labels';
 
 
 export const MISLABELLED_V4_CUTOFF = Date.parse('2026-09-21T00:00:00Z');
@@ -12,7 +13,9 @@ const ALGORITHM_NAMES: Partial<Record<number, string>> = {
 	[algo.ed25519]: 'openpgp-ed25519',
 	[algo.ecdsa]: 'openpgp-ecdsa',
 	[algo.ecdh]: 'openpgp-ecdh',
-	[algo.x25519]: 'openpgp-x25519'
+	[algo.x25519]: 'openpgp-x25519',
+	[ALGO_MLDSA65_ED25519]: 'openpgp-mldsa65-ed25519',
+	[ALGO_MLKEM768_X25519]: 'openpgp-mlkem768-x25519'
 };
 
 type KeyPacket = openpgp.Key['keyPacket'] | openpgp.Subkey['keyPacket'];
@@ -22,7 +25,7 @@ function primaryLabel(packet: KeyPacket): string {
 	return packet.version === 6 ? `${name}-v6` : name;
 }
 
-const ENCRYPTING_ALGORITHMS = new Set<number>([algo.rsaEncryptSign, algo.ecdh, algo.x25519]);
+const ENCRYPTING_ALGORITHMS = new Set<number>([algo.rsaEncryptSign, algo.ecdh, algo.x25519, ALGO_MLKEM768_X25519]);
 
 function latestBinding(sub: openpgp.Subkey): openpgp.SignaturePacket | undefined {
 	let latest: openpgp.SignaturePacket | undefined;
@@ -58,6 +61,9 @@ export function keyLabel(key: openpgp.Key): string {
 	if (primary.algorithm === algo.ed25519 && enc.algorithm === algo.x25519) {
 		if (primary.version === 6) return LABEL_CURVE25519_V6;
 		if (primary.version === 4) return LABEL_CURVE25519_V4;
+	}
+	if (primary.version === 6 && primary.algorithm === ALGO_MLDSA65_ED25519 && enc.algorithm === ALGO_MLKEM768_X25519) {
+		return LABEL_PQ_V6;
 	}
 	if (
 		primary.version === 4 &&

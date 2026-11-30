@@ -29,6 +29,7 @@ export interface Profile {
 	readonly activeReadCutoff: string;
 	readonly incidentStatus: string;
 	readonly securityClaim: string;
+	readonly postQuantum: boolean;
 	readonly attackPath: readonly string[];
 }
 
@@ -86,6 +87,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "classical authenticity of account heads",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"authority secret key sits in an AMK-encrypted secret bundle",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -150,6 +152,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "classical confidentiality and authenticity of calendar data",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"calendar private key sits in a product bundle",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -212,6 +215,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "classical confidentiality of a short preview to one device; cannot support a whole-product post-quantum claim",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"device preview private key stays in the device keystore"
 		])
@@ -264,6 +268,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "authorized ingress association only, not external sender authorship",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"Vault transit key compromise forges bindings until its separate rotation"
 		])
@@ -321,6 +326,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "read and convert only; the wrapper binds no account, epoch or slot context",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"OPAQUE export key unwraps the password-amk slot",
 			"recovery export key unwraps the recovery-amk slot"
@@ -391,6 +397,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "read, verify and convert only; v1 SEIPD prefixes are unauthenticated until the whole message verifies",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"legacy private key sits in the account vault",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -456,6 +463,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "read, verify and convert only; v1 SEIPD prefixes are unauthenticated until the whole message verifies",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"legacy private key sits in the account vault",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -519,6 +527,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "read and verify only; authenticated per chunk, but the suite was chosen by recipient preferences rather than the profile",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"mailbox private key sits in an AMK-encrypted secret bundle",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -573,6 +582,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "read and convert only; never a new registration",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"stored verifier is an offline password-guessing oracle until revoked"
 		])
@@ -591,6 +601,14 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 			"sha-256"
 		]),
 		"parameters": Object.freeze([
+			Object.freeze({
+				"name": "signatureAlgorithm",
+				"value": "27"
+			}),
+			Object.freeze({
+				"name": "encryptionAlgorithm",
+				"value": "25"
+			}),
 			Object.freeze({
 				"name": "keyVersion",
 				"value": "6"
@@ -663,6 +681,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "classical confidentiality and authenticity of mail payloads against an adversary without a quantum computer",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"mailbox private key sits in an AMK-encrypted secret bundle",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -722,6 +741,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "import identity survives AMK rotation",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"secret sits in a product bundle",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -733,16 +753,18 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 	'mail-pq-v1': Object.freeze({
 		"id": "mail-pq-v1",
 		"protocolVersion": 1,
-		"status": "recognized",
-		"purpose": "next internal mailbox profile; recognized for parsing only until admitted",
-		"construction": "OpenPGP v6, RFC 9980 ML-DSA-65+Ed25519 primary signature algorithm 30, ML-KEM-768+X25519 encryption algorithm 35, v6 PKESK, v2 SEIPD with AES-256 and OCB, hash handling exactly as RFC 9980 mandates, no classical-only alternative PKESK",
+		"status": "admitted",
+		"purpose": "post-quantum internal mailbox, alias and shared-scope OpenPGP keys and payloads",
+		"construction": "OpenPGP v6, RFC 9980 ML-DSA-65+Ed25519 primary signature algorithm 30, ML-KEM-768+X25519 encryption subkey algorithm 35, v6 PKESK, v2 SEIPD with AES-256 and OCB, 64 KiB AEAD chunks, no compression, SHA-256 message digests as RFC 9980 permits for composite signatures, RFC 9980 combiners and encodings unchanged, every PKESK algorithm 35 with no classical-only alternative",
 		"primitives": Object.freeze([
 			"ml-dsa-65",
 			"ed25519",
 			"ml-kem-768",
 			"x25519",
+			"sha3-256",
 			"aes-256",
-			"ocb"
+			"ocb",
+			"sha-256"
 		]),
 		"parameters": Object.freeze([
 			Object.freeze({
@@ -760,6 +782,26 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 			Object.freeze({
 				"name": "seipdVersion",
 				"value": "2"
+			}),
+			Object.freeze({
+				"name": "aeadChunkBytes",
+				"value": "65536"
+			}),
+			Object.freeze({
+				"name": "compression",
+				"value": "none"
+			}),
+			Object.freeze({
+				"name": "cipher",
+				"value": "aes-256"
+			}),
+			Object.freeze({
+				"name": "aeadMode",
+				"value": "ocb"
+			}),
+			Object.freeze({
+				"name": "hash",
+				"value": "sha-256"
 			})
 		]),
 		"keyUses": Object.freeze([
@@ -771,35 +813,43 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"limits": Object.freeze({
 			"maxPublicKeyBytes": 262144,
 			"maxPrivateKeyBytes": 262144,
-			"maxSignatureBytes": 65536,
+			"maxSignatureBytes": 8192,
 			"maxPayloadBytes": 0,
 			"maxRecipients": 64
 		}),
 		"packetGrammar": Object.freeze([
 			"PKESKv6 algorithm 35+ SEIPDv2",
-			"v6 detached signature algorithm 30"
+			"v6 detached signature algorithm 30",
+			"v6 public key: algorithm 30 primary, self-signatures, one algorithm 35 encryption subkey"
 		]),
 		"permissions": Object.freeze({
-			"create": false,
-			"decrypt": false,
-			"verify": false
+			"create": true,
+			"decrypt": true,
+			"verify": true
 		}),
 		"dependencies": Object.freeze([]),
 		"conversionEdges": Object.freeze([]),
-		"vectorFiles": Object.freeze([]),
+		"vectorFiles": Object.freeze([
+			"key-labels.json",
+			"openpgp-pq.json",
+			"rfc9980.json",
+			"fips203-204.json"
+		]),
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "github.com/thelemail/go-crypto",
 				"version": "v0.3.0"
 			})
 		]),
-		"admitted": "",
+		"admitted": "2026-11-30",
 		"newWriteCutoff": "",
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
-		"securityClaim": "replaces the mail KEM and signature with composites; does not make OPAQUE, WebAuthn, TLS, classical trust roots or password entropy quantum-safe",
+		"securityClaim": "replaces the mail KEM and signature with RFC 9980 composites that stay secure while either component holds; does not make OPAQUE, WebAuthn, TLS, classical trust roots, device previews or password entropy quantum-safe",
+		"postQuantum": true,
 		"attackPath": Object.freeze([
 			"mailbox private key sits in an AMK-encrypted secret bundle",
+			"a classical recipient on a shared DEK removes the post-quantum claim for that DEK",
 			"OPAQUE export key unwraps the password-amk slot",
 			"recovery export key unwraps the recovery-amk slot",
 			"tested WebAuthn PRF output unwraps the passkey-amk slot",
@@ -859,6 +909,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "search tokens are unlinkable without the leaf secret",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"secret sits in a product bundle",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -922,6 +973,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "local search artifacts open only under the account's search root",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"search root sits under the product root",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -991,6 +1043,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "server never learns the password or export key; classical only, the OPRF is not quantum-safe",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"password guess against the stored record after server compromise is bounded by Argon2id",
 			"export key unwraps the password-amk slot"
@@ -1054,6 +1107,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "bundle opens only under its product root and exact context",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"product root sits in an AMK-encrypted secret bundle",
 			"OPAQUE export key unwraps the password-amk slot",
@@ -1134,6 +1188,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"activeReadCutoff": "",
 		"incidentStatus": "none",
 		"securityClaim": "a wrapper opens only under its own input key and exact context; classical 256-bit symmetric strength, bounded by the entropy of the route that produces the input key",
+		"postQuantum": false,
 		"attackPath": Object.freeze([
 			"OPAQUE export key unwraps the password-amk slot",
 			"recovery export key unwraps the recovery-amk slot",

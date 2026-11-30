@@ -7,7 +7,7 @@ import { utf8 } from './productkeys/canonical';
 import { sha256 } from './productkeys/encoding';
 import { canCreate, canDecrypt, canVerify, checkCounter, convertsTo, CounterError, isLegacyImport, isLegacyImportFormat, nextCounter } from './registry';
 
-const DIGEST = '735dfdfa173c4b637e95e27660b1b90ed37ddfeb6ffda8744c1b63d6707d7fae';
+const DIGEST = 'ce9afbbe3fc6dda9a65475d54d36c6334478cb6fae013ef70134e015e175c1eb';
 
 const vectorFiles = import.meta.glob('../interop/vectors/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -44,7 +44,7 @@ describe('profile registry', () => {
 
 	it('gates permissions by status', () => {
 		expect(canCreate('mail-classic-v1')).toBe(true);
-		expect(canCreate('mail-pq-v1') || canDecrypt('mail-pq-v1') || canVerify('mail-pq-v1')).toBe(false);
+		expect(canCreate('mail-pq-v1') && canDecrypt('mail-pq-v1') && canVerify('mail-pq-v1')).toBe(true);
 		expect(canCreate('legacy-import-amk-wrap-v1')).toBe(false);
 		expect(canDecrypt('legacy-import-amk-wrap-v1')).toBe(true);
 		expect(canCreate('secret-wrap-v3')).toBe(false);
