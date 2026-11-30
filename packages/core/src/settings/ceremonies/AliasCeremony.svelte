@@ -157,6 +157,8 @@
 		return out;
 	}
 
+	let classicScope = $state(false);
+
 	async function submitShared() {
 		const ws = workspaces.workspace?.id;
 		const accountId = auth.accountId;
@@ -190,6 +192,7 @@
 					: m.settings_ceremony_alias_err_create_key()
 			);
 		}
+		classicScope = created.profileReason === 'recipient_not_pq';
 		const grants: SharedAliasMemberGrant[] = created.grants.map((g) => ({
 			accountId: g.accountId,
 			memberKeyFingerprint: hexToB64(g.memberKeyFingerprintHex),
@@ -456,6 +459,9 @@
 					: m.settings_ceremony_alias_done_desc_single_pending()}
 		>
 			<div class="done-pill"><span class="mono">{full}</span></div>
+			{#if classicScope}
+				<div class="field-hint">{m.settings_ceremony_alias_done_classic()}</div>
+			{/if}
 		</DoneScreen>
 	{/if}
 
