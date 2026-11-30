@@ -497,6 +497,42 @@
       "signature": "wpgGABsKAAAAKQWCar5LQCKhBvkr5WrWH9akPo/8tomHL07NbjtdXKTi2Zal5ct769itAAAAANyXIFgF/kbtjEKJQJJOfBQcK7ArNkC0vCkkj15DH4RK/pgHg+/Ws+DbCpnfmKje+ZJOHluvIqaBsM7U2cnQ8/4pLGkvs1zLnWWlEDzHByCqiwGVKYGDKe3Yyt30rSz/6ktyDQ==",
       "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxioGapYVgBsAAAAgVyBjPon/JBNvcdtjAw0fDHgZxYkjWwsErR1gTXq0JwbCrwYf\nGwoAAABABYJqlhWAAwsJBwMVCggCFgACmwMCHgkioQb5K+Vq1h/WpD6P/LaJhy9O\nzW47XVyk4tmWpeXLe+vYrQUnCQIHAgAAAABQ5SADAGl4eAc/TU2PZZx8DVJCZ52Z\n9xyb03ogoiQFoNbtdc6IzQtngq9y8CXfySifMPeb3VFRG6T4J5DlhCyG8N0SUuLe\nl+/Sn8fCCifcwY5bgUa9BAMlQ3utpkFn7R5y9g7NI05vcmEgQ2FsbG93YXkgPG5v\ncmFAdGhlbGVtYWlsLnRlc3Q+wpsGExsKAAAALAWCapYVgAIZASKhBvkr5WrWH9ak\nPo/8tomHL07NbjtdXKTi2Zal5ct769itAAAAAMbeIBacuPXObJo9+5aAPhuT3t4K\nHbEsPIUukiCnPzzbsDjvGQyQ1O7jp+pbi+/DAiACoXh8VLXonx6MrIDYQWyw81Ne\n2OEifXs8aNzPWZJpu75WTvj2TRoLKQZm9lC7hgjQCs4qBmqWFYAZAAAAIK/4Gz2g\nHfijrl+hwWbPf00n1NA0z15b7HXbLjuHzENqwpsGGBsKAAAALAWCapYVgAKbDCKh\nBvkr5WrWH9akPo/8tomHL07NbjtdXKTi2Zal5ct769itAAAAAO6hINLfDsfgFriT\npPkdto2gz9tLOsfsQPHB1lof/bWlSXNoWWpxNZILU4aZeRb1z9QVhNNC3rMw0Ap6\npb8D4MKe4QFfxXr6yPEnbl9Crs6BYCsji/Uz4PzaqNWPrvlIxAmwAA==\n=hLHs\n-----END PGP PUBLIC KEY BLOCK-----",
       "expect": "signatureInvalid"
+    },
+    {
+      "name": "address-mismatch-before-label",
+      "kind": "directory",
+      "raw": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0wOS0yMVQwMDowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6IjkzNzE5ZDMyODUzNzI5NmI4NmFhNjg0MmRkNDFmMDI5MjBkMWRkZmMiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiI2N2U2ODVkYjU4MDNjYWEzZGFmNTQzNmZmYjM0Y2ZkZGVjMGQ3NzNkMGU0NmU0NjQ1N2FjNmQyNWIxNjU1YTg3IiwidmVyc2lvbiI6MX0=",
+      "signature": "wpgGABsKAAAAKQWCar5LQCKhBmfmhdtYA8qj2vVDb/s0z93sDXc9DkbkZFesbSWxZVqHAAAAAJ4UIC/1Bx2BzcMkrJNrC7aUu3AEUWZCZ4avWPm0oZrRdFcZo7r9KtssBUH5KYJ+fNpz1V5JDDy5/+zp3q544WwvMjebClmcFcp2F3COQ8m2FVWYUdmWGWze4rj6npFvP9NuAg==",
+      "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxiYEapYVgBtZwLZaAdcd9tPuWLKRl8/ogF5WR07gREKlDI1JXhsv0M0jTm9yYSBD\nYWxsb3dheSA8bm9yYUB0aGVsZW1haWwudGVzdD7CwAsEExsKAIEFgmqWFYADCwkH\nCRDdQfApINHd/EUUAAAAAAAcACBzYWx0QG5vdGF0aW9ucy5vcGVucGdwanMub3Jn\nTV9ke0/CLrpuVCN4f0OQGiv9RHzXVK8ueI1Qi5CiZ+kDFQoIAhYAAhkBApsDAh4B\nFiEEk3GdMoU3KWuGqmhC3UHwKSDR3fwAAFIEY9CRl05fle/TSkY+RhhX62/cG3oQ\nkp6vcohvVbOT4H/VK8BhjJrdCr5iwQaU+ropTUiXKLOVu20OUhJbDKe8C84mBGqW\nFYAZtuxYh+5bjdTORpaXd1Z2TXu10uUfC8/zZGkn0qnQmCjCugQYGwoAcAWCapYV\ngAkQ3UHwKSDR3fxFFAAAAAAAHAAgc2FsdEBub3RhdGlvbnMub3BlbnBncGpzLm9y\nZyx5mb7KHx6vaCCZTbayFqiT6l70sLkZwPzZm9WFDWSPApsMFiEEk3GdMoU3KWuG\nqmhC3UHwKSDR3fwAAJY/G2qoU5aIwyX2fkfQqG0aJuM2ZB5SXgA5/JUsxaE/VXFO\nlu0FcEemP0Iw0pOyuONO5iP0hD0a61jngVbTpe06CQ==\n=SeVl\n-----END PGP PUBLIC KEY BLOCK-----",
+      "address": "zoe@thelemail.test",
+      "expect": "addressMismatch"
+    },
+    {
+      "name": "served-key-unreadable",
+      "kind": "directory",
+      "raw": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMjowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImY5MmJlNTZhZDYxZmQ2YTQzZThmZmNiNjg5ODcyZjRlY2Q2ZTNiNWQ1Y2E0ZTJkOTk2YTVlNWNiN2JlYmQ4YWQiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiI2N2U2ODVkYjU4MDNjYWEzZGFmNTQzNmZmYjM0Y2ZkZGVjMGQ3NzNkMGU0NmU0NjQ1N2FjNmQyNWIxNjU1YTg3IiwidmVyc2lvbiI6MX0=",
+      "signature": "wpgGABsKAAAAKQWCar5LQCKhBmfmhdtYA8qj2vVDb/s0z93sDXc9DkbkZFesbSWxZVqHAAAAAIFmIMMgrJuGHbXRmhbE5xMwSlkhbujvEVu+eTTFYxmSt8VGd1r4B9WLNmz3VwVUDDhohsif82B2PyDb+Ij68kQSZX6IehOrGS+sRZnRRr5FgiTJAi+JHZHgtgHJva/LOgM9BQ==",
+      "publicKeyArmored": "not a key",
+      "address": "nora@thelemail.test",
+      "expect": "fingerprintMismatch"
+    },
+    {
+      "name": "served-product-identity",
+      "kind": "directory",
+      "raw": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMjowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImY5MmJlNTZhZDYxZmQ2YTQzZThmZmNiNjg5ODcyZjRlY2Q2ZTNiNWQ1Y2E0ZTJkOTk2YTVlNWNiN2JlYmQ4YWQiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiI2N2U2ODVkYjU4MDNjYWEzZGFmNTQzNmZmYjM0Y2ZkZGVjMGQ3NzNkMGU0NmU0NjQ1N2FjNmQyNWIxNjU1YTg3IiwidmVyc2lvbiI6MX0=",
+      "signature": "wpgGABsKAAAAKQWCar5LQCKhBmfmhdtYA8qj2vVDb/s0z93sDXc9DkbkZFesbSWxZVqHAAAAAGDKIDmFHBN6BaJYyF4l/6t3uAH1e+u9fWjD15bqb6hx4VjjZ8+iQe4U2lyiRML8lCHPgc+FjORMP1Ngqa2t7biPF/9rLPU59gnsovtVy41laG4p+d1IDDVkNDYpTaBk94dqDA==",
+      "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxioGapYVgBsAAAAgVyBjPon/JBNvcdtjAw0fDHgZxYkjWwsErR1gTXq0JwbCrwYf\nGwoAAABABYJqlhWAAwsJBwMVCggCFgACmwMCHgkioQb5K+Vq1h/WpD6P/LaJhy9O\nzW47XVyk4tmWpeXLe+vYrQUnCQIHAgAAAABQ5SADAGl4eAc/TU2PZZx8DVJCZ52Z\n9xyb03ogoiQFoNbtdc6IzQtngq9y8CXfySifMPeb3VFRG6T4J5DlhCyG8N0SUuLe\nl+/Sn8fCCifcwY5bgUa9BAMlQ3utpkFn7R5y9g7OKgZqlhWAGQAAACCv+Bs9oB34\no65focFmz39NJ9TQNM9eW+x12y47h8xDasKbBhgbCgAAACwFgmqWFYACmwwioQb5\nK+Vq1h/WpD6P/LaJhy9OzW47XVyk4tmWpeXLe+vYrQAAAADuoSDS3w7H4Ba4k6T5\nHbaNoM/bSzrH7EDxwdZaH/21pUlzaFlqcTWSC1OGmXkW9c/UFYTTQt6zMNAKeqW/\nA+DCnuEBX8V6+sjxJ25fQq7OgWArI4v1M+D82qjVj675SMQJsAA=\n=ejxQ\n-----END PGP PUBLIC KEY BLOCK-----",
+      "address": "nora@thelemail.test",
+      "expect": "algorithmMismatch"
+    },
+    {
+      "name": "signature-not-strict-base64",
+      "kind": "directory",
+      "raw": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMjowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImY5MmJlNTZhZDYxZmQ2YTQzZThmZmNiNjg5ODcyZjRlY2Q2ZTNiNWQ1Y2E0ZTJkOTk2YTVlNWNiN2JlYmQ4YWQiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiI2N2U2ODVkYjU4MDNjYWEzZGFmNTQzNmZmYjM0Y2ZkZGVjMGQ3NzNkMGU0NmU0NjQ1N2FjNmQyNWIxNjU1YTg3IiwidmVyc2lvbiI6MX0=",
+      "signature": "wpgGABsK\nAAAAKQWCar5LQCKhBmfmhdtYA8qj2vVDb/s0z93sDXc9DkbkZFesbSWxZVqHAAAAAFG1ICHxjqANsfqL6NTiNtfwJ/lKsAnWaasmViKPDIIXdntb4TM8v+9NvB0/1jwYByQx1mHYR31cHLwUraQwZU4+SiZ1d3kxmpctmB0D7ujIn/TB2nvb5FO7BQ00He8DZPeoBw==",
+      "publicKeyArmored": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxioGapYVgBsAAAAgVyBjPon/JBNvcdtjAw0fDHgZxYkjWwsErR1gTXq0JwbCrwYf\nGwoAAABABYJqlhWAAwsJBwMVCggCFgACmwMCHgkioQb5K+Vq1h/WpD6P/LaJhy9O\nzW47XVyk4tmWpeXLe+vYrQUnCQIHAgAAAABQ5SADAGl4eAc/TU2PZZx8DVJCZ52Z\n9xyb03ogoiQFoNbtdc6IzQtngq9y8CXfySifMPeb3VFRG6T4J5DlhCyG8N0SUuLe\nl+/Sn8fCCifcwY5bgUa9BAMlQ3utpkFn7R5y9g7NI05vcmEgQ2FsbG93YXkgPG5v\ncmFAdGhlbGVtYWlsLnRlc3Q+wpsGExsKAAAALAWCapYVgAIZASKhBvkr5WrWH9ak\nPo/8tomHL07NbjtdXKTi2Zal5ct769itAAAAAMbeIBacuPXObJo9+5aAPhuT3t4K\nHbEsPIUukiCnPzzbsDjvGQyQ1O7jp+pbi+/DAiACoXh8VLXonx6MrIDYQWyw81Ne\n2OEifXs8aNzPWZJpu75WTvj2TRoLKQZm9lC7hgjQCs4qBmqWFYAZAAAAIK/4Gz2g\nHfijrl+hwWbPf00n1NA0z15b7HXbLjuHzENqwpsGGBsKAAAALAWCapYVgAKbDCKh\nBvkr5WrWH9akPo/8tomHL07NbjtdXKTi2Zal5ct769itAAAAAO6hINLfDsfgFriT\npPkdto2gz9tLOsfsQPHB1lof/bWlSXNoWWpxNZILU4aZeRb1z9QVhNNC3rMw0Ap6\npb8D4MKe4QFfxXr6yPEnbl9Crs6BYCsji/Uz4PzaqNWPrvlIxAmwAA==\n=hLHs\n-----END PGP PUBLIC KEY BLOCK-----",
+      "address": "nora@thelemail.test",
+      "expect": "signatureInvalid"
     }
   ]
 }
