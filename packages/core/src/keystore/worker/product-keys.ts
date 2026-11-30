@@ -11,7 +11,7 @@ import type {
 } from '../protocol';
 import { sealHandoff } from '../handoff/envelope';
 import { parseGrant } from '../handoff/wire';
-import { buildConversion, historyKeys } from '../productkeys/convert';
+import { buildConversion, historyKeys, verifyHistory } from '../productkeys/convert';
 import { bytesEqual, sha256 } from '../productkeys/encoding';
 import { fail, ProductKeysError } from '../productkeys/errors';
 import { headHash, parseHeadV2, verifyHeadMac } from '../productkeys/head';
@@ -40,6 +40,7 @@ export async function handlePrepareProductKeys(args: PrepareProductKeysArgs): Pr
 			adopted = opened.root.slice();
 			wipeOpenedMailKeys(opened);
 		}
+		await verifyHistory(args.accountId, args.historyEvents, { count: args.scope.historyEventCount, root: args.scope.keyHistoryRoot });
 		const output = await buildConversion({
 			accountId: args.accountId,
 			amk: v.masterKey!,
@@ -69,6 +70,7 @@ export async function handlePrepareSuccessorHead(args: PrepareSuccessorHeadArgs)
 	if (refused) return refused;
 	const v = vaults.get(args.accountId)!;
 	try {
+		await verifyHistory(args.accountId, args.historyEvents, { count: args.scope.historyEventCount, root: args.scope.keyHistoryRoot });
 		const output = await buildSuccessor({
 			accountId: args.accountId,
 			amk: v.masterKey!,

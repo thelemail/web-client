@@ -6,7 +6,7 @@ import type { StagedCustodyVault } from '$core/custody/store';
 import { commitCustody, deleteStagedVault, getStagedVault, putJournal, putStagedVault } from '$core/custody/store';
 import type { VaultRecord } from '../idb';
 import { deleteVault } from '../idb';
-import { historyKeys } from '../productkeys/convert';
+import { historyKeys, verifyHistory } from '../productkeys/convert';
 import { b64decode, keyId } from '../productkeys/encoding';
 import { fail, ProductKeysError } from '../productkeys/errors';
 import type { OpenedMailKeys } from '../productkeys/mailCandidate';
@@ -67,6 +67,7 @@ export async function handleCustodyPrepare(args: CustodyPrepareArgs): Promise<Cu
 	const v = source(args.accountId);
 	if ('ok' in v) return v;
 	try {
+		await verifyHistory(args.accountId, args.historyEvents);
 		const upload = await buildMailCandidate({
 			accountId: args.accountId,
 			amk: v.masterKey!,

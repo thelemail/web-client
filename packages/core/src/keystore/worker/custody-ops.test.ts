@@ -4,7 +4,8 @@ import * as openpgp from 'openpgp';
 import type { CustodyJournal } from '$core/custody/journal';
 import type { StagedCustodyVault } from '$core/custody/store';
 import type { VaultRecord } from '../idb';
-import { deriveSearchLeaf, stripUserIds } from '../productkeys/convert';
+import { deriveSearchLeaf, historyGenesis, historyNext, stripUserIds } from '../productkeys/convert';
+import { encodeCanonical } from '../productkeys/canonical';
 import { b64encode, keyId, sha256 } from '../productkeys/encoding';
 import { candidateHash } from '../productkeys/candidate';
 import { fingerprintBytes } from '../productkeys/pgp';
@@ -188,21 +189,26 @@ beforeAll(async () => {
 	({ privateKey: alias } = await openpgp.generateKey({ type: 'curve25519', userIDs: [{ email: 'team@thelemail.test' }], format: 'object', config: { v6Keys: true } }));
 	wrappedAlias = (await openpgp.encrypt({ message: await openpgp.createMessage({ text: alias.armor() }), encryptionKeys: unlocked[1].toPublic() })) as string;
 	amk = crypto.getRandomValues(new Uint8Array(32));
-	const historyEvents = await Promise.all(
-		locked.map(async (k, i) => {
-			const stripped = stripUserIds(k);
-			return new TextEncoder().encode(
-				JSON.stringify({
-					eventType: 'introduced',
-					keyId: keyId(ACCOUNT, fingerprintBytes(k)),
-					keyEpoch: i + 1,
-					profileId: 'mail-classic-v1',
-					publicKeyHash: b64encode(await sha256(stripped)),
-					eventPayload: { publicKeyBytes: b64encode(stripped) }
-				})
-			);
-		})
-	);
+	const historyEvents: Uint8Array[] = [];
+	let previous = await historyGenesis(ACCOUNT);
+	for (const [i, k] of locked.entries()) {
+		const stripped = stripUserIds(k);
+		const raw = encodeCanonical({
+			type: 'thelemail-key-history-event/v1',
+			scopeId: ACCOUNT,
+			sequence: i + 1,
+			eventType: 'introduced',
+			keyId: keyId(ACCOUNT, fingerprintBytes(k)),
+			keyEpoch: i + 1,
+			profileId: 'mail-classic-v1',
+			publicKeyHash: b64encode(await sha256(stripped)),
+			previousEventHash: b64encode(previous),
+			eventPayload: { publicKeyBytes: b64encode(stripped), proofOfPossession: null },
+			authorization: { kind: 'legacy-backfill-v1' }
+		});
+		historyEvents.push(raw);
+		previous = await historyNext(previous, raw);
+	}
 	prepareArgs = {
 		accountId: ACCOUNT,
 		amkEpoch: 1,

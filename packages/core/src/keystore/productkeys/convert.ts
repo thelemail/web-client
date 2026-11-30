@@ -1,6 +1,6 @@
 import * as openpgp from 'openpgp';
 import { open } from '../pgp/profileAdapter';
-import { utf8 } from './canonical';
+import { decodeCanonical, utf8 } from './canonical';
 import { b64decode, bytesEqual, compareBytes, concat, keyId, randomUuid, sha256 } from './encoding';
 import { randomBytes, SECRET_LEN, transcriptHash } from './envelope';
 import { fail } from './errors';
@@ -445,6 +445,52 @@ export async function buildConversion(input: ConversionInput): Promise<Conversio
 			]
 		}
 	};
+}
+
+const HISTORY_DOMAIN = 'thelemail/key-history/v1';
+const HISTORY_EVENT_TYPE = 'thelemail-key-history-event/v1';
+const HISTORY_FIELDS = [
+	'authorization',
+	'eventPayload',
+	'eventType',
+	'keyEpoch',
+	'keyId',
+	'previousEventHash',
+	'profileId',
+	'publicKeyHash',
+	'scopeId',
+	'sequence',
+	'type'
+];
+
+export async function historyGenesis(scopeId: string): Promise<Uint8Array> {
+	return sha256(concat(utf8(HISTORY_DOMAIN), new Uint8Array([0]), utf8(scopeId)));
+}
+
+export async function historyNext(previous: Uint8Array, event: Uint8Array): Promise<Uint8Array> {
+	const length = new Uint8Array(8);
+	new DataView(length.buffer).setBigUint64(0, BigInt(event.length));
+	return sha256(concat(new Uint8Array([1]), previous, length, event));
+}
+
+export async function verifyHistory(
+	scopeId: string,
+	events: Uint8Array[],
+	committed?: { count: number; root: Uint8Array }
+): Promise<void> {
+	let current = await historyGenesis(scopeId);
+	for (const [i, raw] of events.entries()) {
+		const e = decodeCanonical(raw, MAX_RECORD_BYTES);
+		const fields = Object.keys(e).sort();
+		if (fields.length !== HISTORY_FIELDS.length || fields.some((f, j) => f !== HISTORY_FIELDS[j])) fail('malformed', 'history event fields');
+		if (e.type !== HISTORY_EVENT_TYPE || e.scopeId !== scopeId) fail('context', 'history event scope');
+		if (e.sequence !== i + 1) fail('context', `history sequence ${String(e.sequence)}, want ${i + 1}`);
+		if (!bytesEqual(b64decode(e.previousEventHash), current)) fail('context', `history chain breaks at ${i + 1}`);
+		current = await historyNext(current, raw);
+	}
+	if (committed && (events.length !== committed.count || !bytesEqual(current, committed.root))) {
+		fail('context', 'history does not match the committed root');
+	}
 }
 
 export function historyKeys(events: Uint8Array[]): HistoryKey[] {
