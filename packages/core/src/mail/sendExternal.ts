@@ -156,6 +156,9 @@ export async function resolveExternalKeys(
 			});
 		} catch (e) {
 			if (e instanceof SendError) throw e;
+			if (e instanceof ApiCallError && e.envelope?.error?.code === 'external_key_unusable') {
+				throw encryptionUnsupportedError(r.address);
+			}
 			if (e instanceof ApiCallError && e.status === 404) {
 				noKey(r);
 				continue;
