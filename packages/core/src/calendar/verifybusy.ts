@@ -4,6 +4,7 @@ import { canonicalise, type BusyStatement } from './busycanon';
 import { signedWhileCurrent } from '$core/directory/retired';
 import type { CalendarAuthority } from '$core/keystore/productkeys/calendar';
 import { verifyCalendarFreeBusy } from '$core/keystore/productkeys/calendar';
+import { arrayBufferBytes } from '../keys/bytes';
 
 export type BusyTrust =
 	| 'verified'
@@ -87,14 +88,14 @@ export async function verifyBusyWindows(input: VerifyBusyInput): Promise<BusyVer
 	let signature: openpgp.Signature;
 	try {
 		publicKey = await openpgp.readKey({ armoredKey: previous ? previous.publicKeyArmored : input.publicKeyArmored });
-		signature = await openpgp.readSignature({ binarySignature: b64ToBytes(input.signature) });
+		signature = await openpgp.readSignature({ binarySignature: arrayBufferBytes(b64ToBytes(input.signature)) });
 	} catch {
 		return unverified('signature_failed');
 	}
 
 	try {
 		const { signatures } = await openpgp.verify({
-			message: await openpgp.createMessage({ binary: canonicalise(input.statement) }),
+			message: await openpgp.createMessage({ binary: arrayBufferBytes(canonicalise(input.statement)) }),
 			signature,
 			verificationKeys: publicKey,
 			format: 'binary'

@@ -6,6 +6,7 @@ settings:
 
 overrides:
   '@tailwindcss/typography>postcss-selector-parser': ^6.1.5
+  '@protontech/openpgp@6.3.1-0': 6.3.1
 
 importers:
 
@@ -15,8 +16,8 @@ importers:
         specifier: ^2.25.4
         version: 2.25.4(typescript@6.0.3)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0))
       openpgp:
-        specifier: ^6.3.0
-        version: 6.3.0
+        specifier: npm:@protontech/openpgp@6.3.1
+        version: '@protontech/openpgp@6.3.1(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.5)(typescript@6.0.3))'
       vite:
         specifier: ^8.3.5
         version: 8.3.5(@types/node@26.6.5)(jiti@2.7.0)
@@ -48,8 +49,8 @@ importers:
         specifier: ^4.12.0
         version: 4.12.0
       openpgp:
-        specifier: ^6.3.0
-        version: 6.3.0
+        specifier: npm:@protontech/openpgp@6.3.1
+        version: '@protontech/openpgp@6.3.1(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.5)(typescript@6.0.3))'
     devDependencies:
       '@fortawesome/pro-regular-svg-icons':
         specifier: ^7.3.1
@@ -181,8 +182,8 @@ importers:
         specifier: ^18.0.11
         version: 18.0.11
       openpgp:
-        specifier: ^6.3.0
-        version: 6.3.0
+        specifier: npm:@protontech/openpgp@6.3.1
+        version: '@protontech/openpgp@6.3.1(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.5)(typescript@6.0.3))'
       postal-mime:
         specifier: ^2.7.4
         version: 2.7.4
@@ -329,8 +330,8 @@ importers:
         specifier: ^18.0.11
         version: 18.0.11
       openpgp:
-        specifier: ^6.3.0
-        version: 6.3.0
+        specifier: npm:@protontech/openpgp@6.3.1
+        version: '@protontech/openpgp@6.3.1(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.5)(typescript@6.0.3))'
       pdfjs-dist:
         specifier: ^6.3.289
         version: 6.3.289
@@ -565,8 +566,8 @@ importers:
         specifier: 1.31.0-dev.20260914-8d85527a0
         version: 1.31.0-dev.20260914-8d85527a0
       openpgp:
-        specifier: ^6.3.0
-        version: 6.3.0
+        specifier: npm:@protontech/openpgp@6.3.1
+        version: '@protontech/openpgp@6.3.1(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.5)(typescript@6.0.3))'
       pdfjs-dist:
         specifier: ^6.3.289
         version: 6.3.289
@@ -1201,9 +1202,14 @@ packages:
     resolution: {integrity: sha512-PConkdRdY8xc1A8+oEmQ2pGC7nnJPqWwkUb/+odjFPbof2w3zpIws77D9J9assvZg8OdB8dRe/cZdBU+BCijgA==}
     deprecated: Package no longer maintained. Relevant features are now integrated under the @protontech/crypto package.
 
-  '@protontech/openpgp@6.3.1-0':
-    resolution: {integrity: sha512-TA4wAE86bxYKxrULnnv8Uepu9hKi0e0M/zn4cwiDdgVhEzsqhaKnn3uRSY8Ba9wNcD6gSVALMlUDXdd94k85rA==}
-    engines: {node: '>= 18.0.0'}
+  '@protontech/openpgp@6.3.1':
+    resolution: {integrity: sha512-+NUfnF0rbw553xwT09YROb3TBmitumSSgOEx3eQh8LOx7CAKQzo2CLfsbBQz7KFc3+d9iMIMOKLrLzerYCtLIw==}
+    engines: {node: '>= 18.0.0', typescript: '>= 5.0.0'}
+    peerDependencies:
+      '@openpgp/web-stream-tools': ~0.3.0
+    peerDependenciesMeta:
+      '@openpgp/web-stream-tools':
+        optional: true
 
   '@rolldown/binding-android-arm-eabi@1.2.15':
     resolution: {integrity: sha512-aLcgK9gIJ3YRvrrtfSBbRa27F5WrpiTaPulnFpsHPxpUHgFlSgnU4854MHwoRGEBhfRJDWCS2WQ7lIjskE9Olw==}
@@ -2221,10 +2227,6 @@ packages:
   onnxruntime-web@1.31.0-dev.20260914-8d85527a0:
     resolution: {integrity: sha512-Iy7rtadoBgxS/LLvDr3QW38DB1PNXRnr0GJMcL0TAt7c9qjgVQl83UlGCVyeAnK2InpmW8Uc3PL8XIuqtDeF6g==}
 
-  openpgp@6.3.0:
-    resolution: {integrity: sha512-pLzCU8IgyKXPSO11eeharQkQ4GzOKNWhXq79pQarIRZEMt1/ssyr+MIuWBv1mNoenJLg04gvPx+fi4gcKZ4bag==}
-    engines: {node: '>= 18.0.0'}
-
   orderedmap@2.1.1:
     resolution: {integrity: sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==}
 
@@ -3098,14 +3100,16 @@ snapshots:
       comlink: 4.4.2
       core-js: 3.49.0
       jsmimeparser: '@protontech/jsmimeparser@3.0.2'
-      openpgp: '@protontech/openpgp@6.3.1-0'
+      openpgp: '@protontech/openpgp@6.3.1(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.5)(typescript@6.0.3))'
     transitivePeerDependencies:
       - '@types/node'
       - typescript
 
   '@protontech/jsmimeparser@3.0.2': {}
 
-  '@protontech/openpgp@6.3.1-0': {}
+  '@protontech/openpgp@6.3.1(@openpgp/web-stream-tools@0.3.1(@types/node@26.6.5)(typescript@6.0.3))':
+    optionalDependencies:
+      '@openpgp/web-stream-tools': 0.3.1(@types/node@26.6.5)(typescript@6.0.3)
 
   '@rolldown/binding-android-arm-eabi@1.2.15':
     optional: true
@@ -3976,8 +3980,6 @@ snapshots:
       onnxruntime-common: 1.31.0-dev.20260911-2a43ec07e
       platform: 1.3.6
       protobufjs: 7.6.6
-
-  openpgp@6.3.0: {}
 
   orderedmap@2.1.1: {}
 

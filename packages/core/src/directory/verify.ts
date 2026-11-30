@@ -26,6 +26,7 @@ import { lookupAccount } from '$core/api/accounts';
 import { verifyTlogProof, type TlogConsistencyProof } from './tlog/verify-tlog';
 import { checkMailIdentity, mailIdentityStatement, markBefore, type MailIdentityInput, type MailIdentityMark } from './mailIdentity';
 import { productLabel } from './productStatement';
+import { arrayBufferBytes } from '../keys/bytes';
 
 export { DirectoryVerificationError } from './errors';
 export type { DirectoryVerificationCode, DirectoryVerificationDetails, TlogOutcome } from './errors';
@@ -116,7 +117,7 @@ async function verifyDirectorySignature(
 	}
 	let signature;
 	try {
-		signature = await openpgp.readSignature({ binarySignature: signatureBytes });
+		signature = await openpgp.readSignature({ binarySignature: arrayBufferBytes(signatureBytes) });
 	} catch (e) {
 		throw new DirectoryVerificationError(
 			'signature_invalid',
@@ -127,7 +128,7 @@ async function verifyDirectorySignature(
 	let verifyResult;
 	try {
 		verifyResult = await openpgp.verify({
-			message: await openpgp.createMessage({ binary: raw }),
+			message: await openpgp.createMessage({ binary: arrayBufferBytes(raw) }),
 			signature,
 			verificationKeys: await loadSigningKey()
 		});

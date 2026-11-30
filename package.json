@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@inlang/paraglide-js": "^2.25.4",
-    "openpgp": "^6.3.0",
+    "openpgp": "npm:@protontech/openpgp@6.3.1",
     "vite": "^8.3.5"
   }
 }

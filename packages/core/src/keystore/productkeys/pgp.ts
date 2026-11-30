@@ -3,6 +3,7 @@ import { bytesEqual, sha256 } from './encoding';
 import { transcript } from './envelope';
 import { fail } from './errors';
 import { PROFILE } from './profiles';
+import { arrayBufferBytes } from '../../keys/bytes';
 
 const MAX_PUBLIC_KEY_BYTES = 256 << 10;
 const MAX_SIGNATURE_BYTES = 64 << 10;
@@ -18,7 +19,7 @@ export async function parsePublicKey(raw: Uint8Array): Promise<openpgp.PublicKey
 	if (raw.length === 0 || raw.length > MAX_PUBLIC_KEY_BYTES) fail('profile', 'public key size');
 	let key: openpgp.Key;
 	try {
-		key = await openpgp.readKey({ binaryKey: raw });
+		key = await openpgp.readKey({ binaryKey: arrayBufferBytes(raw) });
 	} catch {
 		fail('profile', 'not a public key');
 	}
@@ -68,7 +69,7 @@ export async function validateProfile(profileId: string, key: openpgp.Key): Prom
 }
 
 export async function signTranscript(domain: string, raw: Uint8Array, key: openpgp.PrivateKey): Promise<Uint8Array> {
-	const message = await openpgp.createMessage({ binary: transcript(domain, raw) });
+	const message = await openpgp.createMessage({ binary: arrayBufferBytes(transcript(domain, raw)) });
 	const sig = await openpgp.sign({ message, signingKeys: key, detached: true, format: 'binary' });
 	return sig as Uint8Array;
 }
@@ -77,7 +78,7 @@ export async function verifyTranscript(domain: string, raw: Uint8Array, signatur
 	if (signature.length === 0 || signature.length > MAX_SIGNATURE_BYTES) fail('signature');
 	let sig: openpgp.Signature;
 	try {
-		sig = await openpgp.readSignature({ binarySignature: signature });
+		sig = await openpgp.readSignature({ binarySignature: arrayBufferBytes(signature) });
 	} catch {
 		fail('signature');
 	}
@@ -96,7 +97,7 @@ export async function verifyTranscript(domain: string, raw: Uint8Array, signatur
 	) {
 		fail('signature');
 	}
-	const message = await openpgp.createMessage({ binary: transcript(domain, raw) });
+	const message = await openpgp.createMessage({ binary: arrayBufferBytes(transcript(domain, raw)) });
 	try {
 		const result = await openpgp.verify({ message, signature: sig, verificationKeys: key, expectSigned: true, format: 'binary' });
 		await result.signatures[0].verified;

@@ -2,6 +2,7 @@ import * as openpgp from 'openpgp';
 
 import { keyCreationDate } from '$core/keystore/opaque-params';
 import { generateCurve25519Key } from './pgpKeys';
+import { arrayBufferBytes } from './bytes';
 
 export const READ_DELEGATION_AUTHORIZATION_TYPE = 'thelemail-read-delegation/v1';
 
@@ -55,6 +56,6 @@ export function canonicaliseAuthorization(a: ReadDelegationAuthorization): Uint8
 }
 
 export async function armorDetachedSignature(binary: Uint8Array): Promise<string> {
-	const signature = await openpgp.readSignature({ binarySignature: binary });
+	const signature = await openpgp.readSignature({ binarySignature: arrayBufferBytes(binary) });
 	return signature.armor();
 }

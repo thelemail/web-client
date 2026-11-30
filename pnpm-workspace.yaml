@@ -7,6 +7,7 @@ minimumReleaseAgeExclude:
   - '@thelemail/*'
 overrides:
   '@tailwindcss/typography>postcss-selector-parser': ^6.1.5
+  '@protontech/openpgp@6.3.1-0': 6.3.1
 allowBuilds:
   core-js: false
   protobufjs: false

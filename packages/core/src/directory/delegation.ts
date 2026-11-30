@@ -10,6 +10,7 @@ import {
 	DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX,
 	DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED
 } from './signing-key';
+import { arrayBufferBytes } from '../keys/bytes';
 
 export * from './delegation-statement';
 
@@ -99,9 +100,9 @@ export async function verifyDelegation(
 
 	const signingKey = await openpgp.readKey({ armoredKey: DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED });
 	const signature = await openpgp.readSignature({
-		binarySignature: base64ToBytes(delegation.statementSignature)
+		binarySignature: arrayBufferBytes(base64ToBytes(delegation.statementSignature))
 	});
-	const message = await openpgp.createMessage({ binary: canonicaliseDelegation(statement) });
+	const message = await openpgp.createMessage({ binary: arrayBufferBytes(canonicaliseDelegation(statement)) });
 	const result = await openpgp.verify({
 		message,
 		signature,
