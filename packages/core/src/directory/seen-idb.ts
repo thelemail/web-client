@@ -1,4 +1,5 @@
 import { openDb, DIRECTORY_SEEN_STORE } from '$core/idb';
+import type { MailIdentityMark } from './mailIdentity';
 
 export interface SeenRecord {
 	address: string;
@@ -7,6 +8,7 @@ export interface SeenRecord {
 	accountId?: string;
 	firstSeenAt: number;
 	lastSeenAt: number;
+	mailIdentity?: MailIdentityMark;
 }
 
 export async function getSeen(address: string): Promise<SeenRecord | null> {

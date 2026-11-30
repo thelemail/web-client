@@ -4,6 +4,8 @@ const calls = vi.hoisted(() => ({
 	list: [] as (string | undefined)[],
 	update: [] as { input: Record<string, unknown>; accountId: string | undefined }[],
 	reformat: [] as { accountId: string; emails: string[] }[],
+	history: [] as { accountId: string; events: Uint8Array[] }[],
+	cryptoState: [] as string[],
 	commit: [] as { accountId: string; encryptedPrivateKey: string }[]
 }));
 
@@ -18,7 +20,17 @@ const behaviour = vi.hoisted(() => ({
 	updateGate: null as null | { promise: Promise<void>; release: () => void },
 	staleOnce: false,
 	reloads: [] as string[],
-	mailOnly: [] as string[]
+	mailOnly: [] as string[],
+	materialChanged: false
+}));
+
+const historyEvent = new Uint8Array([1, 2, 3]);
+
+vi.mock('$core/auth/product-keys', () => ({
+	loadCryptoState: async (accountId: string) => {
+		calls.cryptoState.push(accountId);
+		return { state: {}, events: [historyEvent] };
+	}
 }));
 
 vi.mock('$core/api/addresses', () => ({
@@ -32,6 +44,10 @@ vi.mock('$core/api/me', () => ({
 	updateKeys: async (input: Record<string, unknown>, accountId?: string) => {
 		calls.update.push({ input, accountId });
 		if (behaviour.updateGate) await behaviour.updateGate.promise;
+		if (behaviour.materialChanged) {
+			const { ApiCallError } = await import('$core/api/types');
+			throw new ApiCallError(422, { error: { code: 'key_material_changed', message: 'changed' } }, 'changed');
+		}
 		if (behaviour.staleOnce) {
 			behaviour.staleOnce = false;
 			const { ApiCallError } = await import('$core/api/types');
@@ -58,8 +74,9 @@ vi.mock('$core/keystore/keystore-client', () => ({
 		status: async () => ({
 			accounts: behaviour.mailOnly.map((accountId) => ({ accountId, email: '', unlocked: true, hasPersistent: false, authScheme: 'opaque_v1', mailOnly: true }))
 		}),
-		reformatKeyWithUids: async ({ accountId, emails }: { accountId: string; emails: string[] }) => {
+		reformatKeyWithUids: async ({ accountId, emails, historyEvents }: { accountId: string; emails: string[]; historyEvents: Uint8Array[] }) => {
 			calls.reformat.push({ accountId, emails });
+			calls.history.push({ accountId, events: historyEvents });
 			return behaviour.reformat(accountId, emails);
 		},
 		commitReformattedKey: async (args: { accountId: string; encryptedPrivateKey: string }) => {
@@ -83,10 +100,13 @@ beforeEach(() => {
 	calls.list.length = 0;
 	calls.update.length = 0;
 	calls.reformat.length = 0;
+	calls.history.length = 0;
+	calls.cryptoState.length = 0;
 	calls.commit.length = 0;
 	behaviour.addresses = {};
 	behaviour.updateGate = null;
 	behaviour.staleOnce = false;
+	behaviour.materialChanged = false;
 	behaviour.reloads = [];
 	behaviour.reformat = () => ({
 		ok: true,
@@ -114,6 +134,25 @@ describe('syncAddressUids', () => {
 			{ input: { publicKeyArmored: 'pub', encryptedPrivateKey: 'enc' }, accountId: 'acct-b' }
 		]);
 		expect(calls.commit).toEqual([{ accountId: 'acct-b', encryptedPrivateKey: 'enc' }]);
+	});
+
+	it('rebuilds from the key history of the account being synced', async () => {
+		await syncAddressUids('acct-b', ['b@thelemail.com']);
+
+		expect(calls.cryptoState).toEqual(['acct-b']);
+		expect(calls.history).toEqual([{ accountId: 'acct-b', events: [historyEvent] }]);
+	});
+
+	it('does not retry or commit when the server refuses changed key material', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		behaviour.materialChanged = true;
+
+		await syncAddressUids('acct-b', ['b@thelemail.com']);
+
+		expect(calls.update).toHaveLength(1);
+		expect(calls.commit).toEqual([]);
+		expect(behaviour.reloads).toEqual([]);
+		expect(warn).toHaveBeenCalled();
 	});
 
 	it('leaves the key of a mail-only vault alone and still syncs other accounts', async () => {

@@ -78,7 +78,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "github.com/thelemail/go-crypto",
-				"version": "v0.2.0"
+				"version": "v0.3.0"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -142,7 +142,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "github.com/thelemail/go-crypto",
-				"version": "v0.2.0"
+				"version": "v0.3.0"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -383,7 +383,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "github.com/thelemail/go-crypto",
-				"version": "v0.2.0"
+				"version": "v0.3.0"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -448,7 +448,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "github.com/thelemail/go-crypto",
-				"version": "v0.2.0"
+				"version": "v0.3.0"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -511,7 +511,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "github.com/thelemail/go-crypto",
-				"version": "v0.2.0"
+				"version": "v0.3.0"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -655,7 +655,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "github.com/thelemail/go-crypto",
-				"version": "v0.2.0"
+				"version": "v0.3.0"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -790,7 +790,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "github.com/thelemail/go-crypto",
-				"version": "v0.2.0"
+				"version": "v0.3.0"
 			})
 		]),
 		"admitted": "",

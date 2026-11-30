@@ -3,6 +3,7 @@ import { updateKeys } from '$core/api/me';
 import { listMyAddresses } from '$core/api/addresses';
 import { ApiCallError } from '$core/api/types';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
+import { loadCryptoState } from '$core/auth/product-keys';
 
 interface Pending {
 	sig: string;
@@ -58,7 +59,8 @@ async function doSync(accountId: string, emails?: string[]): Promise<void> {
 			addressEmails = [...addresses].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)).map((a) => a.email);
 		}
 		for (let attempt = 0; attempt < 2; attempt++) {
-			const reformatted = await keystore.reformatKeyWithUids({ accountId, emails: addressEmails });
+			const { events } = await loadCryptoState(accountId);
+			const reformatted = await keystore.reformatKeyWithUids({ accountId, emails: addressEmails, historyEvents: events });
 			if (!reformatted.ok) {
 				if (reformatted.code !== 'locked' && reformatted.code !== 'no_key_password') {
 					console.warn('uid-sync: reformat failed', reformatted.code);

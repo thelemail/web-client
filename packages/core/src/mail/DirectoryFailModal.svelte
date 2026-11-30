@@ -90,6 +90,12 @@
 				return m.mail_dirfail_plain_algorithm_mismatch();
 			case 'version_rolled_back':
 				return m.mail_dirfail_plain_version_rolled_back();
+			case 'key_material_mismatch':
+				return m.mail_dirfail_plain_key_material_mismatch();
+			case 'mail_identity_invalid':
+				return m.mail_dirfail_plain_mail_identity_invalid();
+			case 'mail_identity_rolled_back':
+				return m.mail_dirfail_plain_mail_identity_rolled_back();
 			case 'fingerprint_changed':
 				return m.mail_dirfail_plain_fingerprint_changed();
 			case 'key_transition_invalid':
@@ -134,9 +140,15 @@
 					[m.mail_dirfail_accepted_here(), ACCEPTED_LABELS]
 				];
 			case 'version_rolled_back':
+			case 'mail_identity_rolled_back':
 				return [
 					[m.mail_dirfail_verified_before(), version(seenVersion)],
 					[m.mail_dirfail_server_now_serves(), version(servedVersion)]
+				];
+			case 'key_material_mismatch':
+				return [
+					[m.mail_dirfail_address(), addr],
+					[m.mail_dirfail_server_returned(), servedKeyFingerprint]
 				];
 			case 'fingerprint_changed':
 			case 'key_transition_invalid':

@@ -6,9 +6,10 @@ import {
 	generateCurve25519Key,
 	lockKey,
 	reformatWithUserIDs,
-	selfSignaturesPostdateCreation,
+	uidCertificationsPostdateCreation,
 	V6_KEY_CONFIG
 } from './pgpKeys';
+import { keyMaterial, spliceIdentities } from './keyMaterial';
 
 const email = 'alice@example.com';
 
@@ -187,14 +188,15 @@ describe('signatures made before a reformat', () => {
 				{ email: 'alias@example.com' }
 			]);
 
-			expect(selfSignaturesPostdateCreation(reformatted)).toBe(false);
+			expect(uidCertificationsPostdateCreation(reformatted)).toBe(false);
 			expect(await verifies(armored, recipient, reformatted.toPublic())).toBe(true);
 		});
 
-		it(`verify again once a v${version} key re-stamped at reformat time is repaired`, async () => {
+		it(`verify again once a v${version} key re-stamped at reformat time is rebuilt from its history material`, async () => {
 			const sender = await keyPair(version, email);
 			const recipient = await keyPair(version, 'bob@example.com');
 			const armored = await signedTo(sender, recipient);
+			const material = await keyMaterial(sender.toPublic().write());
 
 			const { privateKey: restamped } = await openpgp.reformatKey({
 				privateKey: sender,
@@ -202,12 +204,15 @@ describe('signatures made before a reformat', () => {
 				format: 'object',
 				config: version === 6 ? V6_KEY_CONFIG : undefined
 			});
-			expect(selfSignaturesPostdateCreation(restamped)).toBe(true);
+			expect(uidCertificationsPostdateCreation(restamped)).toBe(true);
 			expect(await verifies(armored, recipient, restamped.toPublic())).toBe(false);
 
-			const { privateKey: repaired } = await reformatWithUserIDs(restamped, [{ email }]);
+			const locked = await lockKey(restamped, 'pass');
+			const { privateKey: certified } = await reformatWithUserIDs(restamped, [{ email }]);
+			const rebuilt = await spliceIdentities(material, certified.toPublic().write(), locked.write());
+			const repaired = await openpgp.decryptKey({ privateKey: await openpgp.readPrivateKey({ binaryKey: rebuilt.privateKey }), passphrase: 'pass' });
 			expect(repaired.getFingerprint()).toBe(sender.getFingerprint());
-			expect(selfSignaturesPostdateCreation(repaired)).toBe(false);
+			expect(uidCertificationsPostdateCreation(repaired)).toBe(false);
 			expect(await verifies(armored, recipient, repaired.toPublic())).toBe(true);
 			await expect(repaired.getSigningKey()).resolves.toBeDefined();
 			await expect(repaired.getEncryptionKey()).resolves.toBeDefined();
@@ -216,6 +221,6 @@ describe('signatures made before a reformat', () => {
 
 	it('does not flag a freshly generated key', async () => {
 		const { privateKey } = await generate();
-		expect(selfSignaturesPostdateCreation(privateKey)).toBe(false);
+		expect(uidCertificationsPostdateCreation(privateKey)).toBe(false);
 	});
 });

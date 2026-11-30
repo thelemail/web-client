@@ -24,6 +24,8 @@ import { TLOG_POLICY } from './tlog/policy';
 import { tlogStateStore } from './tlog/state-idb';
 import { lookupAccount } from '$core/api/accounts';
 import { verifyTlogProof, type TlogConsistencyProof } from './tlog/verify-tlog';
+import { checkMailIdentity, mailIdentityStatement, markBefore, type MailIdentityInput, type MailIdentityMark } from './mailIdentity';
+import { productLabel } from './productStatement';
 
 export { DirectoryVerificationError } from './errors';
 export type { DirectoryVerificationCode, DirectoryVerificationDetails, TlogOutcome } from './errors';
@@ -41,6 +43,7 @@ export interface LookupInputForVerification {
 	tlogProof?: string;
 	tlogConsistency?: TlogConsistencyProof;
 	previousKey?: PreviousKeyInput;
+	mailIdentity?: MailIdentityInput;
 }
 
 let cachedSigningKey: openpgp.PublicKey | null = null;
@@ -278,6 +281,32 @@ interface CheckedStatement {
 	address: string;
 	tlog: TlogOutcome;
 	enforced: DirectoryVerificationError | null;
+	mailIdentity: MailIdentityMark | null;
+}
+
+async function checkMailIdentityOf(
+	lookup: LookupInputForVerification,
+	stmt: DirectoryStatement,
+	servedKey: openpgp.Key,
+	requested: string
+): Promise<MailIdentityMark | null> {
+	const input = lookup.mailIdentity;
+	if (!input) return null;
+	const raw = mailIdentityStatement(input, stmt.accountId, requested);
+	try {
+		await verifyDirectoryRecord({
+			raw,
+			signatureB64: input.statementSignature,
+			label: productLabel('app', stmt.accountId),
+			tlogProof: input.statementTlogProof,
+			tlogConsistency: input.statementTlogConsistency,
+			refetchConsistency: async (since) => (await lookupAccount(requested, since)).mailIdentity?.statementTlogConsistency
+		});
+	} catch (e) {
+		if (e instanceof DirectoryVerificationError && PENDING_TLOG_CODES.has(e.code)) return null;
+		throw e;
+	}
+	return checkMailIdentity(input, stmt.accountId, raw, servedKey, lookup.publicKeyArmored, requested);
 }
 
 async function checkStatement(
@@ -338,8 +367,9 @@ async function checkStatement(
 		);
 	}
 
+	const mailIdentity = await checkMailIdentityOf(lookup, stmt, servedKey, requested);
 	const { outcome: tlog, enforced } = await checkTlog(lookup, raw, requested);
-	return { stmt, address, tlog, enforced };
+	return { stmt, address, tlog, enforced, mailIdentity };
 }
 
 export async function verifyDirectoryLookup(
@@ -348,9 +378,9 @@ export async function verifyDirectoryLookup(
 	opts: VerifyOptions = {}
 ): Promise<DirectoryVerificationResult> {
 	const requested = requestedAddressNormalised;
-	const { stmt, address, tlog, enforced } = await checkStatement(lookup, requested);
+	const { stmt, address, tlog, enforced, mailIdentity } = await checkStatement(lookup, requested);
 	try {
-		return await settlePin(lookup, stmt, address, requested, tlog, enforced, opts);
+		return await settlePin(lookup, stmt, address, requested, tlog, enforced, mailIdentity, opts);
 	} catch (e) {
 		if (e instanceof DirectoryVerificationError && !e.tlog) e.tlog = tlog;
 		throw e;
@@ -436,6 +466,7 @@ async function settlePin(
 	requested: string,
 	tlog: TlogOutcome,
 	enforced: DirectoryVerificationError | null,
+	mailIdentity: MailIdentityMark | null,
 	opts: VerifyOptions
 ): Promise<DirectoryVerificationResult> {
 	const seen = await getSeen(address);
@@ -508,6 +539,15 @@ async function settlePin(
 
 	if (enforced) throw enforced;
 
+	const pinnedIdentity = seen?.mailIdentity && seen.accountId === stmt.accountId ? seen.mailIdentity : undefined;
+	if (pinnedIdentity && (!mailIdentity || markBefore(mailIdentity, pinnedIdentity))) {
+		throw new DirectoryVerificationError('mail_identity_rolled_back', 'the account-signed record of this key is missing or older than one seen before', {
+			requestedAddress: requested,
+			previousVersion: pinnedIdentity.delegationRevision,
+			currentVersion: mailIdentity?.delegationRevision
+		});
+	}
+
 	const now = Date.now();
 	await upsertSeen({
 		address,
@@ -515,7 +555,8 @@ async function settlePin(
 		keyFingerprint: stmt.keyFingerprint,
 		accountId: stmt.accountId,
 		firstSeenAt: seen?.firstSeenAt ?? now,
-		lastSeenAt: now
+		lastSeenAt: now,
+		mailIdentity: mailIdentity ?? pinnedIdentity
 	});
 
 	return {

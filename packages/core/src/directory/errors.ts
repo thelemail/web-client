@@ -24,7 +24,10 @@ export type DirectoryVerificationCode =
 	| 'tlog_tree_rolled_back'
 	| 'tlog_checkpoint_conflict'
 	| 'tlog_consistency_unavailable'
-	| 'tlog_consistency_invalid';
+	| 'tlog_consistency_invalid'
+	| 'key_material_mismatch'
+	| 'mail_identity_invalid'
+	| 'mail_identity_rolled_back';
 
 export type KeyTransitionState =
 	| 'absent'
