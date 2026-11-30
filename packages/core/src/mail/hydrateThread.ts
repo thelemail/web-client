@@ -36,6 +36,7 @@ import { sentByFrom } from '$core/mail/sentBy';
 import { auth } from '$core/stores/auth.svelte';
 import { accountSettings } from '$core/stores/accountSettings.svelte';
 import { m } from '$paraglide/messages.js';
+import { transitionsComplete } from '$core/directory/transitions';
 
 export interface HydratedThread {
 	entries: ThreadEntry[];
@@ -143,7 +144,8 @@ function previousSignerFingerprint(
 	const match = directory.statement.keyTransitions.find((t) =>
 		issuerFp ? t.previousKeyFingerprint === issuerFp : !!issuerId && keyIdHex(t.previousKeyFingerprint) === issuerId
 	);
-	return match?.previousKeyFingerprint ?? null;
+	if (match) return match.previousKeyFingerprint;
+	return issuerFp && !transitionsComplete(directory.statement) ? issuerFp : null;
 }
 
 async function verifyWithPreviousKey(

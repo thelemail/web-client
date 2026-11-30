@@ -1,8 +1,9 @@
 import * as openpgp from 'openpgp';
 import { arrayBufferBytes } from '../keys/bytes';
+import { LIMITS } from '../interop/generated/profile-ids';
 
 export const KEY_TRANSITION_TYPE = 'thelemail-key-transition/v1';
-export const MAX_TRANSITION_SIGNATURE_BYTES = 1024;
+export const MAX_TRANSITION_SIGNATURE_BYTES = LIMITS.maxSignatureBytes;
 
 export type KeyTransitionErrorCode =
 	| 'malformed'

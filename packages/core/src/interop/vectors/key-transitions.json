@@ -45,7 +45,7 @@
     {
       "name": "classic-inline",
       "statement": "{\"accountId\":\"4b1f2c3d-5e6f-4a7b-8c9d-0e1f2a3b4c5d\",\"address\":\"nora@thelemail.test\",\"issuedAt\":\"2026-10-01T12:00:00Z\",\"keyAlgorithm\":\"openpgp-mldsa65-mlkem768-v6\",\"keyFingerprint\":\"abababababababababababababababababababababababababababababababab\",\"keyTransitionCount\":3,\"keyTransitions\":[{\"previousKeyFingerprint\":\"08420044785165778e54afbd24234eef9800970d1e75badd55312e7de0d17423\",\"retiredAt\":\"2026-10-01T11:00:00Z\",\"signature\":\"0sGrs4ay3aLGc8m4C/kRTB6hphJfj10kyXpyhy+uEnwqqdotBlm73R6mp3VLqcRYDAH7ETvSGUEaLQy/AkgxgPYCw/pYHfKM4GyKhoQNGnpi2TEx9B6gZcYynB9aEeUa/10xNYnjFZuMV58RMHWS/HmJXL7o5L4CY5EUcLC5IzREL8vOqH0N6U9qVfhp5QMuDtWGT5yV\"},{\"previousKeyFingerprint\":\"8f1e723bfebe33dec85106628da52c0e26fdbed842553912675d730f8d3a0649\",\"retiredAt\":\"2026-10-01T10:00:00Z\",\"signature\":\"56GgFA5bI7DS2c0kL5Dy0on3p3reJsog/zVixkO9kn0BSYW8Ar7cSP3CzG2Q0gfaZ8CkKKMLZYuF0V1Kv2bgJm0EP3lEn7GhsvQWA0RqaF3iMqJcGsGA3+XOH/LQG5+HaI4r+YNpLuzpJ1S7m/uC25II1wP+ehcmVbLlkW+9Mv/yk5mQ4qZnKW9lN3JZGqHabO6PJINh\"},{\"previousKeyFingerprint\":\"8094b3f737b45b50e92b9d8ebccd3b2c808d45a4a630c3cfc5b2670b15ba9381\",\"retiredAt\":\"2026-10-01T09:00:00Z\",\"signature\":\"KO5Md4HIALOpG9LmvNx2hMsrf6pBsZmjVuaAzI2TRLvm5L/T7LJ+aUhnt5s8S+P/I75xKKm9R7cudhE/2lYCBm2RFXL7r5JOM/C0eszzBnEhFoleoIYBdBWtjWUBffbvQqrSHdV/xikFuL2Q6KNqKWNamgqXwK8S7PL25or0LIT25JuPEZmHUELwK+bPuj+1DyIeMI8j\"}],\"keyTransitionsHead\":\"88186615b1d731b2fc295220fa5aa4f0640ea11f007b0e1901fe3eb93bec81d5\",\"signingKeyFingerprint\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"version\":7}",
-      "pages": null,
+      "pages": [],
       "complete": true,
       "valid": true,
       "fingerprints": [

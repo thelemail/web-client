@@ -15,6 +15,7 @@ import {
 	type DirectoryVerificationCode,
 	type DirectoryVerificationDetails
 } from '$core/directory/errors';
+import { transitionsComplete } from '$core/directory/transitions';
 
 export interface DirectoryTrust {
 	ok: boolean;
@@ -220,7 +221,8 @@ export async function previousSenderKey(
 	if (hit && Date.now() - hit.at < TRUST_TTL_MS) return hit.value;
 	let value: PreviousSenderKey | null = null;
 	const trust = await directoryTrust(accountId, address);
-	const listed = trust?.ok && trust.statement?.keyTransitions.some((t) => t.previousKeyFingerprint === fingerprint);
+	const stmt = trust?.ok ? trust.statement : undefined;
+	const listed = !!stmt && (stmt.keyTransitions.some((t) => t.previousKeyFingerprint === fingerprint) || !transitionsComplete(stmt));
 	if (listed) {
 		try {
 			const [lookup, { verifyDirectoryLookup, verifiedPreviousKey }] = await Promise.all([
@@ -228,7 +230,7 @@ export async function previousSenderKey(
 				import('$core/directory/verify')
 			]);
 			const res = await verifyDirectoryLookup(lookup, address);
-			const found = await verifiedPreviousKey(res.statement, lookup.previousKey, fingerprint);
+			const found = await verifiedPreviousKey(res.statement, lookup.previousKey, fingerprint, lookup.keyTransitionPages);
 			if (found) {
 				value = {
 					fingerprintHex: fingerprint,

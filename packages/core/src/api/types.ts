@@ -1503,6 +1503,7 @@ export interface AccountLookupResponse {
 	directoryStatementRaw?: string;
 	directorySignature: string;
 	previousKey?: AccountLookupPreviousKey;
+	keyTransitionPages?: string[];
 	tlogProof?: string;
 	tlogConsistency?: TlogConsistencyProof;
 	delegations?: SigningDelegation[];

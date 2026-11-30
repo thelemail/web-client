@@ -1,5 +1,7 @@
-export const MAX_STATEMENT_BYTES = 8192;
+export const MAX_STATEMENT_BYTES = 16384;
 export const MAX_KEY_TRANSITIONS = 16;
+export const MAX_TRANSITION_PAGE_ENTRIES = 128;
+export const MAX_TRANSITION_PAGE_BYTES = 1 << 20;
 
 const MAX_VERSION = 2n ** 53n - 1n;
 
@@ -28,6 +30,7 @@ export interface StatementKeyTransition {
 	retiredAt: string;
 	retiredAtMillis: number;
 	signature: Uint8Array;
+	signatureBase64: string;
 }
 
 export interface DirectoryStatement {
@@ -36,7 +39,9 @@ export interface DirectoryStatement {
 	issuedAt: string;
 	keyAlgorithm: string;
 	keyFingerprint: string;
+	keyTransitionCount: number;
 	keyTransitions: StatementKeyTransition[];
+	keyTransitionsHead: string;
 	signingKeyFingerprint: string;
 	version: number;
 }
@@ -85,13 +90,16 @@ function statementFromObject(root: JsonValue): DirectoryStatement {
 	const issuedAt = timestampMember(root.members, 'issuedAt').text;
 	const version = versionMember(root.members);
 	const keyTransitions = transitionsMember(root.members);
+	const { count: keyTransitionCount, head: keyTransitionsHead } = transitionCommitment(root.members, keyTransitions.length);
 	return {
 		accountId,
 		address,
 		issuedAt,
 		keyAlgorithm,
 		keyFingerprint,
+		keyTransitionCount,
 		keyTransitions,
+		keyTransitionsHead,
 		signingKeyFingerprint,
 		version
 	};
@@ -134,6 +142,33 @@ function versionMember(members: Map<string, JsonValue>): number {
 	return Number(n);
 }
 
+function transitionCommitment(members: Map<string, JsonValue>, inline: number): { count: number; head: string } {
+	const count = members.get('keyTransitionCount');
+	const head = members.get('keyTransitionsHead');
+	if (!count && !head) return { count: 0, head: '' };
+	if (!count) throw fieldError('keyTransitionCount', 'is missing');
+	if (!head) throw fieldError('keyTransitionsHead', 'is missing');
+	if (count.kind !== 'number' || !count.integer) throw fieldError('keyTransitionCount', 'is not an integer');
+	const n = BigInt(count.text);
+	if (n < 1n || n > MAX_VERSION) throw fieldError('keyTransitionCount', 'is out of range');
+	if (inline < 1 || BigInt(inline) > n) {
+		throw fieldError('keyTransitions', 'must hold the newest transitions of keyTransitionCount');
+	}
+	const text = stringMember(members, 'keyTransitionsHead');
+	if (!/^[0-9a-f]{64}$/.test(text)) throw fieldError('keyTransitionsHead', 'is not lowercase hex of 64 characters');
+	return { count: Number(n), head: text };
+}
+
+function parseTransitionEntry(item: JsonValue, prefix: string): StatementKeyTransition {
+	if (item.kind !== 'object') throw fieldError(prefix, 'is not an object');
+	const previousKeyFingerprint = fingerprintMember(item.members, 'previousKeyFingerprint', `${prefix}.previousKeyFingerprint`);
+	const retiredAt = timestampMember(item.members, 'retiredAt', `${prefix}.retiredAt`);
+	const signatureBase64 = stringMember(item.members, 'signature', `${prefix}.signature`);
+	const signature = decodeStrictBase64(signatureBase64);
+	if (!signature) throw fieldError(`${prefix}.signature`, 'is not standard base64');
+	return { previousKeyFingerprint, retiredAt: retiredAt.text, retiredAtMillis: retiredAt.millis, signature, signatureBase64 };
+}
+
 function transitionsMember(members: Map<string, JsonValue>): StatementKeyTransition[] {
 	const v = members.get('keyTransitions');
 	if (!v) return [];
@@ -141,25 +176,43 @@ function transitionsMember(members: Map<string, JsonValue>): StatementKeyTransit
 	if (v.items.length < 1 || v.items.length > MAX_KEY_TRANSITIONS) {
 		throw fieldError('keyTransitions', `must hold 1 to ${MAX_KEY_TRANSITIONS} elements`);
 	}
-	return v.items.map((item, i) => {
-		const prefix = `keyTransitions[${i}]`;
-		if (item.kind !== 'object') throw fieldError(prefix, 'is not an object');
-		const previousKeyFingerprint = fingerprintMember(
-			item.members,
-			'previousKeyFingerprint',
-			`${prefix}.previousKeyFingerprint`
-		);
-		const retiredAt = timestampMember(item.members, 'retiredAt', `${prefix}.retiredAt`);
-		const signatureText = stringMember(item.members, 'signature', `${prefix}.signature`);
-		const signature = decodeStrictBase64(signatureText);
-		if (!signature) throw fieldError(`${prefix}.signature`, 'is not standard base64');
-		return {
-			previousKeyFingerprint,
-			retiredAt: retiredAt.text,
-			retiredAtMillis: retiredAt.millis,
-			signature
-		};
-	});
+	return v.items.map((item, i) => parseTransitionEntry(item, `keyTransitions[${i}]`));
+}
+
+export interface TransitionPage {
+	keyTransitions: StatementKeyTransition[];
+	offset: number;
+	total: number;
+}
+
+function smallInteger(v: JsonValue | undefined, field: string, min: number): number {
+	if (!v) throw fieldError(field, 'is missing');
+	if (v.kind !== 'number' || !v.integer) throw fieldError(field, 'is not an integer');
+	const n = BigInt(v.text);
+	if (n < BigInt(min) || n > MAX_VERSION) throw fieldError(field, 'is out of range');
+	return Number(n);
+}
+
+export function parseTransitionPage(raw: string): TransitionPage {
+	if (new TextEncoder().encode(raw).length > MAX_TRANSITION_PAGE_BYTES) {
+		throw new StatementParseError('too_large', 'transition page is too large');
+	}
+	const scanner = new Scanner(raw);
+	const root = scanner.value();
+	if (scanner.pos !== raw.length) throw new StatementParseError('trailing_data', 'data after the page');
+	if (root.kind !== 'object') throw new StatementParseError('syntax', 'expected an object');
+	for (const key of root.members.keys()) {
+		if (key !== 'keyTransitions' && key !== 'offset' && key !== 'total') throw fieldError(key, 'is not a page field');
+	}
+	const list = root.members.get('keyTransitions');
+	if (!list || list.kind !== 'array') throw fieldError('keyTransitions', 'is not an array');
+	if (list.items.length < 1 || list.items.length > MAX_TRANSITION_PAGE_ENTRIES) {
+		throw fieldError('keyTransitions', `must hold 1 to ${MAX_TRANSITION_PAGE_ENTRIES} elements`);
+	}
+	const offset = smallInteger(root.members.get('offset'), 'offset', 0);
+	const total = smallInteger(root.members.get('total'), 'total', 1);
+	if (offset + list.items.length > total) throw fieldError('offset', 'runs past total');
+	return { keyTransitions: list.items.map((item, i) => parseTransitionEntry(item, `keyTransitions[${i}]`)), offset, total };
 }
 
 export function isFingerprintHex(s: string): boolean {

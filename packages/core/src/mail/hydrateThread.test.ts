@@ -167,11 +167,14 @@ describe('signatures from a sender\u2019s previous key', () => {
 				signingKeyFingerprint: 'e5'.repeat(32),
 				version: 3,
 				keyFingerprint: CURRENT_FP,
+				keyTransitionCount: 0,
+				keyTransitionsHead: '',
 				keyTransitions: previous.map((fp) => ({
 					previousKeyFingerprint: fp,
 					retiredAt: '2026-10-01T00:00:00Z',
 					retiredAtMillis: RETIRED_AT,
-					signature: new Uint8Array()
+					signature: new Uint8Array(),
+					signatureBase64: ''
 				}))
 			}
 		};
@@ -362,6 +365,8 @@ describe('the preview sender against the attested sender', () => {
 				signingKeyFingerprint: 'e5'.repeat(32),
 				version: 3,
 				keyFingerprint: KEY_FP,
+				keyTransitionCount: 0,
+				keyTransitionsHead: '',
 				keyTransitions: []
 			}
 		});
