@@ -3,7 +3,7 @@ import * as openpgp from 'openpgp';
 import { describe, expect, it } from 'vitest';
 
 import { KEY_CREATION_BACKDATE_MS, keyCreationDate } from './opaque-params';
-import { generateCurve25519Key } from '$core/keys/pgpKeys';
+import { generateMailKey } from '$core/keys/pgpKeys';
 import {
 	recordServerDate,
 	resetServerClock,
@@ -27,7 +27,7 @@ describe('generated account keys', () => {
 		'stamp the primary key and its encryption subkey in the past',
 		async () => {
 			const before = Date.now();
-			const { publicKey } = await generateCurve25519Key({
+			const { publicKey } = await generateMailKey('mail-classic-v1', {
 				userIDs: [{ email: 'anna@thelemail.test' }],
 				date: keyCreationDate()
 			});

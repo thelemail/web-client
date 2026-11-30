@@ -14,7 +14,7 @@ import {
 	wrapMasterKey
 } from './opaque-params';
 import { keyTransitionPayload, verifyKeyTransition } from '$core/directory/key-transition';
-import { generateCurve25519Key, lockKey } from '$core/keys/pgpKeys';
+import { generateMailKey, lockKey } from '$core/keys/pgpKeys';
 
 vi.mock('@protontech/crypto', () => ({ CryptoProxy: { setEndpoint() {} } }));
 vi.mock('@protontech/crypto/proxy/endpoint/api.ts', () => ({
@@ -181,7 +181,7 @@ async function currentFingerprint(accountId = ACCOUNT): Promise<{ hex: string; k
 }
 
 async function lockedKey(email: string, passphrase: string) {
-	const { privateKey } = await generateCurve25519Key({
+	const { privateKey } = await generateMailKey('mail-classic-v1', {
 		userIDs: [{ email }],
 		date: new Date(Date.now() - 60_000)
 	});

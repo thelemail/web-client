@@ -2,14 +2,14 @@
 import * as openpgp from 'openpgp';
 import { describe, expect, it } from 'vitest';
 
-import { generateCurve25519Key } from '$core/keys/pgpKeys';
+import { generateMailKey } from '$core/keys/pgpKeys';
 import { keyLabel, labelMatchesKey } from './keyLabel';
 import { LABEL_CURVE25519_LEGACY, LABEL_CURVE25519_V4, LABEL_CURVE25519_V6 } from './labels';
 
 const date = new Date(Date.now() - 60_000);
 
 async function v6() {
-	return (await generateCurve25519Key({ userIDs: [{ email: 'a@thelemail.test' }], date })).publicKey;
+	return (await generateMailKey('mail-classic-v1', { userIDs: [{ email: 'a@thelemail.test' }], date })).publicKey;
 }
 
 async function v4(type: 'curve25519' | 'ecc') {
@@ -26,7 +26,7 @@ describe('keyLabel', () => {
 
 	it('falls back to the primary algorithm with a version suffix', async () => {
 		const signOnly = (
-			await generateCurve25519Key({ userIDs: [{ email: 'a@thelemail.test' }], subkeys: [], date })
+			await generateMailKey('mail-classic-v1', { userIDs: [{ email: 'a@thelemail.test' }], subkeys: [], date })
 		).publicKey;
 		expect(keyLabel(signOnly)).toBe('openpgp-ed25519-v6');
 	});

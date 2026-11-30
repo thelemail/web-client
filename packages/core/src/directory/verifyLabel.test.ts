@@ -29,7 +29,7 @@ vi.mock('$core/api/accounts', () => ({ lookupAccount: vi.fn() }));
 import { signStatement, type StatementFields as DirectoryStatement } from './fixtures/signedStatement';
 import { verifyDirectoryLookup } from './verify';
 import { DirectoryVerificationError } from './errors';
-import { generateCurve25519Key } from '$core/keys/pgpKeys';
+import { generateMailKey } from '$core/keys/pgpKeys';
 
 let signer: openpgp.PrivateKey;
 
@@ -70,7 +70,7 @@ beforeAll(async () => {
 	signer = s.privateKey;
 	h.signerArmored = s.publicKey.armor();
 	h.signerFingerprint = s.publicKey.getFingerprint().toLowerCase();
-	v6Key = (await generateCurve25519Key({ userIDs: [{ email: 'anna@thelemail.test' }], date })).publicKey;
+	v6Key = (await generateMailKey('mail-classic-v1', { userIDs: [{ email: 'anna@thelemail.test' }], date })).publicKey;
 	v4Key = (
 		await openpgp.generateKey({ type: 'curve25519', userIDs: [{ email: 'anna@thelemail.test' }], date, format: 'object' })
 	).publicKey;

@@ -2,7 +2,7 @@
 
 import { planUids } from '$core/keys/uidPlan';
 import * as openpgp from 'openpgp';
-import { generateCurve25519Key, lockKey } from '$core/keys/pgpKeys';
+import { generateMailKey, lockKey } from '$core/keys/pgpKeys';
 import { keyTransitionPayload, verifyKeyTransition } from '$core/directory/key-transition';
 import { keyCreationDate } from '../opaque-params';
 import type {
@@ -31,6 +31,7 @@ import {
 	announceAccountKeys,
 	makeCurrent
 } from './state';
+import { ALGO_MLDSA65_ED25519, type MailProfileId } from '../../keys/mailShapes';
 
 export const MAX_ENDORSEMENTS = 16;
 
@@ -344,7 +345,7 @@ export async function handlePrepareKeyRotation(
 	}
 	try {
 		const now = Date.now() + (args.serverClockOffsetMs ?? 0);
-		const generated = await generateCurve25519Key({
+		const generated = await generateMailKey(args.profile ?? currentMailProfile(v.privateKey), {
 			userIDs: emails.map((email) => ({ email })),
 			date: keyCreationDate(now)
 		});
@@ -420,4 +421,8 @@ export async function handleCommitKeyRotation(
 
 export function handleAbandonKeyRotation(args: AbandonKeyRotationArgs): void {
 	pendingRotations.delete(args.accountId);
+}
+
+function currentMailProfile(key: openpgp.Key): MailProfileId {
+	return key.keyPacket.version === 6 && key.keyPacket.algorithm === ALGO_MLDSA65_ED25519 ? 'mail-pq-v1' : 'mail-classic-v1';
 }

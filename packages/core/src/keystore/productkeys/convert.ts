@@ -14,6 +14,7 @@ import type { Availability, Entry, Product } from './productBundle';
 import { ENTRY, sealProductBundle } from './productBundle';
 import { PROFILE } from './profiles';
 import { sealAuthority, sealRootDescriptor } from './secretBundle';
+import { ALGO_MLDSA65_ED25519, ALGO_MLKEM768_X25519 } from '../../keys/mailShapes';
 
 const DEDUP_INFO = 'thelemail/import-dedup-key/v1\u0000';
 const SEARCH_INFO = 'thelemail-search-index-v1';
@@ -134,6 +135,9 @@ export function stripUserIds(key: openpgp.Key): Uint8Array {
 
 export function mailProfile(key: openpgp.Key): string {
 	const primary = key.keyPacket;
+	if (primary.version === 6 && primary.algorithm === ALGO_MLDSA65_ED25519 && key.subkeys.some((s) => s.keyPacket.algorithm === ALGO_MLKEM768_X25519)) {
+		return PROFILE.mailPQ;
+	}
 	const enc = key.subkeys.find((s) => s.keyPacket.algorithm === openpgp.enums.publicKey.x25519 || s.keyPacket.algorithm === openpgp.enums.publicKey.ecdh);
 	if (primary.version === 6 && primary.algorithm === openpgp.enums.publicKey.ed25519 && enc?.keyPacket.algorithm === openpgp.enums.publicKey.x25519) {
 		return PROFILE.mailClassic;
