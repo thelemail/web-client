@@ -34,6 +34,7 @@ export interface VaultState {
 	keyPassword: string;
 	wrapKey?: CryptoKey;
 	accountKeys: Map<string, AccountKeyEntry>;
+	releasedKeys?: Map<string, number>;
 	keyVersion: number;
 	aliasKeys: Map<string, AliasKeyEntry>;
 	aliasCurrent: Map<string, string>;

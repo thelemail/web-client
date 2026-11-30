@@ -284,6 +284,64 @@ describe('key history across devices', () => {
 		expect(old).toMatchObject({ ok: true, plaintext: 'first key mail' });
 	});
 
+	it('catches up across a key whose private part the account released, then rotates without it', async () => {
+		await call('lock', { accountId: ACCOUNT });
+		const fourth = await lockedWith(account.passphrase);
+		const fifth = await lockedWith(account.passphrase);
+		await signIn(fifth.armored);
+		const entry = (version: number, key: openpgp.PrivateKey, armored: string, transitions: unknown[]) => ({
+			keyVersion: version,
+			fingerprintHex: fpHex(key),
+			publicKeyArmored: key.toPublic().armor(),
+			encryptedPrivateKeyArmored: armored,
+			privateState: 'available',
+			isCurrent: version === 5,
+			transitions
+		});
+		const keys = [
+			entry(1, account.original, account.encryptedPrivateKey, []),
+			entry(2, second.privateKey, second.armored, [await endorsement(account.original, second.privateKey)]),
+			entry(3, third.privateKey, third.armored, [await endorsement(second.privateKey, third.privateKey)]),
+			{
+				...entry(4, fourth.privateKey, '', [await endorsement(third.privateKey, fourth.privateKey)]),
+				privateState: 'destroyed-managed'
+			},
+			entry(5, fifth.privateKey, fifth.armored, [await endorsement(fourth.privateKey, fifth.privateKey)])
+		];
+		const res = await call('loadAccountKeys', { accountId: ACCOUNT, currentVersion: 5, keys });
+		expect(res).toMatchObject({ ok: true, currentChanged: true, keyVersion: 5, failed: [], unverified: [], released: [4] });
+		expect((await listed()).keys.map((k) => k.keyVersion)).toEqual([5, 3, 2, 1]);
+
+		const prepared = await call<{ ok: boolean; transitions: { previousKeyFingerprintHex: string }[] }>('prepareKeyRotation', {
+			accountId: ACCOUNT,
+			expectedKeyVersion: 5,
+			emails: [EMAIL]
+		});
+		expect(prepared.ok).toBe(true);
+		expect(prepared.transitions.map((t) => t.previousKeyFingerprintHex)).toEqual(
+			[fifth, third, second].map((k) => fpHex(k.privateKey)).concat(fpHex(account.original))
+		);
+		await call('abandonKeyRotation', { accountId: ACCOUNT });
+	});
+
+	it('refuses a list that marks a key released yet still sends its private part', async () => {
+		const res = await call('loadAccountKeys', {
+			accountId: ACCOUNT,
+			currentVersion: 1,
+			keys: [
+				{
+					keyVersion: 1,
+					fingerprintHex: fpHex(account.original),
+					encryptedPrivateKeyArmored: account.encryptedPrivateKey,
+					privateState: 'destroyed-managed',
+					isCurrent: true,
+					transitions: []
+				}
+			]
+		});
+		expect(res).toEqual({ ok: false, code: 'key_list_invalid' });
+	});
+
 	it('refuses the recovery key reset once the vault holds key history', async () => {
 		await call('prepareRecoveryLogin', {
 			email: EMAIL,

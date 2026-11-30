@@ -1,0 +1,367 @@
+{
+  "schema": "thelemail-vectors/key-availability/v1",
+  "states": [
+    "available",
+    "migration-only",
+    "archive-only",
+    "destroyed-managed",
+    "unavailable"
+  ],
+  "cases": [
+    {
+      "name": "every key held",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 3,
+          "keyFingerprint": "95ab7ff09ef537f24cbbd9002308e41e0efd349278b3a3bd0b6aa6b446515c9a",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": true,
+          "currentVersion": 3
+        }
+      ],
+      "valid": true,
+      "held": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "legacy list without states",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 3,
+          "keyFingerprint": "95ab7ff09ef537f24cbbd9002308e41e0efd349278b3a3bd0b6aa6b446515c9a",
+          "hasPrivateKey": true,
+          "isCurrent": true,
+          "currentVersion": 3
+        }
+      ],
+      "valid": true,
+      "held": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "tombstoned intermediates",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 7
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "privateState": "destroyed-managed",
+          "hasPrivateKey": false,
+          "isCurrent": false,
+          "currentVersion": 7
+        },
+        {
+          "keyVersion": 3,
+          "keyFingerprint": "95ab7ff09ef537f24cbbd9002308e41e0efd349278b3a3bd0b6aa6b446515c9a",
+          "privateState": "destroyed-managed",
+          "hasPrivateKey": false,
+          "isCurrent": false,
+          "currentVersion": 7
+        },
+        {
+          "keyVersion": 4,
+          "keyFingerprint": "b821e2899cf08de1bd01a0f7b423e0516298eaf292461f1bbf371ec1c5a30df7",
+          "privateState": "unavailable",
+          "hasPrivateKey": false,
+          "isCurrent": false,
+          "currentVersion": 7
+        },
+        {
+          "keyVersion": 5,
+          "keyFingerprint": "0fcc2520e2198f25f67fc5a6153216e4f83f3c7c5b16c9020f90bbde5a099d3a",
+          "privateState": "archive-only",
+          "hasPrivateKey": false,
+          "isCurrent": false,
+          "currentVersion": 7
+        },
+        {
+          "keyVersion": 6,
+          "keyFingerprint": "6712d6475f74a02eb1e1eb4801b47aaa0d57c69597c602c5c1c338536bc89ef7",
+          "privateState": "migration-only",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 7
+        },
+        {
+          "keyVersion": 7,
+          "keyFingerprint": "a32ff1138756ea39cccde2630c63d3e45851e3c3a1178b2c0393c91efa6d0a90",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": true,
+          "currentVersion": 7
+        }
+      ],
+      "valid": true,
+      "held": [
+        1,
+        6,
+        7
+      ],
+      "released": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "name": "oldest key released",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "destroyed-managed",
+          "hasPrivateKey": false,
+          "isCurrent": false,
+          "currentVersion": 2
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": true,
+          "currentVersion": 2
+        }
+      ],
+      "valid": true,
+      "held": [
+        2
+      ],
+      "released": [
+        1
+      ]
+    },
+    {
+      "name": "migration-only key is held",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "migration-only",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 2
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": true,
+          "currentVersion": 2
+        }
+      ],
+      "valid": true,
+      "held": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "held key missing its private part stays held",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "available",
+          "hasPrivateKey": false,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 3,
+          "keyFingerprint": "95ab7ff09ef537f24cbbd9002308e41e0efd349278b3a3bd0b6aa6b446515c9a",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": true,
+          "currentVersion": 3
+        }
+      ],
+      "valid": true,
+      "held": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "released key still carries a private part",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "privateState": "destroyed-managed",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 3,
+          "keyFingerprint": "95ab7ff09ef537f24cbbd9002308e41e0efd349278b3a3bd0b6aa6b446515c9a",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": true,
+          "currentVersion": 3
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "current key released",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 3,
+          "keyFingerprint": "95ab7ff09ef537f24cbbd9002308e41e0efd349278b3a3bd0b6aa6b446515c9a",
+          "privateState": "unavailable",
+          "hasPrivateKey": false,
+          "isCurrent": true,
+          "currentVersion": 3
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "current key archive-only",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 2
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "privateState": "archive-only",
+          "hasPrivateKey": false,
+          "isCurrent": true,
+          "currentVersion": 2
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "gap in public history",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 3
+        },
+        {
+          "keyVersion": 3,
+          "keyFingerprint": "95ab7ff09ef537f24cbbd9002308e41e0efd349278b3a3bd0b6aa6b446515c9a",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": true,
+          "currentVersion": 3
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "unknown private state",
+      "keys": [
+        {
+          "keyVersion": 1,
+          "keyFingerprint": "37481a633a6acb89b439de10dc19419ded6c989bafc9dd4d65926dbfff93c65e",
+          "privateState": "gone",
+          "hasPrivateKey": true,
+          "isCurrent": false,
+          "currentVersion": 2
+        },
+        {
+          "keyVersion": 2,
+          "keyFingerprint": "f01e84bc4fe798dbcab84024fb349ca1e759c38118ef723093963a7c70af0b70",
+          "privateState": "available",
+          "hasPrivateKey": true,
+          "isCurrent": true,
+          "currentVersion": 2
+        }
+      ],
+      "valid": false
+    }
+  ]
+}

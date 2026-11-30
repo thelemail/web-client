@@ -111,10 +111,19 @@ export interface AccountKeyTransitionInput {
 	signature: Uint8Array;
 }
 
+export type AccountKeyPrivateState =
+	| 'available'
+	| 'migration-only'
+	| 'archive-only'
+	| 'destroyed-managed'
+	| 'unavailable';
+
 export interface AccountKeyInput {
 	keyVersion: number;
 	fingerprintHex: string;
+	publicKeyArmored?: string;
 	encryptedPrivateKeyArmored: string;
+	privateState?: AccountKeyPrivateState;
 	isCurrent: boolean;
 	transitions: AccountKeyTransitionInput[];
 }
@@ -132,6 +141,7 @@ export type LoadAccountKeysResponse =
 			loaded: string[];
 			failed: number[];
 			unverified: number[];
+			released: number[];
 			currentFingerprintHex: string;
 			keyVersion: number;
 			currentChanged: boolean;

@@ -1452,7 +1452,8 @@ export interface AccountKey {
 	keyFingerprint: string;
 	keyAlgorithm: string;
 	publicKeyArmored: string;
-	encryptedPrivateKey: string;
+	encryptedPrivateKey?: string;
+	privateState?: 'available' | 'migration-only' | 'archive-only' | 'destroyed-managed' | 'unavailable';
 	isCurrent: boolean;
 	activatedAt?: string;
 	retiredAt?: string;
