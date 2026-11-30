@@ -47,8 +47,13 @@ export interface ListedAccountKey {
 	keyVersion: number;
 	fingerprintHex: string;
 	armored: string;
+	released: boolean;
+	publicKeyArmored: string;
 	transitions: { previousKeyFingerprintHex: string; signature: Uint8Array }[];
 }
+
+const HELD_STATES = new Set<string | undefined>([undefined, 'available', 'migration-only']);
+const RELEASED_STATES = new Set<string>(['archive-only', 'destroyed-managed', 'unavailable']);
 
 export function validKeyList(args: LoadAccountKeysArgs): ListedAccountKey[] | null {
 	const count = args.currentVersion;
@@ -63,6 +68,9 @@ export function validKeyList(args: LoadAccountKeysArgs): ListedAccountKey[] | nu
 		const fingerprintHex = typeof k.fingerprintHex === 'string' ? k.fingerprintHex.toLowerCase() : '';
 		if (!KEY_FINGERPRINT_HEX.test(fingerprintHex) || seen.has(fingerprintHex)) return null;
 		if (typeof k.encryptedPrivateKeyArmored !== 'string') return null;
+		const released = typeof k.privateState === 'string' && RELEASED_STATES.has(k.privateState);
+		if (!released && !HELD_STATES.has(k.privateState)) return null;
+		if (released && (k.encryptedPrivateKeyArmored !== '' || k.isCurrent)) return null;
 		if (!Array.isArray(k.transitions) || k.transitions.length > MAX_ENDORSEMENTS) return null;
 		const transitions = [];
 		for (const t of k.transitions) {
@@ -76,6 +84,8 @@ export function validKeyList(args: LoadAccountKeysArgs): ListedAccountKey[] | nu
 			keyVersion: k.keyVersion,
 			fingerprintHex,
 			armored: k.encryptedPrivateKeyArmored,
+			released,
+			publicKeyArmored: typeof k.publicKeyArmored === 'string' ? k.publicKeyArmored : '',
 			transitions
 		};
 	}
@@ -101,11 +111,27 @@ export function listAgreesWithVault(
 	return true;
 }
 
-export async function endorsedBy(
-	accountId: string,
-	key: ListedAccountKey,
-	previous: AccountKeyEntry
-): Promise<boolean> {
+export interface Endorser {
+	fingerprintHex: string;
+	publicKeyArmored: string;
+}
+
+export function endorserOf(entry: AccountKeyEntry): Endorser {
+	return { fingerprintHex: entry.fingerprintHex, publicKeyArmored: entry.privateKey.toPublic().armor() };
+}
+
+export async function releasedEndorser(key: ListedAccountKey): Promise<Endorser | null> {
+	if (!key.released || !key.publicKeyArmored) return null;
+	try {
+		const parsed = await openpgp.readKey({ armoredKey: key.publicKeyArmored });
+		if (parsed.isPrivate() || fingerprintHexOf(parsed) !== key.fingerprintHex) return null;
+		return { fingerprintHex: key.fingerprintHex, publicKeyArmored: key.publicKeyArmored };
+	} catch {
+		return null;
+	}
+}
+
+export async function endorsedBy(accountId: string, key: ListedAccountKey, previous: Endorser): Promise<boolean> {
 	const transition = key.transitions.find((t) => t.previousKeyFingerprintHex === previous.fingerprintHex);
 	if (!transition) return false;
 	try {
@@ -114,12 +140,20 @@ export async function endorsedBy(
 			newKeyFingerprint: key.fingerprintHex,
 			previousKeyFingerprint: previous.fingerprintHex,
 			signature: transition.signature,
-			previousPublicKeyArmored: previous.privateKey.toPublic().armor()
+			previousPublicKeyArmored: previous.publicKeyArmored
 		});
 		return true;
 	} catch {
 		return false;
 	}
+}
+
+function releasedOf(listed: ListedAccountKey[]): Map<string, number> {
+	return new Map(listed.filter((k) => k.released).map((k) => [k.fingerprintHex, k.keyVersion]));
+}
+
+function versionsOf(released: Map<string, number>): number[] {
+	return [...released.values()].sort((a, b) => a - b);
 }
 
 function checkProductKeyList(v: VaultState, args: LoadAccountKeysArgs): LoadAccountKeysResponse {
@@ -132,10 +166,21 @@ function checkProductKeyList(v: VaultState, args: LoadAccountKeysArgs): LoadAcco
 		const held = v.accountKeys.get(k.fingerprintHex);
 		if (held && held.keyVersion !== k.keyVersion) return { ok: false, code: 'key_list_invalid' };
 		if (held) loaded.push(k.fingerprintHex);
-		else failed.push(k.keyVersion);
+		else if (!k.released) failed.push(k.keyVersion);
 	}
+	const released = releasedOf(listed);
+	v.releasedKeys = released;
 	announceAccountKeys(v, false);
-	return { ok: true, loaded, failed, unverified: [], currentFingerprintHex, keyVersion: v.keyVersion, currentChanged: false };
+	return {
+		ok: true,
+		loaded,
+		failed,
+		unverified: [],
+		released: versionsOf(released),
+		currentFingerprintHex,
+		keyVersion: v.keyVersion,
+		currentChanged: false
+	};
 }
 
 export async function handleLoadAccountKeys(args: LoadAccountKeysArgs): Promise<LoadAccountKeysResponse> {
@@ -182,6 +227,7 @@ export async function handleLoadAccountKeys(args: LoadAccountKeysArgs): Promise<
 			loaded.push(k.fingerprintHex);
 			continue;
 		}
+		if (k.released) continue;
 		const unlocked = await unlockAccountKey(k.armored, v.keyPassword);
 		if (!unlocked || unlocked.fingerprintHex !== k.fingerprintHex) {
 			failed.push(k.keyVersion);
@@ -196,13 +242,22 @@ export async function handleLoadAccountKeys(args: LoadAccountKeysArgs): Promise<
 	}
 
 	let trusted = start;
+	let head = endorserOf(start);
 	for (let version = start.keyVersion + 1; version <= listed.length; version++) {
+		const key = listed[version - 1];
 		const next = candidates.get(version);
-		if (!next || !(await endorsedBy(v.accountId, listed[version - 1], trusted))) break;
-		candidates.delete(version);
-		v.accountKeys.set(next.fingerprintHex, next);
-		loaded.push(next.fingerprintHex);
-		trusted = next;
+		if (next) {
+			if (!(await endorsedBy(v.accountId, key, head))) break;
+			candidates.delete(version);
+			v.accountKeys.set(next.fingerprintHex, next);
+			loaded.push(next.fingerprintHex);
+			trusted = next;
+			head = endorserOf(next);
+			continue;
+		}
+		const passed = await releasedEndorser(key);
+		if (!passed || !(await endorsedBy(v.accountId, key, head))) break;
+		head = passed;
 	}
 	for (const [version, entry] of candidates) {
 		if (version < trusted.keyVersion) {
@@ -214,6 +269,8 @@ export async function handleLoadAccountKeys(args: LoadAccountKeysArgs): Promise<
 	}
 
 	const currentChanged = trusted.fingerprintHex !== start.fingerprintHex;
+	const released = releasedOf(listed);
+	v.releasedKeys = released;
 	makeCurrent(v, trusted);
 	await persistAccountKeys(v);
 	announceAccountKeys(v, currentChanged);
@@ -222,6 +279,7 @@ export async function handleLoadAccountKeys(args: LoadAccountKeysArgs): Promise<
 		loaded,
 		failed,
 		unverified: unverified.sort((a, b) => a - b),
+		released: versionsOf(released),
 		currentFingerprintHex: trusted.fingerprintHex,
 		keyVersion: v.keyVersion,
 		currentChanged
@@ -275,11 +333,13 @@ export async function handlePrepareKeyRotation(
 	}
 	const { emails } = planUids(args.emails, []);
 	if (emails.length === 0) return { ok: false, code: 'no_emails' };
+	const released = v.releasedKeys ?? new Map<string, number>();
+	const floor = Math.max(0, v.keyVersion - MAX_ENDORSEMENTS);
 	const required = [...v.accountKeys.values()]
-		.sort((a, b) => b.keyVersion - a.keyVersion)
-		.slice(0, MAX_ENDORSEMENTS);
-	const versions = new Set(required.map((e) => e.keyVersion));
-	for (let version = v.keyVersion; version > Math.max(0, v.keyVersion - MAX_ENDORSEMENTS); version--) {
+		.filter((e) => e.keyVersion > floor && !released.has(e.fingerprintHex))
+		.sort((a, b) => b.keyVersion - a.keyVersion);
+	const versions = new Set([...required.map((e) => e.keyVersion), ...released.values()]);
+	for (let version = v.keyVersion; version > floor; version--) {
 		if (!versions.has(version)) return { ok: false, code: 'key_history_incomplete' };
 	}
 	try {

@@ -189,7 +189,9 @@ class AccountKeysStore {
 					keys: list.keys.map((k) => ({
 						keyVersion: k.keyVersion,
 						fingerprintHex: k.keyFingerprint.toLowerCase(),
-						encryptedPrivateKeyArmored: k.encryptedPrivateKey,
+						publicKeyArmored: k.publicKeyArmored,
+						encryptedPrivateKeyArmored: k.encryptedPrivateKey ?? '',
+						privateState: k.privateState,
 						isCurrent: k.isCurrent,
 						transitions: (k.transitions ?? []).map((t) => ({
 							previousKeyFingerprintHex: t.previousKeyFingerprint.toLowerCase(),
