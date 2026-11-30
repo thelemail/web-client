@@ -1,12 +1,23 @@
 /// <reference lib="webworker" />
 
 import * as openpgp from 'openpgp';
-import { lockKey, reformatWithUserIDs, selfSignaturesPostdateCreation } from '$core/keys/pgpKeys';
+import { KeyMaterialError, privateMatchesMaterial, spliceIdentities } from '$core/keys/keyMaterial';
+import { reformatWithUserIDs, uidCertificationsPostdateCreation } from '$core/keys/pgpKeys';
 import { planUids } from '$core/keys/uidPlan';
+import { historyKeys } from '$core/keystore/productkeys/convert';
+import { bytesEqual, keyId, sha256 } from '$core/keystore/productkeys/encoding';
+import { fingerprintBytes } from '$core/keystore/productkeys/pgp';
 import { putVault } from '../idb';
 import type { VaultRecord } from '../idb';
 import type { CommitReformattedKeyArgs, CommitReformattedKeyResponse, ReformatKeyWithUidsArgs, ReformatKeyWithUidsResponse } from '../protocol';
 import { broadcast, cachedRecords, fingerprintHexOf, storedAccountKeys, vaults } from './state';
+
+async function currentMaterial(accountId: string, key: openpgp.PrivateKey, events: Uint8Array[]): Promise<Uint8Array | null> {
+	const id = keyId(accountId, fingerprintBytes(key));
+	const introduced = historyKeys(events).find((h) => h.keyId === id);
+	if (!introduced) return null;
+	return bytesEqual(await sha256(introduced.publicKeyBytes), introduced.publicKeyHash) ? introduced.publicKeyBytes : null;
+}
 
 export async function handleReformatKeyWithUids(
 	args: ReformatKeyWithUidsArgs
@@ -26,29 +37,43 @@ export async function handleReformatKeyWithUids(
 		return { ok: false, code: 'no_emails' };
 	}
 	try {
-		if (unchanged && !selfSignaturesPostdateCreation(v.privateKey)) {
+		const material = await currentMaterial(args.accountId, v.privateKey, args.historyEvents);
+		if (!material) {
+			return { ok: false, code: 'no_history' };
+		}
+		const drifted = !(await privateMatchesMaterial(material, v.armoredEncryptedPrivateKey));
+		if (unchanged && !drifted && !uidCertificationsPostdateCreation(v.privateKey)) {
 			return { ok: true, unchanged: true };
 		}
 
-		const originalFingerprint = v.privateKey.getFingerprint();
-		const { privateKey: reformatted } = await reformatWithUserIDs(
+		const { privateKey: certified } = await reformatWithUserIDs(
 			v.privateKey,
 			emails.map((email) => ({ email }))
 		);
-		if (reformatted.getFingerprint() !== originalFingerprint) {
+		const rebuilt = await spliceIdentities(material, certified.toPublic().write(), v.armoredEncryptedPrivateKey);
+		const publicKey = await openpgp.readKey({ binaryKey: rebuilt.publicKey });
+		const encrypted = await openpgp.readPrivateKey({ binaryKey: rebuilt.privateKey });
+		if (publicKey.getFingerprint() !== v.privateKey.getFingerprint() || encrypted.getFingerprint() !== v.privateKey.getFingerprint()) {
 			return { ok: false, code: 'fingerprint_changed' };
 		}
 		try {
-			await reformatted.getSigningKey();
-			await reformatted.getEncryptionKey();
+			const unlocked = await openpgp.decryptKey({ privateKey: encrypted, passphrase: v.keyPassword });
+			await unlocked.getSigningKey();
+			await unlocked.getEncryptionKey();
 		} catch {
 			return { ok: false, code: 'unusable_key' };
 		}
-		const encrypted = await lockKey(reformatted, v.keyPassword);
-		const encryptedPrivateKey = encrypted.armor();
-		const publicKeyArmored = reformatted.toPublic().armor();
-		return { ok: true, unchanged: false, publicKeyArmored, encryptedPrivateKey };
+		const checksum = v.privateKey.keyPacket.version !== 6;
+		return {
+			ok: true,
+			unchanged: false,
+			publicKeyArmored: openpgp.armor(openpgp.enums.armor.publicKey, rebuilt.publicKey, undefined, undefined, undefined, checksum),
+			encryptedPrivateKey: openpgp.armor(openpgp.enums.armor.privateKey, rebuilt.privateKey, undefined, undefined, undefined, checksum)
+		};
 	} catch (err) {
+		if (err instanceof KeyMaterialError && err.code === 'secret_missing') {
+			return { ok: false, code: 'secret_missing' };
+		}
 		console.warn('keystore: reformatKeyWithUids failed', err);
 		return { ok: false, code: 'unknown' };
 	}

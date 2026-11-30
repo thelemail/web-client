@@ -36,13 +36,7 @@ export function reformatWithUserIDs(privateKey: openpgp.PrivateKey, userIDs: ope
 	});
 }
 
-export function selfSignaturesPostdateCreation(key: openpgp.Key): boolean {
+export function uidCertificationsPostdateCreation(key: openpgp.Key): boolean {
 	const created = key.getCreationTime().getTime();
-	const later = (sig: openpgp.SignaturePacket) => (sig.created?.getTime() ?? 0) > created;
-	const { directSignatures } = key as unknown as { directSignatures: openpgp.SignaturePacket[] };
-	return (
-		directSignatures.some(later) ||
-		key.users.some((u) => u.selfCertifications.some(later)) ||
-		key.subkeys.some((s) => s.bindingSignatures.some(later))
-	);
+	return key.users.some((u) => u.selfCertifications.some((sig) => (sig.created?.getTime() ?? 0) > created));
 }

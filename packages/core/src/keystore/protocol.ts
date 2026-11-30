@@ -192,6 +192,7 @@ export type AbandonKeyRotationArgs = AccountScopedArgs;
 
 export interface ReformatKeyWithUidsArgs extends AccountScopedArgs {
 	emails: string[];
+	historyEvents: Uint8Array[];
 }
 
 export type ReformatKeyFailureCode =
@@ -200,6 +201,8 @@ export type ReformatKeyFailureCode =
 	| 'fingerprint_changed'
 	| 'unusable_key'
 	| 'no_emails'
+	| 'no_history'
+	| 'secret_missing'
 	| 'unknown';
 
 export type ReformatKeyWithUidsResponse =
