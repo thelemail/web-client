@@ -4,6 +4,8 @@ import { lookupCalendarIdentity } from '$core/api/calendars';
 import { bytesToHex } from '$core/keys/encode';
 import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from '$core/directory/signing-key';
 import { parseStatementBytes } from '$core/directory/statement';
+import type { ProductStatement } from '$core/directory/productStatement';
+import { parseProductStatement as parseStatement } from '$core/directory/productStatement';
 import { verifyDirectoryRecord } from '$core/directory/verify';
 import type { CalendarAuthority } from '$core/keystore/productkeys/calendar';
 import { calendarAuthority } from '$core/keystore/productkeys/calendar';
@@ -28,49 +30,12 @@ export class CalendarIdentityError extends Error {
 	}
 }
 
-const STATEMENT_TYPE = 'thelemail-product-identity-statement/v1';
-const STATEMENT_FIELDS = [
-	'accountId',
-	'authorityEpoch',
-	'authorityKeyDigest',
-	'delegationHash',
-	'delegationRevision',
-	'issuedAt',
-	'product',
-	'signingKeyDigest',
-	'signingKeyFingerprint',
-	'type',
-	'version'
-] as const;
-
-interface ProductStatement {
-	accountId: string;
-	authorityEpoch: number;
-	authorityKeyDigest: string;
-	delegationHash: string;
-	delegationRevision: number;
-	product: string;
-	signingKeyDigest: string;
-	signingKeyFingerprint: string;
-}
-
 const unverified = (why: string): never => {
 	throw new CalendarIdentityError('unverified', why);
 };
 
 function parseProductStatement(raw: Uint8Array): ProductStatement {
-	let text: string;
-	let o: Record<string, unknown>;
-	try {
-		text = new TextDecoder('utf-8', { fatal: true }).decode(raw);
-		o = JSON.parse(text);
-	} catch {
-		return unverified('identity statement is not JSON');
-	}
-	if (!o || typeof o !== 'object' || Object.keys(o).length !== STATEMENT_FIELDS.length) unverified('identity statement fields');
-	const canon = JSON.stringify(Object.fromEntries(STATEMENT_FIELDS.map((k) => [k, o[k]])));
-	if (canon !== text || o.type !== STATEMENT_TYPE) unverified('identity statement is not canonical');
-	return o as unknown as ProductStatement;
+	return parseStatement(raw) ?? unverified('identity statement is not canonical');
 }
 
 const pinned = () => DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX.toLowerCase();

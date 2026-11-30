@@ -1506,6 +1506,17 @@ export interface AccountLookupResponse {
 	tlogConsistency?: TlogConsistencyProof;
 	delegations?: SigningDelegation[];
 	readDelegates?: ReadDelegate[];
+	mailIdentity?: MailIdentity;
+}
+
+export interface MailIdentity {
+	authorityKey: string;
+	authorityEpoch: number;
+	delegations: { revision: number; record: string; signature: string }[];
+	statement: string;
+	statementSignature: string;
+	statementTlogProof?: string;
+	statementTlogConsistency?: TlogConsistencyProof;
 }
 
 export interface ReadDelegate {
