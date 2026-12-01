@@ -12,7 +12,8 @@ export type StatementErrorKind =
 	| 'syntax'
 	| 'trailing_data'
 	| 'duplicate_key'
-	| 'invalid_field';
+	| 'invalid_field'
+	| 'unknown_field';
 
 export class StatementParseError extends Error {
 	kind: StatementErrorKind;
@@ -33,6 +34,21 @@ export interface StatementKeyTransition {
 	signatureBase64: string;
 }
 
+export const STATEMENT_TYPE_V2 = 'thelemail-directory-statement/v2';
+
+export type KeyScope = 'external' | 'internal-pq';
+
+export const KEY_SCOPES: readonly KeyScope[] = ['external', 'internal-pq'];
+
+export interface StatementKey {
+	scope: KeyScope;
+	keyAlgorithm: string;
+	keyFingerprint: string;
+	keyTransitionCount: number;
+	keyTransitions: StatementKeyTransition[];
+	keyTransitionsHead: string;
+}
+
 export interface DirectoryStatement {
 	accountId: string;
 	address: string;
@@ -42,9 +58,18 @@ export interface DirectoryStatement {
 	keyTransitionCount: number;
 	keyTransitions: StatementKeyTransition[];
 	keyTransitionsHead: string;
+	keys: StatementKey[];
 	signingKeyFingerprint: string;
+	type: 'v1' | 'v2';
 	version: number;
 }
+
+export function statementKey(stmt: DirectoryStatement, scope: KeyScope): StatementKey | undefined {
+	return stmt.keys.find((k) => k.scope === scope);
+}
+
+const V2_MEMBERS = new Set(['accountId', 'address', 'issuedAt', 'keys', 'signingKeyFingerprint', 'type', 'version']);
+const KEY_MEMBERS = new Set(['keyAlgorithm', 'keyFingerprint', 'keyTransitionCount', 'keyTransitions', 'keyTransitionsHead', 'scope']);
 
 type JsonValue =
 	| { kind: 'string'; text: string }
@@ -82,27 +107,76 @@ export function parseStatementBytes(raw: Uint8Array): DirectoryStatement {
 
 function statementFromObject(root: JsonValue): DirectoryStatement {
 	if (root.kind !== 'object') throw new StatementParseError('syntax', 'expected an object');
-	const accountId = stringMember(root.members, 'accountId');
-	const address = stringMember(root.members, 'address');
-	const keyAlgorithm = stringMember(root.members, 'keyAlgorithm');
-	const keyFingerprint = fingerprintMember(root.members, 'keyFingerprint');
-	const signingKeyFingerprint = fingerprintMember(root.members, 'signingKeyFingerprint');
-	const issuedAt = timestampMember(root.members, 'issuedAt').text;
-	const version = versionMember(root.members);
-	const keyTransitions = transitionsMember(root.members);
-	const { count: keyTransitionCount, head: keyTransitionsHead } = transitionCommitment(root.members, keyTransitions.length);
+	if (root.members.has('type')) return statementV2FromObject(root.members);
+	if (root.members.has('keys')) throw fieldError('keys', `requires type ${STATEMENT_TYPE_V2}`);
+	const external = statementKeyFromMembers(root.members, 'external', '');
+	return { ...statementHeader(root.members), ...flatKey(external), keys: [external], type: 'v1' };
+}
+
+function statementHeader(members: Map<string, JsonValue>) {
 	return {
-		accountId,
-		address,
-		issuedAt,
-		keyAlgorithm,
-		keyFingerprint,
-		keyTransitionCount,
-		keyTransitions,
-		keyTransitionsHead,
-		signingKeyFingerprint,
-		version
+		accountId: stringMember(members, 'accountId'),
+		address: stringMember(members, 'address'),
+		signingKeyFingerprint: fingerprintMember(members, 'signingKeyFingerprint'),
+		issuedAt: timestampMember(members, 'issuedAt').text,
+		version: versionMember(members)
 	};
+}
+
+function flatKey(k: StatementKey) {
+	return {
+		keyAlgorithm: k.keyAlgorithm,
+		keyFingerprint: k.keyFingerprint,
+		keyTransitionCount: k.keyTransitionCount,
+		keyTransitions: k.keyTransitions,
+		keyTransitionsHead: k.keyTransitionsHead
+	};
+}
+
+function statementKeyFromMembers(members: Map<string, JsonValue>, scope: KeyScope, prefix: string): StatementKey {
+	const at = (name: string) => (prefix ? `${prefix}.${name}` : name);
+	const keyAlgorithm = stringMember(members, 'keyAlgorithm', at('keyAlgorithm'));
+	const keyFingerprint = fingerprintMember(members, 'keyFingerprint', at('keyFingerprint'));
+	const keyTransitions = transitionsMember(members, prefix);
+	const { count, head } = transitionCommitment(members, keyTransitions.length, prefix);
+	return { scope, keyAlgorithm, keyFingerprint, keyTransitionCount: count, keyTransitions, keyTransitionsHead: head };
+}
+
+function onlyMembers(members: Map<string, JsonValue>, allowed: Set<string>, prefix: string): void {
+	for (const name of members.keys()) {
+		if (!allowed.has(name)) {
+			const field = prefix ? `${prefix}.${name}` : name;
+			throw new StatementParseError('unknown_field', `${field} is not a statement field`, field);
+		}
+	}
+}
+
+function statementV2FromObject(members: Map<string, JsonValue>): DirectoryStatement {
+	if (stringMember(members, 'type') !== STATEMENT_TYPE_V2) throw fieldError('type', `is not ${STATEMENT_TYPE_V2}`);
+	onlyMembers(members, V2_MEMBERS, '');
+	const header = statementHeader(members);
+	const list = members.get('keys');
+	if (!list) throw fieldError('keys', 'is missing');
+	if (list.kind !== 'array') throw fieldError('keys', 'is not an array');
+	if (list.items.length < 1 || list.items.length > KEY_SCOPES.length) {
+		throw fieldError('keys', `must hold 1 to ${KEY_SCOPES.length} elements`);
+	}
+	const keys: StatementKey[] = [];
+	const seen = new Set<string>();
+	list.items.forEach((item, i) => {
+		const prefix = `keys[${i}]`;
+		if (item.kind !== 'object') throw fieldError(prefix, 'is not an object');
+		onlyMembers(item.members, KEY_MEMBERS, prefix);
+		const scope = stringMember(item.members, 'scope', `${prefix}.scope`);
+		if (!(KEY_SCOPES as readonly string[]).includes(scope)) throw fieldError(`${prefix}.scope`, 'is not a known scope');
+		if (i > 0 && scope <= keys[i - 1].scope) throw fieldError(`${prefix}.scope`, 'is duplicated or out of order');
+		const key = statementKeyFromMembers(item.members, scope as KeyScope, prefix);
+		if (seen.has(key.keyFingerprint)) throw fieldError(`${prefix}.keyFingerprint`, 'is bound to another scope');
+		seen.add(key.keyFingerprint);
+		keys.push(key);
+	});
+	if (keys[0].scope !== 'external') throw fieldError('keys', 'has no external key');
+	return { ...header, ...flatKey(keys[0]), keys, type: 'v2' };
 }
 
 function fieldError(field: string, problem: string): StatementParseError {
@@ -142,20 +216,25 @@ function versionMember(members: Map<string, JsonValue>): number {
 	return Number(n);
 }
 
-function transitionCommitment(members: Map<string, JsonValue>, inline: number): { count: number; head: string } {
+function transitionCommitment(
+	members: Map<string, JsonValue>,
+	inline: number,
+	prefix = ''
+): { count: number; head: string } {
+	const at = (name: string) => (prefix ? `${prefix}.${name}` : name);
 	const count = members.get('keyTransitionCount');
 	const head = members.get('keyTransitionsHead');
 	if (!count && !head) return { count: 0, head: '' };
-	if (!count) throw fieldError('keyTransitionCount', 'is missing');
-	if (!head) throw fieldError('keyTransitionsHead', 'is missing');
-	if (count.kind !== 'number' || !count.integer) throw fieldError('keyTransitionCount', 'is not an integer');
+	if (!count) throw fieldError(at('keyTransitionCount'), 'is missing');
+	if (!head) throw fieldError(at('keyTransitionsHead'), 'is missing');
+	if (count.kind !== 'number' || !count.integer) throw fieldError(at('keyTransitionCount'), 'is not an integer');
 	const n = BigInt(count.text);
-	if (n < 1n || n > MAX_VERSION) throw fieldError('keyTransitionCount', 'is out of range');
+	if (n < 1n || n > MAX_VERSION) throw fieldError(at('keyTransitionCount'), 'is out of range');
 	if (inline < 1 || BigInt(inline) > n) {
-		throw fieldError('keyTransitions', 'must hold the newest transitions of keyTransitionCount');
+		throw fieldError(at('keyTransitions'), 'must hold the newest transitions of keyTransitionCount');
 	}
-	const text = stringMember(members, 'keyTransitionsHead');
-	if (!/^[0-9a-f]{64}$/.test(text)) throw fieldError('keyTransitionsHead', 'is not lowercase hex of 64 characters');
+	const text = stringMember(members, 'keyTransitionsHead', at('keyTransitionsHead'));
+	if (!/^[0-9a-f]{64}$/.test(text)) throw fieldError(at('keyTransitionsHead'), 'is not lowercase hex of 64 characters');
 	return { count: Number(n), head: text };
 }
 
@@ -169,19 +248,21 @@ function parseTransitionEntry(item: JsonValue, prefix: string): StatementKeyTran
 	return { previousKeyFingerprint, retiredAt: retiredAt.text, retiredAtMillis: retiredAt.millis, signature, signatureBase64 };
 }
 
-function transitionsMember(members: Map<string, JsonValue>): StatementKeyTransition[] {
+function transitionsMember(members: Map<string, JsonValue>, prefix = ''): StatementKeyTransition[] {
+	const field = prefix ? `${prefix}.keyTransitions` : 'keyTransitions';
 	const v = members.get('keyTransitions');
 	if (!v) return [];
-	if (v.kind !== 'array') throw fieldError('keyTransitions', 'is not an array');
+	if (v.kind !== 'array') throw fieldError(field, 'is not an array');
 	if (v.items.length < 1 || v.items.length > MAX_KEY_TRANSITIONS) {
-		throw fieldError('keyTransitions', `must hold 1 to ${MAX_KEY_TRANSITIONS} elements`);
+		throw fieldError(field, `must hold 1 to ${MAX_KEY_TRANSITIONS} elements`);
 	}
-	return v.items.map((item, i) => parseTransitionEntry(item, `keyTransitions[${i}]`));
+	return v.items.map((item, i) => parseTransitionEntry(item, `${field}[${i}]`));
 }
 
 export interface TransitionPage {
 	keyTransitions: StatementKeyTransition[];
 	offset: number;
+	scope?: KeyScope;
 	total: number;
 }
 
@@ -202,7 +283,13 @@ export function parseTransitionPage(raw: string): TransitionPage {
 	if (scanner.pos !== raw.length) throw new StatementParseError('trailing_data', 'data after the page');
 	if (root.kind !== 'object') throw new StatementParseError('syntax', 'expected an object');
 	for (const key of root.members.keys()) {
-		if (key !== 'keyTransitions' && key !== 'offset' && key !== 'total') throw fieldError(key, 'is not a page field');
+		if (key !== 'keyTransitions' && key !== 'offset' && key !== 'scope' && key !== 'total') throw fieldError(key, 'is not a page field');
+	}
+	let scope: KeyScope | undefined;
+	if (root.members.has('scope')) {
+		const value = stringMember(root.members, 'scope');
+		if (!(KEY_SCOPES as readonly string[]).includes(value)) throw fieldError('scope', 'is not a known scope');
+		scope = value as KeyScope;
 	}
 	const list = root.members.get('keyTransitions');
 	if (!list || list.kind !== 'array') throw fieldError('keyTransitions', 'is not an array');
@@ -212,7 +299,7 @@ export function parseTransitionPage(raw: string): TransitionPage {
 	const offset = smallInteger(root.members.get('offset'), 'offset', 0);
 	const total = smallInteger(root.members.get('total'), 'total', 1);
 	if (offset + list.items.length > total) throw fieldError('offset', 'runs past total');
-	return { keyTransitions: list.items.map((item, i) => parseTransitionEntry(item, `keyTransitions[${i}]`)), offset, total };
+	return { keyTransitions: list.items.map((item, i) => parseTransitionEntry(item, `keyTransitions[${i}]`)), offset, scope, total };
 }
 
 export function isFingerprintHex(s: string): boolean {

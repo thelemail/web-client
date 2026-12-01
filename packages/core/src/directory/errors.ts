@@ -27,7 +27,12 @@ export type DirectoryVerificationCode =
 	| 'tlog_consistency_invalid'
 	| 'key_material_mismatch'
 	| 'mail_identity_invalid'
-	| 'mail_identity_rolled_back';
+	| 'mail_identity_rolled_back'
+	| 'scope_mismatch'
+	| 'scope_profile'
+	| 'pq_key_unbound'
+	| 'pq_key_removed'
+	| 'pq_key_changed';
 
 export type KeyTransitionState =
 	| 'absent'

@@ -83,9 +83,9 @@
     "calendar-signatures-v1.json": "25314c59dffc7870efb4cf36ba9eaccfcd981a7760b22a24e20ddd97aecc5e2f",
     "fips203-204.json": "53f2d8b0e8028ad9393d2d1d73982e48bc48a2f0344d51d5b8d05dccd14f06c6",
     "jcs.json": "81f5a809f378049c9f5a9598328d8d336be44c04e22ade9a67dfaf8aab4bd9ab",
-    "key-labels.json": "711a6652d562763a01e156b8154ea070adb272844f130b38525e555d4d2d49c9",
+    "key-labels.json": "953ce8ac694a35cc3c24e270be1c6bdd1f30056b96f8f83c10a97bbc3b3bb14b",
     "opaque.json": "48f06be66befea513d9875f5b6383ead9a3fd320b4a4f9837c047f1e38f69a10",
-    "openpgp-pq.json": "19b6a90eace442555cdd0f4c61cbc01aa969e4ab7e69b818c2e33de11a51592f",
+    "openpgp-pq.json": "0d487bb29c64973770aec4c1282ca7fd9dc3ad063d54cc299d88f131c03ac9de",
     "openpgp-profile.json": "88fb8b945d2c74914588c1c0eb66ec0f98961095fc85535cbe39fdb488d6dfcb",
     "product-keys-read-v1.json": "ba71af45ec0ee3e1c18e1d35ce075f1d45b6a079afface8912edb13e8ec0a754",
     "product-keys-v1.json": "16d9cb471d4541a514ca2baa44998fef1c35628adc0420c695fce471f24ea39d",
@@ -451,7 +451,7 @@
       "vectorFiles": [
         "key-labels.json"
       ],
-      "vectorDigest": "21b68be2102d184f7d08f3e79764d2756478e845a39e010086e6a948750bbb1b",
+      "vectorDigest": "a78055c722913e8387025b800d7578830e9619f106ceff4fdcc3a2508bababce",
       "dependencyReleases": [
         {
           "module": "github.com/thelemail/go-crypto",
@@ -518,7 +518,7 @@
       "vectorFiles": [
         "key-labels.json"
       ],
-      "vectorDigest": "21b68be2102d184f7d08f3e79764d2756478e845a39e010086e6a948750bbb1b",
+      "vectorDigest": "a78055c722913e8387025b800d7578830e9619f106ceff4fdcc3a2508bababce",
       "dependencyReleases": [
         {
           "module": "github.com/thelemail/go-crypto",
@@ -739,7 +739,7 @@
         "attachments.json",
         "openpgp-profile.json"
       ],
-      "vectorDigest": "cfca8bdd93456707be412f47722fd8a462b1d8b3d77123d59a7d36373a4cc9fd",
+      "vectorDigest": "309c4192149000670c1958863385fc52b74ce6a0ceb4f2be7814d2cd8c37bfe8",
       "dependencyReleases": [
         {
           "module": "github.com/thelemail/go-crypto",
@@ -906,7 +906,7 @@
         "rfc9980.json",
         "fips203-204.json"
       ],
-      "vectorDigest": "585582ccb30db94156b6fa77d062f4a27e1026985250833dd1472c54c7c3ce25",
+      "vectorDigest": "400436896af5f27e6cb0d761032a2e33f5689ba3fde36a85ee33d4f0f2ce0907",
       "dependencyReleases": [
         {
           "module": "github.com/thelemail/go-crypto",

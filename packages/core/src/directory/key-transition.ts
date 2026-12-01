@@ -3,6 +3,9 @@ import { arrayBufferBytes } from '../keys/bytes';
 import { LIMITS } from '../interop/generated/profile-ids';
 
 export const KEY_TRANSITION_TYPE = 'thelemail-key-transition/v1';
+export const KEY_TRANSITION_TYPE_V2 = 'thelemail-key-transition/v2';
+
+export type TransitionScope = 'external' | 'internal-pq';
 export const MAX_TRANSITION_SIGNATURE_BYTES = LIMITS.maxSignatureBytes;
 
 export type KeyTransitionErrorCode =
@@ -40,6 +43,31 @@ export function keyTransitionPayload(
 	return new TextEncoder().encode(text);
 }
 
+export function scopedKeyTransitionPayload(
+	accountId: string,
+	scope: TransitionScope,
+	newKeyFingerprint: string,
+	previousKeyFingerprint: string
+): Uint8Array {
+	const text =
+		`{"accountId":${jsonString(accountId)}` +
+		`,"newKeyFingerprint":${jsonString(newKeyFingerprint.toLowerCase())}` +
+		`,"previousKeyFingerprint":${jsonString(previousKeyFingerprint.toLowerCase())}` +
+		`,"scope":${jsonString(scope)}` +
+		`,"type":${jsonString(KEY_TRANSITION_TYPE_V2)}}`;
+	return new TextEncoder().encode(text);
+}
+
+export function endorsementPayload(
+	accountId: string,
+	scope: TransitionScope,
+	newKeyFingerprint: string,
+	previousKeyFingerprint: string
+): Uint8Array {
+	if (scope === 'external') return keyTransitionPayload(accountId, newKeyFingerprint, previousKeyFingerprint);
+	return scopedKeyTransitionPayload(accountId, scope, newKeyFingerprint, previousKeyFingerprint);
+}
+
 const ALLOWED_HASHES = new Set<number>([
 	openpgp.enums.hash.sha256,
 	openpgp.enums.hash.sha384,
@@ -50,6 +78,7 @@ const ALLOWED_HASHES = new Set<number>([
 
 export interface KeyTransitionInput {
 	accountId: string;
+	scope?: TransitionScope;
 	newKeyFingerprint: string;
 	previousKeyFingerprint: string;
 	signature: Uint8Array;
@@ -144,12 +173,18 @@ async function readPreviousKey(armored: string): Promise<openpgp.Key> {
 }
 
 export async function verifyKeyTransition(input: KeyTransitionInput): Promise<void> {
+	const scope = input.scope ?? 'external';
 	const previousFingerprint = input.previousKeyFingerprint.toLowerCase();
-	const payload = keyTransitionPayload(
-		input.accountId,
-		input.newKeyFingerprint,
-		previousFingerprint
-	);
+	try {
+		await verifyPayload(input, scopedKeyTransitionPayload(input.accountId, scope, input.newKeyFingerprint, previousFingerprint));
+	} catch (e) {
+		if (scope !== 'external' || !(e instanceof KeyTransitionError) || e.code !== 'signature') throw e;
+		await verifyPayload(input, keyTransitionPayload(input.accountId, input.newKeyFingerprint, previousFingerprint));
+	}
+}
+
+async function verifyPayload(input: KeyTransitionInput, payload: Uint8Array): Promise<void> {
+	const previousFingerprint = input.previousKeyFingerprint.toLowerCase();
 	const sig = await readSingleSignature(input.signature);
 	if (sig.signatureType !== openpgp.enums.signature.binary) {
 		throw new KeyTransitionError('signature_type', 'endorsement is not a binary document signature');
