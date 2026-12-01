@@ -132,7 +132,7 @@ describe('syncAddressUids', () => {
 			{ accountId: 'acct-b', emails: ['b@thelemail.com', 'role@thelemail.com'] }
 		]);
 		expect(calls.update).toEqual([
-			{ input: { scope: 'external', publicKeyArmored: 'pub', encryptedPrivateKey: 'enc' }, accountId: 'acct-b' }
+			{ input: { publicKeyArmored: 'pub', encryptedPrivateKey: 'enc' }, accountId: 'acct-b' }
 		]);
 		expect(calls.commit).toEqual([{ accountId: 'acct-b', encryptedPrivateKey: 'enc' }]);
 	});

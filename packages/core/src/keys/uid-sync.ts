@@ -80,7 +80,7 @@ async function syncScope(accountId: string, addressEmails: string[], scope: 'ext
 		try {
 			await updateKeys(
 				{
-					scope,
+					...(scope === 'internal-pq' && { scope }),
 					publicKeyArmored: reformatted.publicKeyArmored,
 					encryptedPrivateKey: reformatted.encryptedPrivateKey
 				},
