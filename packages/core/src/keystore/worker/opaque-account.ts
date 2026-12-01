@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
 import * as openpgp from 'openpgp';
-import { generateCurve25519Key, lockKey } from '$core/keys/pgpKeys';
+import { generateMailKey, lockKey } from '$core/keys/pgpKeys';
 import { OPAQUE_OP_TTL_MS, settleLogin, wipeOpaqueOperation } from '../opaque-ops';
 import { generateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
@@ -129,7 +129,7 @@ export async function handleOpaqueFinishRegistration(
 		keyStretching: KEY_STRETCHING
 	});
 
-	const { publicKey: pubObj, privateKey: privObj } = await generateCurve25519Key({
+	const { publicKey: pubObj, privateKey: privObj } = await generateMailKey('mail-classic-v1', {
 		userIDs: [{ email: op.email }],
 		date: keyCreationDate(Date.now() + (args.serverClockOffsetMs ?? 0))
 	});

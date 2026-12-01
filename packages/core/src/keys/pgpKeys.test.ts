@@ -3,18 +3,21 @@ import * as openpgp from 'openpgp';
 import { describe, expect, it } from 'vitest';
 
 import {
-	generateCurve25519Key,
+	generateMailKey,
 	lockKey,
 	reformatWithUserIDs,
 	uidCertificationsPostdateCreation,
 	V6_KEY_CONFIG
 } from './pgpKeys';
 import { keyMaterial, spliceIdentities } from './keyMaterial';
+import { keyLabel } from '../directory/keyLabel';
+import { LABEL_PQ_V6 } from '../directory/labels';
+import { ALGO_MLDSA65_ED25519, ALGO_MLKEM768_X25519 } from './mailShapes';
 
 const email = 'alice@example.com';
 
 function generate() {
-	return generateCurve25519Key({ userIDs: [{ email }], date: new Date(Date.now() - 60_000) });
+	return generateMailKey('mail-classic-v1', { userIDs: [{ email }], date: new Date(Date.now() - 60_000) });
 }
 
 async function generateLegacyV4() {
@@ -57,7 +60,7 @@ async function decryptWith(armored: string, key: openpgp.PrivateKey) {
 	return data;
 }
 
-describe('generateCurve25519Key', () => {
+describe('generateMailKey under mail-classic-v1', () => {
 	it('produces a v6 Ed25519 key with a v6 X25519 encryption subkey', async () => {
 		const { publicKey } = await generate();
 		expect(publicKey.keyPacket.version).toBe(6);
@@ -222,5 +225,18 @@ describe('signatures made before a reformat', () => {
 	it('does not flag a freshly generated key', async () => {
 		const { privateKey } = await generate();
 		expect(uidCertificationsPostdateCreation(privateKey)).toBe(false);
+	});
+});
+
+describe('generateMailKey under mail-pq-v1', () => {
+	it('makes a v6 ML-DSA-65+Ed25519 key with an ML-KEM-768+X25519 subkey that survives locking', async () => {
+		const { privateKey } = await generateMailKey('mail-pq-v1', { userIDs: [{ email: 'nora@thelemail.test' }], date: new Date(Date.now() - 60_000) });
+		expect(privateKey.keyPacket.version).toBe(6);
+		expect(privateKey.keyPacket.algorithm).toBe(ALGO_MLDSA65_ED25519);
+		expect((await privateKey.getEncryptionKey()).keyPacket.algorithm).toBe(ALGO_MLKEM768_X25519);
+		expect(keyLabel(privateKey.toPublic())).toBe(LABEL_PQ_V6);
+		const locked = await lockKey(privateKey, 'correct horse battery staple');
+		const unlocked = await openpgp.decryptKey({ privateKey: await openpgp.readPrivateKey({ armoredKey: locked.armor() }), passphrase: 'correct horse battery staple' });
+		expect(unlocked.isDecrypted()).toBe(true);
 	});
 });

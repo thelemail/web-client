@@ -1,9 +1,9 @@
 /// <reference lib="webworker" />
 
 import * as openpgp from 'openpgp';
-import { seal } from '../pgp/profileAdapter';
+import { profileForRecipients, seal } from '../pgp/profileAdapter';
 import { generateDelegationKey } from '$core/keys/delegationKey';
-import { generateCurve25519Key } from '$core/keys/pgpKeys';
+import { generateMailKey } from '$core/keys/pgpKeys';
 import { keyCreationDate } from '../opaque-params';
 import type {
 	LoadAliasKeysArgs,
@@ -100,7 +100,8 @@ export async function handleCreateAliasKey(args: CreateAliasKeyArgs): Promise<Cr
 		return { ok: false, code: 'invalid_recipient_key' };
 	}
 	try {
-		const generated = await generateCurve25519Key({
+		const chosen = await profileForRecipients(recipientKeys.map((r) => r.key as openpgp.PublicKey));
+		const generated = await generateMailKey(chosen.profile, {
 			userIDs: [{ name: args.displayName, email: args.email }],
 			date: keyCreationDate(Date.now() + (args.serverClockOffsetMs ?? 0))
 		});
@@ -124,7 +125,9 @@ export async function handleCreateAliasKey(args: CreateAliasKeyArgs): Promise<Cr
 			ok: true,
 			publicKeyArmored: generated.publicKey.armor(),
 			keyFingerprintHex: fingerprintHexOf(generated.privateKey),
-			grants
+			grants,
+			profile: chosen.profile,
+			...(chosen.reason ? { profileReason: chosen.reason } : {})
 		};
 	} catch (err) {
 		console.warn('keystore: alias key generation failed', err);

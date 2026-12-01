@@ -20,6 +20,7 @@ import { CalendarIdentityError, resolveCalendarRecipient } from './identity';
 import { parseInvitation } from './ics/fromMail';
 import type { OutboxMail } from './outbox';
 import type { CalendarSigningContext } from './signing';
+import { arrayBufferBytes } from '../keys/bytes';
 
 export const PAYLOAD_TYPE = 'thelemail-calendar-payload/v1';
 const PAYLOAD_FIELDS = ['body', 'ics', 'method', 'subject', 'type'] as const;
@@ -64,7 +65,7 @@ export function originKey(uid: string): string {
 }
 
 async function sealFor(accountId: string, identity: CalendarIdentity, payload: Uint8Array): Promise<CalendarDeliveryRecipient> {
-	const key = await openpgp.readKey({ binaryKey: identity.signingKey });
+	const key = await openpgp.readKey({ binaryKey: arrayBufferBytes(identity.signingKey) });
 	const res = await keystore.encryptToKeys({
 		accountId,
 		scope: 'storage',

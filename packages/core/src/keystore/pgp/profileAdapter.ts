@@ -1,6 +1,8 @@
 import * as openpgp from 'openpgp';
 import { LIMITS, lookupProfile } from '../registry';
-import { PgpProfileError, isClassic, scanOuter, violation, type Outer, type ScanPolicy, type Suite } from './packets';
+import { ALGO_MLDSA65_ED25519, ALGO_MLKEM768_X25519 } from '../../keys/mailShapes';
+import { PgpProfileError, conforms, scanOuter, violation, type Outer, type ScanPolicy, type Suite } from './packets';
+import { arrayBufferBytes } from '../../keys/bytes';
 
 export { PgpProfileError } from './packets';
 export type { Reason } from './packets';
@@ -9,6 +11,8 @@ export type Scope = 'storage' | 'shared' | 'external';
 export type Entry = 'read' | 'strict';
 
 export const MAIL_CLASSIC = 'mail-classic-v1';
+export const MAIL_PQ = 'mail-pq-v1';
+export const REASON_RECIPIENT_NOT_PQ = 'recipient_not_pq';
 export const PROFILE_EXTERNAL = 'external';
 const LEGACY_V4 = 'legacy-import-openpgp-curve25519-v4';
 const LEGACY_CURVE25519 = 'legacy-import-openpgp-curve25519-legacy';
@@ -64,7 +68,8 @@ export function suiteFor(id: string): WriteSuite {
 	const aead = MODES[param(id, 'aeadMode')];
 	const hash = HASHES[param(id, 'hash')];
 	const chunk = Number(param(id, 'aeadChunkBytes'));
-	if (cipher === undefined || aead === undefined || hash === undefined) {
+	const encryptAlgorithm = Number(param(id, 'encryptionAlgorithm'));
+	if (cipher === undefined || aead === undefined || hash === undefined || !Number.isInteger(encryptAlgorithm)) {
 		throw new PgpProfileError('profile_violation', `${id} primitives`, { field: 'parameters' });
 	}
 	if (!Number.isInteger(chunk) || chunk < 64 || (chunk & (chunk - 1)) !== 0) {
@@ -75,6 +80,8 @@ export function suiteFor(id: string): WriteSuite {
 		cipher: cipher.id,
 		aead: aead.id,
 		chunkSizeByte: Math.log2(chunk) - 6,
+		encryptAlgorithm,
+		exclusive: p.postQuantum,
 		hash,
 		cipherName: cipher.name,
 		aeadName: aead.name,
@@ -125,6 +132,28 @@ async function advertisesSEIPDv2(key: openpgp.PublicKey): Promise<boolean> {
 	}
 }
 
+export interface RecipientProfile {
+	profile: typeof MAIL_CLASSIC | typeof MAIL_PQ;
+	reason?: typeof REASON_RECIPIENT_NOT_PQ;
+}
+
+async function isPostQuantum(key: openpgp.PublicKey): Promise<boolean> {
+	if (key.keyPacket.algorithm !== ALGO_MLDSA65_ED25519) return false;
+	try {
+		return (await key.getEncryptionKey()).keyPacket.algorithm === ALGO_MLKEM768_X25519;
+	} catch {
+		return false;
+	}
+}
+
+export async function profileForRecipients(recipients: openpgp.PublicKey[]): Promise<RecipientProfile> {
+	if (recipients.length === 0) return { profile: MAIL_CLASSIC };
+	const pq = (await Promise.all(recipients.map(isPostQuantum))).filter(Boolean).length;
+	if (pq === recipients.length) return { profile: MAIL_PQ };
+	if (pq === 0) return { profile: MAIL_CLASSIC };
+	return { profile: MAIL_CLASSIC, reason: REASON_RECIPIENT_NOT_PQ };
+}
+
 export interface SealArgs {
 	profileId?: string;
 	scope: Scope;
@@ -137,12 +166,15 @@ export interface SealArgs {
 export async function seal(args: SealArgs & { format: 'armored' }): Promise<string>;
 export async function seal(args: SealArgs & { format?: 'binary' }): Promise<Uint8Array>;
 export async function seal(args: SealArgs & { format?: 'binary' | 'armored' }): Promise<Uint8Array | string> {
-	const s = suiteFor(args.profileId ?? MAIL_CLASSIC);
 	if (args.recipients.length === 0) throw new PgpProfileError('malformed', 'no recipients');
+	const s = suiteFor(args.profileId ?? (await profileForRecipients(args.recipients)).profile);
 	const seen = new Map<string, openpgp.PublicKey>();
 	for (const [index, key] of args.recipients.entries()) {
 		const sub = await key.getEncryptionKey();
 		const fp = sub.getFingerprint().toLowerCase();
+		if (s.exclusive && sub.keyPacket.algorithm !== s.encryptAlgorithm) {
+			throw new PgpProfileError('profile_violation', `recipient ${key.getFingerprint()} has no ${s.profile} encryption key`, { field: 'recipient', index });
+		}
 		if (args.scope === 'external' && !(await advertisesSEIPDv2(key))) {
 			throw new PgpProfileError('external_profile_required', `recipient ${key.getFingerprint()} needs the external profile`, { index });
 		}
@@ -157,9 +189,10 @@ export async function seal(args: SealArgs & { format?: 'binary' | 'armored' }): 
 		algorithm: s.cipherName,
 		aeadAlgorithm: s.aeadName
 	};
-	const message = (args.text !== undefined
-		? await openpgp.createMessage({ text: args.text })
-		: await openpgp.createMessage({ binary: args.plaintext ?? new Uint8Array() })) as openpgp.Message<Uint8Array>;
+	const message: openpgp.Message<openpgp.MaybeStream<Uint8Array<ArrayBuffer> | string>> =
+		args.text !== undefined
+			? await openpgp.createMessage({ text: args.text })
+			: await openpgp.createMessage({ binary: arrayBufferBytes(args.plaintext ?? new Uint8Array()) });
 	const bytes = (await openpgp.encrypt({
 		message,
 		encryptionKeys: [...seen.values()],
@@ -211,7 +244,7 @@ function importPolicy(scope: Scope): ReadPolicy {
 	};
 }
 
-export type Verification = Awaited<ReturnType<openpgp.Message<Uint8Array>['verify']>>[number];
+export type Verification = Awaited<ReturnType<openpgp.Message<Uint8Array<ArrayBuffer>>['verify']>>[number];
 
 export interface Opened {
 	data: Uint8Array | string;
@@ -221,6 +254,7 @@ export interface Opened {
 
 export interface OpenArgs {
 	entry?: Entry;
+	profileId?: string;
 	scope: Scope;
 	message: Uint8Array | string;
 	decryptionKeys: openpgp.PrivateKey | openpgp.PrivateKey[];
@@ -245,13 +279,15 @@ export async function open(args: OpenArgs): Promise<Opened> {
 	if (args.scope === 'external') {
 		return openWith(raw, importPolicy('external'), PROFILE_EXTERNAL, args);
 	}
-	const s = suiteFor(MAIL_CLASSIC);
 	if (args.entry === 'strict') {
+		const s = suiteFor(args.profileId ?? MAIL_CLASSIC);
 		return openWith(raw, strictPolicy(s, args.scope), s.profile, args);
 	}
 	const outer = scanOuter(raw, importPolicy(args.scope));
-	if (isClassic(outer, s)) {
-		return openWith(raw, strictPolicy(s, args.scope), s.profile, args);
+	for (const s of [suiteFor(MAIL_PQ), suiteFor(MAIL_CLASSIC)]) {
+		if (conforms(outer, s)) {
+			return openWith(raw, strictPolicy(s, args.scope), s.profile, args);
+		}
 	}
 	return openWith(raw, importPolicy(args.scope), '', args);
 }
@@ -304,7 +340,7 @@ async function openWith(raw: Uint8Array, policy: ReadPolicy, profile: string, ar
 	const config = readConfig();
 	const keys = Array.isArray(args.decryptionKeys) ? args.decryptionKeys : [args.decryptionKeys];
 	try {
-		const message = await openpgp.readMessage({ binaryMessage: concat([...outer.pkeskBytes, outer.seipdBytes]), config });
+		const message = await openpgp.readMessage({ binaryMessage: arrayBufferBytes(concat([...outer.pkeskBytes, outer.seipdBytes])), config });
 		const decrypted = await message.decrypt(keys, undefined, undefined, undefined, config);
 		const compressed = decrypted.packets.filterByTag(openpgp.enums.packet.compressedData).length > 0;
 		if (compressed && policy.strict) throw violation(policy, 'compression', 'compressed packet');

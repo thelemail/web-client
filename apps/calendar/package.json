@@ -62,7 +62,7 @@
     "ical.js": "2.2.1",
     "iconv-lite": "^0.7.2",
     "marked": "^18.0.11",
-    "openpgp": "^6.3.0",
+    "openpgp": "npm:@protontech/openpgp@6.3.1",
     "postal-mime": "^2.7.4",
     "turndown": "^7.2.4"
   }

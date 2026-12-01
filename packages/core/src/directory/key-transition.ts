@@ -1,7 +1,9 @@
 import * as openpgp from 'openpgp';
+import { arrayBufferBytes } from '../keys/bytes';
+import { LIMITS } from '../interop/generated/profile-ids';
 
 export const KEY_TRANSITION_TYPE = 'thelemail-key-transition/v1';
-export const MAX_TRANSITION_SIGNATURE_BYTES = 1024;
+export const MAX_TRANSITION_SIGNATURE_BYTES = LIMITS.maxSignatureBytes;
 
 export type KeyTransitionErrorCode =
 	| 'malformed'
@@ -119,7 +121,7 @@ async function readSingleSignature(raw: Uint8Array): Promise<openpgp.SignaturePa
 	}
 	let parsed: openpgp.Signature;
 	try {
-		parsed = await openpgp.readSignature({ binarySignature: raw });
+		parsed = await openpgp.readSignature({ binarySignature: arrayBufferBytes(raw) });
 	} catch (e) {
 		throw new KeyTransitionError('malformed', e instanceof Error ? e.message : 'unreadable signature');
 	}
@@ -174,7 +176,7 @@ export async function verifyKeyTransition(input: KeyTransitionInput): Promise<vo
 	if (sig.version !== primary.version) {
 		throw new KeyTransitionError('signature', 'signature version does not match the key');
 	}
-	const message = await openpgp.createMessage({ binary: payload });
+	const message = await openpgp.createMessage({ binary: arrayBufferBytes(payload) });
 	const literal = message.packets.findPacket(openpgp.enums.packet.literalData);
 	if (!literal) throw new KeyTransitionError('malformed', 'payload could not be framed');
 	try {

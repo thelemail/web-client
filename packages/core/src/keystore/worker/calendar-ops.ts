@@ -2,7 +2,7 @@
 
 import * as openpgp from 'openpgp';
 import { open, seal } from '../pgp/profileAdapter';
-import { generateCurve25519Key } from '$core/keys/pgpKeys';
+import { generateMailKey } from '$core/keys/pgpKeys';
 import { currentProduct } from '../../products';
 import { keyCreationDate } from '../opaque-params';
 import type { CalendarStatementType } from '../productkeys/calendar';
@@ -156,7 +156,7 @@ export async function handleCreateCalendarKey(a: CreateCalendarKeyArgs): Promise
 	}
 	if (members.length === 0) return { ok: false, code: 'invalid_recipient_key' };
 	try {
-		const generated = await generateCurve25519Key({
+		const generated = await generateMailKey('mail-classic-v1', {
 			userIDs: [{ name: 'Thelemail calendar', email: '' }],
 			date: keyCreationDate(Date.now() + (a.serverClockOffsetMs ?? 0))
 		});

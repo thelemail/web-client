@@ -12,6 +12,7 @@ import { ENTRY, openProductBundle } from './productBundle';
 import { PROFILE } from './profiles';
 import { openAuthority, openRootDescriptor } from './secretBundle';
 import { deriveImportDedupKey, deriveSearchLeaf } from './convert';
+import { arrayBufferBytes } from '../../keys/bytes';
 
 export interface StoredBundle {
 	bundleId: string;
@@ -98,7 +99,7 @@ export async function readProductKeys(input: ReadInput): Promise<ReadResult> {
 		if (!committed.has(h)) continue;
 		try {
 			const a = await openAuthority(input.amk, b.bundle, { accountId: input.accountId, amkEpoch: head.amkEpoch, bundleId: b.bundleId, revision: b.revision });
-			const secret = await openpgp.readPrivateKey({ binaryKey: a.secretKey });
+			const secret = await openpgp.readPrivateKey({ binaryKey: arrayBufferBytes(a.secretKey) });
 			if (a.authorityKeyId !== head.authorityKeyId || a.authorityEpoch !== head.authorityEpoch || !bytesEqual(fingerprintBytes(secret), fingerprintBytes(authority))) {
 				fail('context', 'authority bundle does not hold the head authority key');
 			}

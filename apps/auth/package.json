@@ -49,6 +49,6 @@
     "@simplewebauthn/browser": "^13.3.0",
     "@thelemail/core": "workspace:*",
     "hash-wasm": "^4.12.0",
-    "openpgp": "^6.3.0"
+    "openpgp": "npm:@protontech/openpgp@6.3.1"
   }
 }

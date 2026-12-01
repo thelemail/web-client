@@ -68,7 +68,8 @@ export type ErrorCode =
 	| 'search_generation_exists'
 	| 'search_capacity_exceeded'
 	| 'search_artifact_size'
-	| 'search_artifact_mismatch';
+	| 'search_artifact_mismatch'
+	| 'external_key_unusable';
 
 export type MessageDirection = 'sent' | 'received';
 export type MessageSource = 'internal' | 'inbound_external' | 'outbound_external';
@@ -1503,6 +1504,7 @@ export interface AccountLookupResponse {
 	directoryStatementRaw?: string;
 	directorySignature: string;
 	previousKey?: AccountLookupPreviousKey;
+	keyTransitionPages?: string[];
 	tlogProof?: string;
 	tlogConsistency?: TlogConsistencyProof;
 	delegations?: SigningDelegation[];

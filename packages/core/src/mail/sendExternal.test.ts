@@ -39,14 +39,22 @@ vi.mock('./signaturePack', () => ({
 vi.mock('$core/stores/auth.svelte', () => ({
 	auth: { accountId: 'acct-1', email: 'me@thelemail.test', fullName: 'Me' }
 }));
-vi.mock('$core/api/externalKeys', () => ({
-	lookupExternalKey: async (address: string) => ({
-		address,
-		status: 'known',
-		fingerprint: `fp:${address}`,
-		armoredKey: address.toLowerCase().startsWith('keyless') ? '' : `key:${address}`
-	})
-}));
+vi.mock('$core/api/externalKeys', async () => {
+	const { ApiCallError } = await import('$core/api/types');
+	return {
+		lookupExternalKey: async (address: string) => {
+			if (address.toLowerCase().startsWith('unusable')) {
+				throw new ApiCallError(422, { error: { code: 'external_key_unusable', message: 'unusable', requestId: 'r' } }, 'unusable');
+			}
+			return {
+				address,
+				status: 'known',
+				fingerprint: `fp:${address}`,
+				armoredKey: address.toLowerCase().startsWith('keyless') ? '' : `key:${address}`
+			};
+		}
+	};
+});
 vi.mock('$core/api/submission', () => ({
 	submitExternal: async (req: SubmitMessageRequest) => {
 		submitted.push(req);
@@ -200,6 +208,16 @@ function headerOf(mime: string, name: string): string | undefined {
 	const line = block.split('\r\n').find((l) => l.toLowerCase().startsWith(name.toLowerCase() + ':'));
 	return line?.slice(name.length + 1).trim();
 }
+
+describe('resolveExternalKeys with a published key it cannot use', () => {
+	it('blocks the send instead of treating the recipient as keyless', async () => {
+		const { resolveExternalKeys } = await import('./sendExternal');
+		await expect(resolveExternalKeys([{ address: 'unusable@example.test' }])).rejects.toMatchObject({ code: 'encryption_unsupported' });
+		await expect(resolveExternalKeys([{ address: 'unusable@example.test' }], new Map([['unusable@example.test', 'cleartext']]))).rejects.toMatchObject({
+			code: 'encryption_unsupported'
+		});
+	});
+});
 
 describe('sendExternalMessage cleartext leg', () => {
 	it('uploads recipient MIME that carries the issued headers and no inline body in the request', async () => {

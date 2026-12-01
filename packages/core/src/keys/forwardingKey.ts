@@ -1,7 +1,8 @@
 import * as openpgp from 'openpgp';
 
 import { keyCreationDate } from '$core/keystore/opaque-params';
-import { generateCurve25519Key } from './pgpKeys';
+import { generateMailKey } from './pgpKeys';
+import { arrayBufferBytes } from './bytes';
 
 export const READ_DELEGATION_AUTHORIZATION_TYPE = 'thelemail-read-delegation/v1';
 
@@ -12,7 +13,7 @@ export interface GeneratedForwardingKey {
 }
 
 export async function generateForwardingKey(email: string, now = Date.now()): Promise<GeneratedForwardingKey> {
-	const generated = await generateCurve25519Key({
+	const generated = await generateMailKey('mail-classic-v1', {
 		userIDs: [{ email: email.trim().toLowerCase() }],
 		subkeys: [{ sign: false }],
 		date: keyCreationDate(now)
@@ -55,6 +56,6 @@ export function canonicaliseAuthorization(a: ReadDelegationAuthorization): Uint8
 }
 
 export async function armorDetachedSignature(binary: Uint8Array): Promise<string> {
-	const signature = await openpgp.readSignature({ binarySignature: binary });
+	const signature = await openpgp.readSignature({ binarySignature: arrayBufferBytes(binary) });
 	return signature.armor();
 }

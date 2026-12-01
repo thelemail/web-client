@@ -17,6 +17,7 @@ import {
 import { TLOG_POLICY, type TlogRuntimePolicy } from './tlog/policy';
 import { tlogStateStore } from './tlog/state-idb';
 import { verifyTlogProof } from './tlog/verify-tlog';
+import { arrayBufferBytes } from '../keys/bytes';
 
 export * from './read-delegation-statement';
 
@@ -102,10 +103,10 @@ export async function verifyReadDelegate(
 
 	const signingKey = await openpgp.readKey({ armoredKey: DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED });
 	const signature = await openpgp.readSignature({
-		binarySignature: base64ToBytes(delegate.statementSignature)
+		binarySignature: arrayBufferBytes(base64ToBytes(delegate.statementSignature))
 	});
 	const canonical = canonicaliseReadDelegation(statement);
-	const message = await openpgp.createMessage({ binary: canonical });
+	const message = await openpgp.createMessage({ binary: arrayBufferBytes(canonical) });
 	const result = await openpgp.verify({
 		message,
 		signature,

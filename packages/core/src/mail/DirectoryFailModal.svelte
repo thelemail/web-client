@@ -14,7 +14,8 @@
 	import {
 		LABEL_CURVE25519_LEGACY,
 		LABEL_CURVE25519_V4,
-		LABEL_CURVE25519_V6
+		LABEL_CURVE25519_V6,
+		LABEL_PQ_V6
 	} from '$core/directory/labels';
 	import { Button } from '$core/components/ui/button';
 	import * as Dialog from '$core/components/ui/dialog';
@@ -70,7 +71,7 @@
 	let tech = $state(false);
 	let what = $state(false);
 
-	const ACCEPTED_LABELS = [LABEL_CURVE25519_V6, LABEL_CURVE25519_V4, LABEL_CURVE25519_LEGACY].join(', ');
+	const ACCEPTED_LABELS = [LABEL_CURVE25519_V6, LABEL_PQ_V6, LABEL_CURVE25519_V4, LABEL_CURVE25519_LEGACY].join(', ');
 
 	type Row = [string, string | undefined];
 

@@ -26,6 +26,10 @@ import { lookupAccount } from '$core/api/accounts';
 import { verifyTlogProof, type TlogConsistencyProof } from './tlog/verify-tlog';
 import { checkMailIdentity, mailIdentityStatement, markBefore, type MailIdentityInput, type MailIdentityMark } from './mailIdentity';
 import { productLabel } from './productStatement';
+import { arrayBufferBytes } from '../keys/bytes';
+import { transitionFrom } from './transitions';
+
+export { transitionFrom } from './transitions';
 
 export { DirectoryVerificationError } from './errors';
 export type { DirectoryVerificationCode, DirectoryVerificationDetails, TlogOutcome } from './errors';
@@ -43,6 +47,7 @@ export interface LookupInputForVerification {
 	tlogProof?: string;
 	tlogConsistency?: TlogConsistencyProof;
 	previousKey?: PreviousKeyInput;
+	keyTransitionPages?: string[];
 	mailIdentity?: MailIdentityInput;
 }
 
@@ -116,7 +121,7 @@ async function verifyDirectorySignature(
 	}
 	let signature;
 	try {
-		signature = await openpgp.readSignature({ binarySignature: signatureBytes });
+		signature = await openpgp.readSignature({ binarySignature: arrayBufferBytes(signatureBytes) });
 	} catch (e) {
 		throw new DirectoryVerificationError(
 			'signature_invalid',
@@ -127,7 +132,7 @@ async function verifyDirectorySignature(
 	let verifyResult;
 	try {
 		verifyResult = await openpgp.verify({
-			message: await openpgp.createMessage({ binary: raw }),
+			message: await openpgp.createMessage({ binary: arrayBufferBytes(raw) }),
 			signature,
 			verificationKeys: await loadSigningKey()
 		});
@@ -232,14 +237,6 @@ async function checkTlog(
 
 const PENDING_TLOG_CODES: ReadonlySet<DirectoryVerificationCode> = new Set(['tlog_proof_missing']);
 
-export function transitionFrom(
-	stmt: DirectoryStatement,
-	previousFingerprint: string
-): StatementKeyTransition | undefined {
-	const want = previousFingerprint.toLowerCase();
-	return stmt.keyTransitions.find((t) => t.previousKeyFingerprint === want);
-}
-
 async function previousKeyMatching(
 	previousKey: PreviousKeyInput | undefined,
 	fingerprint: string
@@ -256,9 +253,10 @@ async function previousKeyMatching(
 export async function verifiedPreviousKey(
 	stmt: DirectoryStatement,
 	previousKey: PreviousKeyInput | undefined,
-	fingerprint: string
+	fingerprint: string,
+	pages: string[] = []
 ): Promise<{ publicKeyArmored: string; transition: StatementKeyTransition } | null> {
-	const transition = transitionFrom(stmt, fingerprint);
+	const transition = await transitionFrom(stmt, fingerprint, pages);
 	if (!transition) return null;
 	const armored = await previousKeyMatching(previousKey, transition.previousKeyFingerprint);
 	if (!armored) return null;
@@ -486,7 +484,7 @@ async function settlePin(
 		};
 		const accepted = opts.acceptFingerprint?.toLowerCase() === stmt.keyFingerprint;
 		if (!accepted) {
-			const element = transitionFrom(stmt, pinned);
+			const element = await transitionFrom(stmt, pinned, lookup.keyTransitionPages);
 			const prompt = (
 				state: DirectoryVerificationDetails['transition'],
 				tlogCode?: DirectoryVerificationCode

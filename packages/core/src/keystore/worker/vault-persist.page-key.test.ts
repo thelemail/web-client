@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as openpgp from 'openpgp';
 import type { VaultRecord } from '../idb';
 import { bytesToBase64, derivePgpPassphrase, generateAMK } from '../opaque-params';
-import { generateCurve25519Key, lockKey } from '$core/keys/pgpKeys';
+import { generateMailKey, lockKey } from '$core/keys/pgpKeys';
 import { AUTH_VAULT_WRAP_INFO, LOCAL_KEY_UNSTORABLE } from '../vault-wrap';
 
 vi.mock('@protontech/crypto', () => ({ CryptoProxy: { setEndpoint() {} } }));
@@ -76,7 +76,7 @@ function seedVault() {
 
 beforeAll(async () => {
 	amk = generateAMK();
-	const { privateKey } = await generateCurve25519Key({
+	const { privateKey } = await generateMailKey('mail-classic-v1', {
 		userIDs: [{ email: EMAIL }]
 	});
 	unlocked = privateKey;

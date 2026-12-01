@@ -6,6 +6,7 @@ import type { MailCandidateUpload, StoredCandidate, StoredCommittedMailKeys } fr
 import type { CustodyJournal } from '$core/custody/journal';
 import type { DecryptedAttachmentHeader } from '$core/mail/attframe';
 import type { Scope } from './pgp/profileAdapter';
+import type { MailProfileId } from '../keys/mailShapes';
 
 export interface AccountStatus {
 	accountId: string;
@@ -163,6 +164,7 @@ export type ListAccountKeysResponse =
 export interface PrepareKeyRotationArgs extends AccountScopedArgs {
 	emails: string[];
 	expectedKeyVersion: number;
+	profile?: MailProfileId;
 	serverClockOffsetMs?: number;
 }
 
@@ -873,6 +875,8 @@ export type CreateAliasKeyResponse =
 			publicKeyArmored: string;
 			keyFingerprintHex: string;
 			grants: CreatedAliasKeyGrant[];
+			profile: MailProfileId;
+			profileReason?: 'recipient_not_pq';
 	  }
 	| { ok: false; code: 'locked' | 'invalid_recipient_key' | 'no_recipients' | 'unknown' };
 

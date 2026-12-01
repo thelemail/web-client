@@ -81,12 +81,15 @@
   "vectorDigests": {
     "attachments.json": "af2e2edcc6436cb99e6021214eebcfb019c7eb099b44904cf1f509d44c61e7fb",
     "calendar-signatures-v1.json": "25314c59dffc7870efb4cf36ba9eaccfcd981a7760b22a24e20ddd97aecc5e2f",
+    "fips203-204.json": "53f2d8b0e8028ad9393d2d1d73982e48bc48a2f0344d51d5b8d05dccd14f06c6",
     "jcs.json": "81f5a809f378049c9f5a9598328d8d336be44c04e22ade9a67dfaf8aab4bd9ab",
-    "key-labels.json": "be49d653ce4525a2c26092291751f5a21a85c3d6de9c2a384b3a9cd4b86d8103",
+    "key-labels.json": "711a6652d562763a01e156b8154ea070adb272844f130b38525e555d4d2d49c9",
     "opaque.json": "48f06be66befea513d9875f5b6383ead9a3fd320b4a4f9837c047f1e38f69a10",
+    "openpgp-pq.json": "19b6a90eace442555cdd0f4c61cbc01aa969e4ab7e69b818c2e33de11a51592f",
     "openpgp-profile.json": "88fb8b945d2c74914588c1c0eb66ec0f98961095fc85535cbe39fdb488d6dfcb",
     "product-keys-read-v1.json": "ba71af45ec0ee3e1c18e1d35ce075f1d45b6a079afface8912edb13e8ec0a754",
     "product-keys-v1.json": "16d9cb471d4541a514ca2baa44998fef1c35628adc0420c695fce471f24ea39d",
+    "rfc9980.json": "63ce3b4946d56514fa4c01d4cb825400025d9b70387d488f6e6d25f436b8159a",
     "search-keys-v1.json": "740fa7ffc3b3219600f8848c24651ebe6a3ec0f490618d42d6f64aba9ce7df92",
     "secret-wrap-v2.json": "d330b770ee0c7ef7575364ca9a5e038fc243ecf6580ad7812a153470f41adf3e"
   },
@@ -145,6 +148,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "classical authenticity of account heads",
+      "postQuantum": false,
       "attackPath": [
         "authority secret key sits in an AMK-encrypted secret bundle",
         "OPAQUE export key unwraps the password-amk slot",
@@ -210,6 +214,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "classical confidentiality and authenticity of calendar data",
+      "postQuantum": false,
       "attackPath": [
         "calendar private key sits in a product bundle",
         "OPAQUE export key unwraps the password-amk slot",
@@ -273,6 +278,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "classical confidentiality of a short preview to one device; cannot support a whole-product post-quantum claim",
+      "postQuantum": false,
       "attackPath": [
         "device preview private key stays in the device keystore"
       ]
@@ -326,6 +332,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "authorized ingress association only, not external sender authorship",
+      "postQuantum": false,
       "attackPath": [
         "Vault transit key compromise forges bindings until its separate rotation"
       ]
@@ -384,6 +391,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "read and convert only; the wrapper binds no account, epoch or slot context",
+      "postQuantum": false,
       "attackPath": [
         "OPAQUE export key unwraps the password-amk slot",
         "recovery export key unwraps the recovery-amk slot"
@@ -443,7 +451,7 @@
       "vectorFiles": [
         "key-labels.json"
       ],
-      "vectorDigest": "1bc6a3ae3c239a5419ff7db0ea2c9a6324e2c0e0c52f97bab20992ce8b1e2feb",
+      "vectorDigest": "21b68be2102d184f7d08f3e79764d2756478e845a39e010086e6a948750bbb1b",
       "dependencyReleases": [
         {
           "module": "github.com/thelemail/go-crypto",
@@ -455,6 +463,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "read, verify and convert only; v1 SEIPD prefixes are unauthenticated until the whole message verifies",
+      "postQuantum": false,
       "attackPath": [
         "legacy private key sits in the account vault",
         "OPAQUE export key unwraps the password-amk slot",
@@ -509,7 +518,7 @@
       "vectorFiles": [
         "key-labels.json"
       ],
-      "vectorDigest": "1bc6a3ae3c239a5419ff7db0ea2c9a6324e2c0e0c52f97bab20992ce8b1e2feb",
+      "vectorDigest": "21b68be2102d184f7d08f3e79764d2756478e845a39e010086e6a948750bbb1b",
       "dependencyReleases": [
         {
           "module": "github.com/thelemail/go-crypto",
@@ -521,6 +530,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "read, verify and convert only; v1 SEIPD prefixes are unauthenticated until the whole message verifies",
+      "postQuantum": false,
       "attackPath": [
         "legacy private key sits in the account vault",
         "OPAQUE export key unwraps the password-amk slot",
@@ -585,6 +595,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "read and verify only; authenticated per chunk, but the suite was chosen by recipient preferences rather than the profile",
+      "postQuantum": false,
       "attackPath": [
         "mailbox private key sits in an AMK-encrypted secret bundle",
         "OPAQUE export key unwraps the password-amk slot",
@@ -640,6 +651,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "read and convert only; never a new registration",
+      "postQuantum": false,
       "attackPath": [
         "stored verifier is an offline password-guessing oracle until revoked"
       ]
@@ -658,6 +670,14 @@
         "sha-256"
       ],
       "parameters": [
+        {
+          "name": "signatureAlgorithm",
+          "value": "27"
+        },
+        {
+          "name": "encryptionAlgorithm",
+          "value": "25"
+        },
         {
           "name": "keyVersion",
           "value": "6"
@@ -719,7 +739,7 @@
         "attachments.json",
         "openpgp-profile.json"
       ],
-      "vectorDigest": "770caabdf04a5984359cad6d5380675c32f417942a3cea2f7be5f28d2210f304",
+      "vectorDigest": "cfca8bdd93456707be412f47722fd8a462b1d8b3d77123d59a7d36373a4cc9fd",
       "dependencyReleases": [
         {
           "module": "github.com/thelemail/go-crypto",
@@ -731,6 +751,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "classical confidentiality and authenticity of mail payloads against an adversary without a quantum computer",
+      "postQuantum": false,
       "attackPath": [
         "mailbox private key sits in an AMK-encrypted secret bundle",
         "OPAQUE export key unwraps the password-amk slot",
@@ -791,6 +812,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "import identity survives AMK rotation",
+      "postQuantum": false,
       "attackPath": [
         "secret sits in a product bundle",
         "OPAQUE export key unwraps the password-amk slot",
@@ -802,16 +824,18 @@
     {
       "id": "mail-pq-v1",
       "protocolVersion": 1,
-      "status": "recognized",
-      "purpose": "next internal mailbox profile; recognized for parsing only until admitted",
-      "construction": "OpenPGP v6, RFC 9980 ML-DSA-65+Ed25519 primary signature algorithm 30, ML-KEM-768+X25519 encryption algorithm 35, v6 PKESK, v2 SEIPD with AES-256 and OCB, hash handling exactly as RFC 9980 mandates, no classical-only alternative PKESK",
+      "status": "admitted",
+      "purpose": "post-quantum internal mailbox, alias and shared-scope OpenPGP keys and payloads",
+      "construction": "OpenPGP v6, RFC 9980 ML-DSA-65+Ed25519 primary signature algorithm 30, ML-KEM-768+X25519 encryption subkey algorithm 35, v6 PKESK, v2 SEIPD with AES-256 and OCB, 64 KiB AEAD chunks, no compression, SHA-256 message digests as RFC 9980 permits for composite signatures, RFC 9980 combiners and encodings unchanged, every PKESK algorithm 35 with no classical-only alternative",
       "primitives": [
         "ml-dsa-65",
         "ed25519",
         "ml-kem-768",
         "x25519",
+        "sha3-256",
         "aes-256",
-        "ocb"
+        "ocb",
+        "sha-256"
       ],
       "parameters": [
         {
@@ -829,6 +853,26 @@
         {
           "name": "seipdVersion",
           "value": "2"
+        },
+        {
+          "name": "aeadChunkBytes",
+          "value": "65536"
+        },
+        {
+          "name": "compression",
+          "value": "none"
+        },
+        {
+          "name": "cipher",
+          "value": "aes-256"
+        },
+        {
+          "name": "aeadMode",
+          "value": "ocb"
+        },
+        {
+          "name": "hash",
+          "value": "sha-256"
         }
       ],
       "keyUses": [
@@ -840,36 +884,44 @@
       "limits": {
         "maxPublicKeyBytes": 262144,
         "maxPrivateKeyBytes": 262144,
-        "maxSignatureBytes": 65536,
+        "maxSignatureBytes": 8192,
         "maxPayloadBytes": 0,
         "maxRecipients": 64
       },
       "packetGrammar": [
         "PKESKv6 algorithm 35+ SEIPDv2",
-        "v6 detached signature algorithm 30"
+        "v6 detached signature algorithm 30",
+        "v6 public key: algorithm 30 primary, self-signatures, one algorithm 35 encryption subkey"
       ],
       "permissions": {
-        "create": false,
-        "decrypt": false,
-        "verify": false
+        "create": true,
+        "decrypt": true,
+        "verify": true
       },
       "dependencies": [],
       "conversionEdges": [],
-      "vectorFiles": [],
-      "vectorDigest": "",
+      "vectorFiles": [
+        "key-labels.json",
+        "openpgp-pq.json",
+        "rfc9980.json",
+        "fips203-204.json"
+      ],
+      "vectorDigest": "585582ccb30db94156b6fa77d062f4a27e1026985250833dd1472c54c7c3ce25",
       "dependencyReleases": [
         {
           "module": "github.com/thelemail/go-crypto",
           "version": "v0.3.0"
         }
       ],
-      "admitted": "",
+      "admitted": "2026-11-30",
       "newWriteCutoff": "",
       "activeReadCutoff": "",
       "incidentStatus": "none",
-      "securityClaim": "replaces the mail KEM and signature with composites; does not make OPAQUE, WebAuthn, TLS, classical trust roots or password entropy quantum-safe",
+      "securityClaim": "replaces the mail KEM and signature with RFC 9980 composites that stay secure while either component holds; does not make OPAQUE, WebAuthn, TLS, classical trust roots, device previews or password entropy quantum-safe",
+      "postQuantum": true,
       "attackPath": [
         "mailbox private key sits in an AMK-encrypted secret bundle",
+        "a classical recipient on a shared DEK removes the post-quantum claim for that DEK",
         "OPAQUE export key unwraps the password-amk slot",
         "recovery export key unwraps the recovery-amk slot",
         "tested WebAuthn PRF output unwraps the passkey-amk slot",
@@ -930,6 +982,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "search tokens are unlinkable without the leaf secret",
+      "postQuantum": false,
       "attackPath": [
         "secret sits in a product bundle",
         "OPAQUE export key unwraps the password-amk slot",
@@ -994,6 +1047,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "local search artifacts open only under the account's search root",
+      "postQuantum": false,
       "attackPath": [
         "search root sits under the product root",
         "OPAQUE export key unwraps the password-amk slot",
@@ -1064,6 +1118,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "server never learns the password or export key; classical only, the OPRF is not quantum-safe",
+      "postQuantum": false,
       "attackPath": [
         "password guess against the stored record after server compromise is bounded by Argon2id",
         "export key unwraps the password-amk slot"
@@ -1128,6 +1183,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "bundle opens only under its product root and exact context",
+      "postQuantum": false,
       "attackPath": [
         "product root sits in an AMK-encrypted secret bundle",
         "OPAQUE export key unwraps the password-amk slot",
@@ -1209,6 +1265,7 @@
       "activeReadCutoff": "",
       "incidentStatus": "none",
       "securityClaim": "a wrapper opens only under its own input key and exact context; classical 256-bit symmetric strength, bounded by the entropy of the route that produces the input key",
+      "postQuantum": false,
       "attackPath": [
         "OPAQUE export key unwraps the password-amk slot",
         "recovery export key unwraps the recovery-amk slot",

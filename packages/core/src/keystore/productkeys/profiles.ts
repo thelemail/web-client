@@ -11,9 +11,10 @@ export const PROFILE = {
 	mailSearchIndex: 'mail-search-index-v1',
 	mailSearchRoot: 'mail-search-root-v1',
 	mailClassic: 'mail-classic-v1',
+	mailPQ: 'mail-pq-v1',
 	legacyImportPrefix: LEGACY_IMPORT_PREFIX
 } as const satisfies Record<string, ProfileId | typeof LEGACY_IMPORT_PREFIX>;
 
 export function isMailKeyProfile(p: string): boolean {
-	return p === PROFILE.mailClassic || isLegacyImportFormat(p);
+	return p === PROFILE.mailClassic || p === PROFILE.mailPQ || isLegacyImportFormat(p);
 }
