@@ -24,7 +24,7 @@ import type {
 	SignReplyArgs
 } from '../protocol';
 import type { VaultState } from './state';
-import { broadcast, fingerprintHexOf, recomputeAliasCurrent, vaults } from './state';
+import { accountSigners, broadcast, fingerprintHexOf, recomputeAliasCurrent, vaults } from './state';
 
 type Calendar = { ok: true; v: VaultState } | { ok: false; code: 'locked' | 'not_calendar' };
 
@@ -168,7 +168,7 @@ export async function handleCreateCalendarKey(a: CreateCalendarKeyArgs): Promise
 				scope: 'shared',
 				text: armoredPrivate,
 				recipients: [m.key],
-				signingKey: vault.v.privateKey,
+				signingKeys: accountSigners(vault.v),
 				format: 'armored'
 			});
 			const wrappedPrivateKey = encoder.encode(wrapped as string);

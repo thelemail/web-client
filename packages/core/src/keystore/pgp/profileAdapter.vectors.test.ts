@@ -77,7 +77,7 @@ describe('seal writes the profile whatever the recipient advertises', () => {
 	it('forces PKESKv6 and SEIPDv2 AES-256/OCB/64 KiB for a v4 owner without the feature', async () => {
 		const owner = await publicKeys.get('owner-v4')!;
 		const signer = await privateKeys.get('signer')!;
-		const msg = await seal({ scope: 'storage', plaintext: new TextEncoder().encode('hello'), recipients: [owner], signingKey: signer });
+		const msg = await seal({ scope: 'storage', plaintext: new TextEncoder().encode('hello'), recipients: [owner], signingKeys: [signer] });
 		const outer = scanOuter(msg, { strict: suite, scope: 'storage', maxPkesk: 1, allowNoise: false });
 		expect(outer.pkesks.map((k) => k.version)).toEqual([6]);
 		expect(outer.seipd).toEqual({ version: 2, cipher: openpgp.enums.symmetric.aes256, aead: openpgp.enums.aead.ocb, chunkSizeByte: 10 });

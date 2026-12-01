@@ -64,6 +64,7 @@ export interface SignatureVerdict {
 	issuerKeyIdHex?: string;
 	issuerFingerprintHex?: string;
 	previousKeyRetiredAtMillis?: number;
+	keyFingerprintsHex?: string[];
 }
 
 export type DecryptResponse =
@@ -99,8 +100,11 @@ export type AttachmentBytesResponse =
 	| { ok: true; header: DecryptedAttachmentHeader; payload: Blob }
 	| { ok: false; code: AttachmentFailureCode };
 
+export type AccountKeyScope = 'external' | 'internal-pq';
+
 export interface GetPublicKeyArgs extends AccountScopedArgs {
 	aliasId?: string;
+	scope?: AccountKeyScope;
 }
 
 export type GetPublicKeyResponse =
@@ -132,6 +136,8 @@ export interface AccountKeyInput {
 export interface LoadAccountKeysArgs extends AccountScopedArgs {
 	currentVersion: number;
 	keys: AccountKeyInput[];
+	pqCurrentVersion?: number;
+	pqKeys?: AccountKeyInput[];
 }
 
 export type LoadAccountKeysFailureCode = 'locked' | 'not_opaque' | 'key_list_invalid';
@@ -146,10 +152,13 @@ export type LoadAccountKeysResponse =
 			currentFingerprintHex: string;
 			keyVersion: number;
 			currentChanged: boolean;
+			pqFingerprintHex?: string;
+			pqKeyVersion?: number;
 	  }
 	| { ok: false; code: LoadAccountKeysFailureCode };
 
 export interface AccountKeySummary {
+	scope: AccountKeyScope;
 	fingerprintHex: string;
 	keyVersion: number;
 	isCurrent: boolean;
@@ -164,7 +173,7 @@ export type ListAccountKeysResponse =
 export interface PrepareKeyRotationArgs extends AccountScopedArgs {
 	emails: string[];
 	expectedKeyVersion: number;
-	profile?: MailProfileId;
+	scope?: AccountKeyScope;
 	serverClockOffsetMs?: number;
 }
 
@@ -184,16 +193,20 @@ export type PrepareKeyRotationFailureCode =
 export type PrepareKeyRotationResponse =
 	| {
 			ok: true;
+			scope: AccountKeyScope;
 			publicKeyArmored: string;
 			encryptedPrivateKey: string;
 			fingerprintHex: string;
 			keyVersion: number;
 			transitions: PreparedKeyTransition[];
+			proofOfPossession?: Uint8Array;
+			pqEndorsement?: PreparedKeyTransition;
 	  }
 	| { ok: false; code: PrepareKeyRotationFailureCode };
 
 export interface CommitKeyRotationArgs extends AccountScopedArgs {
 	fingerprintHex: string;
+	scope?: AccountKeyScope;
 }
 
 export type CommitKeyRotationResponse =
@@ -205,6 +218,7 @@ export type AbandonKeyRotationArgs = AccountScopedArgs;
 export interface ReformatKeyWithUidsArgs extends AccountScopedArgs {
 	emails: string[];
 	historyEvents: Uint8Array[];
+	scope?: AccountKeyScope;
 }
 
 export type ReformatKeyFailureCode =

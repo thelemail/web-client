@@ -83,7 +83,7 @@ describe('seal under mail-pq-v1', () => {
 	it('writes only ML-KEM-768+X25519 session keys that trust reads strictly', async () => {
 		const owner = await publicKeys.get('go-pq-owner')!;
 		const signer = await privateKeys.get('js-pq-signer')!;
-		const msg = await seal({ profileId: MAIL_PQ, scope: 'storage', plaintext: new TextEncoder().encode('hello'), recipients: [owner], signingKey: signer });
+		const msg = await seal({ profileId: MAIL_PQ, scope: 'storage', plaintext: new TextEncoder().encode('hello'), recipients: [owner], signingKeys: [signer] });
 		const outer = scanOuter(msg, { strict: suite, scope: 'storage', maxPkesk: 1, allowNoise: false });
 		expect(outer.pkesks.map((k) => [k.version, k.algorithm])).toEqual([[6, ALGO_MLKEM768_X25519]]);
 		expect(outer.seipd).toEqual({ version: 2, cipher: openpgp.enums.symmetric.aes256, aead: openpgp.enums.aead.ocb, chunkSizeByte: 10 });
@@ -131,4 +131,33 @@ describe('RFC 9980 Appendix A', () => {
 			}
 		});
 	}
+});
+
+describe('dual signatures', () => {
+	it('signs with one classical and one composite key and reads the pair strictly', async () => {
+		const owner = await publicKeys.get('go-pq-owner')!;
+		const classic = await privateKeys.get('go-classic-member')!;
+		const composite = await privateKeys.get('js-pq-signer')!;
+		const msg = await seal({ profileId: MAIL_PQ, scope: 'storage', plaintext: new TextEncoder().encode('both'), recipients: [owner], signingKeys: [composite, classic] });
+		const out = await open({
+			entry: 'strict',
+			profileId: MAIL_PQ,
+			scope: 'storage',
+			message: msg,
+			decryptionKeys: await privateKeys.get('go-pq-owner')!,
+			verificationKeys: [classic.toPublic(), composite.toPublic()],
+			format: 'utf8'
+		});
+		expect(out.data).toBe('both');
+		expect(out.signatures).toHaveLength(2);
+		for (const s of out.signatures) await expect(s.verified).resolves.toBe(true);
+	});
+
+	it('refuses two classical signers', async () => {
+		const owner = await publicKeys.get('go-pq-owner')!;
+		const classic = await privateKeys.get('go-classic-member')!;
+		await expect(
+			seal({ profileId: MAIL_PQ, scope: 'storage', plaintext: new Uint8Array([1]), recipients: [owner], signingKeys: [classic, classic] })
+		).rejects.toMatchObject({ reason: 'profile_violation', field: 'signers' });
+	});
 });

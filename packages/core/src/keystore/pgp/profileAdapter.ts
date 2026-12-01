@@ -159,8 +159,25 @@ export interface SealArgs {
 	scope: Scope;
 	plaintext?: Uint8Array;
 	recipients: openpgp.PublicKey[];
-	signingKey?: openpgp.PrivateKey;
+	signingKeys?: openpgp.PrivateKey[];
 	text?: string;
+}
+
+function isComposite(algorithm: number | null | undefined): boolean {
+	return algorithm === ALGO_MLDSA65_ED25519;
+}
+
+export function dualSignerSet(algorithms: (number | null | undefined)[]): boolean {
+	if (algorithms.length <= 1) return true;
+	return algorithms.length === 2 && isComposite(algorithms[0]) !== isComposite(algorithms[1]);
+}
+
+function orderedSigners(keys: openpgp.PrivateKey[] | undefined): openpgp.PrivateKey[] | undefined {
+	if (!keys || keys.length === 0) return undefined;
+	if (!dualSignerSet(keys.map((k) => k.keyPacket.algorithm as number))) {
+		throw new PgpProfileError('profile_violation', 'signers must be one key or one classical and one composite key', { field: 'signers' });
+	}
+	return [...keys].sort((a, b) => Number(isComposite(a.keyPacket.algorithm as number)) - Number(isComposite(b.keyPacket.algorithm as number)));
 }
 
 export async function seal(args: SealArgs & { format: 'armored' }): Promise<string>;
@@ -196,7 +213,7 @@ export async function seal(args: SealArgs & { format?: 'binary' | 'armored' }): 
 	const bytes = (await openpgp.encrypt({
 		message,
 		encryptionKeys: [...seen.values()],
-		signingKeys: args.signingKey,
+		signingKeys: orderedSigners(args.signingKeys),
 		sessionKey,
 		format: 'binary',
 		config: writeConfig(s)
@@ -230,7 +247,7 @@ interface ReadPolicy extends ScanPolicy {
 }
 
 function strictPolicy(s: WriteSuite, scope: Scope): ReadPolicy {
-	return { strict: s, scope, maxPkesk: scopeLimit(scope, s), allowNoise: false, maxOutput: 0, maxRatio: 0, maxSigs: 1 };
+	return { strict: s, scope, maxPkesk: scopeLimit(scope, s), allowNoise: false, maxOutput: 0, maxRatio: 0, maxSigs: 2 };
 }
 
 function importPolicy(scope: Scope): ReadPolicy {
@@ -353,6 +370,12 @@ async function openWith(raw: Uint8Array, policy: ReadPolicy, profile: string, ar
 			throw violation(policy, 'grammar', 'signature before literal data');
 		}
 		if (ops > policy.maxSigs) throw violation(policy, 'signatures', `more than ${policy.maxSigs}`);
+		if (policy.strict && ops > 1) {
+			const algorithms = inner.packets
+				.filterByTag(openpgp.enums.packet.onePassSignature)
+				.map((p) => (p as unknown as { publicKeyAlgorithm: number }).publicKeyAlgorithm);
+			if (!dualSignerSet(algorithms)) throw violation(policy, 'signatures', 'not one classical and one composite signature');
+		}
 		const { data, signatures } = await openpgp.verify({
 			message: decrypted,
 			verificationKeys: args.verificationKeys ?? [],
