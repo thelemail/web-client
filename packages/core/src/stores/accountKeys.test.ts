@@ -133,7 +133,9 @@ describe('account keys store', () => {
 					isCurrent: false,
 					transitions: []
 				}
-			]
+			],
+			pqCurrentVersion: undefined,
+			pqKeys: []
 		});
 		expect(accountKeys.current).toEqual({ fingerprintHex: CURRENT, keyVersion: 2, publicKeyArmored: 'public-2' });
 		expect(accountKeys.history.map((k) => k.fingerprintHex)).toEqual([EARLIER]);

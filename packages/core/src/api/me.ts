@@ -1,5 +1,5 @@
 import { apiFetch } from './client';
-import type { AccountKeyListResponse, KeyRotationRequest, MeResponse } from './types';
+import type { AccountKey, AccountKeyListResponse, AccountKeyScope, AddInternalPqKeyRequest, KeyRotationRequest, MeResponse } from './types';
 
 export interface UpdateMeInput {
 	fullName?: string;
@@ -38,6 +38,7 @@ export function deleteAvatar(): Promise<MeResponse> {
 }
 
 export interface UpdateKeysInput {
+	scope?: AccountKeyScope;
 	publicKeyArmored: string;
 	encryptedPrivateKey: string;
 }
@@ -52,4 +53,8 @@ export function listMyKeys(accountId?: string): Promise<AccountKeyListResponse> 
 
 export function rotateAccountKey(input: KeyRotationRequest, accountId?: string): Promise<unknown> {
 	return apiFetch('/v1/me/keys/rotations', { method: 'POST', body: input, accountId });
+}
+
+export function addInternalPqKey(input: AddInternalPqKeyRequest, accountId?: string): Promise<AccountKey> {
+	return apiFetch('/v1/me/keys/internal-pq', { method: 'POST', body: input, accountId });
 }

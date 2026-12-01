@@ -75,9 +75,11 @@ export interface ActivateCryptoHeadRequest {
 	delegations: { record: string; signature: string; signingPublicKey: string; recipientPublicKey: string }[];
 }
 
-export function getCryptoState(accountId: string, cursor?: string): Promise<CryptoStateResponse> {
-	const query = cursor ? `?limit=128&cursor=${encodeURIComponent(cursor)}` : '?limit=128';
-	return apiFetch(`/v1/me/crypto-state${query}`, { accountId });
+export function getCryptoState(accountId: string, cursor?: string, keyScope: 'external' | 'internal-pq' = 'external'): Promise<CryptoStateResponse> {
+	const params = new URLSearchParams({ limit: '128' });
+	if (cursor) params.set('cursor', cursor);
+	if (keyScope !== 'external') params.set('keyScope', keyScope);
+	return apiFetch(`/v1/me/crypto-state?${params.toString()}`, { accountId });
 }
 
 export function getSecretBundle(accountId: string, bundleId: string, revision: number): Promise<{ bundleId: string; bundleRevision: number; kind: string | null; bundle: string }> {

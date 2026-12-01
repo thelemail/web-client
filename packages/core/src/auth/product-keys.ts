@@ -32,12 +32,15 @@ export type ProductKeysOutcome =
 
 const PRODUCTS: ProductKeysProduct[] = ['app', 'calendar'];
 
-export async function loadCryptoState(accountId: string): Promise<{ state: CryptoStateResponse; events: Uint8Array[] }> {
-	const state = await getCryptoState(accountId);
+export async function loadCryptoState(
+	accountId: string,
+	keyScope: 'external' | 'internal-pq' = 'external'
+): Promise<{ state: CryptoStateResponse; events: Uint8Array[] }> {
+	const state = await getCryptoState(accountId, undefined, keyScope);
 	const events = state.history.events.map(b64decode);
 	let cursor = state.history.nextCursor;
 	while (cursor) {
-		const page = await getCryptoState(accountId, cursor);
+		const page = await getCryptoState(accountId, cursor, keyScope);
 		events.push(...page.history.events.map(b64decode));
 		cursor = page.history.nextCursor;
 	}

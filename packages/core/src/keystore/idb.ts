@@ -12,6 +12,7 @@ export interface VaultRecord {
 	armoredEncryptedPrivateKey: string;
 	accountKeys?: StoredAccountKey[];
 	keyVersion?: number;
+	pqKeys?: StoredAccountKey[];
 	updatedAt: number;
 	wrappedPrivateKey?: Uint8Array;
 	wrapIv?: Uint8Array;
