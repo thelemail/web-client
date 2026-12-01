@@ -77,6 +77,16 @@ beforeEach(() => {
 	}));
 });
 
+
+function v1Statement<T extends { keyAlgorithm: string; keyFingerprint: string; keyTransitionCount: number; keyTransitionsHead: string; keyTransitions: unknown[] }>(flat: T) {
+	const { keyAlgorithm, keyFingerprint, keyTransitionCount, keyTransitionsHead, keyTransitions } = flat;
+	return {
+		...flat,
+		type: 'v1' as const,
+		keys: [{ scope: 'external' as const, keyAlgorithm, keyFingerprint, keyTransitionCount, keyTransitionsHead, keyTransitions }]
+	};
+}
+
 describe('hydrateThread', () => {
 	it('decrypts previews for every message but renders no bodies up front', async () => {
 		getMessageThread.mockResolvedValue({ threadRootId: 'a', items: [item('a'), item('b', false), item('c')] });
@@ -159,7 +169,7 @@ describe('signatures from a sender\u2019s previous key', () => {
 			sameWorkspace: false,
 			tlog: { state: 'not_configured' },
 			publicKeyArmored: 'current-armored',
-			statement: {
+			statement: v1Statement({
 				accountId: 'acc-2',
 				address: 'a@example.org',
 				issuedAt: '2026-10-02T00:00:00Z',
@@ -176,7 +186,7 @@ describe('signatures from a sender\u2019s previous key', () => {
 					signature: new Uint8Array(),
 					signatureBase64: ''
 				}))
-			}
+			})
 		};
 	}
 
@@ -357,7 +367,7 @@ describe('the preview sender against the attested sender', () => {
 			sameWorkspace: true,
 			tlog: { state: 'not_configured' },
 			publicKeyArmored: 'current-armored',
-			statement: {
+			statement: v1Statement({
 				accountId: 'acc-2',
 				address: 'ceo@acme.test',
 				issuedAt: '2026-10-02T00:00:00Z',
@@ -368,7 +378,7 @@ describe('the preview sender against the attested sender', () => {
 				keyTransitionCount: 0,
 				keyTransitionsHead: '',
 				keyTransitions: []
-			}
+			})
 		});
 		renderDetail.mockImplementation(async (_a: string, detail: { id: string }) => ({
 			render: { srcDoc: `<p>${detail.id}</p>` },
