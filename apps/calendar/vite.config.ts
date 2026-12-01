@@ -11,6 +11,7 @@ import { modelAssets, ortRuntimeUrl } from '../../scripts/model-assets.ts';
 import { defineConfig } from 'vite';
 
 const workspaceRoot = '../..';
+const releaseVersion: string = JSON.parse(readFileSync(`${workspaceRoot}/package.json`, 'utf8')).version;
 
 const buildEnv = loadBuildEnv(workspaceRoot);
 const origins = resolveOrigins(buildEnv);
@@ -61,6 +62,7 @@ export default defineConfig({
 				}
 			},
 			version: {
+				name: releaseVersion,
 				pollInterval: 60000
 			}
 		}),

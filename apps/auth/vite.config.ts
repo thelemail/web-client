@@ -11,6 +11,7 @@ import { devEdge } from '../../scripts/dev-edge.ts';
 import { defineConfig } from 'vite';
 
 const workspaceRoot = '../..';
+const releaseVersion: string = JSON.parse(readFileSync(`${workspaceRoot}/package.json`, 'utf8')).version;
 
 const buildEnv = loadBuildEnv(workspaceRoot);
 const apiOrigin = new URL(buildEnv.PUBLIC_API_BASE_URL ?? 'http://localhost:5177').origin;
@@ -82,6 +83,7 @@ export default defineConfig({
 				register: false
 			},
 			version: {
+				name: releaseVersion,
 				pollInterval: 60000
 			}
 		}),

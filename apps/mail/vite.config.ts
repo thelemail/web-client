@@ -13,6 +13,7 @@ import { pdfjsAssets } from '../../scripts/pdfjs-assets.ts';
 import { defineConfig } from 'vite';
 
 const workspaceRoot = '../..';
+const releaseVersion: string = JSON.parse(readFileSync(`${workspaceRoot}/package.json`, 'utf8')).version;
 
 const buildEnv = loadBuildEnv(workspaceRoot);
 const origins = resolveOrigins(buildEnv);
@@ -71,6 +72,7 @@ export default defineConfig({
 						}
 					}),
 			version: {
+				name: releaseVersion,
 				pollInterval: desktop ? 0 : 60000
 			}
 		}),
