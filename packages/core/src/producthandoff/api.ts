@@ -1,5 +1,6 @@
 import { ApiCallError, type ErrorEnvelope } from '$core/api/types';
 import type { ProductKeysProduct, ProductKeysResponse } from '$core/api/productKeys';
+import { version } from '$app/env';
 
 export interface DescriptorResponse {
 	requestId: string;
@@ -39,7 +40,7 @@ interface HostCall {
 }
 
 export async function hostFetch<T>(path: string, call: HostCall = {}): Promise<T> {
-	const headers: Record<string, string> = {};
+	const headers: Record<string, string> = { 'X-Client-Version': version };
 	if (call.body !== undefined) headers['Content-Type'] = 'application/json';
 	if (call.csrf) headers['X-CSRF-Token'] = call.csrf;
 	if (call.token) headers['Authorization'] = `Bearer ${call.token}`;

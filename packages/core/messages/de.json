@@ -5183,5 +5183,14 @@
 	"mail_search_channel_both": "Beides",
 	"mail_send_err_unsupported_title": "Der Schlüssel dieses Empfängers ist zu alt",
 	"mail_send_err_unsupported_text": "<code>{email}</code> verwendet einen älteren Schlüsseltyp, an den Thelemail noch nicht verschlüsselt sendet. Es wurde nichts gesendet. Entfernen Sie den Empfänger oder senden Sie an eine andere Adresse.",
-	"send_error_encryption_unsupported": "{address} verwendet einen älteren Verschlüsselungsschlüssel, an den Thelemail noch nicht sendet. Es wurde nichts gesendet."
+	"send_error_encryption_unsupported": "{address} verwendet einen älteren Verschlüsselungsschlüssel, an den Thelemail noch nicht sendet. Es wurde nichts gesendet.",
+	"send_error_update_required": "Diese Version von Thelemail kann keine E-Mails mehr senden. Aktualisieren Sie sie und senden Sie dann erneut.",
+	"mail_send_err_update_title": "Aktualisieren, um weiter zu senden",
+	"mail_send_err_update_text": "Diese Version von Thelemail kann keine E-Mails mehr senden. Laden Sie den Tab neu, um die aktuelle Version zu erhalten, und senden Sie dann erneut.",
+	"mail_send_err_update_text_desktop": "Diese Version von Thelemail kann keine E-Mails mehr senden. Installieren Sie das neueste Update und senden Sie dann erneut.",
+	"mail_update_check": "Nach Updates suchen",
+	"mail_alerts_update_title": "Aktualisieren, um weiter zu senden.",
+	"mail_alerts_update_detail": "Diese Version von Thelemail kann keine E-Mails mehr senden. Laden Sie den Tab neu, um die aktuelle Version zu erhalten.",
+	"mail_alerts_update_detail_desktop": "Diese Version von Thelemail kann keine E-Mails mehr senden. Installieren Sie das neueste Update.",
+	"mail_alerts_update_reload": "Neu laden"
 }

@@ -759,6 +759,7 @@
 		'recipient_key_invalid',
 		'rate_limited',
 		'malware_blocked',
+		'update_required',
 		'rejected',
 		'server_error',
 		'network'

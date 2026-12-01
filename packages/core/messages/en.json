@@ -5183,5 +5183,14 @@
 	"mail_search_channel_both": "Both",
 	"mail_send_err_unsupported_title": "This recipient's key is too old to encrypt to",
 	"mail_send_err_unsupported_text": "<code>{email}</code> uses an older type of encryption key that Thelemail doesn't send to yet, so nothing was sent. Remove the recipient or send to another address.",
-	"send_error_encryption_unsupported": "{address} uses an older encryption key that Thelemail doesn't send to yet. Nothing was sent."
+	"send_error_encryption_unsupported": "{address} uses an older encryption key that Thelemail doesn't send to yet. Nothing was sent.",
+	"send_error_update_required": "This version of Thelemail can no longer send mail. Update it, then send again.",
+	"mail_send_err_update_title": "Update to keep sending",
+	"mail_send_err_update_text": "This version of Thelemail can no longer send mail. Reload the tab to get the current version, then send again.",
+	"mail_send_err_update_text_desktop": "This version of Thelemail can no longer send mail. Install the latest update, then send again.",
+	"mail_update_check": "Check for updates",
+	"mail_alerts_update_title": "Update to keep sending.",
+	"mail_alerts_update_detail": "This version of Thelemail can no longer send mail. Reload the tab to get the current version.",
+	"mail_alerts_update_detail_desktop": "This version of Thelemail can no longer send mail. Install the latest update.",
+	"mail_alerts_update_reload": "Reload"
 }
