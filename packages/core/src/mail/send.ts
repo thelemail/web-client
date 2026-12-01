@@ -30,6 +30,7 @@ import {
 } from './mime';
 import { canonicalRecipient } from './recipientAddress';
 import { m } from '$paraglide/messages.js';
+import { isClientUpdateRequired } from '$core/stores/clientUpdate.svelte';
 
 export interface ComposeInput {
 	to: ReplyParty[];
@@ -68,6 +69,7 @@ export type SendErrorCode =
 	| 'account_key_unchecked'
 	| 'schedule_unsupported'
 	| 'malware_blocked'
+	| 'update_required'
 	| 'rejected'
 	| 'server_error'
 	| 'network'
@@ -158,6 +160,9 @@ const SENDER_REFUSALS: Partial<Record<ErrorCode, () => string>> = {
 export function sendErrorFromApi(e: unknown, fallback: string): SendError {
 	if (e instanceof SendError) return e;
 	if (e instanceof ApiCallError) {
+		if (isClientUpdateRequired(e)) {
+			return new SendError('update_required', m.send_error_update_required());
+		}
 		if (e.envelope?.error?.code === 'shared_alias_key_stale') {
 			return new SendError('alias_key_stale', m.send_error_alias_key_changed());
 		}

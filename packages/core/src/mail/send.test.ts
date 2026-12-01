@@ -529,6 +529,19 @@ describe('sendErrorFromApi', () => {
 		);
 	});
 
+	it('asks for an update when the server refuses the build', () => {
+		const e = sendErrorFromApi(
+			new ApiCallError(426, { error: { code: 'client_update_required', message: 'old' } }, 'old'),
+			'Sending failed'
+		);
+		expect(e.code).toBe('update_required');
+		const plan = sendErrorFromApi(
+			new ApiCallError(402, { error: { code: 'upgrade_required', message: 'plan' } }, 'plan'),
+			'Sending failed'
+		);
+		expect(plan.code).toBe('rejected');
+	});
+
 	it('separates server faults from rejections', () => {
 		expect(sendErrorFromApi(apiError(500, 'boom'), 'Sending failed').code).toBe('server_error');
 		expect(sendErrorFromApi(apiError(503, 'boom'), 'Sending failed').code).toBe('server_error');

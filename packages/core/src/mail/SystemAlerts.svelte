@@ -4,6 +4,7 @@
 	import { Button } from '$core/components/ui/button';
 	import {
 		faArrowRight,
+		faArrowsRotate,
 		faCreditCard,
 		faGlobe,
 		faHardDrive
@@ -15,6 +16,8 @@
 	import { formatMoment } from '$core/i18n/relative';
 	import { canManageWorkspace } from '$core/settings/permissions';
 	import { isDormant, ownershipLapsing, resumeStep } from '$core/settings/domains/steps';
+	import { clientUpdate } from '$core/stores/clientUpdate.svelte';
+	import { updatesInApp, updateToSend } from './updateToSend';
 
 	const STORAGE_WARN_RATIO = 0.9;
 
@@ -38,6 +41,7 @@
 	);
 
 	const anyAlert = $derived(
+		clientUpdate.required ||
 		paymentOverdue || lapsing.length > 0 || failedDomains.length > 0 || storageAlmostFull
 	);
 
@@ -48,6 +52,20 @@
 
 {#if anyAlert}
 	<div class="sysalerts" role="status" aria-label={m.mail_alerts_aria()}>
+		{#if clientUpdate.required}
+			<div class="sysalert sa-warning">
+				<span class="sa-ic"><Icon icon={faArrowsRotate} size={15} /></span>
+				<span class="sa-tx">
+					<span class="sa-h">{m.mail_alerts_update_title()}</span>
+					<span class="sa-d">
+						{updatesInApp() ? m.mail_alerts_update_detail_desktop() : m.mail_alerts_update_detail()}
+					</span>
+				</span>
+				<Button variant="neutral" size="sm" class="sa-act" onclick={updateToSend}>
+					{updatesInApp() ? m.mail_update_check() : m.mail_alerts_update_reload()}<Icon icon={faArrowsRotate} size={13} />
+				</Button>
+			</div>
+		{/if}
 		{#if paymentOverdue}
 			<div class="sysalert sa-danger">
 				<span class="sa-ic"><Icon icon={faCreditCard} size={15} /></span>

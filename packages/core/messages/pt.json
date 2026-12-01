@@ -5183,5 +5183,14 @@
 	"mail_search_channel_both": "Ambos",
 	"mail_send_err_unsupported_title": "A chave deste destinatário é demasiado antiga",
 	"mail_send_err_unsupported_text": "<code>{email}</code> usa um tipo de chave de cifragem mais antigo para o qual o Thelemail ainda não envia, por isso nada foi enviado. Remova o destinatário ou envie para outro endereço.",
-	"send_error_encryption_unsupported": "{address} usa uma chave de cifragem mais antiga para a qual o Thelemail ainda não envia. Nada foi enviado."
+	"send_error_encryption_unsupported": "{address} usa uma chave de cifragem mais antiga para a qual o Thelemail ainda não envia. Nada foi enviado.",
+	"send_error_update_required": "Esta versão do Thelemail já não consegue enviar mensagens. Atualize-a e envie novamente.",
+	"mail_send_err_update_title": "Atualize para continuar a enviar",
+	"mail_send_err_update_text": "Esta versão do Thelemail já não consegue enviar mensagens. Recarregue o separador para obter a versão atual e envie novamente.",
+	"mail_send_err_update_text_desktop": "Esta versão do Thelemail já não consegue enviar mensagens. Instale a atualização mais recente e envie novamente.",
+	"mail_update_check": "Procurar atualizações",
+	"mail_alerts_update_title": "Atualize para continuar a enviar.",
+	"mail_alerts_update_detail": "Esta versão do Thelemail já não consegue enviar mensagens. Recarregue o separador para obter a versão atual.",
+	"mail_alerts_update_detail_desktop": "Esta versão do Thelemail já não consegue enviar mensagens. Instale a atualização mais recente.",
+	"mail_alerts_update_reload": "Recarregar"
 }

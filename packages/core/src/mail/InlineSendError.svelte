@@ -19,6 +19,7 @@
 		faXmark
 	} from '@fortawesome/pro-regular-svg-icons';
 	import Rich from '$core/i18n/Rich.svelte';
+	import { updatesInApp, updateToSend } from './updateToSend';
 
 	export type InlineErrorCode =
 		| 'recipient_unknown'
@@ -31,6 +32,7 @@
 		| 'rate_limited'
 		| 'schedule_unsupported'
 		| 'malware_blocked'
+		| 'update_required'
 		| 'rejected'
 		| 'server_error'
 		| 'network';
@@ -193,6 +195,15 @@
 					actionIcon: faPencil,
 					onAction: onDismiss
 				};
+			case 'update_required':
+				return {
+					tone: 'pine',
+					ic: faArrowsRotate,
+					title: msg.mail_send_err_update_title(),
+					actionLabel: updatesInApp() ? msg.mail_update_check() : msg.mail_send_err_reload(),
+					actionIcon: faRotateRight,
+					onAction: updateToSend
+				};
 			case 'rejected':
 				return {
 					tone: 'warn',
@@ -254,6 +265,8 @@
 				{msg.mail_send_err_not_sent_text({ server: serverText })}
 			{:else if code === 'malware_blocked'}
 				{msg.mail_send_err_malware_text({ server: serverText })}
+			{:else if code === 'update_required'}
+				{updatesInApp() ? msg.mail_send_err_update_text_desktop() : msg.mail_send_err_update_text()}
 			{:else if code === 'rejected'}
 				{msg.mail_send_err_not_sent_text({ server: serverText })}
 			{:else if code === 'server_error'}

@@ -5183,5 +5183,14 @@
   "mail_search_channel_both": "Les deux",
   "mail_send_err_unsupported_title": "La clé de ce destinataire est trop ancienne",
   "mail_send_err_unsupported_text": "<code>{email}</code> utilise un type de clé de chiffrement plus ancien vers lequel Thelemail n’envoie pas encore, rien n’a donc été envoyé. Retirez le destinataire ou écrivez à une autre adresse.",
-  "send_error_encryption_unsupported": "{address} utilise une clé de chiffrement plus ancienne vers laquelle Thelemail n’envoie pas encore. Rien n’a été envoyé."
+  "send_error_encryption_unsupported": "{address} utilise une clé de chiffrement plus ancienne vers laquelle Thelemail n’envoie pas encore. Rien n’a été envoyé.",
+  "send_error_update_required": "Cette version de Thelemail ne peut plus envoyer de messages. Mettez-la à jour, puis renvoyez.",
+  "mail_send_err_update_title": "Mettez à jour pour continuer à envoyer",
+  "mail_send_err_update_text": "Cette version de Thelemail ne peut plus envoyer de messages. Rechargez l’onglet pour obtenir la version actuelle, puis renvoyez.",
+  "mail_send_err_update_text_desktop": "Cette version de Thelemail ne peut plus envoyer de messages. Installez la dernière mise à jour, puis renvoyez.",
+  "mail_update_check": "Rechercher des mises à jour",
+  "mail_alerts_update_title": "Mettez à jour pour continuer à envoyer.",
+  "mail_alerts_update_detail": "Cette version de Thelemail ne peut plus envoyer de messages. Rechargez l’onglet pour obtenir la version actuelle.",
+  "mail_alerts_update_detail_desktop": "Cette version de Thelemail ne peut plus envoyer de messages. Installez la dernière mise à jour.",
+  "mail_alerts_update_reload": "Recharger"
 }

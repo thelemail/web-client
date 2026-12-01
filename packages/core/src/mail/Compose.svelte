@@ -706,6 +706,7 @@
 		'rate_limited',
 		'schedule_unsupported',
 		'malware_blocked',
+		'update_required',
 		'rejected',
 		'server_error',
 		'network'
