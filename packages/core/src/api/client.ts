@@ -1,9 +1,11 @@
 import { PUBLIC_API_BASE_URL, PUBLIC_SUBMISSION_BASE_URL } from '$app/env/public';
+import { version } from '$app/env';
 import { platform } from '$platform';
 import { deviceId } from '$core/realtime/device';
 import type { Transport } from '$core/platform/types';
 import { ApiCallError, type ErrorEnvelope } from './types';
 import { recordServerDate } from './serverclock';
+import { clientUpdate } from '$core/stores/clientUpdate.svelte';
 
 let transport: Transport = platform.transport ?? ((url, init) => fetch(url, init));
 
@@ -148,6 +150,7 @@ export async function submissionUpload<T>(
 	if (resp.status === 401 && !retried && authRouter && (await authRouter.onUnauthorized(accountId))) {
 		return submissionUpload<T>(path, body, contentType, opts, true);
 	}
+	noteErrorCode(resp.status, (parsed as ErrorEnvelope)?.error?.code);
 	throw new ApiCallError(
 		resp.status,
 		(parsed as ErrorEnvelope) ?? null,
@@ -161,7 +164,7 @@ function resolveAccountId(explicit: string | undefined): string | null {
 }
 
 async function authHeaders(accountId: string | null, withAuth: boolean): Promise<Record<string, string>> {
-	const headers: Record<string, string> = { 'X-Device-Id': deviceId() };
+	const headers: Record<string, string> = { 'X-Device-Id': deviceId(), 'X-Client-Version': version };
 	if (accountId) headers['X-Account-Id'] = accountId;
 	if (withAuth && authRouter) {
 		if (authRouter.isSessionLost?.(accountId)) throw new ApiCallError(401, null, 'HTTP 401');
@@ -183,10 +186,15 @@ export function blobRequestHeaders(accountId?: string): Promise<Record<string, s
 	return authHeaders(resolveAccountId(accountId), true);
 }
 
+function noteErrorCode(status: number, code: string | undefined) {
+	if (status === 426 && code === 'client_update_required') clientUpdate.mark();
+}
+
 async function errorFrom(resp: Response): Promise<ApiCallError> {
 	const parsed = (resp.headers.get('content-type') ?? '').includes('application/json')
 		? ((await resp.json().catch(() => null)) as ErrorEnvelope | null)
 		: null;
+	noteErrorCode(resp.status, parsed?.error?.code);
 	return new ApiCallError(resp.status, parsed, parsed?.error?.message ?? `HTTP ${resp.status}`, retryAfterOf(resp, parsed));
 }
 
@@ -367,6 +375,7 @@ async function doFetch<T>(
 			reauthed
 		);
 	}
+	noteErrorCode(resp.status, code);
 	if ((code === 'read_only' || code === 'account_suspended') && lifecycleReconciler) {
 		lifecycleReconciler.onLifecycleError(code, accountId);
 	}

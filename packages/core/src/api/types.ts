@@ -22,6 +22,7 @@ export type ErrorCode =
 	| 'read_only'
 	| 'account_suspended'
 	| 'upgrade_required'
+	| 'client_update_required'
 	| 'content_rejected'
 	| 'migration_conflict'
 	| 'stale_revision'

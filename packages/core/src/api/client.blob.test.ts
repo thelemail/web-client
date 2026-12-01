@@ -6,6 +6,7 @@ vi.mock('$app/env/public', () => ({
 	PUBLIC_API_BASE_URL: 'https://api.test/',
 	PUBLIC_SUBMISSION_BASE_URL: 'https://submit.test'
 }));
+vi.mock('$app/env', () => ({ version: '0.53.0' }));
 vi.mock('$platform', () => ({ platform: { blobPut: (...a: unknown[]) => blobPut(...a) } }));
 vi.mock('$core/realtime/device', () => ({ deviceId: () => 'device-1' }));
 
@@ -109,7 +110,8 @@ describe('apiBlobPut', () => {
 			'Content-Type': 'application/octet-stream',
 			Authorization: 'Bearer tok-1',
 			'X-Account-Id': ACCOUNT,
-			'X-Device-Id': 'device-1'
+			'X-Device-Id': 'device-1',
+			'X-Client-Version': '0.53.0'
 		});
 		expect(opts.onProgress).toBe(onProgress);
 	});
