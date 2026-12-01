@@ -103,8 +103,8 @@ describe('account keys store', () => {
 			ok: true,
 			keyVersion: 2,
 			keys: [
-				{ fingerprintHex: CURRENT, keyVersion: 2, isCurrent: true },
-				{ fingerprintHex: EARLIER, keyVersion: 1, isCurrent: false }
+				{ scope: 'external', fingerprintHex: CURRENT, keyVersion: 2, isCurrent: true },
+				{ scope: 'external', fingerprintHex: EARLIER, keyVersion: 1, isCurrent: false }
 			]
 		});
 		me.listMyKeys.mockResolvedValue(serverKeys());

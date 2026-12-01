@@ -44,6 +44,7 @@ export class OwnKeyUnconfirmedError extends Error {
 class AccountKeysStore {
 	current = $state<CurrentAccountKey | null>(null);
 	history = $state<AccountKeySummary[]>([]);
+	pqKey = $state<AccountKeySummary | null>(null);
 	authScheme = $state<'srp_v1' | 'opaque_v1' | null>(null);
 	error = $state<'history_incomplete' | 'account_keys_unavailable' | null>(null);
 	verification = $state<OwnKeyVerification>('unknown');
@@ -330,6 +331,7 @@ class AccountKeysStore {
 		if (!pub?.ok) {
 			this.current = null;
 			this.history = [];
+			this.pqKey = null;
 			this.#publish();
 			return;
 		}
@@ -338,7 +340,8 @@ class AccountKeysStore {
 			keyVersion: pub.keyVersion ?? 1,
 			publicKeyArmored: pub.publicKeyArmored
 		};
-		this.history = list?.ok ? list.keys.filter((k) => !k.isCurrent) : [];
+		this.history = list?.ok ? list.keys.filter((k) => k.scope === 'external' && !k.isCurrent) : [];
+		this.pqKey = list?.ok ? (list.keys.find((k) => k.scope === 'internal-pq' && k.isCurrent) ?? null) : null;
 		this.#publish();
 	}
 }

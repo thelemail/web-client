@@ -93,6 +93,18 @@
 			</div>
 		{/if}
 	</Row>
+	{#if accountKeys.pqKey}
+		{@const pq = accountKeys.pqKey}
+		<Row col t={m.settings_security_pq_fingerprint()} d={m.settings_security_pq_fingerprint_desc()}>
+			<div class="codeblock">
+				<span class="v">{formatFingerprintHex(pq.fingerprintHex)}</span>
+				<CopyBtn text={pq.fingerprintHex} small />
+			</div>
+			<div class="key-meta">
+				{m.settings_security_key_version({ version: String(pq.keyVersion) })}
+			</div>
+		</Row>
+	{/if}
 	{#if !mailOnly}
 	<div class="cer-rows tight">
 		{#if rotationBlocker}

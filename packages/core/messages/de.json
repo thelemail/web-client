@@ -5192,5 +5192,7 @@
 	"mail_alerts_update_title": "Aktualisieren, um weiter zu senden.",
 	"mail_alerts_update_detail": "Diese Version von Thelemail kann keine E-Mails mehr senden. Laden Sie den Tab neu, um die aktuelle Version zu erhalten.",
 	"mail_alerts_update_detail_desktop": "Diese Version von Thelemail kann keine E-Mails mehr senden. Installieren Sie das neueste Update.",
-	"mail_alerts_update_reload": "Neu laden"
+	"mail_alerts_update_reload": "Neu laden",
+	"settings_security_pq_fingerprint": "Post-Quanten-Schlüssel",
+	"settings_security_pq_fingerprint_desc": "Thelemail-Apps verschlüsseln E-Mails zwischen Konten mit diesem Schlüssel. Andere E-Mail-Programme verwenden weiterhin den Schlüssel oben."
 }
