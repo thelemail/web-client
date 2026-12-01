@@ -227,7 +227,8 @@ export async function senderKey(accountId: string, aliasId?: string): Promise<Ke
 	const cacheKey = `${accountId}:${aliasId ?? ''}`;
 	const existing = cachedSenderKeys.get(cacheKey);
 	if (existing) return existing;
-	const r = await keystore.getPublicKey({ accountId, aliasId });
+	const pq = aliasId ? null : await keystore.getPublicKey({ accountId, scope: 'internal-pq' });
+	const r = pq?.ok ? pq : await keystore.getPublicKey({ accountId, aliasId });
 	if (!r.ok) {
 		throw new SendError(
 			'locked',
@@ -442,11 +443,12 @@ export async function resolveRecipient(
 		);
 	}
 
-	const fingerprintB64 = await fingerprintFromArmored(lookup.publicKeyArmored);
+	const recipientKey = verified.pqPublicKeyArmored ?? lookup.publicKeyArmored;
+	const fingerprintB64 = await fingerprintFromArmored(recipientKey);
 	return {
 		accountId: verified.statement.accountId,
 		fullName: lookup.fullName,
-		key: { publicKeyArmored: lookup.publicKeyArmored, fingerprintB64 },
+		key: { publicKeyArmored: recipientKey, fingerprintB64 },
 		readDelegates: await verifiedReadDelegates(lookup.readDelegates, normalised)
 	};
 }

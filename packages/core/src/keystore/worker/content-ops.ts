@@ -30,7 +30,7 @@ import type {
 	SignatureVerdict
 } from '../protocol';
 import type { VaultState } from './state';
-import { vaults, indexKeys, hexToBytes, fingerprintHexOf, accountKeysByVersion } from './state';
+import { vaults, indexKeys, hexToBytes, fingerprintHexOf, accountKeysByVersion, accountSigners } from './state';
 
 export const HKDF_INFO_SEARCH_INDEX = new TextEncoder().encode(
 	isProductVault
@@ -117,6 +117,12 @@ export function aliasSigningKey(v: VaultState, aliasId: string | undefined): ope
 	return v.aliasKeys.get(fp)?.privateKey ?? null;
 }
 
+export function messageSigners(v: VaultState, aliasId: string | undefined): openpgp.PrivateKey[] | null {
+	if (!aliasId) return accountSigners(v);
+	const key = aliasSigningKey(v, aliasId);
+	return key ? [key] : null;
+}
+
 export async function handleGetPublicKey(args: GetPublicKeyArgs): Promise<GetPublicKeyResponse> {
 	const v = vaults.get(args.accountId);
 	if (!v) {
@@ -150,8 +156,8 @@ export async function handleEncrypt(args: EncryptArgs): Promise<EncryptResponse>
 		return { ok: false, code: 'invalid_recipient_key' };
 	}
 	const signWith = args.signWithVaultKey ?? true;
-	const signingKey = aliasSigningKey(v, args.aliasId);
-	if (signWith && !signingKey) {
+	const signers = messageSigners(v, args.aliasId);
+	if (signWith && !signers) {
 		return { ok: false, code: 'locked' };
 	}
 	try {
@@ -159,7 +165,7 @@ export async function handleEncrypt(args: EncryptArgs): Promise<EncryptResponse>
 			scope: 'storage',
 			plaintext: args.plaintext,
 			recipients: [recipientKey as openpgp.PublicKey],
-			signingKey: signWith ? (signingKey as openpgp.PrivateKey) : undefined
+			signingKeys: signWith ? (signers ?? undefined) : undefined
 		});
 		return { ok: true, ciphertext };
 	} catch (err) {
@@ -221,8 +227,8 @@ export async function handleEncryptToKeys(args: EncryptToKeysArgs): Promise<Encr
 		return { ok: false, code: 'invalid_recipient_key' };
 	}
 	const signWith = args.signWithVaultKey ?? true;
-	const signingKey = aliasSigningKey(v, args.aliasId);
-	if (signWith && !signingKey) {
+	const signers = messageSigners(v, args.aliasId);
+	if (signWith && !signers) {
 		return { ok: false, code: 'locked' };
 	}
 	try {
@@ -230,7 +236,7 @@ export async function handleEncryptToKeys(args: EncryptToKeysArgs): Promise<Encr
 			scope: args.scope,
 			plaintext: args.plaintext,
 			recipients: recipientKeys as openpgp.PublicKey[],
-			signingKey: signWith ? (signingKey as openpgp.PrivateKey) : undefined,
+			signingKeys: signWith ? (signers ?? undefined) : undefined,
 			format: 'armored'
 		});
 		return { ok: true, armored };
@@ -261,6 +267,8 @@ export async function verdictFor(
 ): Promise<SignatureVerdict> {
 	if (signatures.length === 0) return { state: 'none' };
 	let unknown: SignatureVerdict | null = null;
+	let valid: SignatureVerdict | null = null;
+	const fingerprints: string[] = [];
 	for (const sig of signatures) {
 		const keyID = sig.keyID.toHex().toLowerCase();
 		const match = keys.find((k) =>
@@ -282,12 +290,11 @@ export async function verdictFor(
 		} catch {
 			signedAtMillis = undefined;
 		}
-		return {
-			state: 'valid',
-			keyFingerprintHex: match.getFingerprint().toLowerCase(),
-			signedAtMillis
-		};
+		const fingerprint = match.getFingerprint().toLowerCase();
+		fingerprints.push(fingerprint);
+		valid ??= { state: 'valid', keyFingerprintHex: fingerprint, signedAtMillis };
 	}
+	if (valid) return { ...valid, keyFingerprintsHex: fingerprints };
 	return unknown ?? { state: 'none' };
 }
 
@@ -311,7 +318,7 @@ export function decryptionKeysFor(
 	const hint = keyFingerprintHex?.toLowerCase();
 	if (hint) {
 		if (hint === fingerprintHexOf(v.privateKey)) return v.privateKey;
-		const hinted = v.accountKeys.get(hint) ?? v.aliasKeys.get(hint);
+		const hinted = v.accountKeys.get(hint) ?? v.pq?.keys.get(hint) ?? v.aliasKeys.get(hint);
 		if (hinted) return hinted.privateKey;
 	}
 	return [...accountKeysByVersion(v), ...[...v.aliasKeys.values()].map((e) => e.privateKey)];

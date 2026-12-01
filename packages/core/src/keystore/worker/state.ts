@@ -36,6 +36,7 @@ export interface VaultState {
 	accountKeys: Map<string, AccountKeyEntry>;
 	releasedKeys?: Map<string, number>;
 	keyVersion: number;
+	pq?: PQKeys;
 	aliasKeys: Map<string, AliasKeyEntry>;
 	aliasCurrent: Map<string, string>;
 	product?: 'app' | 'calendar';
@@ -52,7 +53,13 @@ export interface AccountKeyEntry {
 	provisional?: boolean;
 }
 
+export interface PQKeys {
+	current: AccountKeyEntry;
+	keys: Map<string, AccountKeyEntry>;
+}
+
 export interface PendingRotation {
+	scope: 'external' | 'internal-pq';
 	fingerprintHex: string;
 	keyVersion: number;
 	privateKey: openpgp.PrivateKey;
@@ -326,8 +333,13 @@ export function recomputeAliasCurrent(v: VaultState) {
 	for (const [aliasId, entry] of best) v.aliasCurrent.set(aliasId, entry.fingerprintHex);
 }
 
-export function storedAccountKeys(v: VaultState): Pick<VaultRecord, 'accountKeys' | 'keyVersion'> {
+export function storedAccountKeys(v: VaultState): Pick<VaultRecord, 'accountKeys' | 'keyVersion' | 'pqKeys'> {
 	return {
+		pqKeys: v.pq
+			? [...v.pq.keys.values()]
+					.sort((a, b) => b.keyVersion - a.keyVersion)
+					.map((e) => ({ keyVersion: e.keyVersion, fingerprintHex: e.fingerprintHex, armoredEncryptedPrivateKey: e.armoredEncrypted }))
+			: undefined,
 		accountKeys: [...v.accountKeys.values()]
 			.sort((a, b) => b.keyVersion - a.keyVersion)
 			.map((e) => ({
@@ -399,6 +411,33 @@ export async function seedAccountKeys(v: VaultState, rec?: VaultRecord): Promise
 	}
 	if (!best || best === login || !login.provisional || known) v.accountKeys.set(loginFp, login);
 	makeCurrent(v, best ?? login);
+	await seedPQKeys(v, rec?.pqKeys ?? []);
+}
+
+export async function seedPQKeys(v: VaultState, stored: StoredPQKey[]): Promise<void> {
+	if (v.authScheme !== 'opaque_v1' || !v.keyPassword || stored.length === 0) return;
+	const keys = new Map<string, AccountKeyEntry>();
+	for (const k of stored) {
+		const unlocked = await unlockAccountKey(k.armoredEncryptedPrivateKey, v.keyPassword);
+		if (!unlocked || unlocked.fingerprintHex !== k.fingerprintHex) continue;
+		keys.set(k.fingerprintHex, {
+			keyVersion: k.keyVersion,
+			fingerprintHex: k.fingerprintHex,
+			privateKey: unlocked.privateKey,
+			armoredEncrypted: k.armoredEncryptedPrivateKey
+		});
+	}
+	let current: AccountKeyEntry | undefined;
+	for (const entry of keys.values()) {
+		if (!current || entry.keyVersion > current.keyVersion) current = entry;
+	}
+	v.pq = current ? { current, keys } : undefined;
+}
+
+type StoredPQKey = NonNullable<VaultRecord['pqKeys']>[number];
+
+export function accountSigners(v: VaultState): openpgp.PrivateKey[] {
+	return v.pq ? [v.privateKey, v.pq.current.privateKey] : [v.privateKey];
 }
 
 export async function persistAccountKeys(v: VaultState): Promise<void> {
@@ -437,7 +476,14 @@ export function accountKeysByVersion(v: VaultState): openpgp.PrivateKey[] {
 		.filter((e) => e.fingerprintHex !== current)
 		.sort((a, b) => b.keyVersion - a.keyVersion)
 		.map((e) => e.privateKey);
-	return [v.privateKey, ...older];
+	const pq = v.pq
+		? [v.pq.current.privateKey, ...[...v.pq.keys.values()].filter((e) => e !== v.pq?.current).sort((a, b) => b.keyVersion - a.keyVersion).map((e) => e.privateKey)]
+		: [];
+	return [v.privateKey, ...pq, ...older];
+}
+
+export function accountKeyEntry(v: VaultState, fingerprintHex: string): AccountKeyEntry | undefined {
+	return v.accountKeys.get(fingerprintHex) ?? v.pq?.keys.get(fingerprintHex);
 }
 
 export async function unwrapWithAccountKeys(
@@ -446,7 +492,7 @@ export async function unwrapWithAccountKeys(
 	memberFingerprintHex?: string
 ): Promise<string | null> {
 	const hint = memberFingerprintHex?.toLowerCase();
-	const hinted = hint ? v.accountKeys.get(hint)?.privateKey : undefined;
+	const hinted = hint ? accountKeyEntry(v, hint)?.privateKey : undefined;
 	const attempts = hinted ? [hinted, accountKeysByVersion(v)] : [accountKeysByVersion(v)];
 	let lastError: unknown = null;
 	for (const decryptionKeys of attempts) {

@@ -1,6 +1,6 @@
 import { browser } from '$app/env';
 import { listMyKeys } from '$core/api/me';
-import { ApiCallError, type AccountKeyListResponse } from '$core/api/types';
+import { ApiCallError, type AccountKey, type AccountKeyListResponse } from '$core/api/types';
 import { keystore } from '$core/keystore/keystore-client';
 import type { AccountKeySummary } from '$core/keystore/protocol';
 import { bytesToHex } from '$core/keys/encode';
@@ -44,6 +44,7 @@ export class OwnKeyUnconfirmedError extends Error {
 class AccountKeysStore {
 	current = $state<CurrentAccountKey | null>(null);
 	history = $state<AccountKeySummary[]>([]);
+	pqKey = $state<AccountKeySummary | null>(null);
 	authScheme = $state<'srp_v1' | 'opaque_v1' | null>(null);
 	error = $state<'history_incomplete' | 'account_keys_unavailable' | null>(null);
 	verification = $state<OwnKeyVerification>('unknown');
@@ -183,21 +184,24 @@ class AccountKeysStore {
 			checks = account.authScheme === 'opaque_v1' && !isProductVault;
 			const list = checks ? await this.#serverKeys(accountId) : null;
 			if (list) {
+				const input = (k: AccountKey) => ({
+					keyVersion: k.keyVersion,
+					fingerprintHex: k.keyFingerprint.toLowerCase(),
+					publicKeyArmored: k.publicKeyArmored,
+					encryptedPrivateKeyArmored: k.encryptedPrivateKey ?? '',
+					privateState: k.privateState,
+					isCurrent: k.isCurrent,
+					transitions: (k.transitions ?? []).map((t) => ({
+						previousKeyFingerprintHex: t.previousKeyFingerprint.toLowerCase(),
+						signature: decodeStrictBase64(t.signature) ?? new Uint8Array(0)
+					}))
+				});
 				const res = await keystore.loadAccountKeys({
 					accountId,
 					currentVersion: list.currentVersion,
-					keys: list.keys.map((k) => ({
-						keyVersion: k.keyVersion,
-						fingerprintHex: k.keyFingerprint.toLowerCase(),
-						publicKeyArmored: k.publicKeyArmored,
-						encryptedPrivateKeyArmored: k.encryptedPrivateKey ?? '',
-						privateState: k.privateState,
-						isCurrent: k.isCurrent,
-						transitions: (k.transitions ?? []).map((t) => ({
-							previousKeyFingerprintHex: t.previousKeyFingerprint.toLowerCase(),
-							signature: decodeStrictBase64(t.signature) ?? new Uint8Array(0)
-						}))
-					}))
+					keys: list.keys.filter((k) => (k.scope ?? 'external') === 'external').map(input),
+					pqCurrentVersion: list.currentPqVersion,
+					pqKeys: list.keys.filter((k) => k.scope === 'internal-pq').map(input)
 				});
 				if (!res.ok && res.code === 'locked') return;
 				if (accountId === this.#accountId) {
@@ -327,6 +331,7 @@ class AccountKeysStore {
 		if (!pub?.ok) {
 			this.current = null;
 			this.history = [];
+			this.pqKey = null;
 			this.#publish();
 			return;
 		}
@@ -335,7 +340,8 @@ class AccountKeysStore {
 			keyVersion: pub.keyVersion ?? 1,
 			publicKeyArmored: pub.publicKeyArmored
 		};
-		this.history = list?.ok ? list.keys.filter((k) => !k.isCurrent) : [];
+		this.history = list?.ok ? list.keys.filter((k) => k.scope === 'external' && !k.isCurrent) : [];
+		this.pqKey = list?.ok ? (list.keys.find((k) => k.scope === 'internal-pq' && k.isCurrent) ?? null) : null;
 		this.#publish();
 	}
 }

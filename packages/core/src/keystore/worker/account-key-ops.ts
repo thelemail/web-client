@@ -3,7 +3,7 @@
 import { planUids } from '$core/keys/uidPlan';
 import * as openpgp from 'openpgp';
 import { generateMailKey, lockKey } from '$core/keys/pgpKeys';
-import { keyTransitionPayload, verifyKeyTransition } from '$core/directory/key-transition';
+import { endorsementPayload, verifyKeyTransition, type TransitionScope } from '$core/directory/key-transition';
 import { keyCreationDate } from '../opaque-params';
 import type {
 	AbandonKeyRotationArgs,
@@ -31,13 +31,18 @@ import {
 	announceAccountKeys,
 	makeCurrent
 } from './state';
-import { ALGO_MLDSA65_ED25519, type MailProfileId } from '../../keys/mailShapes';
+import type { MailProfileId } from '../../keys/mailShapes';
 
 export const MAX_ENDORSEMENTS = 16;
 
 export async function handleGetAccountPublicKey(args: GetPublicKeyArgs): Promise<GetPublicKeyResponse> {
 	const v = vaults.get(args.accountId);
 	if (!v || args.aliasId) return { ok: false, code: 'locked' };
+	if (args.scope === 'internal-pq') {
+		if (!v.pq) return { ok: false, code: 'locked' };
+		const key = v.pq.current.privateKey;
+		return { ok: true, publicKeyArmored: key.toPublic().armor(), fingerprint: hexToBytes(fingerprintHexOf(key)), keyVersion: v.pq.current.keyVersion };
+	}
 	const pub = v.privateKey.toPublic();
 	return { ok: true, publicKeyArmored: pub.armor(), fingerprint: hexToBytes(fingerprintHexOf(v.privateKey)), keyVersion: v.keyVersion };
 }
@@ -132,12 +137,18 @@ export async function releasedEndorser(key: ListedAccountKey): Promise<Endorser 
 	}
 }
 
-export async function endorsedBy(accountId: string, key: ListedAccountKey, previous: Endorser): Promise<boolean> {
+export async function endorsedBy(
+	accountId: string,
+	key: ListedAccountKey,
+	previous: Endorser,
+	scope: TransitionScope = 'external'
+): Promise<boolean> {
 	const transition = key.transitions.find((t) => t.previousKeyFingerprintHex === previous.fingerprintHex);
 	if (!transition) return false;
 	try {
 		await verifyKeyTransition({
 			accountId,
+			scope,
 			newKeyFingerprint: key.fingerprintHex,
 			previousKeyFingerprint: previous.fingerprintHex,
 			signature: transition.signature,
@@ -273,6 +284,7 @@ export async function handleLoadAccountKeys(args: LoadAccountKeysArgs): Promise<
 	const released = releasedOf(listed);
 	v.releasedKeys = released;
 	makeCurrent(v, trusted);
+	await loadPQKeys(v, args);
 	await persistAccountKeys(v);
 	announceAccountKeys(v, currentChanged);
 	return {
@@ -283,24 +295,57 @@ export async function handleLoadAccountKeys(args: LoadAccountKeysArgs): Promise<
 		released: versionsOf(released),
 		currentFingerprintHex: trusted.fingerprintHex,
 		keyVersion: v.keyVersion,
-		currentChanged
+		currentChanged,
+		pqFingerprintHex: v.pq?.current.fingerprintHex,
+		pqKeyVersion: v.pq?.current.keyVersion
 	};
+}
+
+async function loadPQKeys(v: VaultState, args: LoadAccountKeysArgs): Promise<void> {
+	if (!args.pqKeys?.length || !args.pqCurrentVersion) return;
+	const listed = validKeyList({ accountId: args.accountId, currentVersion: args.pqCurrentVersion, keys: args.pqKeys });
+	if (!listed) return;
+	const externals = [...v.accountKeys.values()].map(endorserOf);
+	const current = listed[listed.length - 1];
+	const known = v.pq?.keys ?? new Map<string, AccountKeyEntry>();
+	const keys = new Map<string, AccountKeyEntry>();
+	for (const k of listed) {
+		if (k.released) continue;
+		const held = known.get(k.fingerprintHex);
+		if (held) {
+			keys.set(k.fingerprintHex, held);
+			continue;
+		}
+		if (k === current) {
+			const bound = await Promise.all(externals.map((e) => endorsedBy(v.accountId, k, e, 'internal-pq')));
+			if (!bound.some(Boolean)) return;
+		}
+		const unlocked = await unlockAccountKey(k.armored, v.keyPassword);
+		if (!unlocked || unlocked.fingerprintHex !== k.fingerprintHex) continue;
+		keys.set(k.fingerprintHex, { keyVersion: k.keyVersion, fingerprintHex: k.fingerprintHex, privateKey: unlocked.privateKey, armoredEncrypted: k.armored });
+	}
+	const entry = keys.get(current.fingerprintHex);
+	if (entry) v.pq = { current: entry, keys };
 }
 
 export function handleListAccountKeys(args: ListAccountKeysArgs): ListAccountKeysResponse {
 	const v = vaults.get(args.accountId);
 	if (!v) return { ok: false, code: 'locked' };
 	const currentFp = fingerprintHexOf(v.privateKey);
+	const pq = v.pq;
 	return {
 		ok: true,
 		keyVersion: v.keyVersion,
-		keys: [...v.accountKeys.values()]
-			.sort((a, b) => b.keyVersion - a.keyVersion)
-			.map((e) => ({
-				fingerprintHex: e.fingerprintHex,
-				keyVersion: e.keyVersion,
-				isCurrent: e.fingerprintHex === currentFp
-			}))
+		keys: [
+			...[...v.accountKeys.values()]
+				.sort((a, b) => b.keyVersion - a.keyVersion)
+				.map((e) => ({ scope: 'external' as const, fingerprintHex: e.fingerprintHex, keyVersion: e.keyVersion, isCurrent: e.fingerprintHex === currentFp })),
+			...(pq
+				? [...pq.keys.values()]
+						.sort((a, b) => b.keyVersion - a.keyVersion)
+						.map((e) => ({ scope: 'internal-pq' as const, fingerprintHex: e.fingerprintHex, keyVersion: e.keyVersion, isCurrent: e === pq.current }))
+				: [])
+		]
 	};
 }
 
@@ -326,14 +371,14 @@ export async function handlePrepareKeyRotation(
 	const v = vaults.get(args.accountId);
 	if (!v) return { ok: false, code: 'locked' };
 	if (v.authScheme !== 'opaque_v1' || !v.keyPassword) return { ok: false, code: 'not_opaque' };
+	const scope = args.scope ?? 'external';
+	if (scope === 'internal-pq') return preparePQRotation(v, args);
 	if (
 		args.expectedKeyVersion !== v.keyVersion ||
 		v.accountKeys.get(fingerprintHexOf(v.privateKey))?.provisional === true
 	) {
 		return { ok: false, code: 'stale_key_version' };
 	}
-	const { emails } = planUids(args.emails, []);
-	if (emails.length === 0) return { ok: false, code: 'no_emails' };
 	const released = v.releasedKeys ?? new Map<string, number>();
 	const floor = Math.max(0, v.keyVersion - MAX_ENDORSEMENTS);
 	const required = [...v.accountKeys.values()]
@@ -343,26 +388,52 @@ export async function handlePrepareKeyRotation(
 	for (let version = v.keyVersion; version > floor; version--) {
 		if (!versions.has(version)) return { ok: false, code: 'key_history_incomplete' };
 	}
+	return prepareRotation(v, args, 'external', 'mail-classic-v1', required, v.keyVersion + 1);
+}
+
+async function preparePQRotation(v: VaultState, args: PrepareKeyRotationArgs): Promise<PrepareKeyRotationResponse> {
+	const external = v.accountKeys.get(fingerprintHexOf(v.privateKey));
+	if (!external || external.provisional) return { ok: false, code: 'stale_key_version' };
+	if (!v.pq) {
+		if (args.expectedKeyVersion !== 0) return { ok: false, code: 'stale_key_version' };
+		return prepareRotation(v, args, 'internal-pq', 'mail-pq-v1', [external], 1);
+	}
+	if (args.expectedKeyVersion !== v.pq.current.keyVersion) return { ok: false, code: 'stale_key_version' };
+	const history = [...v.pq.keys.values()]
+		.filter((e) => e !== v.pq?.current)
+		.sort((a, b) => b.keyVersion - a.keyVersion);
+	const required = [v.pq.current, external, ...history].slice(0, MAX_ENDORSEMENTS);
+	return prepareRotation(v, args, 'internal-pq', 'mail-pq-v1', required, v.pq.current.keyVersion + 1);
+}
+
+async function prepareRotation(
+	v: VaultState,
+	args: PrepareKeyRotationArgs,
+	scope: TransitionScope,
+	profile: MailProfileId,
+	required: AccountKeyEntry[],
+	keyVersion: number
+): Promise<PrepareKeyRotationResponse> {
+	const { emails } = planUids(args.emails, []);
+	if (emails.length === 0) return { ok: false, code: 'no_emails' };
 	try {
 		const now = Date.now() + (args.serverClockOffsetMs ?? 0);
-		const generated = await generateMailKey(args.profile ?? currentMailProfile(v.privateKey), {
+		const date = new Date(now);
+		const generated = await generateMailKey(profile, {
 			userIDs: emails.map((email) => ({ email })),
 			date: keyCreationDate(now)
 		});
 		const fingerprintHex = fingerprintHexOf(generated.privateKey);
-		if (v.accountKeys.has(fingerprintHex)) return { ok: false, code: 'unknown' };
+		if (v.accountKeys.has(fingerprintHex) || v.pq?.keys.has(fingerprintHex)) return { ok: false, code: 'unknown' };
 		const locked = await lockKey(generated.privateKey, v.keyPassword);
 		const armoredEncrypted = locked.armor();
 		const publicKeyArmored = generated.publicKey.armor();
 		const transitions = [];
 		for (const entry of required) {
-			const signature = await endorse(
-				entry.privateKey,
-				keyTransitionPayload(args.accountId, fingerprintHex, entry.fingerprintHex),
-				new Date(now)
-			);
+			const signature = await endorse(entry.privateKey, endorsementPayload(args.accountId, scope, fingerprintHex, entry.fingerprintHex), date);
 			await verifyKeyTransition({
 				accountId: args.accountId,
+				scope,
 				newKeyFingerprint: fingerprintHex,
 				previousKeyFingerprint: entry.fingerprintHex,
 				signature,
@@ -370,21 +441,26 @@ export async function handlePrepareKeyRotation(
 			});
 			transitions.push({ previousKeyFingerprintHex: entry.fingerprintHex, signature });
 		}
+		const introducing = scope === 'internal-pq' && !v.pq;
+		const proofOfPossession = introducing
+			? await endorse(generated.privateKey, endorsementPayload(args.accountId, scope, fingerprintHex, required[0].fingerprintHex), date)
+			: undefined;
+		const pqEndorsement =
+			scope === 'external' && v.pq
+				? {
+						previousKeyFingerprintHex: fingerprintHex,
+						signature: await endorse(generated.privateKey, endorsementPayload(args.accountId, 'internal-pq', v.pq.current.fingerprintHex, fingerprintHex), date)
+					}
+				: undefined;
 		pendingRotations.set(args.accountId, {
+			scope,
 			fingerprintHex,
-			keyVersion: v.keyVersion + 1,
+			keyVersion,
 			privateKey: generated.privateKey,
 			armoredEncrypted,
 			expiresAt: Date.now() + PENDING_LOGIN_TTL_MS
 		});
-		return {
-			ok: true,
-			publicKeyArmored,
-			encryptedPrivateKey: armoredEncrypted,
-			fingerprintHex,
-			keyVersion: v.keyVersion + 1,
-			transitions
-		};
+		return { ok: true, scope, publicKeyArmored, encryptedPrivateKey: armoredEncrypted, fingerprintHex, keyVersion, transitions, proofOfPossession, pqEndorsement };
 	} catch (err) {
 		console.warn('keystore: prepareKeyRotation failed', err);
 		return { ok: false, code: 'unknown' };
@@ -404,7 +480,23 @@ export async function handleCommitKeyRotation(
 	) {
 		return { ok: false, code: 'no_pending_rotation' };
 	}
+	if ((args.scope ?? 'external') !== pending.scope) return { ok: false, code: 'no_pending_rotation' };
 	pendingRotations.delete(args.accountId);
+	if (pending.scope === 'internal-pq') {
+		const entry: AccountKeyEntry = {
+			keyVersion: pending.keyVersion,
+			fingerprintHex: pending.fingerprintHex,
+			privateKey: pending.privateKey,
+			armoredEncrypted: pending.armoredEncrypted
+		};
+		const keys = v.pq?.keys ?? new Map<string, AccountKeyEntry>();
+		keys.set(entry.fingerprintHex, entry);
+		v.pq = { current: entry, keys };
+		await persistAccountKeys(v);
+		announceAccountKeys(v, false);
+		broadcast({ type: 'vaultChanged', accountId: v.accountId, email: v.email });
+		return { ok: true, keyVersion: entry.keyVersion };
+	}
 	const entry: AccountKeyEntry = {
 		keyVersion: v.accountKeys.get(pending.fingerprintHex)?.keyVersion ?? pending.keyVersion,
 		fingerprintHex: pending.fingerprintHex,
@@ -423,6 +515,3 @@ export function handleAbandonKeyRotation(args: AbandonKeyRotationArgs): void {
 	pendingRotations.delete(args.accountId);
 }
 
-function currentMailProfile(key: openpgp.Key): MailProfileId {
-	return key.keyPacket.version === 6 && key.keyPacket.algorithm === ALGO_MLDSA65_ED25519 ? 'mail-pq-v1' : 'mail-classic-v1';
-}

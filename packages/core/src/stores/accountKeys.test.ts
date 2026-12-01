@@ -103,8 +103,8 @@ describe('account keys store', () => {
 			ok: true,
 			keyVersion: 2,
 			keys: [
-				{ fingerprintHex: CURRENT, keyVersion: 2, isCurrent: true },
-				{ fingerprintHex: EARLIER, keyVersion: 1, isCurrent: false }
+				{ scope: 'external', fingerprintHex: CURRENT, keyVersion: 2, isCurrent: true },
+				{ scope: 'external', fingerprintHex: EARLIER, keyVersion: 1, isCurrent: false }
 			]
 		});
 		me.listMyKeys.mockResolvedValue(serverKeys());
@@ -133,7 +133,9 @@ describe('account keys store', () => {
 					isCurrent: false,
 					transitions: []
 				}
-			]
+			],
+			pqCurrentVersion: undefined,
+			pqKeys: []
 		});
 		expect(accountKeys.current).toEqual({ fingerprintHex: CURRENT, keyVersion: 2, publicKeyArmored: 'public-2' });
 		expect(accountKeys.history.map((k) => k.fingerprintHex)).toEqual([EARLIER]);

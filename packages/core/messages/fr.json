@@ -5192,5 +5192,7 @@
   "mail_alerts_update_title": "Mettez à jour pour continuer à envoyer.",
   "mail_alerts_update_detail": "Cette version de Thelemail ne peut plus envoyer de messages. Rechargez l’onglet pour obtenir la version actuelle.",
   "mail_alerts_update_detail_desktop": "Cette version de Thelemail ne peut plus envoyer de messages. Installez la dernière mise à jour.",
-  "mail_alerts_update_reload": "Recharger"
+  "mail_alerts_update_reload": "Recharger",
+  "settings_security_pq_fingerprint": "Clé post-quantique",
+  "settings_security_pq_fingerprint_desc": "Les apps Thelemail chiffrent les e-mails entre comptes avec cette clé. Les autres applications de messagerie continuent d’utiliser la clé ci-dessus."
 }

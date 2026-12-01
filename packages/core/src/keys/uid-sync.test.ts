@@ -82,7 +82,8 @@ vi.mock('$core/keystore/keystore-client', () => ({
 		commitReformattedKey: async (args: { accountId: string; encryptedPrivateKey: string }) => {
 			calls.commit.push(args);
 			return { ok: true };
-		}
+		},
+		getPublicKey: async () => ({ ok: false, code: 'locked' })
 	}
 }));
 
@@ -199,7 +200,7 @@ describe('syncAddressUids', () => {
 
 		behaviour.reformat = () => ({ ok: false, code: 'unknown' });
 		await syncAddressUids('acct-b', ['b@thelemail.com']);
-		expect(warn).toHaveBeenCalledWith('uid-sync: reformat failed', 'unknown');
+		expect(warn).toHaveBeenCalledWith('uid-sync: reformat failed', 'external', 'unknown');
 	});
 
 	it('swallows an upload failure without committing the reformatted key', async () => {

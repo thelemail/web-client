@@ -14,7 +14,7 @@ import type {
 	CreateSigningDelegationKeyResponse,
 	CreateAliasKeyResponse
 } from '../protocol';
-import { vaults, broadcast, fingerprintHexOf, recomputeAliasCurrent, unwrapWithAccountKeys } from './state';
+import { accountSigners, vaults, broadcast, fingerprintHexOf, recomputeAliasCurrent, unwrapWithAccountKeys } from './state';
 
 export async function handleLoadAliasKeys(args: LoadAliasKeysArgs): Promise<LoadAliasKeysResponse> {
 	const v = vaults.get(args.accountId);
@@ -112,7 +112,7 @@ export async function handleCreateAliasKey(args: CreateAliasKeyArgs): Promise<Cr
 				scope: 'shared',
 				text: armoredPrivate,
 				recipients: [r.key as openpgp.PublicKey],
-				signingKey: v.privateKey,
+				signingKeys: accountSigners(v),
 				format: 'armored'
 			});
 			grants.push({

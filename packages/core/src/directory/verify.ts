@@ -5,6 +5,7 @@ import {
 } from './signing-key';
 import { getSeen, upsertSeen } from './seen-idb';
 import { keyLabel, labelMatchesKey } from './keyLabel';
+import { LABEL_PQ_V6 } from './labels';
 import { isProductIdentity } from '$core/keys/productIdentity';
 import {
 	DirectoryVerificationError,
@@ -15,8 +16,10 @@ import {
 import {
 	decodeStrictBase64,
 	parseStatementBytes,
+	statementKey,
 	StatementParseError,
 	type DirectoryStatement,
+	type StatementKey,
 	type StatementKeyTransition
 } from './statement';
 import { fingerprintHexOf, KeyTransitionError, verifyKeyTransition } from './key-transition';
@@ -40,8 +43,15 @@ export interface PreviousKeyInput {
 	publicKeyArmored: string;
 }
 
+export interface LookupPQKeyInput {
+	publicKeyArmored: string;
+	previousKey?: PreviousKeyInput;
+	keyTransitionPages?: string[];
+}
+
 export interface LookupInputForVerification {
 	publicKeyArmored: string;
+	pqKey?: LookupPQKeyInput;
 	directoryStatementRaw?: string;
 	directorySignature: string;
 	tlogProof?: string;
@@ -71,6 +81,7 @@ export interface KeyTransitionResult {
 export interface DirectoryVerificationResult {
 	statement: DirectoryStatement;
 	publicKeyArmored: string;
+	pqPublicKeyArmored?: string;
 	verifiedAt: Date;
 	firstContact: boolean;
 	tlog: TlogOutcome;
@@ -365,9 +376,81 @@ async function checkStatement(
 		);
 	}
 
+	if (keyLabel(servedKey) === LABEL_PQ_V6) {
+		throw new DirectoryVerificationError('scope_profile', 'the external key must stay classical', {
+			requestedAddress: requested,
+			keyAlgorithm: stmt.keyAlgorithm
+		});
+	}
+	await checkPQKey(lookup, stmt, requested);
+
 	const mailIdentity = await checkMailIdentityOf(lookup, stmt, servedKey, requested);
 	const { outcome: tlog, enforced } = await checkTlog(lookup, raw, requested);
 	return { stmt, address, tlog, enforced, mailIdentity };
+}
+
+async function checkPQKey(lookup: LookupInputForVerification, stmt: DirectoryStatement, requested: string): Promise<void> {
+	const listed = statementKey(stmt, 'internal-pq');
+	if (!listed && !lookup.pqKey) return;
+	if (!listed || !lookup.pqKey) {
+		throw new DirectoryVerificationError('scope_mismatch', 'served keys do not match the statement scopes', {
+			requestedAddress: requested
+		});
+	}
+	let key: openpgp.Key;
+	try {
+		key = await openpgp.readKey({ armoredKey: lookup.pqKey.publicKeyArmored });
+	} catch (e) {
+		throw new DirectoryVerificationError('fingerprint_mismatch', e instanceof Error ? e.message : 'served pq key is unreadable', {
+			requestedAddress: requested,
+			signedKeyFingerprint: listed.keyFingerprint
+		});
+	}
+	if (isProductIdentity(key) || !labelMatchesKey(listed.keyAlgorithm, key, stmt.issuedAt)) {
+		throw new DirectoryVerificationError('algorithm_mismatch', `unsupported algorithm ${listed.keyAlgorithm}`, {
+			requestedAddress: requested,
+			keyAlgorithm: listed.keyAlgorithm,
+			servedKeyAlgorithm: keyLabel(key)
+		});
+	}
+	const servedFp = fingerprintHexOf(key);
+	if (servedFp !== listed.keyFingerprint) {
+		throw new DirectoryVerificationError('fingerprint_mismatch', `served pq key fp ${servedFp} != statement fp ${listed.keyFingerprint}`, {
+			requestedAddress: requested,
+			signedKeyFingerprint: listed.keyFingerprint,
+			servedKeyFingerprint: servedFp
+		});
+	}
+	if (keyLabel(key) !== LABEL_PQ_V6) {
+		throw new DirectoryVerificationError('scope_profile', 'the internal-pq key is not a mail-pq-v1 key', {
+			requestedAddress: requested,
+			keyAlgorithm: listed.keyAlgorithm
+		});
+	}
+	if (!(await boundToExternal(stmt, listed, lookup))) {
+		throw new DirectoryVerificationError('pq_key_unbound', 'the internal-pq key carries no endorsement by the external key', {
+			requestedAddress: requested,
+			currentFingerprint: listed.keyFingerprint
+		});
+	}
+}
+
+async function boundToExternal(stmt: DirectoryStatement, listed: StatementKey, lookup: LookupInputForVerification): Promise<boolean> {
+	const element = listed.keyTransitions.find((t) => t.previousKeyFingerprint === stmt.keyFingerprint);
+	if (!element) return false;
+	try {
+		await verifyKeyTransition({
+			accountId: stmt.accountId,
+			scope: 'internal-pq',
+			newKeyFingerprint: listed.keyFingerprint,
+			previousKeyFingerprint: stmt.keyFingerprint,
+			signature: element.signature,
+			previousPublicKeyArmored: lookup.publicKeyArmored
+		});
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 export async function verifyDirectoryLookup(
@@ -535,6 +618,8 @@ async function settlePin(
 		}
 	}
 
+	await settlePQPin(lookup, stmt, seen, requested);
+
 	if (enforced) throw enforced;
 
 	const pinnedIdentity = seen?.mailIdentity && seen.accountId === stmt.accountId ? seen.mailIdentity : undefined;
@@ -551,6 +636,7 @@ async function settlePin(
 		address,
 		version: Math.max(stmt.version, seen?.version ?? 0),
 		keyFingerprint: stmt.keyFingerprint,
+		pqKeyFingerprint: statementKey(stmt, 'internal-pq')?.keyFingerprint,
 		accountId: stmt.accountId,
 		firstSeenAt: seen?.firstSeenAt ?? now,
 		lastSeenAt: now,
@@ -560,9 +646,54 @@ async function settlePin(
 	return {
 		statement: stmt,
 		publicKeyArmored: lookup.publicKeyArmored,
+		pqPublicKeyArmored: lookup.pqKey?.publicKeyArmored,
 		verifiedAt: new Date(now),
 		firstContact: seen == null,
 		tlog,
 		transition
 	};
+}
+
+async function settlePQPin(
+	lookup: LookupInputForVerification,
+	stmt: DirectoryStatement,
+	seen: SeenRecord,
+	requested: string
+): Promise<void> {
+	const pinned = seen?.pqKeyFingerprint?.toLowerCase();
+	if (!pinned || seen?.accountId !== stmt.accountId) return;
+	const listed = statementKey(stmt, 'internal-pq');
+	if (!listed) {
+		throw new DirectoryVerificationError('pq_key_removed', 'the post-quantum key pinned for this address is gone', {
+			requestedAddress: requested,
+			previousFingerprint: pinned
+		});
+	}
+	if (listed.keyFingerprint === pinned) return;
+	const element = await transitionFrom(stmt, pinned, lookup.pqKey?.keyTransitionPages, 'internal-pq');
+	const previous = element ? await previousKeyMatching(lookup.pqKey?.previousKey, pinned) : null;
+	if (!element || !previous) {
+		throw new DirectoryVerificationError('pq_key_changed', `pq key fp ${listed.keyFingerprint} != last pinned ${pinned}`, {
+			requestedAddress: requested,
+			previousFingerprint: pinned,
+			currentFingerprint: listed.keyFingerprint
+		});
+	}
+	try {
+		await verifyKeyTransition({
+			accountId: stmt.accountId,
+			scope: 'internal-pq',
+			newKeyFingerprint: listed.keyFingerprint,
+			previousKeyFingerprint: pinned,
+			signature: element.signature,
+			previousPublicKeyArmored: previous
+		});
+	} catch (e) {
+		throw new DirectoryVerificationError('key_transition_invalid', e instanceof Error ? e.message : 'endorsement does not verify', {
+			requestedAddress: requested,
+			previousFingerprint: pinned,
+			currentFingerprint: listed.keyFingerprint,
+			transitionError: e instanceof KeyTransitionError ? e.code : undefined
+		});
+	}
 }

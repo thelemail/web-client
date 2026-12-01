@@ -5,6 +5,7 @@ export interface SeenRecord {
 	address: string;
 	version: number;
 	keyFingerprint: string;
+	pqKeyFingerprint?: string;
 	accountId?: string;
 	firstSeenAt: number;
 	lastSeenAt: number;

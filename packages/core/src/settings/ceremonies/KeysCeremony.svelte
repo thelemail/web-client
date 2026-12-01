@@ -112,7 +112,11 @@
 					transitions: prepared.transitions.map((t) => ({
 						previousKeyFingerprint: t.previousKeyFingerprintHex,
 						signature: bytesToB64(t.signature)
-					}))
+					})),
+					pqEndorsement: prepared.pqEndorsement && {
+						previousKeyFingerprint: prepared.pqEndorsement.previousKeyFingerprintHex,
+						signature: bytesToB64(prepared.pqEndorsement.signature)
+					}
 				},
 				accountId
 			);

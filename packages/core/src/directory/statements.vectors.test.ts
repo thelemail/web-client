@@ -44,7 +44,10 @@ const CODES: Record<string, string> = {
 	revoked: 'revoked',
 	permissionMismatch: 'permission_mismatch',
 	notEncryptionOnly: 'not_encryption_only',
-	notYetValid: 'not_yet_valid'
+	notYetValid: 'not_yet_valid',
+	scopeMismatch: 'scope_mismatch',
+	scopeProfile: 'scope_profile',
+	pqKeyUnbound: 'pq_key_unbound'
 };
 
 const TIME_BOUND = new Set(['notYetValid', 'expired', 'revoked']);
@@ -69,8 +72,14 @@ const byKind = (kind: string) => vectors.cases.filter((c) => c.kind === kind);
 describe('directory statements agree with trust', () => {
 	for (const c of byKind('directory')) {
 		it(`${c.name} -> ${c.expect}`, async () => {
+			const pq = (c as { pqPublicKeyArmored?: string }).pqPublicKeyArmored;
 			const run = verifyDirectoryLookup(
-				{ publicKeyArmored: c.publicKeyArmored, directoryStatementRaw: c.raw, directorySignature: c.signature },
+				{
+					publicKeyArmored: c.publicKeyArmored,
+					pqKey: pq ? { publicKeyArmored: pq } : undefined,
+					directoryStatementRaw: c.raw,
+					directorySignature: c.signature
+				},
 				c.address!
 			);
 			if (c.expect === 'ok') {

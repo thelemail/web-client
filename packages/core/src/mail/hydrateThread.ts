@@ -148,6 +148,11 @@ function previousSignerFingerprint(
 	return issuerFp && !transitionsComplete(directory.statement) ? issuerFp : null;
 }
 
+function senderVerificationKeys(directory: DirectoryTrust | null | undefined): string[] | undefined {
+	if (!directory?.publicKeyArmored) return undefined;
+	return directory.pqPublicKeyArmored ? [directory.publicKeyArmored, directory.pqPublicKeyArmored] : [directory.publicKeyArmored];
+}
+
 async function verifyWithPreviousKey(
 	accountId: string,
 	item: MessageDetail,
@@ -160,7 +165,7 @@ async function verifyWithPreviousKey(
 	if (!previous || !directory.publicKeyArmored) return null;
 	const rendered = await renderDetail(accountId, item, {
 		stripTracking,
-		verificationKeysArmored: [directory.publicKeyArmored, previous.publicKeyArmored]
+		verificationKeysArmored: [...(senderVerificationKeys(directory) ?? []), previous.publicKeyArmored]
 	}).catch(() => null);
 	const sig = rendered?.signature;
 	if (!sig || sig.keyFingerprintHex?.toLowerCase() !== previous.fingerprintHex) return null;
@@ -199,11 +204,7 @@ async function fullEntry(
 				item,
 				{
 					stripTracking,
-					verificationKeysArmored: claimsOfficial
-						? [...OFFICIAL_KEYS_ARMORED]
-						: directory?.publicKeyArmored
-							? [directory.publicKeyArmored]
-							: undefined
+					verificationKeysArmored: claimsOfficial ? [...OFFICIAL_KEYS_ARMORED] : senderVerificationKeys(directory)
 				},
 				cached?.mime ?? undefined
 			);

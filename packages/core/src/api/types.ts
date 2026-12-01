@@ -1449,7 +1449,10 @@ export interface MeResponse {
 
 export type KeyRotationBlocker = 'sign_in_upgrade_required' | 'recovery_upgrade_required';
 
+export type AccountKeyScope = 'external' | 'internal-pq';
+
 export interface AccountKey {
+	scope?: AccountKeyScope;
 	keyVersion: number;
 	keyFingerprint: string;
 	keyAlgorithm: string;
@@ -1464,6 +1467,7 @@ export interface AccountKey {
 
 export interface AccountKeyListResponse {
 	currentVersion: number;
+	currentPqVersion?: number;
 	keys: AccountKey[];
 }
 
@@ -1473,10 +1477,25 @@ export interface KeyRotationTransition {
 }
 
 export interface KeyRotationRequest {
+	scope?: AccountKeyScope;
 	expectedKeyVersion: number;
 	publicKeyArmored: string;
 	encryptedPrivateKey: string;
 	transitions: KeyRotationTransition[];
+	pqEndorsement?: KeyRotationTransition;
+}
+
+export interface AddInternalPqKeyRequest {
+	publicKeyArmored: string;
+	encryptedPrivateKey: string;
+	introduction: KeyRotationTransition;
+	proofOfPossession: string;
+}
+
+export interface AccountLookupPQKey {
+	publicKeyArmored: string;
+	previousKey?: AccountLookupPreviousKey;
+	keyTransitionPages?: string[];
 }
 
 export interface DirectoryStatementWire {
@@ -1506,6 +1525,7 @@ export interface AccountLookupResponse {
 	directorySignature: string;
 	previousKey?: AccountLookupPreviousKey;
 	keyTransitionPages?: string[];
+	pqKey?: AccountLookupPQKey;
 	tlogProof?: string;
 	tlogConsistency?: TlogConsistencyProof;
 	delegations?: SigningDelegation[];
