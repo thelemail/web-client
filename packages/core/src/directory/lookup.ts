@@ -13,11 +13,12 @@ async function acceptedTreeSize(): Promise<number | undefined> {
 	}
 }
 
-async function pinnedFingerprint(email: string): Promise<string | undefined> {
+async function pinned(email: string): Promise<{ external?: string; pq?: string }> {
 	try {
-		return (await getSeen(email.trim().toLowerCase()))?.keyFingerprint.toLowerCase();
+		const seen = await getSeen(email.trim().toLowerCase());
+		return { external: seen?.keyFingerprint.toLowerCase(), pq: seen?.pqKeyFingerprint?.toLowerCase() };
 	} catch {
-		return undefined;
+		return {};
 	}
 }
 
@@ -29,9 +30,6 @@ export async function lookupDirectory(
 	email: string,
 	opts: LookupDirectoryOptions = {}
 ): Promise<AccountLookupResponse> {
-	const [since, previous] = await Promise.all([
-		acceptedTreeSize(),
-		opts.previousKeyFingerprint ? Promise.resolve(opts.previousKeyFingerprint) : pinnedFingerprint(email)
-	]);
-	return lookupAccount(email, since, previous);
+	const [since, previous] = await Promise.all([acceptedTreeSize(), pinned(email)]);
+	return lookupAccount(email, since, opts.previousKeyFingerprint ?? previous.external, previous.pq);
 }

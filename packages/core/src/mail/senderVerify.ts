@@ -22,6 +22,7 @@ export interface DirectoryTrust {
 	missing?: boolean;
 	statement?: DirectoryStatement;
 	publicKeyArmored?: string;
+	pqPublicKeyArmored?: string;
 	firstContact: boolean;
 	sameWorkspace: boolean;
 	verifiedAtMillis?: number;
@@ -112,6 +113,7 @@ export async function directoryTrust(
 			ok: true,
 			statement: res.statement,
 			publicKeyArmored: res.publicKeyArmored,
+			pqPublicKeyArmored: res.pqPublicKeyArmored,
 			firstContact: res.firstContact,
 			sameWorkspace: Boolean(lookup.workspaceId && lookup.workspaceId === mine),
 			verifiedAtMillis: res.verifiedAt.getTime(),
