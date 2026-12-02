@@ -7,6 +7,7 @@ import type { AttachmentFailureCode, AttachmentHeaderResponse } from '$core/keys
 import type { DecryptedAttachmentHeader } from '$core/mail/attframe';
 import type { AttachmentDetail, BlobPointer } from '$core/api/types';
 import { b64ToHex } from '$core/keys/encode';
+import { noteDecryptFailure } from './decryptFailures';
 
 export type AttachmentDecryptError = AttachmentFailureCode;
 
@@ -113,16 +114,24 @@ async function attachmentSource(
 }
 
 async function withFreshPointer<T>(
+	accountId: string,
 	chip: AttachmentChip,
 	refresh: PointerRefresh | undefined,
 	run: (pointer: BlobPointer) => Promise<{ ok: true; value: T } | { ok: false; code: AttachmentDecryptError }>
 ): Promise<T> {
-	let result = await run(chip.pointer);
+	let pointer = chip.pointer;
+	let result = await run(pointer);
 	if (!result.ok && result.code === 'network' && refresh) {
 		const fresh = await refresh(chip.id);
-		if (fresh) result = await run(fresh);
+		if (fresh) {
+			pointer = fresh;
+			result = await run(fresh);
+		}
 	}
-	if (!result.ok) throw new AttachmentError(result.code);
+	if (!result.ok) {
+		noteDecryptFailure(accountId, 'attachment', result.code, chip.id, pointerKeyHint(pointer));
+		throw new AttachmentError(result.code);
+	}
 	return result.value;
 }
 
@@ -149,6 +158,7 @@ export async function loadAttachmentHeader(
 	const task = gate(async () => {
 		await aliasKeys.ready(accountId);
 		const header = await withFreshPointer<DecryptedAttachmentHeader>(
+			accountId,
 			chip,
 			refresh,
 			async (pointer) => {
@@ -184,7 +194,7 @@ async function attachmentBytes(
 
 	const task = (async () => {
 		await aliasKeys.ready(accountId);
-		const dec = await withFreshPointer<DecryptedAttachment>(chip, refresh, async (pointer) => {
+		const dec = await withFreshPointer<DecryptedAttachment>(accountId, chip, refresh, async (pointer) => {
 			const res = await keystore.attachmentBytes({
 				accountId,
 				...(await attachmentSource(accountId, pointer)),
@@ -222,7 +232,10 @@ export async function decryptAttachmentFull(
 		...(await attachmentSource(accountId, pointer)),
 		keyFingerprintHex: pointerKeyHint(pointer)
 	});
-	if (!res.ok) throw new AttachmentError(res.code);
+	if (!res.ok) {
+		noteDecryptFailure(accountId, 'attachment', res.code, pointer.path, pointerKeyHint(pointer));
+		throw new AttachmentError(res.code);
+	}
 	return { header: res.header, blob: res.payload };
 }
 

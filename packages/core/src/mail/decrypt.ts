@@ -6,6 +6,7 @@ import { isPgpEncryptedMime, extractPgpArmor } from './pgpMime';
 import { apiBlobFetch } from '$core/api/client';
 import { ApiCallError, type BlobPointer } from '$core/api/types';
 import { b64ToHex, bytesToB64 } from '$core/keys/encode';
+import { noteDecryptFailure, previewItem } from './decryptFailures';
 
 export type { SignatureVerdict } from '$core/keystore/protocol';
 
@@ -82,7 +83,10 @@ export async function decryptPreview(
 }
 
 export function decryptPreviewRaw(accountId: string, encryptedPreviewB64: string): Promise<string> {
-	return decryptBinary(accountId, encryptedPreviewB64);
+	return decryptBinary(accountId, encryptedPreviewB64).catch((err: unknown) => {
+		if (err instanceof DecryptionError) noteDecryptFailure(accountId, 'preview', err.code, previewItem(encryptedPreviewB64));
+		throw err;
+	});
 }
 
 export async function unwrapPgpMime(
@@ -150,7 +154,14 @@ export async function decryptBody(
 			throw new DecryptionError('invalid_ciphertext', 'expected text plaintext for body');
 		}
 		return { plaintext: res.plaintext, signature: res.signature };
+	}).catch((err: unknown) => {
+		if (err instanceof DecryptionError) noteBodyFailure(accountId, pointer, err.code);
+		throw err;
 	});
+}
+
+function noteBodyFailure(accountId: string, pointer: BlobPointer, code: string): void {
+	noteDecryptFailure(accountId, 'body', code, pointer.path, pointer.keyFingerprint ? b64ToHex(pointer.keyFingerprint) : undefined);
 }
 
 export class BlobChangedError extends Error {
@@ -182,6 +193,9 @@ export async function decryptStoredBody(accountId: string, pointer: BlobPointer,
 		if (!res.ok) throw new DecryptionError(res.code);
 		if (!('plaintextBinary' in res)) throw new DecryptionError('invalid_ciphertext', 'expected binary plaintext for body');
 		return res.plaintextBinary;
+	}).catch((err: unknown) => {
+		if (err instanceof DecryptionError) noteBodyFailure(accountId, pointer, err.code);
+		throw err;
 	});
 	const text = new TextDecoder().decode(stored);
 	if (!isPgpEncryptedMime(text)) return { storedBytes: stored.length, mime: stored };
