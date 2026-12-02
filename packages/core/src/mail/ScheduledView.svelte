@@ -55,6 +55,15 @@
 		})
 	);
 
+	async function dismiss(row: ScheduledRow) {
+		try {
+			await scheduled.cancel(row.id);
+			flash(m.mail_scheduled_removed());
+		} catch (e) {
+			flash(e instanceof Error ? e.message : m.mail_scheduled_cancel_failed());
+		}
+	}
+
 	async function confirmCancel() {
 		const row = pendingCancel;
 		if (!row) return;
@@ -123,26 +132,40 @@
 						<div class="sch-main">
 							<div class="sch-top">
 								<span class="sch-to">{r.to || m.mail_no_recipients()}</span>
-								<span class="sch-time">{formatWhenLong(new Date(r.scheduledAt), now)}</span>
+								{#if r.failed}
+									<span class="sch-time sch-failed">{m.mail_scheduled_not_sent()}</span>
+								{:else}
+									<span class="sch-time">{formatWhenLong(new Date(r.scheduledAt), now)}</span>
+								{/if}
 							</div>
 							<div class="sch-subj">
 								<span class="sch-tag">{r.kind === 'external' ? m.mail_scheduled_tag_external() : m.mail_scheduled_tag_internal()}</span>
 								{r.subject}
 							</div>
-							<div class="sch-prev">{r.snippet || m.mail_scheduled_no_preview()}</div>
+							{#if r.failed}
+								<div class="sch-prev sch-failed">{m.mail_scheduled_not_sent_detail()}</div>
+							{:else}
+								<div class="sch-prev">{r.snippet || m.mail_scheduled_no_preview()}</div>
+							{/if}
 						</div>
-						<Button
-							variant="danger"
-							size="sm"
-							class="sch-cancel"
-							disabled={lifecycle.readOnly}
-							onclick={() => {
-								cancelError = null;
-								pendingCancel = r;
-							}}
-						>
-							{m.common_cancel()}
-						</Button>
+						{#if r.failed}
+							<Button variant="neutral" size="sm" class="sch-cancel" disabled={lifecycle.readOnly} onclick={() => dismiss(r)}>
+								{m.common_remove()}
+							</Button>
+						{:else}
+							<Button
+								variant="danger"
+								size="sm"
+								class="sch-cancel"
+								disabled={lifecycle.readOnly}
+								onclick={() => {
+									cancelError = null;
+									pendingCancel = r;
+								}}
+							>
+								{m.common_cancel()}
+							</Button>
+						{/if}
 					</div>
 				{/each}
 				{#if !scheduled.exhausted}
@@ -254,6 +277,9 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	.sch-failed {
+		color: var(--danger-700);
 	}
 	.sch-row :global(.sch-cancel) {
 		flex: 0 0 auto;

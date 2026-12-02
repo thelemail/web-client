@@ -1,4 +1,5 @@
 import { putDraft } from '$core/api/drafts';
+import { withFreshKeys } from '$core/keys/generationStale';
 import type { DraftAttachmentsChange } from '$core/api/types';
 import type { AttDisposition } from './attframe';
 import {
@@ -112,24 +113,27 @@ export class DraftSaver {
 		this.saving = true;
 		try {
 			const sig = attachmentSig(snapshot);
-			let metas = this.#bundled.metas;
-			let change: DraftAttachmentsChange | undefined;
-			if (sig !== this.#bundled.sig) {
-				if (snapshot.length === 0) {
-					metas = [];
-					change = { action: 'clear' };
-				} else {
-					const packed = await packDraftBundle(
-						this.accountId,
-						snapshot.map((a) => ({ file: a.file, disposition: a.disposition, contentId: a.contentId }))
-					);
-					const uploadId = await uploadDraftBundle(id, packed);
-					metas = packed.metas;
-					change = { action: 'replace', uploadId, count: metas.length };
+			const { metas, doc } = await withFreshKeys(this.accountId, async () => {
+				let metas = this.#bundled.metas;
+				let change: DraftAttachmentsChange | undefined;
+				if (sig !== this.#bundled.sig) {
+					if (snapshot.length === 0) {
+						metas = [];
+						change = { action: 'clear' };
+					} else {
+						const packed = await packDraftBundle(
+							this.accountId,
+							snapshot.map((a) => ({ file: a.file, disposition: a.disposition, contentId: a.contentId }))
+						);
+						const uploadId = await uploadDraftBundle(id, packed);
+						metas = packed.metas;
+						change = { action: 'replace', uploadId, count: metas.length };
+					}
 				}
-			}
-			const doc = src.doc(metas);
-			await putDraft(id, await buildDraftEnvelope(this.accountId, doc, change));
+				const doc = src.doc(metas);
+				await putDraft(id, await buildDraftEnvelope(this.accountId, doc, change));
+				return { metas, doc };
+			});
 			this.#bundled = { sig, metas };
 			this.lastKey = key;
 			this.failed = false;

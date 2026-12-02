@@ -749,6 +749,7 @@
 	const INLINE_CODES = new Set<SendError['code']>([
 		'recipient_unknown',
 		'account_key_stale',
+		'crypto_generation_stale',
 		'account_key_unverified',
 		'account_key_unchecked',
 		'locked',
@@ -913,7 +914,15 @@
 					fromName: ident.name,
 					fromAliasId: ident.aliasId
 				},
-				{ acceptedKeys, approved }
+				{
+					acceptedKeys,
+					approved,
+					beforeRetry: async () => {
+						if (attachments.length > 0) {
+							await orchestrator.ensureRecipientCopies(attachments, recipientAddresses(), { acceptedKeys });
+						}
+					}
+				}
 			);
 			status = 'idle';
 			attempts = 0;

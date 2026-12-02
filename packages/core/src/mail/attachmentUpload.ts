@@ -159,6 +159,9 @@ export class UploadOrchestrator {
 		const env = await this.ensureEnv(recipientAddresses, { ...opts, strict: true });
 		for (const att of ready) {
 			const ordinal = atts.indexOf(att);
+			if (att.senderDescriptor?.keyFingerprint !== env.sender.fingerprintB64) {
+				await this.resealSenderCopy(att, ordinal, env.sender);
+			}
 			const have = att.recipientDescriptors ?? new Map<string, AttachmentDescriptor>();
 			const missing: RecipientResolution[] = [];
 			const seen = new Set<string>();
@@ -170,11 +173,7 @@ export class UploadOrchestrator {
 			}
 			if (missing.length === 0) continue;
 
-			let framed = this.prepared.get(att.id);
-			if (!framed) {
-				framed = await buildFramedFor(att);
-				this.prepared.set(att.id, framed);
-			}
+			const framed = await this.framedFor(att);
 
 			const ciphers: { rec: RecipientResolution; cipher: Uint8Array; sha: string }[] = [];
 			for (const rec of missing) {
@@ -210,6 +209,44 @@ export class UploadOrchestrator {
 			att.recipientDescriptors = next;
 			this.onChange(att);
 		}
+	}
+
+	private async framedFor(att: Attachment): Promise<Uint8Array> {
+		let framed = this.prepared.get(att.id);
+		if (!framed) {
+			framed = await buildFramedFor(att);
+			this.prepared.set(att.id, framed);
+		}
+		return framed;
+	}
+
+	private async resealSenderCopy(att: Attachment, ordinal: number, sender: KeyMaterial): Promise<void> {
+		const cipher = await encryptTo(this.accountId, await this.framedFor(att), sender.publicKeyArmored);
+		const sha = await sha256B64(cipher);
+		const slotId = crypto.randomUUID();
+		const grants = await issueAttachmentUploadUrls({
+			slots: [
+				{
+					slotId,
+					role: 'sender',
+					ordinal,
+					ciphertextSizeBytes: cipher.length,
+					ciphertextSha256: sha,
+					keyFingerprint: sender.fingerprintB64
+				}
+			]
+		});
+		const grant = grants.slots.find((g) => g.slotId === slotId);
+		if (!grant) throw new SendError('network', 'attachment upload grant missing');
+		await putWithProgress(grant, cipher, this.abort.signal, () => {});
+		att.senderDescriptor = {
+			ordinal,
+			objectKey: grant.objectKey,
+			ciphertextSizeBytes: cipher.length,
+			ciphertextSha256: sha,
+			keyFingerprint: sender.fingerprintB64
+		};
+		this.onChange(att);
 	}
 
 	async startUpload(att: Attachment, recipientAddresses: string[], ordinal: number): Promise<void> {
@@ -262,11 +299,7 @@ export class UploadOrchestrator {
 
 		const env = await this.ensureEnv(recipientAddresses);
 
-		let framed = this.prepared.get(att.id);
-		if (!framed) {
-			framed = await buildFramedFor(att);
-			this.prepared.set(att.id, framed);
-		}
+		const framed = await this.framedFor(att);
 
 		const senderCipher = await encryptTo(this.accountId, framed, env.sender.publicKeyArmored);
 		const senderSha = await sha256B64(senderCipher);

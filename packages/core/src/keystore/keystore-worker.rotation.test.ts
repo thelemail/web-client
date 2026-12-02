@@ -654,3 +654,37 @@ describe('two sign-ins before any key list arrives', () => {
 		});
 	});
 });
+
+describe('the internal-pq public key', () => {
+	const PQ = '6e2a9c41-8b3d-4f7e-a1c5-3d9e7b2f4a60';
+	const PQ_EMAIL = 'ines@thelemail.test';
+
+	beforeAll(async () => {
+		const pq = await register(PQ, PQ_EMAIL);
+		await unlock(pq, PQ, PQ_EMAIL);
+		await load(keyList(PQ, [{ key: pq.original, armored: pq.encryptedPrivateKey, transitions: [] }]));
+	}, 60_000);
+
+	it('is missing until the account has one and never stands in for the external key', async () => {
+		expect(await call('getPublicKey', { accountId: PQ, scope: 'internal-pq' })).toEqual({ ok: false, code: 'no_key' });
+
+		const prepared = await call<{ ok: boolean; fingerprintHex: string }>('prepareKeyRotation', {
+			accountId: PQ,
+			emails: [PQ_EMAIL],
+			expectedKeyVersion: 0,
+			scope: 'internal-pq'
+		});
+		expect(prepared).toMatchObject({ ok: true });
+		expect(
+			await call('commitKeyRotation', { accountId: PQ, fingerprintHex: prepared.fingerprintHex, scope: 'internal-pq' })
+		).toMatchObject({ ok: true });
+
+		const pq = await call<{ ok: boolean; fingerprint: Uint8Array; keyVersion: number }>('getPublicKey', {
+			accountId: PQ,
+			scope: 'internal-pq'
+		});
+		expect([...pq.fingerprint].map((b) => b.toString(16).padStart(2, '0')).join('')).toBe(prepared.fingerprintHex);
+		expect(pq.keyVersion).toBe(1);
+		expect((await currentFingerprint(PQ)).hex).not.toBe(prepared.fingerprintHex);
+	}, 60_000);
+});

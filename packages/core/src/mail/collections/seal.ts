@@ -1,6 +1,7 @@
 import { b64ToBytes, bytesToB64 } from '$core/keys/encode';
 import { requireConfirmedOwnKey } from '$core/stores/accountKeys.svelte';
 import { keystore } from '$core/keystore/keystore-client';
+import { storageKey } from '$core/keys/storageKey';
 
 export const COLLECTION_META_VERSION = 2;
 
@@ -28,7 +29,7 @@ export async function sealCollectionMeta(
 	meta: CollectionMeta
 ): Promise<SealedCollectionMeta> {
 	await requireConfirmedOwnKey(accountId);
-	const key = await keystore.getPublicKey({ accountId });
+	const key = await storageKey(accountId);
 	if (!key.ok) throw new CollectionSealError('locked');
 	const res = await keystore.encrypt({
 		accountId,

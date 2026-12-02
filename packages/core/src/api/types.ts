@@ -28,6 +28,7 @@ export type ErrorCode =
 	| 'stale_revision'
 	| 'shared_alias_key_stale'
 	| 'account_key_stale'
+	| 'crypto_generation_stale'
 	| 'key_rotation_unavailable'
 	| 'key_transition_invalid'
 	| 'invitee_not_found'
@@ -762,10 +763,12 @@ export interface InternalSendResponse {
 }
 
 export type ScheduledSendKind = 'internal' | 'external';
+export type ScheduledSendStatus = 'pending' | 'releasing' | 'cancelled' | 'released' | 'failed';
 
 export interface ScheduledSend {
 	id: string;
 	kind: ScheduledSendKind;
+	status: ScheduledSendStatus;
 	scheduledAt: string;
 	createdAt: string;
 	encryptedPreview: string;

@@ -109,7 +109,7 @@ export interface GetPublicKeyArgs extends AccountScopedArgs {
 
 export type GetPublicKeyResponse =
 	| { ok: true; publicKeyArmored: string; fingerprint: Uint8Array; keyVersion?: number }
-	| { ok: false; code: 'locked' };
+	| { ok: false; code: 'locked' | 'no_key' };
 
 export interface AccountKeyTransitionInput {
 	previousKeyFingerprintHex: string;

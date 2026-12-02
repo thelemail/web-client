@@ -128,7 +128,11 @@ export async function handleGetPublicKey(args: GetPublicKeyArgs): Promise<GetPub
 	if (!v) {
 		return { ok: false, code: 'locked' };
 	}
-	const signing = aliasSigningKey(v, args.aliasId);
+	const pq = args.scope === 'internal-pq' && !args.aliasId;
+	if (pq && !v.pq) {
+		return { ok: false, code: 'no_key' };
+	}
+	const signing = pq ? v.pq!.current.privateKey : aliasSigningKey(v, args.aliasId);
 	if (!signing) {
 		return { ok: false, code: 'locked' };
 	}
@@ -139,7 +143,7 @@ export async function handleGetPublicKey(args: GetPublicKeyArgs): Promise<GetPub
 		ok: true,
 		publicKeyArmored: pub.armor(),
 		fingerprint,
-		keyVersion: args.aliasId ? undefined : v.keyVersion
+		keyVersion: args.aliasId ? undefined : pq ? v.pq!.current.keyVersion : v.keyVersion
 	};
 }
 

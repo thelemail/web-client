@@ -15,6 +15,7 @@ import { ApiCallError } from '$core/api/types';
 import { canonicalRecipient } from './recipientAddress';
 import { auth } from '$core/stores/auth.svelte';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
+import { refreshOwnKeys } from '$core/keys/generationStale';
 import { aliasKeys } from '$core/stores/aliasKeys.svelte';
 import { m } from '$paraglide/messages.js';
 
@@ -72,6 +73,7 @@ export interface DispatchInput {
 export interface DispatchOptions {
 	acceptedKeys?: AcceptedKeys;
 	approved?: ApprovedModes;
+	beforeRetry?: () => Promise<void>;
 }
 
 function party(r: DispatchRecipient): ReplyParty {
@@ -165,6 +167,9 @@ export async function dispatchSend(
 			await aliasKeys.load(accountId);
 		} else if (e.code === 'account_key_stale') {
 			await accountKeys.load(accountId);
+		} else if (e.code === 'crypto_generation_stale') {
+			await refreshOwnKeys(accountId);
+			await opts.beforeRetry?.();
 		} else {
 			throw e;
 		}
