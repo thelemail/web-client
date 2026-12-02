@@ -1183,7 +1183,15 @@ export interface PrepareProductKeysArgs extends AccountScopedArgs {
 	availability: { keyId: string; state: Availability }[];
 	accountKeys: { armoredEncrypted: string | null; isCurrent: boolean }[];
 	aliasKeys: { aliasId: string; keyVersion: number; wrappedPrivateKey: string }[];
+	pq?: PostQuantumHistory;
 	candidate?: StoredCandidate;
+}
+
+export interface PostQuantumHistory {
+	historyEventCount: number;
+	keyHistoryRoot: Uint8Array;
+	historyEvents: Uint8Array[];
+	availability: { keyId: string; state: Availability }[];
 }
 
 export type PrepareProductKeysResponse =

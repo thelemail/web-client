@@ -11,8 +11,9 @@ import type {
 } from '../protocol';
 import { sealHandoff } from '../handoff/envelope';
 import { parseGrant } from '../handoff/wire';
+import type { HistoryKey } from '../productkeys/convert';
 import { buildConversion, historyKeys, verifyHistory } from '../productkeys/convert';
-import { bytesEqual, sha256 } from '../productkeys/encoding';
+import { bytesEqual, keyScopeId, sha256 } from '../productkeys/encoding';
 import { fail, ProductKeysError } from '../productkeys/errors';
 import { headHash, parseHeadV2, verifyHeadMac } from '../productkeys/head';
 import { openMailCandidate, wipeOpenedMailKeys } from '../productkeys/mailCandidate';
@@ -20,7 +21,26 @@ import { openAuthority, openRootDescriptor } from '../productkeys/secretBundle';
 import type { Availability } from '../productkeys/productBundle';
 import { readProductKeys } from '../productkeys/read';
 import { buildSuccessor } from '../productkeys/successor';
+import type { VaultState } from './state';
 import { vaults } from './state';
+
+interface MailHistory {
+	history: HistoryKey[];
+	availability: Map<string, Availability>;
+	pqKeys: openpgp.PrivateKey[];
+}
+
+async function mailHistory(v: VaultState, args: Pick<PrepareProductKeysArgs, 'accountId' | 'historyEvents' | 'scope' | 'availability' | 'pq'>): Promise<MailHistory | null> {
+	await verifyHistory(args.accountId, args.historyEvents, { count: args.scope.historyEventCount, root: args.scope.keyHistoryRoot });
+	const history = historyKeys(args.historyEvents);
+	const availability = new Map<string, Availability>(args.availability.map((a) => [a.keyId, a.state]));
+	const pq = args.pq;
+	if (!pq || pq.historyEvents.length === 0) return { history, availability, pqKeys: [] };
+	await verifyHistory(keyScopeId(args.accountId, 'internal-pq'), pq.historyEvents, { count: pq.historyEventCount, root: pq.keyHistoryRoot });
+	if (!v.pq) return null;
+	for (const a of pq.availability) availability.set(a.keyId, a.state);
+	return { history: [...history, ...historyKeys(pq.historyEvents)], availability, pqKeys: [...v.pq.keys.values()].map((e) => e.privateKey) };
+}
 
 function unusable(accountId: string): { ok: false; code: 'locked' | 'unsupported' } | null {
 	const v = vaults.get(accountId);
@@ -40,7 +60,8 @@ export async function handlePrepareProductKeys(args: PrepareProductKeysArgs): Pr
 			adopted = opened.root.slice();
 			wipeOpenedMailKeys(opened);
 		}
-		await verifyHistory(args.accountId, args.historyEvents, { count: args.scope.historyEventCount, root: args.scope.keyHistoryRoot });
+		const mail = await mailHistory(v, args);
+		if (!mail) return { ok: false, code: 'locked' };
 		const output = await buildConversion({
 			accountId: args.accountId,
 			amk: v.masterKey!,
@@ -50,10 +71,11 @@ export async function handlePrepareProductKeys(args: PrepareProductKeysArgs): Pr
 			previousHeadHash: args.previousHeadHash,
 			credentialHashes: args.credentialHashes,
 			slotHashes: args.slotHashes,
-			history: historyKeys(args.historyEvents),
-			availability: new Map<string, Availability>(args.availability.map((a) => [a.keyId, a.state])),
+			history: mail.history,
+			availability: mail.availability,
 			accountKeys: args.accountKeys,
 			aliasKeys: args.aliasKeys,
+			pqKeys: mail.pqKeys,
 			...(adopted ? { appRoot: adopted } : {})
 		});
 		return { ok: true, output };
@@ -70,7 +92,8 @@ export async function handlePrepareSuccessorHead(args: PrepareSuccessorHeadArgs)
 	if (refused) return refused;
 	const v = vaults.get(args.accountId)!;
 	try {
-		await verifyHistory(args.accountId, args.historyEvents, { count: args.scope.historyEventCount, root: args.scope.keyHistoryRoot });
+		const mail = await mailHistory(v, args);
+		if (!mail) return { ok: false, code: 'locked' };
 		const output = await buildSuccessor({
 			accountId: args.accountId,
 			amk: v.masterKey!,
@@ -79,10 +102,11 @@ export async function handlePrepareSuccessorHead(args: PrepareSuccessorHeadArgs)
 			sessionEpoch: args.sessionEpoch,
 			credentialHashes: args.credentialHashes,
 			slotHashes: args.slotHashes,
-			history: historyKeys(args.historyEvents),
-			availability: new Map<string, Availability>(args.availability.map((a) => [a.keyId, a.state])),
+			history: mail.history,
+			availability: mail.availability,
 			accountKeys: args.accountKeys,
 			aliasKeys: args.aliasKeys,
+			pqKeys: mail.pqKeys,
 			previous: args.previous,
 			secretBundles: args.secretBundles,
 			products: args.products

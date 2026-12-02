@@ -24,6 +24,7 @@ import type { CryptoStateResponse } from '$core/api/productKeys';
 import type { ConversionOutput } from '$core/keystore/productkeys/convert';
 import { buildConversion, stripUserIds } from '$core/keystore/productkeys/convert';
 import { b64encode, keyId, sha256 } from '$core/keystore/productkeys/encoding';
+import { parseIdentityManifest } from '$core/keystore/productkeys/manifests';
 import { fingerprintBytes } from '$core/keystore/productkeys/pgp';
 import { ensureConverted, headDrift } from './product-keys';
 
@@ -95,6 +96,14 @@ describe('headDrift', () => {
 	it('notices a new or rotated alias key', () => {
 		expect(headDrift(state(), out.activation.head, appManifest(), [grant, { ...grant, keyVersion: 1 }])).toBe(true);
 		expect(headDrift(state(), out.activation.head, appManifest(), [{ ...grant, keyVersion: 2 }])).toBe(true);
+	});
+
+	it('sees a mail key the app bundle does not carry', () => {
+		const committed = parseIdentityManifest(appManifest())
+			.identityKeys.filter((k) => k.usage === 'mail-identity')
+			.map((k) => k.keyId);
+		expect(headDrift(state(), out.activation.head, appManifest(), [grant], committed)).toBe(false);
+		expect(headDrift(state(), out.activation.head, appManifest(), [grant], [...committed, '0c6f3c1e-8d7a-5b2e-9f40-1a2b3c4d5e6f'])).toBe(true);
 		expect(headDrift(state(), out.activation.head, appManifest(), [])).toBe(true);
 	});
 });
