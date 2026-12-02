@@ -8,6 +8,7 @@ const ks = vi.hoisted(() => ({
 	status: vi.fn(),
 	loadAccountKeys: vi.fn(),
 	getPublicKey: vi.fn(),
+	pq: { value: null as string | null },
 	listAccountKeys: vi.fn()
 }));
 
@@ -26,7 +27,12 @@ vi.mock('$core/keystore/keystore-client', () => ({
 		},
 		status: (...a: unknown[]) => ks.status(...a),
 		loadAccountKeys: (...a: unknown[]) => ks.loadAccountKeys(...a),
-		getPublicKey: (...a: unknown[]) => ks.getPublicKey(...a),
+		getPublicKey: (args: { accountId: string; scope?: string }) => {
+			if (args.scope !== 'internal-pq') return ks.getPublicKey(args);
+			const pq = ks.pq.value;
+			if (!pq) return Promise.resolve({ ok: false, code: 'no_key' });
+			return Promise.resolve({ ok: true, fingerprint: Uint8Array.from(pq.match(/../g)!.map((b) => parseInt(b, 16))), keyVersion: 1, publicKeyArmored: 'pq-public' });
+		},
 		listAccountKeys: (...a: unknown[]) => ks.listAccountKeys(...a)
 	}
 }));
@@ -87,6 +93,7 @@ async function settle() {
 describe('account keys store', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		ks.pq.value = null;
 		ks.status.mockResolvedValue({
 			accounts: [{ accountId: ACCOUNT, email: 'Nora@thelemail.test', unlocked: true, authScheme: 'opaque_v1' }]
 		});
@@ -231,6 +238,26 @@ describe('account keys store', () => {
 		});
 		expect(accountKeys.verification).toBe('verified');
 		expect(await accountKeys.confirm(ACCOUNT)).toBeNull();
+	});
+
+	it('checks the post-quantum key this device holds against its own statement', async () => {
+		const PQ = 'dd'.repeat(32);
+		ks.pq.value = PQ;
+		await accountKeys.load(ACCOUNT);
+		expect(dir.verify).toHaveBeenLastCalledWith({ publicKeyArmored: 'public-2' }, ADDRESS, {
+			accountId: ACCOUNT,
+			keyFingerprint: CURRENT,
+			pqKeyFingerprint: PQ
+		});
+		expect(await accountKeys.confirm(ACCOUNT)).toBeNull();
+	});
+
+	it('checks again once this device holds a post-quantum key the last verdict did not cover', async () => {
+		await accountKeys.load(ACCOUNT);
+		expect(await accountKeys.confirm(ACCOUNT)).toBeNull();
+		ks.pq.value = 'dd'.repeat(32);
+		dir.verify.mockResolvedValue(outcome('unverified'));
+		expect(await accountKeys.confirm(ACCOUNT)).toBe('unverified');
 	});
 
 	it('looks up the primary address the profile reported', async () => {

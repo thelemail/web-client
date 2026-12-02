@@ -51,12 +51,15 @@ vi.mock('$core/keystore/keystore-client', () => ({
 		subscribe: () => () => undefined,
 		status: async () => ({ accounts: h.status.value }),
 		loadAccountKeys: async () => ({ ok: true, loaded: [], failed: [], unverified: [] }),
-		getPublicKey: async () => ({
-			ok: true,
-			fingerprint: Uint8Array.from(h.current.value.match(/../g)!.map((b) => parseInt(b, 16))),
-			keyVersion: 1,
-			publicKeyArmored: 'public'
-		}),
+		getPublicKey: async (args: { scope?: string }) =>
+			args.scope === 'internal-pq'
+				? { ok: false, code: 'no_key' }
+				: {
+						ok: true,
+						fingerprint: Uint8Array.from(h.current.value.match(/../g)!.map((b) => parseInt(b, 16))),
+						keyVersion: 1,
+						publicKeyArmored: 'public'
+					},
 		listAccountKeys: async () => ({ ok: true, keyVersion: 1, keys: [] })
 	}
 }));
