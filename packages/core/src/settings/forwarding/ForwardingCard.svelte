@@ -29,6 +29,8 @@
 	import { billing } from '$core/stores/billing.svelte';
 	import { readDelegations } from '$core/stores/readDelegations.svelte';
 	import type { ReadDelegation } from '$core/api/readDelegations';
+	import { auth } from '$core/stores/session.svelte';
+	import { LABEL_PQ_V6 } from '$core/directory/labels';
 
 	interface Props {
 		addressId: string;
@@ -45,6 +47,13 @@
 	let busyId = $state<string | null>(null);
 
 	const items = $derived(readDelegations.for(addressId));
+	const postQuantum = $derived(
+		auth.accountId ? auth.postQuantumFor(auth.accountId)?.writeProfile === 'mail-pq-v1' : false
+	);
+
+	function classicalCopy(d: ReadDelegation): boolean {
+		return postQuantum && d.mode !== 'plain' && d.state !== 'revoked' && d.keyAlgorithm !== LABEL_PQ_V6;
+	}
 	const live = $derived(items.filter((d) => d.state !== 'revoked'));
 
 	$effect(() => {
@@ -138,6 +147,7 @@
 					<Badge tone="warning" status>{m.settings_forwarding_badge_off()}</Badge>
 				{/if}
 				{#if d.mode === 'plain'}<Badge tone="neutral">{m.settings_forwarding_badge_plain()}</Badge>{/if}
+				{#if classicalCopy(d)}<Badge tone="neutral">{m.settings_forwarding_badge_classical()}</Badge>{/if}
 			{/snippet}
 			<div class="rec-dest">
 				<Icon icon={faArrowRight} size={12} />
@@ -149,6 +159,9 @@
 			</div>
 			{#if deliveryText(d)}
 				<div class="rec-delivery" style:color={deliveryColor(d)}>{deliveryText(d)}</div>
+			{/if}
+			{#if classicalCopy(d)}
+				<div class="rec-delivery" style:color="var(--fg-muted)">{m.settings_forwarding_classical_note()}</div>
 			{/if}
 			{#snippet actions()}
 				{#if d.state !== 'revoked'}
