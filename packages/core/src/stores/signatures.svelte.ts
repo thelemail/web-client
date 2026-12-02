@@ -10,6 +10,7 @@ import {
 import { aliasKeys } from './aliasKeys.svelte';
 import { addresses } from './addresses.svelte';
 import { keystore } from '$core/keystore/keystore-client';
+import { withFreshKeys } from '$core/keys/generationStale';
 import {
 	openSignature,
 	openSignatureImage,
@@ -216,8 +217,9 @@ class SignaturesStore {
 		if (this.locked) throw new Error('vault is locked');
 		const target = this.targetFor(addressId);
 		if (!target) throw new Error('no active account');
-		const payload = await sealSignature(target, doc, flags);
-		const updated = await upsertSignature(addressId, payload);
+		const updated = await withFreshKeys(target.accountId, async () =>
+			upsertSignature(addressId, await sealSignature(target, doc, flags))
+		);
 		const next = this.#decoded(updated, doc, false);
 		const idx = this.items.findIndex((s) => s.addressId === addressId);
 		if (idx >= 0) {

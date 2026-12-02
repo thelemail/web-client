@@ -5,6 +5,8 @@ import { sendInternal } from '$core/api/messages';
 import { lookupDirectory } from '$core/directory/lookup';
 import { ApiCallError, type ErrorCode, type ExternalKeyTrust } from '$core/api/types';
 import { b64ToHex, bytesToB64, hexToBytes } from '$core/keys/encode';
+import { storageKey } from '$core/keys/storageKey';
+import { cachedSenderKeys, forgetSenderKeys, type KeyMaterial } from './senderKeyCache';
 import type {
 	AttachmentDescriptor,
 	ForwardCopy,
@@ -65,6 +67,7 @@ export type SendErrorCode =
 	| 'rate_limited'
 	| 'alias_key_stale'
 	| 'account_key_stale'
+	| 'crypto_generation_stale'
 	| 'account_key_unverified'
 	| 'account_key_unchecked'
 	| 'schedule_unsupported'
@@ -169,6 +172,9 @@ export function sendErrorFromApi(e: unknown, fallback: string): SendError {
 		if (e.envelope?.error?.code === 'account_key_stale') {
 			return new SendError('account_key_stale', m.send_error_account_key_changed());
 		}
+		if (e.envelope?.error?.code === 'crypto_generation_stale') {
+			return new SendError('crypto_generation_stale', m.send_error_key_generation_changed());
+		}
 		const refusal = e.envelope?.error?.code ? SENDER_REFUSALS[e.envelope.error.code] : undefined;
 		if (refusal) return new SendError('rejected', refusal());
 		const message = e.envelope?.error?.message ?? m.send_error_http({ reason: fallback, status: e.status });
@@ -190,13 +196,6 @@ export function sendErrorFromApi(e: unknown, fallback: string): SendError {
 	return new SendError('network', e instanceof Error ? e.message : fallback);
 }
 
-interface KeyMaterial {
-	publicKeyArmored: string;
-	fingerprintB64: string;
-}
-
-const cachedSenderKeys = new Map<string, KeyMaterial>();
-
 if (typeof window !== 'undefined') {
 	keystore.subscribe((msg) => {
 		if (msg.type === 'clearedAll') {
@@ -211,9 +210,7 @@ if (typeof window !== 'undefined') {
 			msg.type === 'accountKeysChanged' ||
 			msg.type === 'vaultChanged'
 		) {
-			for (const key of [...cachedSenderKeys.keys()]) {
-				if (key.startsWith(`${msg.accountId}:`)) cachedSenderKeys.delete(key);
-			}
+			forgetSenderKeys(msg.accountId);
 		}
 	});
 }
@@ -227,8 +224,7 @@ export async function senderKey(accountId: string, aliasId?: string): Promise<Ke
 	const cacheKey = `${accountId}:${aliasId ?? ''}`;
 	const existing = cachedSenderKeys.get(cacheKey);
 	if (existing) return existing;
-	const pq = aliasId ? null : await keystore.getPublicKey({ accountId, scope: 'internal-pq' });
-	const r = pq?.ok ? pq : await keystore.getPublicKey({ accountId, aliasId });
+	const r = aliasId ? await keystore.getPublicKey({ accountId, aliasId }) : await storageKey(accountId);
 	if (!r.ok) {
 		throw new SendError(
 			'locked',

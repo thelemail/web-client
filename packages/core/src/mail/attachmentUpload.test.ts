@@ -7,7 +7,8 @@ const h = vi.hoisted(() => ({
 	encrypted: [] as string[],
 	slots: [] as { role: string; recipientAccountId?: string; keyFingerprint: string }[],
 	puts: [] as string[],
-	putErrors: [] as Error[]
+	putErrors: [] as Error[],
+	self: { armored: 'me', fingerprint: new Uint8Array(20) }
 }));
 
 vi.mock('openpgp', () => ({
@@ -52,7 +53,7 @@ vi.mock('$core/directory/signing-key', () => ({ DIRECTORY_SIGNING_KEY_FINGERPRIN
 vi.mock('$core/keystore/keystore-client', () => ({
 	keystore: {
 		subscribe: () => () => {},
-		getPublicKey: async () => ({ ok: true, publicKeyArmored: 'me', fingerprint: new Uint8Array(20) }),
+		getPublicKey: async () => ({ ok: true, publicKeyArmored: h.self.armored, fingerprint: h.self.fingerprint }),
 		encrypt: async ({ recipientPublicKeyArmored }: { recipientPublicKeyArmored: string }) => {
 			h.encrypted.push(recipientPublicKeyArmored);
 			return { ok: true, ciphertext: new TextEncoder().encode(`for ${recipientPublicKeyArmored}`) };
@@ -89,6 +90,7 @@ vi.mock('$core/api/client', () => ({
 import { UploadOrchestrator, uploadFailure, type Attachment } from './attachmentUpload';
 import { ApiCallError } from '$core/api/types';
 import { bytesToB64, hexToBytes } from '$core/keys/encode';
+import { forgetSenderKeys } from './senderKeyCache';
 
 function fingerprintOf(key: string): string {
 	return bytesToB64(hexToBytes(key.replace(/[^0-9a-f]/g, '').padEnd(40, '0').slice(0, 40)));
@@ -123,6 +125,8 @@ beforeEach(() => {
 	h.keys = { 'ada@thelemail.test': 'key-ada-1', 'bob@thelemail.test': 'key-bob-1' };
 	h.failures = {};
 	h.putErrors = [];
+	h.self = { armored: 'me', fingerprint: new Uint8Array(20) };
+	forgetSenderKeys('acct-me');
 	reset();
 });
 
@@ -267,5 +271,30 @@ describe('upload failures', () => {
 
 		expect(att.status).toBe('cancelled');
 		expect(h.puts).toEqual([]);
+	});
+});
+
+describe('sender attachment copies', () => {
+	it('encrypts the sender copy again when the account key changed since the upload', async () => {
+		const orchestrator = new UploadOrchestrator(() => {}, 'acct-me');
+		const att = await uploaded(orchestrator);
+		h.self = { armored: 'me-pq', fingerprint: new Uint8Array(32).fill(7) };
+		forgetSenderKeys('acct-me');
+
+		await orchestrator.ensureRecipientCopies([att], []);
+
+		expect(h.encrypted).toEqual(['me-pq']);
+		expect(h.slots).toEqual([expect.objectContaining({ role: 'sender', keyFingerprint: bytesToB64(new Uint8Array(32).fill(7)) })]);
+		expect(att.senderDescriptor?.keyFingerprint).toBe(bytesToB64(new Uint8Array(32).fill(7)));
+	});
+
+	it('keeps a sender copy that is already under the current key', async () => {
+		const orchestrator = new UploadOrchestrator(() => {}, 'acct-me');
+		const att = await uploaded(orchestrator);
+
+		await orchestrator.ensureRecipientCopies([att], []);
+
+		expect(h.encrypted).toEqual([]);
+		expect(h.slots).toEqual([]);
 	});
 });

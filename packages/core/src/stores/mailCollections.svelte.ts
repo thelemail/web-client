@@ -1,5 +1,6 @@
 import { browser } from '$app/env';
 import { keystore } from '$core/keystore/keystore-client';
+import { withFreshKeys } from '$core/keys/generationStale';
 import {
 	createMailCollection,
 	deleteMailCollection,
@@ -141,16 +142,17 @@ class MailCollectionsStore {
 		const trimmed = name.trim();
 		const problem = nameProblem(this.nodes, kind, parentId, trimmed);
 		if (problem) throw new CollectionRuleError(problem);
-		const sealed = await sealCollectionMeta(acct, { name: trimmed, color });
-		const rec = await createMailCollection(acct, {
-			kind,
-			parentId,
-			position: nextPosition(
-				this.nodes.filter((n) => n.kind === kind),
-				parentId
-			),
-			...sealed
-		});
+		const rec = await withFreshKeys(acct, async () =>
+			createMailCollection(acct, {
+				kind,
+				parentId,
+				position: nextPosition(
+					this.nodes.filter((n) => n.kind === kind),
+					parentId
+				),
+				...(await sealCollectionMeta(acct, { name: trimmed, color }))
+			})
+		);
 		this.#opened.set(rec.id, { sealedMeta: rec.sealedMeta, name: trimmed, color, favorite: false });
 		if (this.#accountId === acct) this.#upsert(this.#node(rec, trimmed, color, false, false));
 		const entry = this.byId(rec.id);
@@ -272,8 +274,9 @@ class MailCollectionsStore {
 			if (next.name === node.name && next.color === node.color && next.favorite === node.favorite) return;
 			this.#upsert({ ...node, ...next });
 			try {
-				const sealed = await sealCollectionMeta(acct, next);
-				const rec = await updateMailCollection(acct, id, { meta: sealed, baseRev: node.rev });
+				const rec = await withFreshKeys(acct, async () =>
+					updateMailCollection(acct, id, { meta: await sealCollectionMeta(acct, next), baseRev: node.rev })
+				);
 				if (this.#accountId !== acct) return;
 				this.#opened.set(rec.id, { sealedMeta: rec.sealedMeta, ...next });
 				this.#upsert(this.#node(rec, next.name, next.color, next.favorite, false));

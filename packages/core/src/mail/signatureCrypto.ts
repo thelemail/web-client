@@ -1,5 +1,6 @@
 import { requireConfirmedOwnKey } from '$core/stores/accountKeys.svelte';
 import { keystore } from '$core/keystore/keystore-client';
+import { storageKey } from '$core/keys/storageKey';
 import { bytesToB64, b64ToBytes, b64ToHex } from '$core/keys/encode';
 import * as attframe from '$core/mail/attframe';
 import type { SignatureRecord, UpsertSignatureInput } from '$core/api/signatures';
@@ -91,10 +92,9 @@ export interface SealTarget {
 
 async function targetKey(target: SealTarget): Promise<{ armored: string; fingerprintB64: string }> {
 	await requireConfirmedOwnKey(target.accountId);
-	const r = await keystore.getPublicKey({
-		accountId: target.accountId,
-		aliasId: target.aliasId
-	});
+	const r = target.aliasId
+		? await keystore.getPublicKey({ accountId: target.accountId, aliasId: target.aliasId })
+		: await storageKey(target.accountId);
 	if (!r.ok) throw new Error('locked');
 	return { armored: r.publicKeyArmored, fingerprintB64: bytesToB64(r.fingerprint) };
 }

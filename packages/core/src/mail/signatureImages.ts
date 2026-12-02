@@ -9,6 +9,7 @@ import { signatures } from '$core/stores/signatures.svelte';
 import { sealSignatureImage } from './signatureCrypto';
 import { SIGNATURE_IMAGE_ATTR } from './editor/signatureAttrs';
 import { b64ToBytes } from '$core/keys/encode';
+import { withFreshKeys } from '$core/keys/generationStale';
 import { m } from '$paraglide/messages.js';
 
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -36,23 +37,24 @@ export async function uploadSignatureImage(
 	const target = signatures.targetFor(addressId);
 	if (!target) throw new Error('no active account');
 
-	const sealedImage = await sealSignatureImage(target, bytes, meta);
-	if (sealedImage.ciphertext.byteLength > MAX_SEALED_IMAGE_BYTES) {
-		throw new Error(m.mailbox_sigimg_too_large_encrypted());
-	}
-	const grant = await requestSignatureImageUploadUrl({
-		addressId,
-		ciphertextSizeBytes: sealedImage.ciphertext.byteLength,
-		ciphertextSha256: sealedImage.ciphertextSha256
-	});
-	await apiBlobPut(grant.uploadPath, new Blob([sealedImage.ciphertext as BlobPart]));
-
-	const committed: SignatureImage = await commitSignatureImage({
-		addressId,
-		objectKey: grant.objectKey,
-		ciphertextSizeBytes: sealedImage.ciphertext.byteLength,
-		ciphertextSha256: sealedImage.ciphertextSha256,
-		keyFingerprint: sealedImage.keyFingerprint
+	const committed: SignatureImage = await withFreshKeys(target.accountId, async () => {
+		const sealedImage = await sealSignatureImage(target, bytes, meta);
+		if (sealedImage.ciphertext.byteLength > MAX_SEALED_IMAGE_BYTES) {
+			throw new Error(m.mailbox_sigimg_too_large_encrypted());
+		}
+		const grant = await requestSignatureImageUploadUrl({
+			addressId,
+			ciphertextSizeBytes: sealedImage.ciphertext.byteLength,
+			ciphertextSha256: sealedImage.ciphertextSha256
+		});
+		await apiBlobPut(grant.uploadPath, new Blob([sealedImage.ciphertext as BlobPart]));
+		return commitSignatureImage({
+			addressId,
+			objectKey: grant.objectKey,
+			ciphertextSizeBytes: sealedImage.ciphertext.byteLength,
+			ciphertextSha256: sealedImage.ciphertextSha256,
+			keyFingerprint: sealedImage.keyFingerprint
+		});
 	});
 	signatures.cacheImage(
 		committed.objectKey,
