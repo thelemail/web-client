@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as openpgp from 'openpgp';
-import { keyId } from '../productkeys/encoding';
+import { keyId, keyScopeId } from '../productkeys/encoding';
 import { ProductKeysError } from '../productkeys/errors';
 import { fingerprintBytes, secretKeyBytes } from '../productkeys/pgp';
 import { ENTRY } from '../productkeys/productBundle';
@@ -126,6 +126,26 @@ describe('product vault codec', () => {
 		expect(vault.root.every((b) => b === 0)).toBe(true);
 		expect(state.searchLeaf).toEqual(leaf);
 		if (vault.manifest) expect(state.productRoot).toEqual(new Uint8Array(32).fill(9));
+	});
+
+	it('puts the post-quantum key in its own slot, never in the classical keyring', async () => {
+		const { privateKey: pq } = await openpgp.generateKey({ type: 'pqc', userIDs: [{ email: EMAIL }], format: 'object', config: { v6Keys: true } });
+		const pqScope = keyScopeId(ACCOUNT, 'internal-pq');
+		const vault = mailVault(1);
+		vault.keys = [...vault.keys, { keyId: idOf(pqScope, pq), scopeId: pqScope, purpose: ENTRY.mailIdentity, profileId: PROFILE.mailPQ, keyEpoch: 1, material: secretKeyBytes(pq) }].sort((a, b) =>
+			a.keyId < b.keyId ? -1 : 1
+		);
+		const state = await productVaultState(ACCOUNT, EMAIL, roundTrip(vault));
+		expect(state.pq?.current.fingerprintHex).toBe(fingerprintHexOf(pq));
+		expect(state.pq?.keys.size).toBe(1);
+		expect(state.accountKeys.has(fingerprintHexOf(pq))).toBe(false);
+		expect(fingerprintHexOf(state.privateKey)).toBe(fingerprintHexOf(identities[1]));
+		expect(state.keyVersion).toBe(2);
+	}, 60_000);
+
+	it('leaves the post-quantum slot empty without a post-quantum key', async () => {
+		const state = await productVaultState(ACCOUNT, EMAIL, roundTrip(mailVault(1)));
+		expect(state.pq).toBeUndefined();
 	});
 
 	it('refuses a vault whose current key is missing', async () => {
