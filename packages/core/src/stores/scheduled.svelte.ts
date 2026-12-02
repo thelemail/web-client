@@ -16,6 +16,7 @@ export interface ScheduledRow {
 	epoch: number;
 	init: string;
 	decrypted: boolean;
+	failed: boolean;
 }
 
 const PAGE_SIZE = 50;
@@ -39,7 +40,8 @@ async function decryptRow(accountId: string, item: ScheduledSend): Promise<Sched
 		scheduledAt: item.scheduledAt,
 		epoch: new Date(item.scheduledAt).getTime(),
 		init: initialsFor(preview.subject || '', ''),
-		decrypted: true
+		decrypted: true,
+		failed: item.status === 'failed'
 	};
 }
 
@@ -53,7 +55,8 @@ function fallbackRow(item: ScheduledSend): ScheduledRow {
 		scheduledAt: item.scheduledAt,
 		epoch: new Date(item.scheduledAt).getTime(),
 		init: '!',
-		decrypted: false
+		decrypted: false,
+		failed: item.status === 'failed'
 	};
 }
 
