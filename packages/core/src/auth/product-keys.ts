@@ -11,6 +11,7 @@ import {
 	putSecretBundle
 } from '$core/api/productKeys';
 import { listMyKeys } from '$core/api/me';
+import { accountKeys } from '$core/stores/accountKeys.svelte';
 import type { AliasKeyGrant } from '$core/api/aliases';
 import { listMyAliasKeys } from '$core/api/aliases';
 import type { AccountKeyListResponse } from '$core/api/types';
@@ -129,6 +130,7 @@ export async function storedMailCandidate(accountId: string): Promise<StoredCand
 
 async function convert(accountId: string, state: CryptoStateResponse, events: Uint8Array[]): Promise<ProductKeysOutcome | null> {
 	const [keys, aliases, candidate, pq] = await Promise.all([listMyKeys(accountId), listMyAliasKeys(accountId), storedMailCandidate(accountId), loadPQHistory(accountId)]);
+	if (pq?.events.length) await accountKeys.ready(accountId);
 	const prepared = await keystore.prepareProductKeys({
 		...conversionArgs(accountId, state, events, keys, aliases.keys, pq),
 		...(candidate ? { candidate } : {})
@@ -277,6 +279,7 @@ async function succeed(accountId: string, state: CryptoStateResponse, events: Ui
 	const [keys, aliases, pq] = await Promise.all([listMyKeys(accountId), listMyAliasKeys(accountId), loadPQHistory(accountId)]);
 	const mailKeys = events.length > 0 ? mailKeyIds([...events, ...(pq?.events ?? [])]) : undefined;
 	if (!headDrift(state, c.raw, app.identityManifest.record, aliases.keys, mailKeys)) return false;
+	if (pq?.events.length) await accountKeys.ready(accountId);
 	const { previousHeadHash: _, ...args } = conversionArgs(accountId, state, events, keys, aliases.keys, pq);
 	const prepared = await keystore.prepareSuccessorHead({
 		...args,

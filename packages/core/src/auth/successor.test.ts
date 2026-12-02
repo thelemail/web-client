@@ -19,6 +19,8 @@ vi.mock('$core/api/productKeys', () => api);
 vi.mock('$core/keystore/keystore-client', () => ({ keystore }));
 vi.mock('$core/api/me', () => ({ listMyKeys: vi.fn(async () => ({ keys: [] })) }));
 vi.mock('$core/api/aliases', () => aliases);
+const ownKeys = vi.hoisted(() => ({ ready: vi.fn(async () => undefined) }));
+vi.mock('$core/stores/accountKeys.svelte', () => ({ accountKeys: ownKeys }));
 
 import type { CryptoStateResponse } from '$core/api/productKeys';
 import type { ConversionOutput } from '$core/keystore/productkeys/convert';
@@ -146,6 +148,24 @@ describe('ensureConverted with an active head', () => {
 		expect(await ensureConverted(accountId)).toBe(true);
 		expect(keystore.prepareSuccessorHead.mock.calls[0][0]).toMatchObject({ accountId, previous: { raw: out.activation.head } });
 		expect(api.activateCryptoHead).toHaveBeenCalledWith(accountId, expect.objectContaining({ legacySignature: null, transitionSignature: null, authorityPublicKey: null }));
+	});
+
+	it('loads the post-quantum key into the vault before carrying it into the app bundle', async () => {
+		const event = new TextEncoder().encode(JSON.stringify({ eventType: 'introduced', keyId: '0c6f3c1e-8d7a-5b2e-9f40-1a2b3c4d5e6f', eventPayload: { publicKeyBytes: 'AA==' } }));
+		const account = state({ scope: { authEpoch: 3 } });
+		const pq = { ...state(), history: { start: 1, end: 1, predecessor: '', events: [b64encode(event)], nextCursor: null } };
+		api.getCryptoState.mockImplementation(async (_: string, __: string | undefined, scope?: string) => (scope === 'internal-pq' ? pq : account));
+		const order: string[] = [];
+		ownKeys.ready.mockImplementation(async () => {
+			order.push('ready');
+		});
+		keystore.prepareSuccessorHead.mockImplementation(async () => {
+			order.push('prepare');
+			return { ok: true, output: null };
+		});
+		expect(await ensureConverted(accountId)).toBe(true);
+		expect(order).toEqual(['ready', 'prepare']);
+		expect(keystore.prepareSuccessorHead.mock.calls[0][0].pq.historyEvents).toHaveLength(1);
 	});
 
 	it('keeps the handoff open when the successor cannot be built', async () => {
