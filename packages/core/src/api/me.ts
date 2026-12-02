@@ -1,5 +1,5 @@
 import { apiFetch } from './client';
-import type { AccountKey, AccountKeyListResponse, AccountKeyScope, AddInternalPqKeyRequest, KeyRotationRequest, MeResponse } from './types';
+import type { AccountKey, AccountKeyListResponse, AccountKeyScope, AddInternalPqKeyRequest, DecryptFailureReport, KeyRotationRequest, MeResponse } from './types';
 
 export interface UpdateMeInput {
 	fullName?: string;
@@ -57,4 +57,8 @@ export function rotateAccountKey(input: KeyRotationRequest, accountId?: string):
 
 export function addInternalPqKey(input: AddInternalPqKeyRequest, accountId?: string): Promise<AccountKey> {
 	return apiFetch('/v1/me/keys/internal-pq', { method: 'POST', body: input, accountId });
+}
+
+export function reportDecryptFailures(input: DecryptFailureReport, accountId?: string): Promise<void> {
+	return apiFetch('/v1/me/decrypt-failures', { method: 'POST', body: input, accountId });
 }
