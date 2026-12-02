@@ -61,6 +61,7 @@ import {
 	type LookupInputForVerification
 } from './verify';
 import { DirectoryVerificationError } from './errors';
+import { lookupAccount } from '$core/api/accounts';
 import { signStatement, type StatementFields } from './fixtures/signedStatement';
 import { rotationVectors, vectorKey } from './fixtures/rotation';
 
@@ -146,6 +147,7 @@ beforeAll(async () => {
 }, 60_000);
 
 beforeEach(() => {
+	vi.mocked(lookupAccount).mockReset();
 	h.seen.clear();
 	h.policy.value = { ...POLICY };
 	h.tlogFailure.value = null;
@@ -194,6 +196,14 @@ describe('signed key rotation', () => {
 		const err = await failure(verifyDirectoryLookup(await lookup(statement()), ADDRESS));
 		expect(err.code).toBe('fingerprint_changed');
 		expect(err.details.transition).toBe('previous_key_unavailable');
+	});
+
+	it('asks for the previous key only once the pinned key changed', async () => {
+		pin(V6_B.fingerprint, 6, ACCOUNT);
+		vi.mocked(lookupAccount).mockResolvedValueOnce({ previousKey: served(V6_B) } as Awaited<ReturnType<typeof lookupAccount>>);
+		const res = await verifyDirectoryLookup(await lookup(statement()), ADDRESS);
+		expect(res.transition?.previousFingerprint).toBe(V6_B.fingerprint);
+		expect(lookupAccount).toHaveBeenCalledWith(ADDRESS, undefined, V6_B.fingerprint);
 	});
 
 	it('prompts when the served previous key is another key', async () => {

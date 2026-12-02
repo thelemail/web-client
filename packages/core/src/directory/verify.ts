@@ -248,6 +248,34 @@ async function checkTlog(
 
 const PENDING_TLOG_CODES: ReadonlySet<DirectoryVerificationCode> = new Set(['tlog_proof_missing']);
 
+async function previousFromDirectory(
+	requested: string,
+	scope: 'external' | 'internal-pq',
+	fingerprint: string
+): Promise<PreviousKeyInput | undefined> {
+	try {
+		const res =
+			scope === 'external'
+				? await lookupAccount(requested, undefined, fingerprint)
+				: await lookupAccount(requested, undefined, undefined, fingerprint);
+		return scope === 'external' ? res.previousKey : res.pqKey?.previousKey;
+	} catch {
+		return undefined;
+	}
+}
+
+async function previousKeyFor(
+	served: PreviousKeyInput | undefined,
+	requested: string,
+	scope: 'external' | 'internal-pq',
+	fingerprint: string
+): Promise<string | null> {
+	return (
+		(await previousKeyMatching(served, fingerprint)) ??
+		(await previousKeyMatching(await previousFromDirectory(requested, scope, fingerprint), fingerprint))
+	);
+}
+
 async function previousKeyMatching(
 	previousKey: PreviousKeyInput | undefined,
 	fingerprint: string
@@ -471,12 +499,17 @@ export async function verifyDirectoryLookup(
 export interface OwnKeyExpectation {
 	accountId: string;
 	keyFingerprint: string;
+	pqKeyFingerprint?: string;
 }
 
 export type OwnStatementResult =
 	| { state: 'verified'; statement: DirectoryStatement }
 	| { state: 'pending'; statement: DirectoryStatement; code: DirectoryVerificationCode }
-	| { state: 'unverified'; statement: DirectoryStatement; code: 'fingerprint_changed' | 'version_rolled_back' };
+	| {
+			state: 'unverified';
+			statement: DirectoryStatement;
+			code: 'fingerprint_changed' | 'version_rolled_back' | 'pq_key_removed' | 'pq_key_changed';
+	  };
 
 export function ownBaselineKey(accountId: string, address: string): string {
 	return `own:${accountId}:${address}`;
@@ -497,6 +530,14 @@ export async function verifyOwnStatement(
 	if (rolledBack(pinned, stmt) || rolledBack(baseline, stmt)) {
 		return { state: 'unverified', statement: stmt, code: 'version_rolled_back' };
 	}
+	const listedPQ = statementKey(stmt, 'internal-pq')?.keyFingerprint;
+	const expectedPQ = expected.pqKeyFingerprint?.toLowerCase();
+	if (!listedPQ && (expectedPQ || baseline?.pqKeyFingerprint)) {
+		return { state: 'unverified', statement: stmt, code: 'pq_key_removed' };
+	}
+	if (listedPQ && listedPQ !== expectedPQ) {
+		return { state: 'unverified', statement: stmt, code: 'pq_key_changed' };
+	}
 	if (tlog.state === 'failed' && PENDING_TLOG_CODES.has(tlog.code)) {
 		return { state: 'pending', statement: stmt, code: tlog.code };
 	}
@@ -506,6 +547,7 @@ export async function verifyOwnStatement(
 		address: baselineKey,
 		version: Math.max(stmt.version, baseline?.version ?? 0),
 		keyFingerprint: stmt.keyFingerprint,
+		pqKeyFingerprint: listedPQ,
 		accountId: stmt.accountId,
 		firstSeenAt: baseline?.firstSeenAt ?? now,
 		lastSeenAt: now
@@ -554,6 +596,21 @@ async function settlePin(
 	const pinned = seen?.keyFingerprint.toLowerCase();
 	const changed = seen != null && pinned !== stmt.keyFingerprint;
 	refuseRollback(seen, stmt, requested);
+	const accountChanged = !!seen?.accountId && seen.accountId !== stmt.accountId;
+	if (seen && pinned && accountChanged && opts.acceptFingerprint?.toLowerCase() !== stmt.keyFingerprint) {
+		throw (
+			enforced ??
+			new DirectoryVerificationError('fingerprint_changed', `statement account ${stmt.accountId} != last pinned ${seen.accountId}`, {
+				requestedAddress: requested,
+				previousFingerprint: pinned,
+				currentFingerprint: stmt.keyFingerprint,
+				previousVersion: seen.version,
+				currentVersion: stmt.version,
+				previousVerifiedAtMillis: seen.lastSeenAt,
+				transition: 'account_changed'
+			})
+		);
+	}
 
 	let transition: KeyTransitionResult | undefined;
 	if (seen && pinned && changed) {
@@ -580,8 +637,8 @@ async function settlePin(
 				);
 			};
 			if (!element) throw prompt('absent');
-			if (seen.accountId && seen.accountId !== stmt.accountId) throw prompt('account_changed');
-			const previousArmored = await previousKeyMatching(lookup.previousKey, pinned);
+			if (accountChanged) throw prompt('account_changed');
+			const previousArmored = await previousKeyFor(lookup.previousKey, requested, 'external', pinned);
 			if (!previousArmored) throw prompt('previous_key_unavailable');
 			try {
 				await verifyKeyTransition({
@@ -661,7 +718,7 @@ async function settlePQPin(
 	requested: string
 ): Promise<void> {
 	const pinned = seen?.pqKeyFingerprint?.toLowerCase();
-	if (!pinned || seen?.accountId !== stmt.accountId) return;
+	if (!pinned || (seen?.accountId && seen.accountId !== stmt.accountId)) return;
 	const listed = statementKey(stmt, 'internal-pq');
 	if (!listed) {
 		throw new DirectoryVerificationError('pq_key_removed', 'the post-quantum key pinned for this address is gone', {
@@ -671,7 +728,7 @@ async function settlePQPin(
 	}
 	if (listed.keyFingerprint === pinned) return;
 	const element = await transitionFrom(stmt, pinned, lookup.pqKey?.keyTransitionPages, 'internal-pq');
-	const previous = element ? await previousKeyMatching(lookup.pqKey?.previousKey, pinned) : null;
+	const previous = element ? await previousKeyFor(lookup.pqKey?.previousKey, requested, 'internal-pq', pinned) : null;
 	if (!element || !previous) {
 		throw new DirectoryVerificationError('pq_key_changed', `pq key fp ${listed.keyFingerprint} != last pinned ${pinned}`, {
 			requestedAddress: requested,
