@@ -68,6 +68,16 @@ export function statementKey(stmt: DirectoryStatement, scope: KeyScope): Stateme
 	return stmt.keys.find((k) => k.scope === scope);
 }
 
+export function postQuantumSinceMillis(stmt: DirectoryStatement): number | undefined {
+	const pq = statementKey(stmt, 'internal-pq');
+	if (!pq) return undefined;
+	let since: number | undefined;
+	for (const t of pq.keyTransitions) {
+		if (Number.isFinite(t.retiredAtMillis) && (since === undefined || t.retiredAtMillis < since)) since = t.retiredAtMillis;
+	}
+	return since;
+}
+
 const V2_MEMBERS = new Set(['accountId', 'address', 'issuedAt', 'keys', 'signingKeyFingerprint', 'type', 'version']);
 const KEY_MEMBERS = new Set(['keyAlgorithm', 'keyFingerprint', 'keyTransitionCount', 'keyTransitions', 'keyTransitionsHead', 'scope']);
 
