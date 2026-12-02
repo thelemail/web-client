@@ -6,7 +6,11 @@ import { withKeyLock } from './uid-sync';
 
 export type AddPQKeyFailure = 'prepare_failed' | 'commit_failed';
 
-export async function addPostQuantumKey(accountId: string, emails: string[]): Promise<{ ok: true; fingerprintHex: string } | { ok: false; code: AddPQKeyFailure }> {
+export async function addPostQuantumKey(
+	accountId: string,
+	emails: string[],
+	opts: { skipReauth?: boolean } = {}
+): Promise<{ ok: true; fingerprintHex: string } | { ok: false; code: AddPQKeyFailure }> {
 	return withKeyLock(accountId, async () => {
 		const prepared = await keystore.prepareKeyRotation({ accountId, emails, expectedKeyVersion: 0, scope: 'internal-pq' });
 		if (!prepared.ok || !prepared.proofOfPossession || prepared.transitions.length !== 1) {
@@ -21,7 +25,8 @@ export async function addPostQuantumKey(accountId: string, emails: string[]): Pr
 					introduction: { previousKeyFingerprint: introduction.previousKeyFingerprintHex, signature: bytesToB64(introduction.signature) },
 					proofOfPossession: bytesToB64(prepared.proofOfPossession)
 				},
-				accountId
+				accountId,
+				opts
 			);
 		} catch (err) {
 			await keystore.abandonKeyRotation({ accountId });

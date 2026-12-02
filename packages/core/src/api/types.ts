@@ -1264,6 +1264,9 @@ export interface SessionInfo {
 	createdAt: string;
 	lastUsedAt?: string;
 	current: boolean;
+	app?: PqOutdatedSession['app'];
+	version?: string;
+	belowMinimumVersion?: boolean;
 }
 
 export interface SessionListResponse {
@@ -1449,6 +1452,18 @@ export interface MeResponse {
 	keyVersion: number;
 	keyRotationBlocker?: KeyRotationBlocker;
 	pqAdmissionBlocker?: PqAdmissionBlocker;
+	pqKeyFingerprint?: string;
+	pqKeyVersion?: number;
+	mailWriteProfile?: MailWriteProfile;
+	pqOutdatedSessions?: PqOutdatedSession[];
+}
+
+export type MailWriteProfile = 'mail-classic-v1' | 'mail-pq-v1';
+
+export interface PqOutdatedSession {
+	id: string;
+	app: 'web' | 'desktop' | 'ios' | 'android' | 'mobile';
+	version?: string;
 }
 
 export type KeyRotationBlocker = 'sign_in_upgrade_required' | 'recovery_upgrade_required';

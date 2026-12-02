@@ -1,3 +1,4 @@
+import { attachPostQuantumActivation } from '$core/keys/pqActivation';
 import { browser } from '$app/env';
 import { mailbox } from './mailbox.svelte';
 import { drafts } from './drafts.svelte';
@@ -51,6 +52,8 @@ function broadcastAccountToStores(accountId: string | null): void {
 	personAvatars.setAccount(accountId);
 	mailSearch.setAccount(accountId);
 }
+
+attachPostQuantumActivation();
 
 auth.attach({
 	accountChanged: broadcastAccountToStores,
