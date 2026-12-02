@@ -560,6 +560,11 @@ describe('sendErrorFromApi', () => {
 		expect(e.message).toBe('Failed to fetch');
 	});
 
+	it('does not blame the network for a failure on this device', () => {
+		expect(sendErrorFromApi(new Error('keystore encrypt timed out'), 'Sending failed').code).toBe('encrypt');
+		expect(sendErrorFromApi(new DOMException('offline', 'NetworkError'), 'Sending failed').code).toBe('network');
+	});
+
 	it('passes an existing SendError through untouched', () => {
 		const original = new SendError('encrypt', 'nope');
 		expect(sendErrorFromApi(original, 'Sending failed')).toBe(original);
