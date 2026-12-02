@@ -4332,6 +4332,8 @@
 	"mail_compose_unsaved": "Alterações por guardar",
 	"mail_compose_not_saved": "Não guardado",
 	"mail_compose_save_failed": "Não foi possível guardar este rascunho. Tudo o que escreveu continua aqui.",
+	"mail_compose_save_failed_network": "Não foi possível acessar o servidor, então este rascunho ainda não foi salvo. Tudo o que você escreveu continua aqui.",
+	"mail_compose_save_failed_device": "Este dispositivo não conseguiu criptografar o rascunho, então ele ainda não foi salvo. Tudo o que você escreveu continua aqui. Recarregar a aba costuma resolver.",
 	"mail_compose_draft_untouched": "O seu rascunho guardado não foi alterado.",
 	"mail_compose_discard_draft": "Descartar rascunho",
 	"mailbox_folder_inbox": "Caixa de entrada",

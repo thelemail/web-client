@@ -4332,6 +4332,8 @@
 	"mail_compose_unsaved": "Unsaved changes",
 	"mail_compose_not_saved": "Not saved",
 	"mail_compose_save_failed": "Couldn’t save this draft. Everything you wrote is still here.",
+	"mail_compose_save_failed_network": "Couldn’t reach the server, so this draft isn’t saved yet. Everything you wrote is still here.",
+	"mail_compose_save_failed_device": "This device couldn’t encrypt the draft, so it isn’t saved yet. Everything you wrote is still here. Reloading the tab usually fixes it.",
 	"mail_compose_draft_untouched": "Your saved draft has not been changed.",
 	"mail_compose_discard_draft": "Discard draft",
 	"mailbox_folder_inbox": "Inbox",

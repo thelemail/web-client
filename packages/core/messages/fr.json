@@ -4332,6 +4332,8 @@
   "mail_compose_unsaved": "Modifications non enregistrées",
   "mail_compose_not_saved": "Non enregistré",
   "mail_compose_save_failed": "Impossible d’enregistrer ce brouillon. Tout ce que vous avez écrit est toujours là.",
+  "mail_compose_save_failed_network": "Impossible de joindre le serveur, ce brouillon n’est donc pas encore enregistré. Tout ce que vous avez écrit est toujours là.",
+  "mail_compose_save_failed_device": "Cet appareil n’a pas pu chiffrer le brouillon, il n’est donc pas encore enregistré. Tout ce que vous avez écrit est toujours là. Recharger l’onglet règle généralement le problème.",
   "mail_compose_draft_untouched": "Votre brouillon enregistré n’a pas été modifié.",
   "mail_compose_discard_draft": "Supprimer le brouillon",
   "mailbox_folder_inbox": "Boîte de réception",

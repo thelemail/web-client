@@ -4332,6 +4332,8 @@
 	"mail_compose_unsaved": "Ungespeicherte Änderungen",
 	"mail_compose_not_saved": "Nicht gespeichert",
 	"mail_compose_save_failed": "Der Entwurf konnte nicht gespeichert werden. Alles, was Sie geschrieben haben, ist noch da.",
+	"mail_compose_save_failed_network": "Der Server war nicht erreichbar, daher ist dieser Entwurf noch nicht gespeichert. Alles, was du geschrieben hast, ist noch da.",
+	"mail_compose_save_failed_device": "Dieses Gerät konnte den Entwurf nicht verschlüsseln, daher ist er noch nicht gespeichert. Alles, was du geschrieben hast, ist noch da. Ein Neuladen des Tabs behebt das meist.",
 	"mail_compose_draft_untouched": "Ihr gespeicherter Entwurf wurde nicht verändert.",
 	"mail_compose_discard_draft": "Entwurf verwerfen",
 	"mailbox_folder_inbox": "Posteingang",
