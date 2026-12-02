@@ -1448,9 +1448,22 @@ export interface MeResponse {
 	keyFingerprint: string;
 	keyVersion: number;
 	keyRotationBlocker?: KeyRotationBlocker;
+	pqAdmissionBlocker?: PqAdmissionBlocker;
 }
 
 export type KeyRotationBlocker = 'sign_in_upgrade_required' | 'recovery_upgrade_required';
+
+export type PqAdmissionBlocker = 'unavailable' | 'not_admitted' | 'rollout_stopped' | 'device_outdated';
+
+export interface DecryptFailure {
+	profile: 'mail-classic-v1' | 'mail-pq-v1' | 'unknown';
+	kind: 'preview' | 'body' | 'attachment';
+	count: number;
+}
+
+export interface DecryptFailureReport {
+	failures: DecryptFailure[];
+}
 
 export type AccountKeyScope = 'external' | 'internal-pq';
 
