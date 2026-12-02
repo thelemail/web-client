@@ -103,7 +103,9 @@ export function conversionArgs(
 		slotHashes: state.slots.filter((s) => s.state === 'active').map((s) => b64decode(s.wrapperHash)),
 		historyEvents: events,
 		availability: state.keys.map((k) => ({ keyId: k.keyId, state: k.privateState as Availability })),
-		accountKeys: keys.keys.map((k) => ({ armoredEncrypted: k.encryptedPrivateKey || null, isCurrent: k.isCurrent })),
+		accountKeys: keys.keys
+			.filter((k) => (k.scope ?? 'external') === 'external')
+			.map((k) => ({ armoredEncrypted: k.encryptedPrivateKey || null, isCurrent: k.isCurrent })),
 		aliasKeys: aliases.map((g) => ({ aliasId: g.aliasAccountId, keyVersion: g.keyVersion, wrappedPrivateKey: b64ToText(g.wrappedPrivateKey) }))
 	};
 }
