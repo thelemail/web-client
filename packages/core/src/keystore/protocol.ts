@@ -59,6 +59,8 @@ export type SignatureState = 'valid' | 'invalid' | 'none' | 'unknown_key';
 
 export interface SignatureVerdict {
 	state: SignatureState;
+	reason?: 'pq_signature_missing';
+	postQuantum?: boolean;
 	keyFingerprintHex?: string;
 	signedAtMillis?: number;
 	issuerKeyIdHex?: string;

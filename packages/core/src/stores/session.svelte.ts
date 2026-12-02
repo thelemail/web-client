@@ -13,7 +13,10 @@ import {
 	type DeletionStatus,
 	type KeyRotationBlocker,
 	type LifecycleInfo,
+	type MailWriteProfile,
 	type MeResponse,
+	type PqAdmissionBlocker,
+	type PqOutdatedSession,
 	type RefreshResponse
 } from '$core/api/types';
 import { keystore } from '$core/keystore/keystore-client';
@@ -63,9 +66,16 @@ interface ProfileSnapshot {
 	deletion: DeletionStatus | null;
 	lifecycle: LifecycleInfo | null;
 	keyRotationBlocker: KeyRotationBlocker | null;
+	postQuantum: PostQuantumStatus | null;
 	authOriginEnrolled: boolean;
 	productKeysActive: boolean;
 	mailOnly: boolean;
+}
+
+export interface PostQuantumStatus {
+	writeProfile: MailWriteProfile;
+	blocker: PqAdmissionBlocker | null;
+	outdated: PqOutdatedSession[];
 }
 
 export type RecoveryState = 'unknown' | 'error' | 'set' | 'unset';
@@ -83,6 +93,7 @@ const emptyProfile = (): ProfileSnapshot => ({
 	deletion: null,
 	lifecycle: null,
 	keyRotationBlocker: null,
+	postQuantum: null,
 	authOriginEnrolled: false,
 	productKeysActive: false,
 	mailOnly: false
@@ -472,6 +483,11 @@ class SessionStore {
 			deletion: me.deletion ?? null,
 			lifecycle: me.lifecycle ?? null,
 			keyRotationBlocker: me.keyRotationBlocker ?? null,
+			postQuantum: {
+				writeProfile: me.mailWriteProfile ?? (me.pqKeyFingerprint ? 'mail-pq-v1' : 'mail-classic-v1'),
+				blocker: me.pqAdmissionBlocker ?? null,
+				outdated: me.pqOutdatedSessions ?? []
+			},
 			authOriginEnrolled: me.authOriginEnrolled ?? false,
 			productKeysActive: me.productKeysActive ?? false
 		}));
@@ -510,6 +526,10 @@ class SessionStore {
 
 	authOriginEnrolledFor(accountId: string): boolean {
 		return this.#profiles.get(accountId)?.authOriginEnrolled ?? false;
+	}
+
+	postQuantumFor(accountId: string): PostQuantumStatus | null {
+		return this.#profiles.get(accountId)?.postQuantum ?? null;
 	}
 
 	keyRotationBlockerFor(accountId: string): KeyRotationBlocker | null {

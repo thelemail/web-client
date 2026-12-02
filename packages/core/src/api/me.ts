@@ -55,8 +55,12 @@ export function rotateAccountKey(input: KeyRotationRequest, accountId?: string):
 	return apiFetch('/v1/me/keys/rotations', { method: 'POST', body: input, accountId });
 }
 
-export function addInternalPqKey(input: AddInternalPqKeyRequest, accountId?: string): Promise<AccountKey> {
-	return apiFetch('/v1/me/keys/internal-pq', { method: 'POST', body: input, accountId });
+export function addInternalPqKey(
+	input: AddInternalPqKeyRequest,
+	accountId?: string,
+	opts: { skipReauth?: boolean } = {}
+): Promise<AccountKey> {
+	return apiFetch('/v1/me/keys/internal-pq', { method: 'POST', body: input, accountId, skipReauth: opts.skipReauth });
 }
 
 export function reportDecryptFailures(input: DecryptFailureReport, accountId?: string): Promise<void> {

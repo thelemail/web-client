@@ -31,47 +31,39 @@ describe('lookupDirectory', () => {
 		stored.mockResolvedValue({ origin: 'thelemail.com/keys', treeSize: 84 });
 		await lookupDirectory('bob@thelemail.com');
 		expect(stored).toHaveBeenCalledWith('thelemail.com/keys');
-		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', 84, undefined, undefined);
+		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', 84, undefined);
 	});
 
 	it('sends no tree size before any checkpoint was accepted', async () => {
 		stored.mockResolvedValue(null);
 		await lookupDirectory('bob@thelemail.com');
-		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, undefined, undefined);
+		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, undefined);
 	});
 
 	it('still looks up when the state store cannot be read', async () => {
 		stored.mockRejectedValue(new Error('idb blocked'));
 		await lookupDirectory('bob@thelemail.com');
-		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, undefined, undefined);
+		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, undefined);
 	});
 
 	it('does not read log state when no policy is pinned', async () => {
 		policy.value = null;
 		await lookupDirectory('bob@thelemail.com');
 		expect(stored).not.toHaveBeenCalled();
-		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, undefined, undefined);
+		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, undefined);
 	});
 
-	it('asks for the previous key behind the pinned fingerprint', async () => {
+	it('does not tell the server which keys this device has pinned', async () => {
 		stored.mockResolvedValue(null);
-		seen.mockResolvedValue({ address: 'bob@thelemail.com', keyFingerprint: 'AB12', version: 3 });
-		await lookupDirectory(' Bob@thelemail.com ');
-		expect(seen).toHaveBeenCalledWith('bob@thelemail.com');
-		expect(lookupAccount).toHaveBeenCalledWith(' Bob@thelemail.com ', undefined, 'ab12', undefined);
-	});
-
-	it('prefers an explicit previous fingerprint over the pin', async () => {
-		stored.mockResolvedValue(null);
-		seen.mockResolvedValue({ address: 'bob@thelemail.com', keyFingerprint: 'ab12', version: 3 });
-		await lookupDirectory('bob@thelemail.com', { previousKeyFingerprint: 'cd34' });
-		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, 'cd34', undefined);
-	});
-
-	it('still looks up when the pin store cannot be read', async () => {
-		stored.mockResolvedValue(null);
-		seen.mockRejectedValue(new Error('idb blocked'));
+		seen.mockResolvedValue({ address: 'bob@thelemail.com', keyFingerprint: 'ab12', pqKeyFingerprint: 'cd34', version: 3 });
 		await lookupDirectory('bob@thelemail.com');
-		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, undefined, undefined);
+		expect(seen).not.toHaveBeenCalled();
+		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, undefined);
+	});
+
+	it('passes an explicitly requested previous key', async () => {
+		stored.mockResolvedValue(null);
+		await lookupDirectory('bob@thelemail.com', { previousKeyFingerprint: 'cd34' });
+		expect(lookupAccount).toHaveBeenCalledWith('bob@thelemail.com', undefined, 'cd34');
 	});
 });

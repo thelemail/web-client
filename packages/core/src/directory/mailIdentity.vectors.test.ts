@@ -83,16 +83,18 @@ describe('mail identity pins', () => {
 		expect(await codeOf(verifyDirectoryLookup(lookupOf(ok), ok.address))).toBe('mail_identity_rolled_back');
 	});
 
-	it('ignores a pin that belongs to another account', async () => {
+	it('asks before trusting an address that moved to another account, then ignores the old pin', async () => {
+		const keyFingerprint = JSON.parse(atob(ok.directoryStatementRaw)).keyFingerprint;
 		h.seen.set(ok.address, {
 			address: ok.address,
 			version: 1,
-			keyFingerprint: JSON.parse(atob(ok.directoryStatementRaw)).keyFingerprint,
+			keyFingerprint,
 			accountId: '00000000-0000-4000-8000-000000000000',
 			firstSeenAt: 0,
 			lastSeenAt: 0,
 			mailIdentity: { authorityEpoch: 9, delegationRevision: 9 }
 		});
-		expect(await codeOf(verifyDirectoryLookup(lookupOf(ok), ok.address, {}))).toBe('ok');
+		expect(await codeOf(verifyDirectoryLookup(lookupOf(ok), ok.address, {}))).toBe('fingerprint_changed');
+		expect(await codeOf(verifyDirectoryLookup(lookupOf(ok), ok.address, { acceptFingerprint: keyFingerprint }))).toBe('ok');
 	});
 });

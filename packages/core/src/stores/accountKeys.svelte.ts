@@ -21,6 +21,7 @@ export type OwnKeyBlock = 'unverified' | 'unreachable';
 
 interface OwnKeyVerdict {
 	fingerprintHex: string;
+	pqFingerprintHex?: string;
 	state: OwnKeyVerification;
 }
 
@@ -73,14 +74,13 @@ class AccountKeysStore {
 		const account = status?.accounts.find((a) => a.accountId === accountId);
 		if (!account?.unlocked || account.authScheme !== 'opaque_v1') return null;
 		await this.ready(accountId);
-		const pub = await keystore.getPublicKey({ accountId }).catch(() => null);
-		if (!pub?.ok) return null;
-		const fingerprintHex = bytesToHex(pub.fingerprint);
+		const keys = await this.#localKeys(accountId);
+		if (!keys) return null;
 		let verdict = this.#verdicts.get(accountId) ?? null;
-		if (!verdict || verdict.fingerprintHex !== fingerprintHex || verdict.state === 'unreachable') {
+		if (!verdict || !sameKeys(verdict, keys) || verdict.state === 'unreachable') {
 			verdict = await this.#verify(accountId, true);
 		}
-		if (!verdict || verdict.fingerprintHex !== fingerprintHex) return 'unreachable';
+		if (!verdict || !sameKeys(verdict, keys)) return 'unreachable';
 		if (verdict.state === 'unverified' || verdict.state === 'unreachable') return verdict.state;
 		return verdict.state === 'unknown' ? 'unreachable' : null;
 	}
@@ -122,12 +122,14 @@ class AccountKeysStore {
 		if (typeof BroadcastChannel === 'undefined') return;
 		this.#channel = new BroadcastChannel(VERDICT_CHANNEL);
 		this.#channel.onmessage = (ev: MessageEvent) => {
-			const data = ev.data as { accountId?: unknown; fingerprintHex?: unknown; state?: unknown } | null;
+			const data = ev.data as { accountId?: unknown; fingerprintHex?: unknown; pqFingerprintHex?: unknown; state?: unknown } | null;
 			if (
 				!data ||
 				typeof data.accountId !== 'string' ||
 				typeof data.fingerprintHex !== 'string' ||
 				!FINGERPRINT_HEX.test(data.fingerprintHex) ||
+				(data.pqFingerprintHex !== undefined &&
+					(typeof data.pqFingerprintHex !== 'string' || !FINGERPRINT_HEX.test(data.pqFingerprintHex))) ||
 				typeof data.state !== 'string' ||
 				!VERDICT_STATES.has(data.state)
 			) {
@@ -135,7 +137,11 @@ class AccountKeysStore {
 			}
 			this.#record(
 				data.accountId,
-				{ fingerprintHex: data.fingerprintHex, state: data.state as OwnKeyVerification },
+				{
+					fingerprintHex: data.fingerprintHex,
+					pqFingerprintHex: data.pqFingerprintHex as string | undefined,
+					state: data.state as OwnKeyVerification
+				},
 				false
 			);
 		};
@@ -242,17 +248,22 @@ class AccountKeysStore {
 		return pending;
 	}
 
-	async #check(accountId: string, final: boolean): Promise<OwnKeyVerdict | null> {
-		const [pub, status] = await Promise.all([
+	async #localKeys(accountId: string): Promise<{ fingerprintHex: string; pqFingerprintHex?: string } | null> {
+		const [pub, pq] = await Promise.all([
 			keystore.getPublicKey({ accountId }).catch(() => null),
-			keystore.status().catch(() => null)
+			keystore.getPublicKey({ accountId, scope: 'internal-pq' }).catch(() => null)
 		]);
 		if (!pub?.ok) return null;
+		return { fingerprintHex: bytesToHex(pub.fingerprint), pqFingerprintHex: pq?.ok ? bytesToHex(pq.fingerprint) : undefined };
+	}
+
+	async #check(accountId: string, final: boolean): Promise<OwnKeyVerdict | null> {
+		const [keys, status] = await Promise.all([this.#localKeys(accountId), keystore.status().catch(() => null)]);
+		if (!keys) return null;
 		const address = this.#primary.get(accountId) ?? status?.accounts.find((a) => a.accountId === accountId)?.email;
-		const fingerprintHex = bytesToHex(pub.fingerprint);
 		const verdict: OwnKeyVerdict = {
-			fingerprintHex,
-			state: address ? await this.#ownStatement(accountId, address.trim().toLowerCase(), fingerprintHex) : 'unreachable'
+			...keys,
+			state: address ? await this.#ownStatement(accountId, address.trim().toLowerCase(), keys) : 'unreachable'
 		};
 		if (verdict.state === 'unverified' && !final) return verdict;
 		this.#record(accountId, verdict, true);
@@ -261,14 +272,22 @@ class AccountKeysStore {
 		return this.#verdicts.get(accountId) ?? verdict;
 	}
 
-	async #ownStatement(accountId: string, address: string, fingerprintHex: string): Promise<OwnKeyVerification> {
+	async #ownStatement(
+		accountId: string,
+		address: string,
+		keys: { fingerprintHex: string; pqFingerprintHex?: string }
+	): Promise<OwnKeyVerification> {
 		try {
 			const [{ lookupDirectory }, { verifyOwnStatement }] = await Promise.all([
 				import('$core/directory/lookup'),
 				import('$core/directory/verify')
 			]);
 			const lookup = await lookupDirectory(address);
-			const res = await verifyOwnStatement(lookup, address, { accountId, keyFingerprint: fingerprintHex });
+			const res = await verifyOwnStatement(lookup, address, {
+				accountId,
+				keyFingerprint: keys.fingerprintHex,
+				pqKeyFingerprint: keys.pqFingerprintHex
+			});
 			return res.state;
 		} catch (err) {
 			return err instanceof DirectoryVerificationError ? 'unverified' : 'unreachable';
@@ -279,7 +298,7 @@ class AccountKeysStore {
 		const previous = this.#verdicts.get(accountId);
 		if (
 			previous?.state === 'unverified' &&
-			previous.fingerprintHex === verdict.fingerprintHex &&
+			sameKeys(previous, verdict) &&
 			(verdict.state === 'pending' || verdict.state === 'unreachable')
 		) {
 			return;
@@ -344,6 +363,10 @@ class AccountKeysStore {
 		this.pqKey = list?.ok ? (list.keys.find((k) => k.scope === 'internal-pq' && k.isCurrent) ?? null) : null;
 		this.#publish();
 	}
+}
+
+function sameKeys(a: { fingerprintHex: string; pqFingerprintHex?: string }, b: { fingerprintHex: string; pqFingerprintHex?: string }): boolean {
+	return a.fingerprintHex === b.fingerprintHex && a.pqFingerprintHex === b.pqFingerprintHex;
 }
 
 export const accountKeys = new AccountKeysStore();

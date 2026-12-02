@@ -2,6 +2,7 @@
 
 import * as openpgp from 'openpgp';
 import { isProductIdentity } from '$core/keys/productIdentity';
+import { ALGO_MLDSA65_ED25519 } from '$core/keys/mailShapes';
 import { isAllowedBlobUrl } from '../blobOrigins';
 import { PgpProfileError, open, readConfig, seal } from '../pgp/profileAdapter';
 import { currentProduct, isProductVault } from '../../products';
@@ -273,6 +274,8 @@ export async function verdictFor(
 	let unknown: SignatureVerdict | null = null;
 	let valid: SignatureVerdict | null = null;
 	const fingerprints: string[] = [];
+	const algorithms: number[] = [];
+	let latest: number | undefined;
 	for (const sig of signatures) {
 		const keyID = sig.keyID.toHex().toLowerCase();
 		const match = keys.find((k) =>
@@ -289,16 +292,26 @@ export async function verdictFor(
 		}
 		let signedAtMillis: number | undefined;
 		try {
-			const parsed = await sig.signature;
-			signedAtMillis = parsed.packets[0]?.created?.getTime();
+			const packet = (await sig.signature).packets[0];
+			signedAtMillis = packet?.created?.getTime();
+			algorithms.push(Number(packet?.publicKeyAlgorithm));
 		} catch {
 			signedAtMillis = undefined;
 		}
+		if (signedAtMillis !== undefined) latest = Math.max(latest ?? signedAtMillis, signedAtMillis);
 		const fingerprint = match.getFingerprint().toLowerCase();
 		fingerprints.push(fingerprint);
 		valid ??= { state: 'valid', keyFingerprintHex: fingerprint, signedAtMillis };
 	}
-	if (valid) return { ...valid, keyFingerprintsHex: fingerprints };
+	if (valid) {
+		const composite = algorithms.filter((a) => a === ALGO_MLDSA65_ED25519).length;
+		return {
+			...valid,
+			signedAtMillis: latest ?? valid.signedAtMillis,
+			postQuantum: algorithms.length === 2 && composite === 1,
+			keyFingerprintsHex: fingerprints
+		};
+	}
 	return unknown ?? { state: 'none' };
 }
 

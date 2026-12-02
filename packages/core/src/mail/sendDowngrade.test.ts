@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { SubmissionIntent, SubmitMessageRequest } from '$core/api/types';
 
 const server = vi.hoisted(() => ({
+	pinned: new Set<string>(),
 	accounts: new Set<string>(),
 	keys: new Map<string, string>(),
 	submitted: [] as SubmitMessageRequest[],
@@ -9,6 +10,9 @@ const server = vi.hoisted(() => ({
 }));
 
 vi.mock('openpgp', () => ({ readKey: vi.fn() }));
+vi.mock('$core/directory/seen-idb', () => ({
+	getSeen: async (address: string) => (server.pinned.has(address) ? { address, version: 1, keyFingerprint: 'ab' } : null)
+}));
 vi.mock('$core/directory/lookup', () => ({ lookupDirectory: vi.fn() }));
 vi.mock('$core/directory/verify', () => ({
 	verifyDirectoryLookup: vi.fn(),
@@ -102,6 +106,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date('2026-10-29T10:00:00Z'));
 	server.accounts.clear();
+	server.pinned.clear();
 	server.keys.clear();
 	server.submitted.length = 0;
 	server.uploads.length = 0;
@@ -112,6 +117,19 @@ afterEach(() => {
 });
 
 describe('a send whose recipient resolves differently than compose showed', () => {
+	it('refuses cleartext to an address this browser has a directory pin for', async () => {
+		server.pinned.add('carol@thelemail.test');
+		const tracker = new EncStatusTracker();
+		await tracker.settle(['carol@thelemail.test']);
+		expect(tracker.statusFor('carol@thelemail.test')).toBe('cleartext');
+
+		const err = await send('carol@thelemail.test', tracker).catch((e) => e);
+
+		expect((err as SendError).code).toBe('encryption_downgrade');
+		expect(server.submitted).toHaveLength(0);
+		expect(server.uploads).toHaveLength(0);
+	});
+
 	it('refuses cleartext to a recipient compose showed as internal', async () => {
 		server.accounts.add('bob@thelemail.test');
 		const tracker = new EncStatusTracker();

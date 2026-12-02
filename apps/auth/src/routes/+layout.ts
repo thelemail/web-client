@@ -4,6 +4,7 @@ import { boot } from '$core/stores/boot.svelte';
 import { keystore } from '$core/keystore/keystore-client';
 import { initLocale } from '$core/i18n/locale.svelte';
 import { syncAddressUids } from '$core/keys/uid-sync';
+import { attachPostQuantumActivation } from '$core/keys/pqActivation';
 
 export const ssr = false;
 export const prerender = false;
@@ -14,6 +15,7 @@ let localeReady: Promise<void> | null = null;
 
 async function bootstrap() {
 	auth.attach({ vaultOpened: (accountId) => void syncAddressUids(accountId) });
+	attachPostQuantumActivation();
 	await auth.hydrate();
 	const status = await keystore.status();
 	for (const a of status.accounts) {

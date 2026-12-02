@@ -113,7 +113,12 @@ const FAILURE_HEADLINES: Record<string, () => string> = {
 	tlog_tree_rolled_back: () => m.trust_failure_tlog_tree_rolled_back(),
 	tlog_checkpoint_conflict: () => m.trust_failure_tlog_checkpoint_conflict(),
 	tlog_consistency_invalid: () => m.trust_failure_tlog_consistency_invalid(),
-	tlog_consistency_unavailable: () => m.trust_failure_tlog_consistency_unavailable()
+	tlog_consistency_unavailable: () => m.trust_failure_tlog_consistency_unavailable(),
+	pq_key_removed: () => m.trust_failure_pq_key_removed(),
+	pq_key_changed: () => m.trust_failure_pq_key_changed(),
+	pq_key_unbound: () => m.trust_failure_pq_key_unbound(),
+	scope_mismatch: () => m.trust_failure_scope_mismatch(),
+	scope_profile: () => m.trust_failure_scope_profile()
 };
 
 function domainOf(address: string): string {
@@ -189,6 +194,12 @@ function signatureRows(sig?: SignatureVerdict): TrustTechnicalRow[] {
 	}
 	if (sig.signedAtMillis) {
 		rows.push({ label: m.trust_row_signed_at(), value: new Date(sig.signedAtMillis).toISOString() });
+	}
+	if (sig.state === 'valid') {
+		rows.push({
+			label: m.trust_row_signature_kind(),
+			value: sig.postQuantum ? m.trust_signature_kind_dual() : m.trust_signature_kind_classical()
+		});
 	}
 	if (sig.previousKeyRetiredAtMillis !== undefined) {
 		rows.push({ label: m.trust_row_retired(), value: formatDay(sig.previousKeyRetiredAtMillis) });
@@ -346,9 +357,14 @@ function internalChecks(facts: TrustFacts): TrustCheck[] {
 				? {
 						id: 'signature',
 						state: 'fail',
-						label: m.trust_signature_does_not_match_the_sender_key(),
+						label:
+							facts.signature?.reason === 'pq_signature_missing'
+								? m.trust_signature_pq_missing()
+								: m.trust_signature_does_not_match_the_sender_key(),
 						explain:
-							m.trust_explain_the_message_carries_a_signature_but(),
+							facts.signature?.reason === 'pq_signature_missing'
+								? m.trust_explain_signature_pq_missing()
+								: m.trust_explain_the_message_carries_a_signature_but(),
 						rows: signatureRows(facts.signature)
 					}
 				: {
@@ -848,13 +864,14 @@ function derive(facts: TrustFacts): MessageTrust {
 	}
 
 	if (facts.signature?.state === 'invalid') {
+		const pqMissing = facts.signature.reason === 'pq_signature_missing';
 		return {
 			...base,
 			tier: 'failed',
 			label: m.trust_signature_invalid(),
-			headline: m.trust_the_signature_on_this_message_is_not(),
+			headline: pqMissing ? m.trust_pq_signature_missing_headline() : m.trust_the_signature_on_this_message_is_not(),
 			checks: internalChecks(facts),
-			footnote: m.trust_explain_this_message_was_not_signed_by()
+			footnote: pqMissing ? m.trust_explain_signature_pq_missing() : m.trust_explain_this_message_was_not_signed_by()
 		};
 	}
 

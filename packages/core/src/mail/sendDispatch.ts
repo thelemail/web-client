@@ -13,6 +13,7 @@ import type { Attachment as ComposeAttachment } from './attachmentUpload';
 import { lookupAccount } from '$core/api/accounts';
 import { ApiCallError } from '$core/api/types';
 import { canonicalRecipient } from './recipientAddress';
+import { getSeen } from '$core/directory/seen-idb';
 import { auth } from '$core/stores/auth.svelte';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
 import { refreshOwnKeys } from '$core/keys/generationStale';
@@ -44,6 +45,14 @@ export async function classifyAddress(address: string): Promise<'internal' | 'ex
 	}
 	classifyCache.set(email, { cls, at: Date.now() });
 	return cls;
+}
+
+async function pinnedInDirectory(address: string): Promise<boolean> {
+	try {
+		return (await getSeen(canonicalRecipient(address))) != null;
+	} catch {
+		return false;
+	}
 }
 
 export interface DispatchRecipient {
@@ -190,7 +199,8 @@ async function dispatchOnce(input: DispatchInput, opts: DispatchOptions): Promis
 	const hasExternal = results.includes('external');
 
 	for (const [address, cls] of classes) {
-		if (cls === 'external' && opts.approved?.get(address) === 'internal') {
+		if (cls !== 'external') continue;
+		if (opts.approved?.get(address) === 'internal' || (await pinnedInDirectory(address))) {
 			throw encryptionDowngradeError(address);
 		}
 	}

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as openpgp from 'openpgp';
 
 const h = vi.hoisted(() => ({
-	seen: new Map<string, { address: string; version: number; keyFingerprint: string; firstSeenAt: number; lastSeenAt: number }>()
+	seen: new Map<string, { address: string; version: number; keyFingerprint: string; pqKeyFingerprint?: string; firstSeenAt: number; lastSeenAt: number }>()
 }));
 
 vi.mock('./signing-key', async () => {
@@ -17,7 +17,7 @@ vi.mock('./signing-key', async () => {
 });
 vi.mock('./seen-idb', () => ({
 	getSeen: async (address: string) => h.seen.get(address) ?? null,
-	upsertSeen: async (record: { address: string; version: number; keyFingerprint: string; firstSeenAt: number; lastSeenAt: number }) => {
+	upsertSeen: async (record: { address: string; version: number; keyFingerprint: string; pqKeyFingerprint?: string; firstSeenAt: number; lastSeenAt: number }) => {
 		h.seen.set(record.address, record);
 	}
 }));
@@ -26,7 +26,7 @@ vi.mock('./tlog/state-idb', () => ({ tlogStateStore: {} }));
 vi.mock('$core/api/accounts', () => ({ lookupAccount: vi.fn() }));
 
 import vectors from '../interop/vectors/statements.json';
-import { verifyDirectoryLookup } from './verify';
+import { verifyDirectoryLookup, verifyOwnStatement } from './verify';
 import { DirectoryVerificationError } from './errors';
 import { verifyDelegation, canonicaliseDelegation, parseDelegationStatement, delegationCoversSignatureAt } from './delegation';
 import { verifyReadDelegate, canonicaliseReadDelegation, parseReadDelegationStatement } from './read-delegation';
@@ -179,4 +179,47 @@ describe('read authorisations agree with trust', () => {
 			expect(canonical).toEqual(raw);
 		});
 	}
+});
+
+describe('own statement keeps the post-quantum key this device holds', () => {
+	const dual = vectors.cases.find((c) => c.name === 'v2-dual')!;
+	const classic = vectors.cases.find((c) => c.name === 'v2-external-only')!;
+	const lookupOf = (c: typeof dual) => {
+		const pq = (c as { pqPublicKeyArmored?: string }).pqPublicKeyArmored;
+		return {
+			publicKeyArmored: c.publicKeyArmored,
+			pqKey: pq ? { publicKeyArmored: pq } : undefined,
+			directoryStatementRaw: c.raw,
+			directorySignature: c.signature
+		};
+	};
+	const stmt = JSON.parse(atob(dual.raw)) as { accountId: string; address: string; keys: { scope: string; keyFingerprint: string }[] };
+	const external = stmt.keys.find((k) => k.scope === 'external')!.keyFingerprint;
+	const pq = stmt.keys.find((k) => k.scope === 'internal-pq')!.keyFingerprint;
+	const own = (c: typeof dual, pqKeyFingerprint?: string) =>
+		verifyOwnStatement(lookupOf(c), stmt.address, { accountId: stmt.accountId, keyFingerprint: external, pqKeyFingerprint });
+
+	it('verifies when the statement lists the key this device holds', async () => {
+		expect((await own(dual, pq)).state).toBe('verified');
+	});
+
+	it('refuses a statement that lists another post-quantum key', async () => {
+		const res = await own(dual, 'ee'.repeat(32));
+		expect(res).toMatchObject({ state: 'unverified', code: 'pq_key_changed' });
+	});
+
+	it('refuses a statement that drops the post-quantum key this device holds', async () => {
+		const res = await own(classic, pq);
+		expect(res).toMatchObject({ state: 'unverified', code: 'pq_key_removed' });
+	});
+
+	it('remembers the post-quantum key so a later statement cannot drop it', async () => {
+		expect((await own(dual, pq)).state).toBe('verified');
+		const res = await own(classic);
+		expect(res).toMatchObject({ state: 'unverified', code: 'pq_key_removed' });
+	});
+
+	it('verifies a classical account', async () => {
+		expect((await own(classic)).state).toBe('verified');
+	});
 });

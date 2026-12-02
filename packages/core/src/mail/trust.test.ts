@@ -204,6 +204,21 @@ describe('deriveTrust', () => {
 		expect(trust.checks.find((c) => c.id === 'signature')?.state).toBe('fail');
 	});
 
+	it('names a missing post-quantum signature instead of a generic mismatch', () => {
+		const trust = deriveTrust(internal({ signature: { state: 'invalid', reason: 'pq_signature_missing' } }));
+		expect(trust.tier).toBe('failed');
+		expect(trust.headline).toBe('This message is missing the sender’s post-quantum signature');
+		expect(trust.checks.find((c) => c.id === 'signature')?.label).toBe('Post-quantum signature is missing');
+	});
+
+	it('says whether a valid signature covered both keys', () => {
+		const dual = deriveTrust(internal({ signature: { state: 'valid', postQuantum: true, keyFingerprintHex: 'ab'.repeat(32) } }));
+		const classical = deriveTrust(internal({ signature: { state: 'valid', keyFingerprintHex: 'ab'.repeat(32) } }));
+		const kind = (t: typeof dual) => t.checks.find((c) => c.id === 'signature')?.rows.find((r) => r.label === 'Signature kind')?.value;
+		expect(kind(dual)).toBe('Classical and post-quantum');
+		expect(kind(classical)).toBe('Classical only');
+	});
+
 	it('gives ordinary authenticated mail the quiet green check', () => {
 		const trust = deriveTrust(gmail());
 		expect(trust.tier).toBe('authenticated');

@@ -12,6 +12,8 @@
 	import { auth } from '$core/stores/session.svelte';
 	import { formatFingerprintHex, formatKeyId } from '$core/directory/format';
 	import { platform } from '$platform';
+	import { turnOnPostQuantum } from '$core/keys/pqActivation';
+	import type { PqOutdatedSession } from '$core/api/types';
 	import type { CeremonyKind } from '../data';
 
 	interface Props {
@@ -35,6 +37,36 @@
 				? auth.keyRotationBlockerFor(auth.accountId)
 				: null
 	);
+
+	const postQuantum = $derived(auth.accountId ? auth.postQuantumFor(auth.accountId) : null);
+	let turningOn = $state(false);
+	let turnOnFailed = $state(false);
+
+	function appName(app: PqOutdatedSession['app']): string {
+		switch (app) {
+			case 'web':
+				return m.settings_security_pq_app_web();
+			case 'desktop':
+				return m.settings_security_pq_app_desktop();
+			case 'ios':
+				return m.settings_security_pq_app_ios();
+			case 'android':
+				return m.settings_security_pq_app_android();
+			default:
+				return m.settings_security_pq_app_mobile();
+		}
+	}
+
+	async function turnOn(accountId: string) {
+		turningOn = true;
+		turnOnFailed = false;
+		try {
+			const outcome = await turnOnPostQuantum(accountId);
+			turnOnFailed = outcome === 'failed' || outcome === 'unavailable_here';
+		} finally {
+			turningOn = false;
+		}
+	}
 
 	async function exportPublicKey() {
 		if (!ownKey) return;
@@ -93,6 +125,46 @@
 			</div>
 		{/if}
 	</Row>
+	<Row col t={m.settings_security_pq_title()} d={m.settings_security_pq_password_caveat()}>
+		{#if !postQuantum}
+			<div class="key-meta" aria-busy="true">{m.common_loading()}</div>
+		{:else if postQuantum.writeProfile === 'mail-pq-v1'}
+			<div class="pq-state"><Badge tone="success" status>{m.settings_security_pq_profile_pq()}</Badge></div>
+		{:else}
+			<div class="pq-state"><Badge tone="neutral" status>{m.settings_security_pq_profile_classic()}</Badge></div>
+			{#if postQuantum.blocker === 'device_outdated'}
+				<div class="key-meta pq-note">{m.settings_security_pq_outdated()}</div>
+				<ul class="pq-devices">
+					{#each postQuantum.outdated as s (s.id)}
+						<li>{appName(s.app)} · <span class="mono">{s.version ?? m.settings_security_pq_version_unknown()}</span></li>
+					{/each}
+				</ul>
+			{:else if postQuantum.blocker === 'rollout_stopped'}
+				<div class="key-meta pq-note">{m.settings_security_pq_paused()}</div>
+			{:else if postQuantum.blocker}
+				<div class="key-meta pq-note">{m.settings_security_pq_unavailable()}</div>
+			{:else if mailOnly}
+				<div class="key-meta pq-note">{m.settings_security_pq_turn_on_elsewhere()}</div>
+			{:else if auth.accountId}
+				{@const accountId = auth.accountId}
+				<div class="key-meta pq-note">{m.settings_security_pq_ready()}</div>
+				<div class="pq-action">
+					<Button
+						variant="tonal"
+						size="sm"
+						busy={turningOn}
+						busyLabel={m.settings_security_pq_turning_on()}
+						onclick={() => turnOn(accountId)}
+					>
+						{m.settings_security_pq_turn_on()}
+					</Button>
+				</div>
+				{#if turnOnFailed}
+					<div class="key-meta key-warn" role="alert">{m.settings_security_pq_failed()}</div>
+				{/if}
+			{/if}
+		{/if}
+	</Row>
 	{#if accountKeys.pqKey}
 		{@const pq = accountKeys.pqKey}
 		<Row col t={m.settings_security_pq_fingerprint()} d={m.settings_security_pq_fingerprint_desc()}>
@@ -144,6 +216,27 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px 10px;
+	}
+
+	.pq-state {
+		display: flex;
+	}
+
+	.pq-note {
+		display: block;
+		line-height: 1.5;
+	}
+
+	.pq-devices {
+		margin: 6px 0 0;
+		padding-left: 18px;
+		font-size: 12.5px;
+		color: var(--fg);
+		line-height: 1.6;
+	}
+
+	.pq-action {
+		margin-top: 10px;
 	}
 
 	.key-earlier {

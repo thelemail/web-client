@@ -37,6 +37,8 @@ import { auth } from '$core/stores/auth.svelte';
 import { accountSettings } from '$core/stores/accountSettings.svelte';
 import { m } from '$paraglide/messages.js';
 import { transitionsComplete } from '$core/directory/transitions';
+import { postQuantumSinceMillis } from '$core/directory/statement';
+import { requirePostQuantum } from '$core/mail/pqSignature';
 
 export interface HydratedThread {
 	entries: ThreadEntry[];
@@ -222,6 +224,9 @@ async function fullEntry(
 						previousFp,
 						stripTracking
 					)) ?? signature;
+			}
+			if (!claimsOfficial && directory?.ok && directory.statement) {
+				signature = requirePostQuantum(signature, postQuantumSinceMillis(directory.statement));
 			}
 		} catch (err) {
 			if (!(err instanceof DecryptionError)) throw err;
