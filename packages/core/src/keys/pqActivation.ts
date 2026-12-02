@@ -2,9 +2,10 @@ import { listMyAddresses } from '$core/api/addresses';
 import { ApiCallError, type MeResponse } from '$core/api/types';
 import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 import { keystore } from '$core/keystore/keystore-client';
-import { isProductVault } from '$core/products';
+import { currentProduct, isAuthOrigin, isProductVault } from '$core/products';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
 import { auth } from '$core/stores/session.svelte';
+import { bytesToHex } from './encode';
 import { addPostQuantumKey } from './pqKey';
 
 export type PostQuantumActivation = 'switched' | 'blocked' | 'busy' | 'unavailable_here' | 'reauth_required' | 'failed';
@@ -29,11 +30,30 @@ export function attachPostQuantumActivation(): void {
 	});
 }
 
+async function refreshProductKeys(accountId: string, fingerprint: string): Promise<void> {
+	if (typeof window === 'undefined') return;
+	const local = await keystore.getPublicKey({ accountId, scope: 'internal-pq' }).catch(() => null);
+	if (local?.ok && bytesToHex(local.fingerprint) === fingerprint.toLowerCase()) return;
+	const marker = `thelemail:pq-refresh:${accountId}`;
+	if (sessionStorage.getItem(marker) === fingerprint) return;
+	sessionStorage.setItem(marker, fingerprint);
+	const { startFor } = await import('$core/producthandoff/fallback');
+	await startFor(accountId, window.location.pathname + window.location.search);
+}
+
 async function activateAutomatically(accountId: string): Promise<void> {
 	const me = latest.get(accountId);
+	if (me?.pqKeyFingerprint && currentProduct === 'app' && !isAuthOrigin && auth.mailOnlyFor(accountId)) {
+		await refreshProductKeys(accountId, me.pqKeyFingerprint).catch((err) => console.warn('pq key: refresh failed', err));
+		return;
+	}
 	if (!me || !postQuantumReady(me) || settled.has(accountId)) return;
 	const outcome = await activate(accountId, false);
 	if (outcome !== 'busy' && outcome !== 'switched') settled.add(accountId);
+}
+
+export async function settlePostQuantum(accountId: string): Promise<void> {
+	await running.get(accountId)?.catch(() => undefined);
 }
 
 export function turnOnPostQuantum(accountId: string): Promise<PostQuantumActivation> {
