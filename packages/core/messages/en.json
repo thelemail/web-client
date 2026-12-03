@@ -5219,6 +5219,8 @@
 	"settings_security_pq_password_caveat": "Post-quantum protection covers how new mail is sealed. Your keys still unlock with your password, so a long, unique password matters as much as before.",
 	"settings_security_pq_profile_pq": "Post-quantum",
 	"settings_security_pq_profile_classic": "Classical",
+	"settings_security_pq_profile_unconfirmed": "Not confirmed",
+	"settings_security_pq_unconfirmed": "Your account seals new mail with post-quantum protection, but this device has not confirmed its post-quantum key with the key directory yet.",
 	"settings_security_pq_unavailable": "Post-quantum protection is not available for this account yet.",
 	"settings_security_pq_paused": "Post-quantum protection is paused for now. Your mail stays protected as it is.",
 	"settings_security_pq_outdated": "Update Thelemail on these signed-in devices first:",

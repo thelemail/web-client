@@ -50,6 +50,7 @@ class AccountKeysStore {
 	authScheme = $state<'srp_v1' | 'opaque_v1' | null>(null);
 	error = $state<'history_incomplete' | 'account_keys_unavailable' | null>(null);
 	verification = $state<OwnKeyVerification>('unknown');
+	pqConfirmed = $state(false);
 	#accountId: string | null = null;
 	#ready = new Map<string, Promise<void>>();
 	#unsubscribe: (() => void) | null = null;
@@ -336,6 +337,10 @@ class AccountKeysStore {
 		const verdict = this.#accountId ? this.#verdicts.get(this.#accountId) : undefined;
 		const current = this.current?.fingerprintHex;
 		this.verification = verdict && (!current || current === verdict.fingerprintHex) ? verdict.state : 'unknown';
+		this.pqConfirmed =
+			this.verification === 'verified' &&
+			!!this.pqKey &&
+			verdict?.pqFingerprintHex === this.pqKey.fingerprintHex.toLowerCase();
 	}
 
 	#scheduleRecheck(accountId: string): void {

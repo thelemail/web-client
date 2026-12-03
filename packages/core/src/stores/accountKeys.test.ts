@@ -295,6 +295,48 @@ describe('account keys store', () => {
 		expect(me.listMyKeys.mock.calls.length).toBe(loads);
 	});
 
+	describe('post-quantum confirmation', () => {
+		const PQ = 'dd'.repeat(32);
+		const holding = () => {
+			ks.pq.value = PQ;
+			ks.listAccountKeys.mockResolvedValue({
+				ok: true,
+				keyVersion: 2,
+				keys: [
+					{ scope: 'external', fingerprintHex: CURRENT, keyVersion: 2, isCurrent: true },
+					{ scope: 'internal-pq', fingerprintHex: PQ, keyVersion: 1, isCurrent: true }
+				]
+			});
+		};
+
+		it('confirms when this device holds the key and its own statement verified with it', async () => {
+			holding();
+			await accountKeys.load(ACCOUNT);
+			expect(accountKeys.pqConfirmed).toBe(true);
+		});
+
+		it('does not confirm a verified account whose device holds no post-quantum key', async () => {
+			await accountKeys.load(ACCOUNT);
+			expect(accountKeys.verification).toBe('verified');
+			expect(accountKeys.pqConfirmed).toBe(false);
+		});
+
+		it('does not confirm a key the directory did not verify', async () => {
+			holding();
+			dir.verify.mockResolvedValue(outcome('unverified'));
+			await accountKeys.load(ACCOUNT);
+			expect(accountKeys.pqConfirmed).toBe(false);
+		});
+
+		it('drops the confirmation when the vault locks', async () => {
+			holding();
+			await accountKeys.load(ACCOUNT);
+			emit({ type: 'locked', accountId: ACCOUNT });
+			await settle();
+			expect(accountKeys.pqConfirmed).toBe(false);
+		});
+	});
+
 	it('looks up the primary address the profile reported', async () => {
 		accountKeys.noteServerKey(ACCOUNT, CURRENT, 2, 'Primary@thelemail.test');
 		await accountKeys.load(ACCOUNT);

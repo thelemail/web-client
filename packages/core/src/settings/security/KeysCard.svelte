@@ -178,7 +178,14 @@
 		{#if !postQuantum}
 			<div class="key-meta" aria-busy="true">{m.common_loading()}</div>
 		{:else if postQuantum.writeProfile === 'mail-pq-v1'}
-			<div class="pq-state"><Badge tone="success" status>{m.settings_security_pq_profile_pq()}</Badge></div>
+			{#if accountKeys.pqConfirmed}
+				<div class="pq-state"><Badge tone="success" status>{m.settings_security_pq_profile_pq()}</Badge></div>
+			{:else if accountKeys.verification === 'unknown' && auth.vaultUnlocked && !accountKeys.error}
+				<div class="key-meta" aria-busy="true">{m.common_loading()}</div>
+			{:else}
+				<div class="pq-state"><Badge tone="warning" status>{m.settings_security_pq_profile_unconfirmed()}</Badge></div>
+				<div class="key-meta pq-note">{m.settings_security_pq_unconfirmed()}</div>
+			{/if}
 		{:else}
 			<div class="pq-state"><Badge tone="neutral" status>{m.settings_security_pq_profile_classic()}</Badge></div>
 			{#if postQuantum.blocker === 'device_outdated'}
