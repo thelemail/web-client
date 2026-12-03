@@ -38,8 +38,8 @@ describe('post-quantum signature policy agrees with trust', () => {
 		expect(PQ_SIGNING_GRACE_MS).toBe(vectors.graceMs);
 	});
 
-	for (const c of vectors.cases as ((typeof vectors.cases)[number] & { receivedAtMs?: number })[]) {
-		it.skipIf(c.receivedAtMs === undefined)(`${c.id} -> ${c.expect.state}${c.expect.reason ? ` (${c.expect.reason})` : ''}`, async () => {
+	for (const c of vectors.cases) {
+		it(`${c.id} -> ${c.expect.state}${c.expect.reason ? ` (${c.expect.reason})` : ''}`, async () => {
 			const verificationKeys = (await Promise.all(c.senders.map((s) => publicKeys.get(s)!))) as openpgp.PublicKey[];
 			const out = await open({
 				scope: 'storage',
