@@ -3,7 +3,7 @@ import {
 	DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX,
 	DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED
 } from './signing-key';
-import { getSeen, upsertSeen } from './seen-idb';
+import { getSeen, ownPostQuantumSeen, upsertSeen } from './seen-idb';
 import { keyLabel, labelMatchesKey } from './keyLabel';
 import { LABEL_PQ_V6 } from './labels';
 import { isProductIdentity } from '$core/keys/productIdentity';
@@ -532,7 +532,7 @@ export async function verifyOwnStatement(
 	}
 	const listedPQ = statementKey(stmt, 'internal-pq')?.keyFingerprint;
 	const expectedPQ = expected.pqKeyFingerprint?.toLowerCase();
-	if (!listedPQ && (expectedPQ || baseline?.pqKeyFingerprint)) {
+	if (!listedPQ && (expectedPQ || baseline?.pqKeyFingerprint || (await ownPostQuantumSeen(expected.accountId)))) {
 		return { state: 'unverified', statement: stmt, code: 'pq_key_removed' };
 	}
 	if (listedPQ && listedPQ !== expectedPQ) {
