@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Broadcast } from '$core/keystore/protocol';
 
-const me = vi.hoisted(() => ({ listMyKeys: vi.fn() }));
+const me = vi.hoisted(() => ({ listMyKeys: vi.fn(), getMe: vi.fn() }));
 const dir = vi.hoisted(() => ({ lookup: vi.fn(), verify: vi.fn() }));
 const ks = vi.hoisted(() => ({
 	listeners: [] as ((b: unknown) => void)[],
@@ -15,6 +15,7 @@ const ks = vi.hoisted(() => ({
 vi.mock('$app/env', () => ({ browser: true }));
 vi.mock('$core/products', () => ({ isProductVault: false, isAuthOrigin: false }));
 vi.mock('$core/api/me', () => me);
+vi.mock('$core/api/auth', () => ({ getMe: (...a: unknown[]) => me.getMe(...a) }));
 vi.mock('$core/directory/lookup', () => ({ lookupDirectory: (...a: unknown[]) => dir.lookup(...a) }));
 vi.mock('$core/directory/verify', () => ({
 	verifyOwnStatement: (...a: unknown[]) => dir.verify(...a)
@@ -115,6 +116,7 @@ describe('account keys store', () => {
 			]
 		});
 		me.listMyKeys.mockResolvedValue(serverKeys());
+		me.getMe.mockResolvedValue({ accountId: ACCOUNT, keyFingerprint: CURRENT, keyVersion: 2 });
 		accountKeys.setAccount(null);
 		accountKeys.setAccount(ACCOUNT);
 		emit({ type: 'clearedAll' });
@@ -258,6 +260,39 @@ describe('account keys store', () => {
 		ks.pq.value = 'dd'.repeat(32);
 		dir.verify.mockResolvedValue(outcome('unverified'));
 		expect(await accountKeys.confirm(ACCOUNT)).toBe('unverified');
+	});
+
+	it('reloads once and blocks when the profile announces a post-quantum key this device lacks', async () => {
+		accountKeys.noteServerKey(ACCOUNT, CURRENT, 2, ADDRESS, 'dd'.repeat(32));
+		await accountKeys.load(ACCOUNT);
+		const loads = me.listMyKeys.mock.calls.length;
+		expect(await accountKeys.confirm(ACCOUNT)).toBe('unverified');
+		expect(me.listMyKeys.mock.calls.length).toBe(loads + 1);
+	});
+
+	it('goes ahead once the reload brings the announced post-quantum key', async () => {
+		const PQ = 'dd'.repeat(32);
+		accountKeys.noteServerKey(ACCOUNT, CURRENT, 2, ADDRESS, PQ);
+		await accountKeys.load(ACCOUNT);
+		ks.loadAccountKeys.mockImplementation(async () => {
+			ks.pq.value = PQ;
+			return { ok: true, loaded: [CURRENT, EARLIER, PQ], failed: [], unverified: [] };
+		});
+		expect(await accountKeys.confirm(ACCOUNT)).toBeNull();
+	});
+
+	it('asks the server whether a post-quantum key exists when no profile was seen', async () => {
+		me.getMe.mockResolvedValue({ accountId: ACCOUNT, keyFingerprint: CURRENT, keyVersion: 2, pqKeyFingerprint: 'dd'.repeat(32) });
+		await accountKeys.load(ACCOUNT);
+		expect(await accountKeys.confirm(ACCOUNT)).toBe('unverified');
+		expect(me.getMe).toHaveBeenCalledWith(ACCOUNT);
+	});
+
+	it('does not reload a classical account', async () => {
+		await accountKeys.load(ACCOUNT);
+		const loads = me.listMyKeys.mock.calls.length;
+		expect(await accountKeys.confirm(ACCOUNT)).toBeNull();
+		expect(me.listMyKeys.mock.calls.length).toBe(loads);
 	});
 
 	it('looks up the primary address the profile reported', async () => {
