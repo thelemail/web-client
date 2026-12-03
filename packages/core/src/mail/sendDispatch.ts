@@ -12,7 +12,7 @@ import type { ReplyParty } from './replyRecipients';
 import type { Attachment as ComposeAttachment } from './attachmentUpload';
 import { lookupAccount } from '$core/api/accounts';
 import { ApiCallError } from '$core/api/types';
-import { canonicalRecipient } from './recipientAddress';
+import { canonicalRecipient, isPlatformAddress } from './recipientAddress';
 import { getSeen } from '$core/directory/seen-idb';
 import { auth } from '$core/stores/auth.svelte';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
@@ -37,6 +37,9 @@ export async function classifyAddress(address: string): Promise<'internal' | 'ex
 		await lookupAccount(canonicalRecipient(email));
 		cls = 'internal';
 	} catch (e) {
+		if (e instanceof ApiCallError && e.status === 404 && isPlatformAddress(email)) {
+			throw new SendError('recipient_unknown', m.send_error_no_account_at({ address: email }));
+		}
 		if (e instanceof ApiCallError && e.status === 404) {
 			cls = 'external';
 		} else {

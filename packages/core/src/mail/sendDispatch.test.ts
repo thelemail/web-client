@@ -316,3 +316,41 @@ describe('dispatchSend bound to the approved encryption mode', () => {
 		expect(calls.internal).toHaveLength(1);
 	});
 });
+
+describe('dispatchSend to a hosted address without an account', () => {
+	it('refuses instead of sending it as outside mail', async () => {
+		const err = await dispatchSend(
+			{
+				to: [party('someone@example.test'), party('Nobody@TheLemail.com')],
+				subject: 'hi',
+				body: 'hello'
+			},
+			{
+				approved: new Map([
+					['someone@example.test', 'cleartext'],
+					['nobody@thelemail.com', 'cleartext']
+				])
+			}
+		).catch((e) => e);
+
+		expect((err as SendError).code).toBe('recipient_unknown');
+		expect(calls.resolved).toHaveLength(0);
+		expect(calls.internal).toHaveLength(0);
+		expect(calls.external).toHaveLength(0);
+	});
+
+	it('refuses a temail.org address with no approval at all', async () => {
+		const err = await dispatchSend({ to: [party('nobody@temail.org.')], subject: 'hi', body: 'hello' }).catch(
+			(e) => e
+		);
+
+		expect((err as SendError).code).toBe('recipient_unknown');
+		expect(calls.external).toHaveLength(0);
+	});
+
+	it('still treats a lookalike domain as outside mail', async () => {
+		await dispatchSend({ to: [party('someone@notthelemail.com')], subject: 'hi', body: 'hello' });
+
+		expect(calls.external).toHaveLength(1);
+	});
+});
