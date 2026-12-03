@@ -82,10 +82,41 @@ export interface DispatchInput {
 	scheduledAt?: string;
 }
 
+export class DeliveredLeg {
+	#held: { leg: string; messageId: string } | null = null;
+
+	forget(): void {
+		this.#held = null;
+	}
+
+	messageIdFor(leg: string): string | null {
+		return this.#held?.leg === leg ? this.#held.messageId : null;
+	}
+
+	record(leg: string, messageId: string): void {
+		this.#held = { leg, messageId };
+	}
+}
+
 export interface DispatchOptions {
 	acceptedKeys?: AcceptedKeys;
 	approved?: ApprovedModes;
 	beforeRetry?: () => Promise<void>;
+	delivered?: DeliveredLeg;
+}
+
+function internalLeg(input: DispatchInput, internal: Set<string>): string {
+	return JSON.stringify([
+		[...internal].sort(),
+		input.subject,
+		input.body,
+		input.bodyHtml ?? null,
+		input.fromEmail ?? null,
+		input.fromName ?? null,
+		input.fromAliasId ?? null,
+		input.inReplyToMessageId ?? null,
+		(input.attachments ?? []).map((a) => [a.id, a.file.name, a.file.size, a.disposition, a.contentId ?? null])
+	]);
 }
 
 function party(r: DispatchRecipient): ReplyParty {
@@ -139,10 +170,16 @@ async function sendMixed(
 		[...externalTo, ...externalCc, ...externalBcc],
 		opts.approved
 	);
-	const sent = await sendInternalMessage(toComposeInput(input), {
-		acceptedKeys: opts.acceptedKeys,
-		deliverOnly: internalAddresses
-	});
+	const leg = internalLeg(input, internalAddresses);
+	let sentMessageId = opts.delivered?.messageIdFor(leg) ?? null;
+	if (!sentMessageId) {
+		const sent = await sendInternalMessage(toComposeInput(input), {
+			acceptedKeys: opts.acceptedKeys,
+			deliverOnly: internalAddresses
+		});
+		sentMessageId = sent.messageId;
+		opts.delivered?.record(leg, sentMessageId);
+	}
 	await sendExternalMessage(
 		{
 			to: externalTo,
@@ -160,10 +197,11 @@ async function sendMixed(
 			fromName: input.fromName,
 			fromAliasId: input.fromAliasId,
 			scheduledAt: input.scheduledAt,
-			sentMessageId: sent.messageId
+			sentMessageId
 		},
 		{ resolved }
 	);
+	opts.delivered?.forget();
 }
 
 export async function dispatchSend(
