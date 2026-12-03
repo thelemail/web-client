@@ -74,7 +74,10 @@ describe('conversion arguments from API responses', () => {
 		};
 		const keys: AccountKeyListResponse = {
 			currentVersion: 1,
-			keys: [{ keyVersion: 1, keyFingerprint: '', keyAlgorithm: 'openpgp-curve25519-v6', publicKeyArmored: locked.toPublic().armor(), encryptedPrivateKey: locked.armor(), isCurrent: true, transitions: [] }]
+			keys: [
+				{ keyVersion: 1, keyFingerprint: '', keyAlgorithm: 'openpgp-curve25519-v6', publicKeyArmored: locked.toPublic().armor(), encryptedPrivateKey: locked.armor(), isCurrent: true, transitions: [] },
+				{ keyVersion: 1, keyFingerprint: '', keyAlgorithm: 'openpgp-mldsa65-mlkem768-v6', publicKeyArmored: '', encryptedPrivateKey: 'pq', isCurrent: true, transitions: [], scope: 'internal-pq' }
+			]
 		};
 		const grants: AliasKeyGrant[] = [
 			{
@@ -93,6 +96,7 @@ describe('conversion arguments from API responses', () => {
 
 		const args = conversionArgs(accountId, state, [event('introduced', mine), event('activated', mine)], keys, grants);
 		expect(args.aliasKeys).toEqual([{ aliasId: aliasAccountId, keyVersion: 2, wrappedPrivateKey: wrapped }]);
+		expect(args.accountKeys).toEqual([{ armoredEncrypted: locked.armor(), isCurrent: true }]);
 		expect(args.credentialHashes).toHaveLength(1);
 		expect(args.slotHashes).toHaveLength(1);
 

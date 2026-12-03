@@ -1332,7 +1332,7 @@
 		{#if saveStatus === 'failed'}
 			<div class="cwarn" role="alert">
 				<Icon icon={faCircleExclamation} size={14} />
-				<span class="cwarn-t">{m.mail_compose_save_failed()}</span>
+				<span class="cwarn-t">{saver.failure === 'network' ? m.mail_compose_save_failed_network() : saver.failure === 'device' ? m.mail_compose_save_failed_device() : m.mail_compose_save_failed()}</span>
 				<Button variant="neutral" size="sm" class="cwarn-btn" onclick={retrySave}>{m.common_retry()}</Button>
 			</div>
 		{/if}

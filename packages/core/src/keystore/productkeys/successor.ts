@@ -16,7 +16,7 @@ import { openAuthority, openRootDescriptor, sealRootDescriptor } from './secretB
 
 export interface SuccessorInput extends Pick<
 	ConversionInput,
-	'accountId' | 'amk' | 'keyPassword' | 'scope' | 'sessionEpoch' | 'credentialHashes' | 'slotHashes' | 'availability' | 'accountKeys' | 'aliasKeys' | 'now' | 'bundleBudget'
+	'accountId' | 'amk' | 'keyPassword' | 'scope' | 'sessionEpoch' | 'credentialHashes' | 'slotHashes' | 'availability' | 'accountKeys' | 'aliasKeys' | 'pqKeys' | 'now' | 'bundleBudget'
 > {
 	history: HistoryKey[];
 	previous: { raw: Uint8Array; mac: Uint8Array };

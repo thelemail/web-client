@@ -7,6 +7,7 @@
 	import ReauthDialog from '$core/auth/ReauthDialog.svelte';
 	import { ApiCallError } from '$core/api/types';
 	import { ensureConverted } from '$core/auth/product-keys';
+	import { settlePostQuantum } from '$core/keys/pqActivation';
 	import { syncAddressUids } from '$core/keys/uid-sync';
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { auth } from '$core/stores/session.svelte';
@@ -75,6 +76,7 @@
 				await goto(`/u/${rec.slot}/deletion-pending`);
 				return;
 			}
+			await settlePostQuantum(rec.accountId);
 			if (!(await ensureConverted(rec.accountId))) {
 				fail(m.handoff_auth_unavailable());
 				return;

@@ -46,6 +46,7 @@ const flow = vi.hoisted(() => ({
 }));
 vi.mock('$core/producthandoff/authorize', () => flow);
 vi.mock('$core/auth/product-keys', () => ({ ensureConverted: vi.fn(async () => true) }));
+vi.mock('$core/keys/pqActivation', () => ({ settlePostQuantum: vi.fn(async () => undefined) }));
 vi.mock('$core/keys/uid-sync', () => ({ syncAddressUids: vi.fn(async () => undefined) }));
 
 import Page from './+page.svelte';

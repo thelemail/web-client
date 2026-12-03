@@ -1,4 +1,5 @@
 import { putDraft } from '$core/api/drafts';
+import { ApiCallError } from '$core/api/types';
 import { withFreshKeys } from '$core/keys/generationStale';
 import type { DraftAttachmentsChange } from '$core/api/types';
 import type { AttDisposition } from './attframe';
@@ -26,6 +27,15 @@ export interface DraftSource {
 	saved?(id: string, doc: DraftDoc): void;
 }
 
+export type DraftSaveFailure = 'network' | 'device' | 'server';
+
+export function draftSaveFailure(e: unknown): DraftSaveFailure {
+	if (e instanceof ApiCallError) return 'server';
+	if (e instanceof TypeError) return 'network';
+	if (e instanceof DOMException && (e.name === 'NetworkError' || e.name === 'AbortError' || e.name === 'TimeoutError')) return 'network';
+	return 'device';
+}
+
 export function attachmentSig(list: SavedAttachment[]): string {
 	return list.map((a) => `${a.id}:${a.disposition}:${a.contentId ?? ''}`).join('|');
 }
@@ -35,6 +45,7 @@ export class DraftSaver {
 	id = $state<string | null>(null);
 	saving = $state(false);
 	failed = $state(false);
+	failure = $state<DraftSaveFailure | null>(null);
 	lastKey = $state('');
 
 	#source: DraftSource;
@@ -137,9 +148,12 @@ export class DraftSaver {
 			this.#bundled = { sig, metas };
 			this.lastKey = key;
 			this.failed = false;
+			this.failure = null;
 			src.saved?.(id, doc);
-		} catch {
+		} catch (e) {
 			this.failed = true;
+			this.failure = draftSaveFailure(e);
+			console.warn('draft: save failed', e);
 		} finally {
 			this.saving = false;
 		}

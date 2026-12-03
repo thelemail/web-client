@@ -193,7 +193,13 @@ export function sendErrorFromApi(e: unknown, fallback: string): SendError {
 		if (e.status >= 400) return new SendError('rejected', message);
 		return new SendError('unknown', message);
 	}
-	return new SendError('network', e instanceof Error ? e.message : fallback);
+	if (isNetworkFailure(e)) return new SendError('network', e instanceof Error ? e.message : fallback);
+	return new SendError('encrypt', e instanceof Error ? e.message : fallback);
+}
+
+function isNetworkFailure(e: unknown): boolean {
+	if (e instanceof TypeError) return true;
+	return e instanceof DOMException && (e.name === 'NetworkError' || e.name === 'AbortError' || e.name === 'TimeoutError');
 }
 
 if (typeof window !== 'undefined') {

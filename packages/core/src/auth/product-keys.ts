@@ -11,6 +11,7 @@ import {
 	putSecretBundle
 } from '$core/api/productKeys';
 import { listMyKeys } from '$core/api/me';
+import { accountKeys } from '$core/stores/accountKeys.svelte';
 import type { AliasKeyGrant } from '$core/api/aliases';
 import { listMyAliasKeys } from '$core/api/aliases';
 import type { AccountKeyListResponse } from '$core/api/types';
@@ -47,6 +48,39 @@ export async function loadCryptoState(
 	return { state, events };
 }
 
+export interface LoadedPQHistory {
+	state: CryptoStateResponse;
+	events: Uint8Array[];
+}
+
+export async function loadPQHistory(accountId: string): Promise<LoadedPQHistory | null> {
+	try {
+		return await loadCryptoState(accountId, 'internal-pq');
+	} catch (err) {
+		if (err instanceof ApiCallError && err.status === 422 && err.envelope?.error?.code === 'key_rotation_unavailable') return null;
+		throw err;
+	}
+}
+
+function pqArgs(pq: LoadedPQHistory | null): PrepareProductKeysArgs['pq'] {
+	if (!pq) return undefined;
+	return {
+		historyEventCount: pq.state.scope.historyEventCount,
+		keyHistoryRoot: b64decode(pq.state.scope.keyHistoryRoot),
+		historyEvents: pq.events,
+		availability: pq.state.keys.map((k) => ({ keyId: k.keyId, state: k.privateState as Availability }))
+	};
+}
+
+export function mailKeyIds(events: Uint8Array[]): string[] {
+	const ids: string[] = [];
+	for (const raw of events) {
+		const e = JSON.parse(new TextDecoder().decode(raw)) as { eventType?: string; keyId?: string; eventPayload?: { publicKeyBytes?: string } };
+		if (e.eventType === 'introduced' && e.keyId && e.eventPayload?.publicKeyBytes) ids.push(e.keyId);
+	}
+	return ids;
+}
+
 function opt(s: string | null): Uint8Array | null {
 	return s ? b64decode(s) : null;
 }
@@ -56,9 +90,12 @@ export function conversionArgs(
 	state: CryptoStateResponse,
 	events: Uint8Array[],
 	keys: AccountKeyListResponse,
-	aliases: AliasKeyGrant[]
+	aliases: AliasKeyGrant[],
+	pq: LoadedPQHistory | null = null
 ): PrepareProductKeysArgs {
+	const pqHistory = pqArgs(pq);
 	return {
+		...(pqHistory ? { pq: pqHistory } : {}),
 		accountId,
 		scope: { ...state.scope, keyHistoryRoot: b64decode(state.scope.keyHistoryRoot) },
 		sessionEpoch: state.sessionEpoch,
@@ -67,7 +104,9 @@ export function conversionArgs(
 		slotHashes: state.slots.filter((s) => s.state === 'active').map((s) => b64decode(s.wrapperHash)),
 		historyEvents: events,
 		availability: state.keys.map((k) => ({ keyId: k.keyId, state: k.privateState as Availability })),
-		accountKeys: keys.keys.map((k) => ({ armoredEncrypted: k.encryptedPrivateKey || null, isCurrent: k.isCurrent })),
+		accountKeys: keys.keys
+			.filter((k) => (k.scope ?? 'external') === 'external')
+			.map((k) => ({ armoredEncrypted: k.encryptedPrivateKey || null, isCurrent: k.isCurrent })),
 		aliasKeys: aliases.map((g) => ({ aliasId: g.aliasAccountId, keyVersion: g.keyVersion, wrappedPrivateKey: b64ToText(g.wrappedPrivateKey) }))
 	};
 }
@@ -90,9 +129,10 @@ export async function storedMailCandidate(accountId: string): Promise<StoredCand
 }
 
 async function convert(accountId: string, state: CryptoStateResponse, events: Uint8Array[]): Promise<ProductKeysOutcome | null> {
-	const [keys, aliases, candidate] = await Promise.all([listMyKeys(accountId), listMyAliasKeys(accountId), storedMailCandidate(accountId)]);
+	const [keys, aliases, candidate, pq] = await Promise.all([listMyKeys(accountId), listMyAliasKeys(accountId), storedMailCandidate(accountId), loadPQHistory(accountId)]);
+	if (pq?.events.length) await accountKeys.ready(accountId);
 	const prepared = await keystore.prepareProductKeys({
-		...conversionArgs(accountId, state, events, keys, aliases.keys),
+		...conversionArgs(accountId, state, events, keys, aliases.keys, pq),
 		...(candidate ? { candidate } : {})
 	});
 	if (!prepared.ok) {
@@ -203,7 +243,7 @@ export async function readProductKeys(accountId: string, state?: CryptoStateResp
 
 const hashSet = (hashes: (string | null)[]) => [...hashes].filter((h): h is string => !!h).sort().join(',');
 
-export function headDrift(state: CryptoStateResponse, raw: Uint8Array, appManifest: Uint8Array, aliases: AliasKeyGrant[]): boolean {
+export function headDrift(state: CryptoStateResponse, raw: Uint8Array, appManifest: Uint8Array, aliases: AliasKeyGrant[], mailKeys?: string[]): boolean {
 	const head = parseHeadV2(raw);
 	const s = state.scope;
 	if (
@@ -221,8 +261,13 @@ export function headDrift(state: CryptoStateResponse, raw: Uint8Array, appManife
 	}
 	if (hashSet(head.credentialDescriptorHashes.map(b64encode)) !== hashSet(state.credentials.filter((c) => c.state === 'active').map((c) => c.recordHash))) return true;
 	if (hashSet(head.slotDescriptorHashes.map(b64encode)) !== hashSet(state.slots.filter((x) => x.state === 'active').map((x) => x.wrapperHash))) return true;
-	const committed = parseIdentityManifest(appManifest)
-		.identityKeys.filter((k) => k.usage === 'mail-alias')
+	const identity = parseIdentityManifest(appManifest).identityKeys;
+	if (mailKeys) {
+		const listed = identity.filter((k) => k.usage === 'mail-identity').map((k) => k.keyId).sort().join(',');
+		if (listed !== [...mailKeys].sort().join(',')) return true;
+	}
+	const committed = identity
+		.filter((k) => k.usage === 'mail-alias')
 		.map((k) => k.keyEpoch)
 		.sort((a, b) => a - b);
 	const granted = aliases.map((g) => g.keyVersion).sort((a, b) => a - b);
@@ -231,9 +276,11 @@ export function headDrift(state: CryptoStateResponse, raw: Uint8Array, appManife
 
 async function succeed(accountId: string, state: CryptoStateResponse, events: Uint8Array[], c: Committed): Promise<boolean> {
 	const app = c.products.find((p) => p.product === 'app')!;
-	const [keys, aliases] = await Promise.all([listMyKeys(accountId), listMyAliasKeys(accountId)]);
-	if (!headDrift(state, c.raw, app.identityManifest.record, aliases.keys)) return false;
-	const { previousHeadHash: _, ...args } = conversionArgs(accountId, state, events, keys, aliases.keys);
+	const [keys, aliases, pq] = await Promise.all([listMyKeys(accountId), listMyAliasKeys(accountId), loadPQHistory(accountId)]);
+	const mailKeys = events.length > 0 ? mailKeyIds([...events, ...(pq?.events ?? [])]) : undefined;
+	if (!headDrift(state, c.raw, app.identityManifest.record, aliases.keys, mailKeys)) return false;
+	if (pq?.events.length) await accountKeys.ready(accountId);
+	const { previousHeadHash: _, ...args } = conversionArgs(accountId, state, events, keys, aliases.keys, pq);
 	const prepared = await keystore.prepareSuccessorHead({
 		...args,
 		previous: { raw: c.raw, mac: b64decode(c.head.mac) },

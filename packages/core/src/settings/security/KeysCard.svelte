@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import { faArrowsRotate, faDownload, faTriangleExclamation } from '@fortawesome/pro-regular-svg-icons';
+	import { faArrowRightFromBracket, faArrowsRotate, faDownload, faTriangleExclamation } from '@fortawesome/pro-regular-svg-icons';
 	import Card from '../Card.svelte';
 	import Row from '../Row.svelte';
 	import { Badge } from '$core/components/ui/badge';
@@ -13,7 +13,14 @@
 	import { formatFingerprintHex, formatKeyId } from '$core/directory/format';
 	import { platform } from '$platform';
 	import { turnOnPostQuantum } from '$core/keys/pqActivation';
-	import type { PqOutdatedSession } from '$core/api/types';
+	import type { PqOutdatedSession, SessionInfo } from '$core/api/types';
+	import { listSessions, revokeSession } from '$core/api/auth';
+	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
+	import { timeSince } from '$core/i18n/relative';
+	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
+	import { outdatedDevices, type OutdatedDevice } from './outdatedDevices';
+	import { securityActivity } from './activity.svelte';
+	import { securityActionError } from './errors';
 	import type { CeremonyKind } from '../data';
 
 	interface Props {
@@ -54,6 +61,48 @@
 				return m.settings_security_pq_app_android();
 			default:
 				return m.settings_security_pq_app_mobile();
+		}
+	}
+
+	let sessions = $state<SessionInfo[] | null>(null);
+	let sessionSeq = 0;
+	let signingOut = $state<OutdatedDevice | null>(null);
+	let signOutBusy = $state(false);
+	let signOutError = $state<string | null>(null);
+
+	const outdatedKey = $derived(
+		postQuantum?.blocker === 'device_outdated' ? postQuantum.outdated.map((s) => s.id).join(',') : ''
+	);
+	const devices = $derived(outdatedDevices(postQuantum?.outdated ?? [], sessions));
+
+	async function loadOutdatedSessions() {
+		const mine = ++sessionSeq;
+		try {
+			const res = await listSessions();
+			if (mine === sessionSeq) sessions = res.sessions;
+		} catch {
+			if (mine === sessionSeq) sessions = null;
+		}
+	}
+
+	$effect(() => {
+		if (!outdatedKey || !auth.accountId) return;
+		void loadOutdatedSessions();
+	});
+
+	async function signOutDevice(accountId: string, device: OutdatedDevice) {
+		signOutBusy = true;
+		signOutError = null;
+		try {
+			await revokeSession(device.id);
+			securityActivity.touch();
+			signingOut = null;
+			await auth.loadProfile(accountId);
+		} catch (err) {
+			if (isReauthenticationRequired(err)) signingOut = null;
+			else signOutError = securityActionError(err, m.settings_security_pq_sign_out_failed);
+		} finally {
+			signOutBusy = false;
 		}
 	}
 
@@ -134,11 +183,31 @@
 			<div class="pq-state"><Badge tone="neutral" status>{m.settings_security_pq_profile_classic()}</Badge></div>
 			{#if postQuantum.blocker === 'device_outdated'}
 				<div class="key-meta pq-note">{m.settings_security_pq_outdated()}</div>
-				<ul class="pq-devices">
-					{#each postQuantum.outdated as s (s.id)}
-						<li>{appName(s.app)} · <span class="mono">{s.version ?? m.settings_security_pq_version_unknown()}</span></li>
-					{/each}
-				</ul>
+				{#if devices.others.length}
+					<ul class="pq-devices">
+						{#each devices.others as d (d.id)}
+							<li>
+								<span class="pq-dev-info">
+									<span>{appName(d.app)} · <span class="mono">{d.version ?? m.settings_security_pq_version_unknown()}</span></span>
+									{#if d.lastUsedAt}
+										<span class="pq-dev-meta">{m.settings_security_session_last_active({ when: timeSince(d.lastUsedAt) })}</span>
+									{/if}
+								</span>
+								<Button
+									variant="ghost"
+									size="sm"
+									onclick={() => {
+										signOutError = null;
+										signingOut = d;
+									}}>{m.settings_security_sign_out()}</Button
+								>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if devices.thisDevice}
+					<div class="key-meta pq-note">{m.settings_security_pq_outdated_this_device()}</div>
+				{/if}
 			{:else if postQuantum.blocker === 'rollout_stopped'}
 				<div class="key-meta pq-note">{m.settings_security_pq_paused()}</div>
 			{:else if postQuantum.blocker}
@@ -208,6 +277,26 @@
 	</Row>
 </Card>
 
+{#snippet signOutBody()}<p class="dialog-p">{m.settings_security_pq_sign_out_desc({ app: signingOut ? appName(signingOut.app) : '' })}</p>{/snippet}
+
+{#if signingOut && auth.accountId}
+	{@const accountId = auth.accountId}
+	{@const device = signingOut}
+	<ConfirmDialog
+		icon={faArrowRightFromBracket}
+		tone="danger"
+		title={m.settings_security_pq_sign_out_title()}
+		body={signOutBody}
+		confirmLabel={m.settings_security_sign_out()}
+		busy={signOutBusy}
+		error={signOutError}
+		onConfirm={() => void signOutDevice(accountId, device)}
+		onClose={() => {
+			if (!signOutBusy) signingOut = null;
+		}}
+	/>
+{/if}
+
 <style>
 	.key-meta {
 		margin-top: 6px;
@@ -229,10 +318,30 @@
 
 	.pq-devices {
 		margin: 6px 0 0;
-		padding-left: 18px;
+		padding: 0;
+		list-style: none;
 		font-size: 12.5px;
 		color: var(--fg);
 		line-height: 1.6;
+	}
+
+	.pq-devices li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 4px 0;
+	}
+
+	.pq-dev-info {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.pq-dev-meta {
+		color: var(--fg-muted);
+		font-size: 12px;
 	}
 
 	.pq-action {

@@ -1,7 +1,7 @@
 import * as openpgp from 'openpgp';
 import { open } from '../pgp/profileAdapter';
 import { decodeCanonical, utf8 } from './canonical';
-import { b64decode, bytesEqual, compareBytes, concat, keyId, randomUuid, sha256 } from './encoding';
+import { b64decode, bytesEqual, compareBytes, concat, keyId, keyScopeId, randomUuid, sha256 } from './encoding';
 import { randomBytes, SECRET_LEN, transcriptHash } from './envelope';
 import { fail } from './errors';
 import { formatTime, MAX_RECORD_BYTES } from './fields';
@@ -51,6 +51,7 @@ export interface ConversionInput {
 	availability: Map<string, Availability>;
 	accountKeys: { armoredEncrypted: string | null; isCurrent: boolean }[];
 	aliasKeys: { aliasId: string; keyVersion: number; wrappedPrivateKey: string }[];
+	pqKeys?: openpgp.PrivateKey[];
 	appRoot?: Uint8Array;
 	now?: Date;
 	bundleBudget?: number;
@@ -176,12 +177,14 @@ export async function unlockAccountKeys(input: Pick<ConversionInput, 'accountKey
 }
 
 export async function mailEntries(
-	input: Pick<ConversionInput, 'accountId' | 'keyPassword' | 'history' | 'availability' | 'aliasKeys'>,
+	input: Pick<ConversionInput, 'accountId' | 'keyPassword' | 'history' | 'availability' | 'aliasKeys' | 'pqKeys'>,
 	unlocked: openpgp.PrivateKey[],
 	forbidden: Uint8Array[]
 ): Promise<{ entries: Entry[]; keys: IdentityKey[] }> {
 	const material = new Map<string, Uint8Array>();
 	for (const key of unlocked) material.set(keyId(input.accountId, fingerprintBytes(key)), secretKeyBytes(key));
+	const pqScope = keyScopeId(input.accountId, 'internal-pq');
+	for (const key of input.pqKeys ?? []) material.set(keyId(pqScope, fingerprintBytes(key)), secretKeyBytes(key));
 	const entries: Entry[] = [];
 	const keys: IdentityKey[] = [];
 	for (const h of input.history) {

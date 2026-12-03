@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { utf8 } from './canonical';
 import type { ConversionInput, ConversionOutput } from './convert';
 import { buildConversion, deriveSearchLeaf, stripUserIds } from './convert';
-import { keyId, sha256 } from './encoding';
+import { keyId, keyScopeId, sha256 } from './encoding';
 import { ProductKeysError } from './errors';
 import { parseHeadV2 } from './head';
+import { parseDelegation } from './manifests';
 import { fingerprintBytes } from './pgp';
 import type { Availability } from './productBundle';
 import { sealProductBundle } from './productBundle';
@@ -109,6 +110,21 @@ describe('product key conversion', () => {
 		expect(calendar.dataManifestPages).toBe(1);
 		expect(parseHeadV2(out.activation.head).productDescriptors.map((d) => d.product)).toEqual(['app', 'calendar']);
 	});
+
+	it('carries the post-quantum key in the app bundle', async () => {
+		const f = await fixture();
+		const { privateKey: pq } = await openpgp.generateKey({ type: 'pqc', userIDs: [{ email: 'calloway3@thelemail.test' }], format: 'object', config: { v6Keys: true } });
+		const stripped = stripUserIds(pq);
+		const pqId = keyId(keyScopeId(accountId, 'internal-pq'), fingerprintBytes(pq));
+		f.input.history = [...f.input.history, { keyId: pqId, keyEpoch: 1, profileId: 'mail-pq-v1', publicKeyHash: await sha256(stripped), publicKeyBytes: stripped }];
+		f.input.availability.set(pqId, 'available');
+		f.input.pqKeys = [pq];
+		const out = await buildConversion(f.input);
+		const result = await readProductKeys({ ...readInput(f, out), mailKeys: [...f.keys, pq].map((k) => k.toPublic()) });
+		const app = result.products.find((p) => p.product === 'app')!;
+		expect(app.entries.find((e) => e.keyId === pqId)).toMatchObject({ purpose: 'mail.identity', held: true, keyEpoch: 1 });
+		expect(parseDelegation(out.activation.delegations[0].record).signingKeyId).toBe(f.history[2].keyId);
+	}, 60_000);
 
 	it('keeps roots and the key passphrase out of every bundle', async () => {
 		const f = await fixture();

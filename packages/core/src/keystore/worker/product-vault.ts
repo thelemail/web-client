@@ -7,6 +7,7 @@ import { SECRET_LEN } from '../productkeys/envelope';
 import { fail } from '../productkeys/errors';
 import type { Product } from '../productkeys/productBundle';
 import { ENTRY, isProduct } from '../productkeys/productBundle';
+import { PROFILE } from '../productkeys/profiles';
 import type { AccountKeyEntry, AliasKeyEntry, VaultState } from './state';
 import { fingerprintHexOf, recomputeAliasCurrent } from './state';
 
@@ -155,8 +156,15 @@ export async function productVaultState(accountId: string, email: string, vault:
 	let current: AccountKeyEntry | null = null;
 	let newest: AccountKeyEntry | null = null;
 	let searchLeaf: Uint8Array | undefined;
+	const pqKeys = new Map<string, AccountKeyEntry>();
+	let pqCurrent: AccountKeyEntry | null = null;
 	for (const k of vault.keys) {
-		if (k.purpose === IDENTITY_PURPOSE[vault.product]) {
+		if (vault.product === 'app' && k.purpose === ENTRY.mailIdentity && k.profileId === PROFILE.mailPQ) {
+			const privateKey = await openpgp.readPrivateKey({ binaryKey: k.material.slice() });
+			const entry: AccountKeyEntry = { keyVersion: k.keyEpoch, fingerprintHex: fingerprintHexOf(privateKey), privateKey, armoredEncrypted: '' };
+			pqKeys.set(entry.fingerprintHex, entry);
+			if (!pqCurrent || entry.keyVersion > pqCurrent.keyVersion) pqCurrent = entry;
+		} else if (k.purpose === IDENTITY_PURPOSE[vault.product]) {
 			const privateKey = await openpgp.readPrivateKey({ binaryKey: k.material.slice() });
 			const entry: AccountKeyEntry = { keyVersion: k.keyEpoch, fingerprintHex: fingerprintHexOf(privateKey), privateKey, armoredEncrypted: '' };
 			if (vault.product === 'app') accountKeys.set(entry.fingerprintHex, entry);
@@ -192,6 +200,7 @@ export async function productVaultState(accountId: string, email: string, vault:
 		keyVersion: vault.product === 'app' ? identity.keyVersion : 1,
 		aliasKeys,
 		aliasCurrent: new Map(),
+		...(pqCurrent ? { pq: { current: pqCurrent, keys: pqKeys } } : {}),
 		product: vault.product,
 		...(searchLeaf ? { searchLeaf } : {}),
 		...(vault.product === 'app' && vault.manifest ? { productRoot: vault.root.slice(), productKeyEpoch: vault.manifest.productKeyEpoch } : {})

@@ -35,6 +35,10 @@
 		| 'update_required'
 		| 'rejected'
 		| 'server_error'
+		| 'account_key_stale'
+		| 'crypto_generation_stale'
+		| 'account_key_unverified'
+		| 'account_key_unchecked'
 		| 'network';
 
 	interface Recipient {
@@ -222,6 +226,34 @@
 					actionIcon: faArrowsRotate,
 					onAction: onRetry
 				};
+			case 'account_key_stale':
+			case 'crypto_generation_stale':
+				return {
+					tone: 'pine',
+					ic: faKey,
+					title: msg.mail_send_err_key_changed_title(),
+					actionLabel: msg.common_retry(),
+					actionIcon: faArrowsRotate,
+					onAction: onRetry
+				};
+			case 'account_key_unverified':
+				return {
+					tone: 'warn',
+					ic: faShieldExclamation,
+					title: msg.mail_send_err_key_paused_title(),
+					actionLabel: msg.mail_send_err_back_to_draft(),
+					actionIcon: faPencil,
+					onAction: onDismiss
+				};
+			case 'account_key_unchecked':
+				return {
+					tone: 'warn',
+					ic: faKey,
+					title: msg.mail_send_err_key_unchecked_title(),
+					actionLabel: msg.common_retry(),
+					actionIcon: faArrowsRotate,
+					onAction: onRetry
+				};
 			case 'network':
 			default:
 				return {
@@ -271,6 +303,8 @@
 				{msg.mail_send_err_not_sent_text({ server: serverText })}
 			{:else if code === 'server_error'}
 				{msg.mail_send_err_server_text({ server: serverText })}
+			{:else if code === 'account_key_stale' || code === 'crypto_generation_stale' || code === 'account_key_unverified' || code === 'account_key_unchecked'}
+				{msg.mail_send_err_not_sent_text({ server: serverText })}
 			{:else}
 				{msg.mail_send_err_network_text()}
 			{/if}

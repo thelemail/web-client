@@ -14,6 +14,7 @@ vi.mock('./draft', () => ({
 	uploadDraftBundle: api.uploadDraftBundle
 }));
 
+import { ApiCallError } from '$core/api/types';
 import { DraftSaver, type DraftSource } from './draftSaver.svelte';
 import type { DraftDoc } from './draft';
 
@@ -77,7 +78,26 @@ describe('DraftSaver', () => {
 		expect(saver.persisted).toBe(false);
 		await saver.settle();
 		expect(saver.failed).toBe(false);
+		expect(saver.failure).toBeNull();
 		expect(saver.persisted).toBe(true);
+	});
+
+	it('says whether the server or this device stopped the save', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const state = { subject: 'Hi' };
+		const saver = new DraftSaver('acc-a', source(state));
+		api.putDraft.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		await saver.settle();
+		expect(saver.failure).toBe('network');
+		state.subject = 'Hi again';
+		api.buildDraftEnvelope.mockRejectedValueOnce(new Error('keystore encrypt failed'));
+		await saver.settle();
+		expect(saver.failure).toBe('device');
+		state.subject = 'Hi once more';
+		api.putDraft.mockRejectedValueOnce(new ApiCallError(503, null, 'down'));
+		await saver.settle();
+		expect(saver.failure).toBe('server');
+		expect(saver.failed).toBe(true);
 	});
 
 	it('skips a save when nothing changed since the last one', async () => {
