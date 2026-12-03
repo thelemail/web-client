@@ -30,6 +30,7 @@
 	import { readDelegations } from '$core/stores/readDelegations.svelte';
 	import type { ReadDelegation } from '$core/api/readDelegations';
 	import { auth } from '$core/stores/session.svelte';
+	import { accountKeys } from '$core/stores/accountKeys.svelte';
 	import { LABEL_PQ_V6 } from '$core/directory/labels';
 
 	interface Props {
@@ -47,9 +48,7 @@
 	let busyId = $state<string | null>(null);
 
 	const items = $derived(readDelegations.for(addressId));
-	const postQuantum = $derived(
-		auth.accountId ? auth.postQuantumFor(auth.accountId)?.writeProfile === 'mail-pq-v1' : false
-	);
+	const postQuantum = $derived(accountKeys.pqConfirmed);
 
 	function classicalCopy(d: ReadDelegation): boolean {
 		return postQuantum && d.mode !== 'plain' && d.state !== 'revoked' && d.keyAlgorithm !== LABEL_PQ_V6;
@@ -58,6 +57,10 @@
 
 	$effect(() => {
 		void readDelegations.load(addressId);
+	});
+
+	$effect(() => {
+		if (auth.accountId) void accountKeys.ready(auth.accountId);
 	});
 
 

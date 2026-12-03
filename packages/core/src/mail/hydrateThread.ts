@@ -226,7 +226,11 @@ async function fullEntry(
 					)) ?? signature;
 			}
 			if (!claimsOfficial && directory?.ok && directory.statement) {
-				signature = requirePostQuantum(signature, postQuantumSinceMillis(directory.statement));
+				signature = requirePostQuantum(
+					signature,
+					postQuantumSinceMillis(directory.statement),
+					item.storedAt ? Date.parse(item.storedAt) : undefined
+				);
 			}
 		} catch (err) {
 			if (!(err instanceof DecryptionError)) throw err;

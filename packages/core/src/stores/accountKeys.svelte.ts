@@ -1,5 +1,6 @@
 import { browser } from '$app/env';
 import { listMyKeys } from '$core/api/me';
+import { getMe } from '$core/api/auth';
 import { ApiCallError, type AccountKey, type AccountKeyListResponse } from '$core/api/types';
 import { keystore } from '$core/keystore/keystore-client';
 import type { AccountKeySummary } from '$core/keystore/protocol';
@@ -49,12 +50,14 @@ class AccountKeysStore {
 	authScheme = $state<'srp_v1' | 'opaque_v1' | null>(null);
 	error = $state<'history_incomplete' | 'account_keys_unavailable' | null>(null);
 	verification = $state<OwnKeyVerification>('unknown');
+	pqConfirmed = $state(false);
 	#accountId: string | null = null;
 	#ready = new Map<string, Promise<void>>();
 	#unsubscribe: (() => void) | null = null;
 	#verdicts = new Map<string, OwnKeyVerdict>();
 	#inflight = new Map<string, Promise<OwnKeyVerdict | null>>();
 	#primary = new Map<string, string>();
+	#announcedPq = new Map<string, boolean>();
 	#rechecks = new Map<string, { timer: ReturnType<typeof setTimeout>; attempt: number }>();
 	#channel: BroadcastChannel | null = null;
 
@@ -74,8 +77,14 @@ class AccountKeysStore {
 		const account = status?.accounts.find((a) => a.accountId === accountId);
 		if (!account?.unlocked || account.authScheme !== 'opaque_v1') return null;
 		await this.ready(accountId);
-		const keys = await this.#localKeys(accountId);
+		let keys = await this.#localKeys(accountId);
 		if (!keys) return null;
+		if (!keys.pqFingerprintHex && (await this.#pqAnnounced(accountId))) {
+			await this.load(accountId);
+			keys = await this.#localKeys(accountId);
+			if (!keys) return null;
+			if (!keys.pqFingerprintHex) return 'unverified';
+		}
 		let verdict = this.#verdicts.get(accountId) ?? null;
 		if (!verdict || !sameKeys(verdict, keys) || verdict.state === 'unreachable') {
 			verdict = await this.#verify(accountId, true);
@@ -91,6 +100,7 @@ class AccountKeysStore {
 		this.#unsubscribe = keystore.subscribe((b) => {
 			if (b.type === 'clearedAll') {
 				this.#ready.clear();
+				this.#announcedPq.clear();
 				for (const id of [...this.#verdicts.keys(), ...this.#rechecks.keys()]) this.#forget(id);
 				this.current = null;
 				this.history = [];
@@ -98,6 +108,7 @@ class AccountKeysStore {
 			}
 			if (b.type === 'locked' || b.type === 'cleared') {
 				this.#ready.delete(b.accountId);
+				if (b.type === 'cleared') this.#announcedPq.delete(b.accountId);
 				this.#forget(b.accountId);
 				if (b.accountId === this.#accountId) {
 					this.current = null;
@@ -166,9 +177,11 @@ class AccountKeysStore {
 		accountId: string,
 		keyFingerprint: string | undefined,
 		keyVersion: number | undefined,
-		primaryEmail?: string
+		primaryEmail?: string,
+		pqKeyFingerprint?: string
 	): void {
 		if (primaryEmail) this.#primary.set(accountId, primaryEmail.trim().toLowerCase());
+		this.#announcedPq.set(accountId, !!pqKeyFingerprint);
 		if (!browser || !keyFingerprint) return;
 		const mine = accountId === this.#accountId ? this.current : null;
 		if (mine && mine.fingerprintHex === keyFingerprint.toLowerCase() && mine.keyVersion === keyVersion) return;
@@ -223,6 +236,18 @@ class AccountKeysStore {
 		if (!checks) return;
 		const verdict = await this.#verify(accountId, again);
 		if (verdict?.state === 'unverified' && !again) await this.#fetch(accountId, true);
+	}
+
+	async #pqAnnounced(accountId: string): Promise<boolean> {
+		const noted = this.#announcedPq.get(accountId);
+		if (noted !== undefined) return noted;
+		try {
+			const me = await getMe(accountId);
+			this.#announcedPq.set(accountId, !!me.pqKeyFingerprint);
+			return !!me.pqKeyFingerprint;
+		} catch {
+			return false;
+		}
 	}
 
 	async #serverKeys(accountId: string): Promise<AccountKeyListResponse | null> {
@@ -312,6 +337,10 @@ class AccountKeysStore {
 		const verdict = this.#accountId ? this.#verdicts.get(this.#accountId) : undefined;
 		const current = this.current?.fingerprintHex;
 		this.verification = verdict && (!current || current === verdict.fingerprintHex) ? verdict.state : 'unknown';
+		this.pqConfirmed =
+			this.verification === 'verified' &&
+			!!this.pqKey &&
+			verdict?.pqFingerprintHex === this.pqKey.fingerprintHex.toLowerCase();
 	}
 
 	#scheduleRecheck(accountId: string): void {

@@ -50,7 +50,8 @@ describe('post-quantum signature policy agrees with trust', () => {
 			});
 			const verdict = requirePostQuantum(
 				await verdictFor(out.signatures, verificationKeys),
-				c.postQuantumSinceMs || undefined
+				c.postQuantumSinceMs || undefined,
+				c.receivedAtMs
 			);
 			expect({ state: verdict?.state, reason: verdict?.reason, postQuantum: verdict?.postQuantum === true }).toEqual({
 				state: c.expect.state,

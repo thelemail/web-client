@@ -7,6 +7,7 @@ const calls = vi.hoisted(() => ({
 	staleInternal: 0,
 	staleExternal: 0,
 	staleAccount: 0,
+	failExternal: 0,
 	aliasKeyLoads: [] as string[],
 	accountKeyLoads: [] as string[],
 	resolved: [] as { addresses: string[]; approved: unknown }[],
@@ -61,7 +62,7 @@ vi.mock('./send', () => {
 			if (input.scheduledAt) {
 				return { messageId: undefined as unknown as string, storedAt: '' };
 			}
-			return { messageId: 'internal-1', storedAt: '2026-01-01T00:00:00Z' };
+			return { messageId: `internal-${calls.internal.length}`, storedAt: '2026-01-01T00:00:00Z' };
 		}
 	};
 });
@@ -82,6 +83,11 @@ vi.mock('./sendExternal', () => ({
 	},
 	sendExternalMessage: async (input: Record<string, unknown>) => {
 		calls.external.push(input);
+		if (calls.failExternal > 0) {
+			calls.failExternal--;
+			const { SendError } = await import('./send');
+			throw new SendError('network', 'offline');
+		}
 		if (calls.staleExternal > 0) {
 			calls.staleExternal--;
 			const { SendError } = await import('./send');
@@ -102,7 +108,7 @@ vi.mock('$core/api/accounts', async () => {
 	};
 });
 
-import { dispatchSend, mixedScheduleMessage } from './sendDispatch';
+import { DeliveredLeg, dispatchSend, mixedScheduleMessage } from './sendDispatch';
 import { SendError } from './send';
 
 function party(address: string) {
@@ -118,6 +124,7 @@ beforeEach(() => {
 	calls.staleInternal = 0;
 	calls.staleExternal = 0;
 	calls.staleAccount = 0;
+	calls.failExternal = 0;
 	calls.aliasKeyLoads.length = 0;
 	calls.accountKeyLoads.length = 0;
 	calls.resolved.length = 0;
@@ -314,5 +321,100 @@ describe('dispatchSend bound to the approved encryption mode', () => {
 			{ approved: new Map([['friend@thelemail.test', 'internal']]) }
 		);
 		expect(calls.internal).toHaveLength(1);
+	});
+});
+
+describe('dispatchSend to a hosted address without an account', () => {
+	it('refuses instead of sending it as outside mail', async () => {
+		const err = await dispatchSend(
+			{
+				to: [party('someone@example.test'), party('Nobody@TheLemail.com')],
+				subject: 'hi',
+				body: 'hello'
+			},
+			{
+				approved: new Map([
+					['someone@example.test', 'cleartext'],
+					['nobody@thelemail.com', 'cleartext']
+				])
+			}
+		).catch((e) => e);
+
+		expect((err as SendError).code).toBe('recipient_unknown');
+		expect(calls.resolved).toHaveLength(0);
+		expect(calls.internal).toHaveLength(0);
+		expect(calls.external).toHaveLength(0);
+	});
+
+	it('refuses a temail.org address with no approval at all', async () => {
+		const err = await dispatchSend({ to: [party('nobody@temail.org.')], subject: 'hi', body: 'hello' }).catch(
+			(e) => e
+		);
+
+		expect((err as SendError).code).toBe('recipient_unknown');
+		expect(calls.external).toHaveLength(0);
+	});
+
+	it('still treats a lookalike domain as outside mail', async () => {
+		await dispatchSend({ to: [party('someone@notthelemail.com')], subject: 'hi', body: 'hello' });
+
+		expect(calls.external).toHaveLength(1);
+	});
+});
+
+describe('dispatchSend retrying a mixed send', () => {
+	const mixed = (body = 'hello', internal = 'friend@thelemail.test') => ({
+		to: [party(internal), party('outsider@example.test')],
+		subject: 'hi',
+		body
+	});
+
+	it('sends only the outside half again and links it to the copy already delivered', async () => {
+		const delivered = new DeliveredLeg();
+		calls.failExternal = 1;
+		await expect(dispatchSend(mixed(), { delivered })).rejects.toMatchObject({ code: 'network' });
+
+		await dispatchSend(mixed(), { delivered });
+
+		expect(calls.internal).toHaveLength(1);
+		expect(calls.external).toHaveLength(2);
+		expect(calls.external[1].sentMessageId).toBe('internal-1');
+	});
+
+	it('reuses the delivered half when a rotated alias key retries the outside half', async () => {
+		calls.staleExternal = 1;
+		await dispatchSend({ ...mixed(), fromEmail: 'mike@acme.test', fromAliasId: 'alias-1' }, { delivered: new DeliveredLeg() });
+
+		expect(calls.internal).toHaveLength(1);
+		expect(calls.external).toHaveLength(2);
+	});
+
+	it('sends everything again once the content was edited', async () => {
+		const delivered = new DeliveredLeg();
+		calls.failExternal = 1;
+		await dispatchSend(mixed(), { delivered }).catch(() => undefined);
+
+		await dispatchSend(mixed('hello again'), { delivered });
+
+		expect(calls.internal).toHaveLength(2);
+		expect(calls.external[1].sentMessageId).toBe('internal-2');
+	});
+
+	it('sends everything again once the hosted recipients changed', async () => {
+		const delivered = new DeliveredLeg();
+		calls.failExternal = 1;
+		await dispatchSend(mixed(), { delivered }).catch(() => undefined);
+
+		await dispatchSend(mixed('hello', 'other@thelemail.test'), { delivered });
+
+		expect(calls.internal).toHaveLength(2);
+	});
+
+	it('starts fresh after the whole send went through', async () => {
+		const delivered = new DeliveredLeg();
+		await dispatchSend(mixed(), { delivered });
+		await dispatchSend(mixed(), { delivered });
+
+		expect(calls.internal).toHaveLength(2);
 	});
 });

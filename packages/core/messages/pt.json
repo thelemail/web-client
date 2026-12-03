@@ -5219,6 +5219,8 @@
 	"settings_security_pq_password_caveat": "A proteção pós-quântica abrange a forma como as mensagens novas são cifradas. As suas chaves continuam a ser desbloqueadas com a palavra-passe, por isso uma palavra-passe longa e única é tão importante como antes.",
 	"settings_security_pq_profile_pq": "Pós-quântica",
 	"settings_security_pq_profile_classic": "Clássica",
+	"settings_security_pq_profile_unconfirmed": "Não confirmada",
+	"settings_security_pq_unconfirmed": "A sua conta protege o correio novo com proteção pós-quântica, mas este dispositivo ainda não confirmou a sua chave pós-quântica no diretório de chaves.",
 	"settings_security_pq_unavailable": "A proteção pós-quântica ainda não está disponível para esta conta.",
 	"settings_security_pq_paused": "A proteção pós-quântica está suspensa por agora. As suas mensagens continuam protegidas como até aqui.",
 	"settings_security_pq_outdated": "Atualize primeiro o Thelemail nestes dispositivos com sessão iniciada:",

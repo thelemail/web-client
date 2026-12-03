@@ -38,7 +38,7 @@
 	import RichEditor from './editor/RichEditor.svelte';
 	import EditorToolbar from './editor/EditorToolbar.svelte';
 	import { SendError, type ApprovedModes } from './send';
-	import { dispatchSend } from './sendDispatch';
+	import { DeliveredLeg, dispatchSend } from './sendDispatch';
 	import { acceptExternalKey } from '$core/api/externalKeys';
 	import { getMessage } from '$core/api/messages';
 	import type { MessageDetail } from '$core/api/types';
@@ -259,6 +259,7 @@
 	let status = $state<'idle' | 'sending'>('idle');
 	let err = $state<SendError | null>(null);
 	let attempts = $state(0);
+	const delivered = new DeliveredLeg();
 	let warn = $state(false);
 	let editor: Editor | null = $state(null);
 	let boxRef: HTMLDivElement | undefined = $state();
@@ -917,6 +918,7 @@
 				{
 					acceptedKeys,
 					approved,
+					delivered,
 					beforeRetry: async () => {
 						if (attachments.length > 0) {
 							await orchestrator.ensureRecipientCopies(attachments, recipientAddresses(), { acceptedKeys });

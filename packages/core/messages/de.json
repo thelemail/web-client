@@ -5219,6 +5219,8 @@
 	"settings_security_pq_password_caveat": "Post-Quanten-Schutz betrifft, wie neue Nachrichten verschlüsselt werden. Ihre Schlüssel werden weiterhin mit Ihrem Passwort entsperrt, daher ist ein langes, einzigartiges Passwort so wichtig wie zuvor.",
 	"settings_security_pq_profile_pq": "Post-Quanten",
 	"settings_security_pq_profile_classic": "Klassisch",
+	"settings_security_pq_profile_unconfirmed": "Nicht bestätigt",
+	"settings_security_pq_unconfirmed": "Ihr Konto schützt neue Mails post-quanten-sicher, aber dieses Gerät hat seinen Post-Quanten-Schlüssel noch nicht mit dem Schlüsselverzeichnis bestätigt.",
 	"settings_security_pq_unavailable": "Post-Quanten-Schutz ist für dieses Konto noch nicht verfügbar.",
 	"settings_security_pq_paused": "Post-Quanten-Schutz ist vorerst pausiert. Ihre Nachrichten bleiben so geschützt wie bisher.",
 	"settings_security_pq_outdated": "Aktualisieren Sie zuerst Thelemail auf diesen angemeldeten Geräten:",

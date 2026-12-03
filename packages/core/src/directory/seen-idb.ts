@@ -31,3 +31,19 @@ export async function upsertSeen(record: SeenRecord): Promise<void> {
 		req.onerror = () => reject(req.error);
 	});
 }
+
+export async function ownPostQuantumSeen(accountId: string): Promise<boolean> {
+	const prefix = `own:${accountId}:`;
+	const db = await openDb();
+	return new Promise((resolve, reject) => {
+		const tx = db.transaction(DIRECTORY_SEEN_STORE, 'readonly');
+		const req = tx.objectStore(DIRECTORY_SEEN_STORE).openCursor(IDBKeyRange.bound(prefix, `${prefix}￿`));
+		req.onsuccess = () => {
+			const cursor = req.result;
+			if (!cursor) return resolve(false);
+			if ((cursor.value as SeenRecord).pqKeyFingerprint) return resolve(true);
+			cursor.continue();
+		};
+		req.onerror = () => reject(req.error);
+	});
+}

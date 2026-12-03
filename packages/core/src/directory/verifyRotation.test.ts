@@ -30,6 +30,10 @@ vi.mock('./signing-key', () => ({
 }));
 vi.mock('./seen-idb', () => ({
 	getSeen: async (address: string) => h.seen.get(address) ?? null,
+	ownPostQuantumSeen: async (accountId: string) =>
+		[...h.seen.values()].some(
+			(r) => r.address.startsWith(`own:${accountId}:`) && !!(r as { pqKeyFingerprint?: string }).pqKeyFingerprint
+		),
 	upsertSeen: async (record: Seen) => {
 		h.seen.set(record.address, record);
 	}

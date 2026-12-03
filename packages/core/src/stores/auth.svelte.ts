@@ -61,7 +61,7 @@ auth.attach({
 	vaultOpened: (accountId) => void syncAddressUids(accountId),
 	woke: () => realtime.wake(),
 	profileLoaded: (me) =>
-		accountKeys.noteServerKey(me.accountId, me.keyFingerprint, me.keyVersion, me.email)
+		accountKeys.noteServerKey(me.accountId, me.keyFingerprint, me.keyVersion, me.email, me.pqKeyFingerprint)
 });
 
 if (browser) {

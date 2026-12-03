@@ -56,7 +56,7 @@
 	import { addresses } from '$core/stores/addresses.svelte';
 	import { signatures } from '$core/stores/signatures.svelte';
 	import { SendError, type ApprovedModes } from './send';
-	import { dispatchSend } from './sendDispatch';
+	import { DeliveredLeg, dispatchSend } from './sendDispatch';
 	import { acceptExternalKey } from '$core/api/externalKeys';
 	import type { RecipientEncStatus } from './RecipientField.svelte';
 	import { EncStatusTracker } from './encStatus.svelte';
@@ -180,6 +180,7 @@
 	let status = $state<'idle' | 'sending'>('idle');
 	let err = $state<SendError | null>(null);
 	let attempts = $state(0);
+	const delivered = new DeliveredLeg();
 	let sendOpen = $state(false);
 	let scheduleOpen = $state(false);
 	let pendingScheduledAt = $state<string | null>(null);
@@ -831,6 +832,7 @@
 				{
 					acceptedKeys,
 					approved,
+					delivered,
 					beforeRetry: async () => {
 						if (attachments.length > 0) {
 							await orchestrator.ensureRecipientCopies(attachments, recipientAddresses(), { acceptedKeys });

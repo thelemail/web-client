@@ -17,6 +17,10 @@ vi.mock('./signing-key', async () => {
 });
 vi.mock('./seen-idb', () => ({
 	getSeen: async (address: string) => h.seen.get(address) ?? null,
+	ownPostQuantumSeen: async (accountId: string) =>
+		[...h.seen.values()].some(
+			(r) => r.address.startsWith(`own:${accountId}:`) && !!(r as { pqKeyFingerprint?: string }).pqKeyFingerprint
+		),
 	upsertSeen: async (record: { address: string; version: number; keyFingerprint: string; pqKeyFingerprint?: string; firstSeenAt: number; lastSeenAt: number }) => {
 		h.seen.set(record.address, record);
 	}
@@ -217,6 +221,33 @@ describe('own statement keeps the post-quantum key this device holds', () => {
 		expect((await own(dual, pq)).state).toBe('verified');
 		const res = await own(classic);
 		expect(res).toMatchObject({ state: 'unverified', code: 'pq_key_removed' });
+	});
+
+	it('refuses a statement without a post-quantum key once another own address had one', async () => {
+		const now = Date.now();
+		h.seen.set(`own:${stmt.accountId}:other@thelemail.test`, {
+			address: `own:${stmt.accountId}:other@thelemail.test`,
+			version: 1,
+			keyFingerprint: external,
+			pqKeyFingerprint: pq,
+			firstSeenAt: now,
+			lastSeenAt: now
+		});
+		const res = await own(classic);
+		expect(res).toMatchObject({ state: 'unverified', code: 'pq_key_removed' });
+	});
+
+	it('does not carry a post-quantum key over from another account', async () => {
+		const now = Date.now();
+		h.seen.set('own:00000000-0000-4000-8000-000000000000:other@thelemail.test', {
+			address: 'own:00000000-0000-4000-8000-000000000000:other@thelemail.test',
+			version: 1,
+			keyFingerprint: external,
+			pqKeyFingerprint: pq,
+			firstSeenAt: now,
+			lastSeenAt: now
+		});
+		expect((await own(classic)).state).toBe('verified');
 	});
 
 	it('verifies a classical account', async () => {

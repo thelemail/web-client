@@ -5219,6 +5219,8 @@
   "settings_security_pq_password_caveat": "La protection post-quantique concerne la façon dont les nouveaux messages sont chiffrés. Vos clés se déverrouillent toujours avec votre mot de passe : un mot de passe long et unique compte autant qu’avant.",
   "settings_security_pq_profile_pq": "Post-quantique",
   "settings_security_pq_profile_classic": "Classique",
+  "settings_security_pq_profile_unconfirmed": "Non confirmé",
+  "settings_security_pq_unconfirmed": "Votre compte protège les nouveaux messages avec le post-quantique, mais cet appareil n’a pas encore confirmé sa clé post-quantique auprès de l’annuaire des clés.",
   "settings_security_pq_unavailable": "La protection post-quantique n’est pas encore disponible pour ce compte.",
   "settings_security_pq_paused": "La protection post-quantique est suspendue pour le moment. Vos messages restent protégés comme avant.",
   "settings_security_pq_outdated": "Mettez d’abord à jour Thelemail sur ces appareils connectés :",

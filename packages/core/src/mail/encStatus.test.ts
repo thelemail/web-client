@@ -37,6 +37,18 @@ describe('EncStatusTracker', () => {
 		expect(t.statusFor('taras@spribe.test')).toBe('failed');
 	});
 
+	it('never offers cleartext for a hosted address without an account', async () => {
+		api.classify.mockRejectedValue(Object.assign(new Error('no account'), { code: 'recipient_unknown' }));
+		api.lookup.mockRejectedValue(new ApiCallError(404, null, 'not found'));
+		const t = new EncStatusTracker();
+
+		await t.settle(['nobody@thelemail.com']);
+
+		expect(t.statusFor('nobody@thelemail.com')).toBe('failed');
+		expect(t.approvals(['nobody@thelemail.com']).size).toBe(0);
+		expect(api.lookup).not.toHaveBeenCalled();
+	});
+
 	it('settles on failed when classifying the address errors', async () => {
 		api.classify.mockRejectedValue(new Error('offline'));
 		const t = new EncStatusTracker();
