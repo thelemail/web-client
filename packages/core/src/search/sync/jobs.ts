@@ -9,7 +9,7 @@ import type { StepOutcome } from '../runtime/scheduler';
 import { Coverage, Dimension, Field, Role, SourceKind, type Attachment, type Participant, type SearchDocument } from '../sqlite/types';
 import { backoffDelay } from './backoff';
 import { MESSAGE_FLAGS, SIZE_VERSION, parsePreview, previewDocument, storedAtOf, type Preview, type PreviewOutcome } from './documents';
-import type { BridgeFailure, BridgeResult } from './protocol';
+import type { BodyValue, BridgeFailure, BridgeResult } from './protocol';
 import { KIND_NAME, QueueKind, QueueState, isDocumentKind, type AttachmentRow, type Pointers, type QueueKey, type QueueRow, type Revisions } from './store';
 
 export const SYNC_JOB = 'sync';
@@ -20,6 +20,8 @@ export const ATTACHMENT_JOB = 'attachments';
 const POLL_MS = 60_000;
 const DESCRIBE_BATCH = 50;
 const DOWNLOADS = 2;
+const BODY_BATCH = 50;
+const BODY_BATCH_BYTES = 8 * 1024 * 1024;
 const COPY_WAIT_MS = 30_000;
 const MAX_BODY_BYTES = 64 * 1024 * 1024;
 const MAX_FILE_CIPHERTEXT = 25 * 1024 * 1024;
@@ -524,11 +526,9 @@ function fullDocument(
 	};
 }
 
-async function extractMessage(ctx: JobContext, row: QueueRow, pointers: Extract<Pointers, { kind: 'message' }>, attempt: number): Promise<BodyResult> {
-	if (pointers.body.sizeBytes > MAX_BODY_BYTES) {
-		return { row, state: Coverage.resourceLimited, reason: 'size', coverage: [[Dimension.body, Coverage.resourceLimited]] };
-	}
-	const body = await ctx.bridge!.call({ op: 'body', pointer: pointers.body });
+type MessagePointers = Extract<Pointers, { kind: 'message' }>;
+
+async function extractMessage(ctx: JobContext, row: QueueRow, pointers: MessagePointers, body: BridgeResult<BodyValue>, attempt: number): Promise<BodyResult> {
 	if (!body.ok) return failureResult(row, body.failure, attempt);
 	const separate: Attachment[] = [];
 	let attachmentState: Coverage | null = null;
@@ -572,16 +572,106 @@ async function extractDraft(ctx: JobContext, row: QueueRow, pointers: Extract<Po
 	return { row, doc, state: bodyCoverage(ex.outcome), reason: ex.outcome === 'complete' ? null : ex.outcome };
 }
 
-async function extractOne(ctx: JobContext, row: QueueRow, attempt: number): Promise<BodyResult> {
+type BodyPlan =
+	| { type: 'done'; row: QueueRow; result: BodyResult }
+	| { type: 'message'; row: QueueRow; messageId: string; pointers: MessagePointers }
+	| { type: 'draft'; row: QueueRow; pointers: Extract<Pointers, { kind: 'draft' }> };
+
+type MessagePlan = Extract<BodyPlan, { type: 'message' }>;
+
+function messagePlan(row: QueueRow, messageId: string, pointers: MessagePointers): BodyPlan {
+	if (pointers.body.sizeBytes > MAX_BODY_BYTES) {
+		return { type: 'done', row, result: { row, state: Coverage.resourceLimited, reason: 'size', coverage: [[Dimension.body, Coverage.resourceLimited]] } };
+	}
+	return { type: 'message', row, messageId, pointers };
+}
+
+function planBody(ctx: JobContext, row: QueueRow): BodyPlan {
 	const p = row.pointers;
-	if (!p) return { row, state: Coverage.pending, reason: 'pointers', redescribe: true };
-	if (p.kind === 'message') return extractMessage(ctx, row, p, attempt);
-	if (p.kind === 'draft') return extractDraft(ctx, row, p, attempt);
-	if (!p.senderCopyMessageId) return { row, state: Coverage.unsupported, reason: null, coverage: [[Dimension.body, Coverage.unsupported]] };
+	const done = (result: Omit<BodyResult, 'row'>): BodyPlan => ({ type: 'done', row, result: { row, ...result } });
+	if (!p) return done({ state: Coverage.pending, reason: 'pointers', redescribe: true });
+	if (p.kind === 'message') return messagePlan(row, row.sourceId, p);
+	if (p.kind === 'draft') return { type: 'draft', row, pointers: p };
+	if (!p.senderCopyMessageId) return done({ state: Coverage.unsupported, reason: null, coverage: [[Dimension.body, Coverage.unsupported]] });
 	const copy = ctx.store.get({ kind: QueueKind.message, sourceId: p.senderCopyMessageId });
-	if (!copy || copy.state === QueueState.deleted) return { row, state: Coverage.unsupported, reason: 'copy', coverage: [[Dimension.body, Coverage.unsupported]] };
-	if (copy.pointers?.kind !== 'message') return { row, state: Coverage.pending, reason: 'copy', defer: { delay: COPY_WAIT_MS, reason: 'copy' } };
-	return extractMessage(ctx, row, copy.pointers, attempt);
+	if (!copy || copy.state === QueueState.deleted) return done({ state: Coverage.unsupported, reason: 'copy', coverage: [[Dimension.body, Coverage.unsupported]] });
+	if (copy.pointers?.kind !== 'message') return done({ state: Coverage.pending, reason: 'copy', defer: { delay: COPY_WAIT_MS, reason: 'copy' } });
+	return messagePlan(row, p.senderCopyMessageId, copy.pointers);
+}
+
+function bodyChunks(plans: MessagePlan[]): MessagePlan[][] {
+	const chunks: MessagePlan[][] = [];
+	let chunk: MessagePlan[] = [];
+	let bytes = 0;
+	for (const plan of plans) {
+		const size = plan.pointers.body.sizeBytes;
+		if (chunk.length > 0 && (chunk.length >= BODY_BATCH || bytes + size > BODY_BATCH_BYTES)) {
+			chunks.push(chunk);
+			chunk = [];
+			bytes = 0;
+		}
+		chunk.push(plan);
+		bytes += size;
+	}
+	if (chunk.length > 0) chunks.push(chunk);
+	return chunks;
+}
+
+async function fetchBodies(ctx: JobContext, plans: MessagePlan[]): Promise<{ bodies: Map<MessagePlan, BridgeResult<BodyValue>>; failure: BridgeFailure | null }> {
+	const bodies = new Map<MessagePlan, BridgeResult<BodyValue>>();
+	let failure: BridgeFailure | null = null;
+	for (const chunk of bodyChunks(plans)) {
+		if (failure) {
+			for (const plan of chunk) bodies.set(plan, { ok: false, failure });
+			continue;
+		}
+		const single = chunk.length === 1 && chunk[0].pointers.body.sizeBytes > BODY_BATCH_BYTES;
+		if (single) {
+			const body = await ctx.bridge!.call({ op: 'body', pointer: chunk[0].pointers.body });
+			bodies.set(chunk[0], body);
+			if (!body.ok && (transient(body.failure) || body.failure.code === 'vault_locked')) failure = body.failure;
+			continue;
+		}
+		const res = await ctx.bridge!.call({ op: 'bodies', items: chunk.map((p) => ({ messageId: p.messageId, pointer: p.pointers.body })) });
+		if (!res.ok) {
+			failure = transient(res.failure) || res.failure.code === 'vault_locked' ? res.failure : { code: 'retry', retryAfterSeconds: null };
+			for (const plan of chunk) bodies.set(plan, { ok: false, failure });
+			continue;
+		}
+		chunk.forEach((plan, i) => bodies.set(plan, res.value[i] ?? { ok: false, failure: { code: 'retry', retryAfterSeconds: null } }));
+	}
+	return { bodies, failure };
+}
+
+async function pooled<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+	const out = new Array<R>(items.length);
+	let next = 0;
+	const worker = async () => {
+		while (next < items.length) {
+			const i = next++;
+			out[i] = await fn(items[i]);
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+	return out;
+}
+
+async function extractRound(ctx: JobContext, rows: QueueRow[], attempt: number): Promise<{ results: BodyResult[]; failed: boolean }> {
+	const plans = rows.map((row) => planBody(ctx, row));
+	const { bodies, failure } = await fetchBodies(
+		ctx,
+		plans.filter((p): p is MessagePlan => p.type === 'message')
+	);
+	const results = await pooled(plans, DOWNLOADS, (plan) => {
+		if (plan.type === 'done') return Promise.resolve(plan.result);
+		if (plan.type === 'draft') return failure ? Promise.resolve(failureResult(plan.row, failure, attempt)) : extractDraft(ctx, plan.row, plan.pointers, attempt);
+		return extractMessage(ctx, plan.row, plan.pointers, bodies.get(plan)!, attempt);
+	});
+	if (failure) {
+		const delay = backoffDelay(attempt, retryAfter(failure));
+		for (const r of results) if (r.defer && r.defer.reason === failure.code) r.defer.delay = delay;
+	}
+	return { results, failed: failure !== null };
 }
 
 export const bodyJob: JobFactory = (ctx) => {
@@ -599,20 +689,21 @@ export const bodyJob: JobFactory = (ctx) => {
 			while (!step.shouldYield() && !batch.full && !stop) {
 				const now = ctx.now();
 				const rows = ctx.store
-					.toExtract(taken.size + DOWNLOADS, now)
+					.toExtract(taken.size + BODY_BATCH, now)
 					.filter((r) => !taken.has(`${r.kind}:${r.sourceId}`))
-					.slice(0, DOWNLOADS);
+					.slice(0, BODY_BATCH);
 				if (rows.length === 0) break;
 				for (const r of rows) taken.add(`${r.kind}:${r.sourceId}`);
-				const done = await Promise.all(rows.map((row) => extractOne(ctx, row, attempt)));
-				for (const res of done) {
+				const round = await extractRound(ctx, rows, attempt);
+				for (const res of round.results) {
 					if (res.stop) stop = true;
-					if (res.defer) attempt++;
-					else attempt = 0;
 					results.push(res);
 					if (res.doc) batch.add(res.doc, null);
 					else batch.advance(null);
 				}
+				if (round.failed || round.results.some((r) => r.defer && r.reason !== 'copy')) attempt++;
+				else attempt = 0;
+				if (round.failed) stop = true;
 			}
 			const now = ctx.now();
 			const committed = await batch.commit(() => {

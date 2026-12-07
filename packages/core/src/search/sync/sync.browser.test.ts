@@ -199,9 +199,9 @@ describe('source sync', () => {
 		expect(secret.matches).toBe(0);
 		expect(secret.incomplete).toBeGreaterThan(0);
 		expect((await search(a, 'larger:1')).matches).toBe(62);
-		const allowed = new Set(['barrier', 'snapshot', 'changes', 'describe', 'preview', 'body', 'draft', 'attachment']);
+		const allowed = new Set(['barrier', 'snapshot', 'changes', 'describe', 'preview', 'bodies', 'draft', 'attachment']);
 		expect(server.ops.filter((op) => !allowed.has(op))).toEqual([]);
-		expect(server.ops).toContain('body');
+		expect(server.ops).toContain('bodies');
 		expect(server.ops).toContain('draft');
 	}, SLOW_MS);
 
@@ -308,6 +308,32 @@ describe('source sync', () => {
 		expect((await search(a, 'buoy')).ids).toEqual(['fresh']);
 	}, SLOW_MS);
 
+	it('fetches a large backfill in batches', async () => {
+		const server = new FakeSource();
+		seed(server, 600);
+		const a = rig(server).client();
+		a.start();
+		const done = await until(a, idle, SLOW_MS);
+		expect(bodies(done)).toEqual({ [Coverage.complete]: 600 });
+		expect(server.ops.filter((op) => op === 'body')).toEqual([]);
+		expect(server.ops.filter((op) => op === 'bodies').length).toBeLessThanOrEqual(13);
+		expect(server.bodyReads).toBe(600);
+	}, SLOW_MS);
+
+	it('stops a body pass when the edge refuses it and finishes later', async () => {
+		const server = new FakeSource();
+		seed(server, 120);
+		server.blocked = 2;
+		const a = rig(server).client();
+		a.start();
+		const done = await until(a, idle, SLOW_MS);
+		expect(bodies(done)).toEqual({ [Coverage.complete]: 120 });
+		const calls = server.ops.filter((op) => op === 'bodies').length;
+		expect(calls).toBeGreaterThanOrEqual(5);
+		expect(calls).toBeLessThanOrEqual(6);
+		expect(server.bodyReads).toBe(120);
+	}, SLOW_MS);
+
 	it('resumes after the worker is killed mid-backfill without duplicates', async () => {
 		const server = new FakeSource();
 		seed(server, 600);
@@ -319,7 +345,7 @@ describe('source sync', () => {
 		await until(a, (s) => (s.status?.sync?.queue.bodies[Coverage.complete] ?? 0) >= 250, SLOW_MS);
 		r.workers[0].terminate();
 		await a.shutdown();
-		const opsBefore = server.ops.filter((op) => op === 'body').length;
+		const readsBefore = server.bodyReads;
 		const b = r.client();
 		b.start();
 		const resumed = await until(b, (s) => s.phase === 'ready');
@@ -327,7 +353,7 @@ describe('source sync', () => {
 		const done = await until(b, idle, SLOW_MS);
 		expect(done.status!.sources).toBe(600);
 		expect(bodies(done)).toEqual({ [Coverage.complete]: 600 });
-		expect(server.ops.filter((op) => op === 'body').length - opsBefore).toBeLessThan(600);
+		expect(server.bodyReads - readsBefore).toBeLessThan(600);
 		expect((await search(b, 'lighthouse')).matches).toBe(600);
 		expect((await search(b, '"number 42"')).ids).toEqual(['m042']);
 	}, SLOW_MS * 2);
