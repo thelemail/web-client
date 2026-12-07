@@ -177,7 +177,7 @@ async function mailbox(server: FakeSource, n: number): Promise<{ ids: string[]; 
 	return { ids, bundle };
 }
 
-const BODY_OPS = new Set(['body', 'attachmentBytes', 'draft', 'draftAttachment']);
+const BODY_OPS = new Set(['body', 'bodies', 'attachmentBytes', 'draft', 'draftAttachment']);
 
 describe('search artifact sync', () => {
 	it('uploads one padded document per message and lets a second browser skip every body', async (ctx) => {
@@ -233,10 +233,13 @@ describe('search artifact sync', () => {
 		server.cloud.tamper(ids[0]);
 		server.cloud.swap(ids[1], ids[2]);
 
+		const reads = server.bodyReads;
 		const b = browser(server, vault);
 		b.client.start();
 		const done = await until(b.client, synced(server));
-		expect(b.ops.filter((op) => op === 'body')).toHaveLength(3);
+		expect(b.ops.filter((op) => op === 'body')).toEqual([]);
+		expect(b.ops.filter((op) => op === 'bodies')).toHaveLength(1);
+		expect(server.bodyReads - reads).toBe(3);
 		expect(done.status!.artifacts!.rejected).toBe(3);
 		expect(done.status!.artifacts!.hydrated).toBe(4);
 		expect(await search(b.client, 'lighthouse')).toEqual([...ids].sort());

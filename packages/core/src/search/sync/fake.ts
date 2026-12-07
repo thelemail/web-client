@@ -1,4 +1,5 @@
 import type {
+	BlobPointer,
 	SearchArtifactFetchItem,
 	SearchArtifactInfo,
 	SearchArtifactKey,
@@ -14,7 +15,7 @@ import type {
 import { ApiCallError } from '../../api/types';
 import { parse } from '../extract/parse';
 import type { JobInput, JobOutcome, JobTicket } from '../parser/protocol';
-import type { BridgeMessage, BridgeReply, BridgeResult } from './protocol';
+import type { BodyValue, BridgeMessage, BridgeReply, BridgeResult } from './protocol';
 import type { BridgeHooks } from './serve';
 
 export interface FakeMessage {
@@ -160,6 +161,8 @@ export class FakeSource {
 	pageSize = 25;
 	locked = new Set<string>();
 	ops: string[] = [];
+	bodyReads = 0;
+	blocked = 0;
 	cloud = new FakeCloud();
 	#sources = new Map<string, Source>();
 	#journal: SearchSourceChangeEntry[] = [];
@@ -266,6 +269,18 @@ export class FakeSource {
 	resume(): void {
 		this.#release?.();
 		this.#gate = null;
+	}
+
+	#body(pointer: BlobPointer): BridgeResult<BodyValue> {
+		this.bodyReads++;
+		const id = pointer.path.split('/')[3];
+		const kind = pointer.path.split('/')[2].replace(/s$/, '') as SearchSourceKind;
+		const s = this.#sources.get(this.#k(kind, id));
+		if (!s || s.state !== 'live') return { ok: false, failure: { code: 'gone' } };
+		if (pointer.sha256 !== `rev-${s.contentRevision}`) return { ok: false, failure: { code: 'changed' } };
+		if (s.message?.key && this.locked.has(s.message.key)) return { ok: false, failure: { code: 'locked' } };
+		const mime = enc.encode(s.message!.mime.replace(/\n/g, '\r\n'));
+		return { ok: true, value: { storedBytes: mime.length, mime } };
 	}
 
 	#bodyPointer(s: Source) {
@@ -426,16 +441,14 @@ export class FakeSource {
 				if (parsed.key && this.locked.has(parsed.key)) return { ok: false, failure: { code: 'locked' } };
 				return { ok: true, value: JSON.stringify(parsed.preview) };
 			}
-			case 'body': {
-				const id = r.pointer.path.split('/')[3];
-				const kind = r.pointer.path.split('/')[2].replace(/s$/, '') as SearchSourceKind;
-				const s = this.#sources.get(this.#k(kind, id));
-				if (!s || s.state !== 'live') return { ok: false, failure: { code: 'gone' } };
-				if (r.pointer.sha256 !== `rev-${s.contentRevision}`) return { ok: false, failure: { code: 'changed' } };
-				if (s.message?.key && this.locked.has(s.message.key)) return { ok: false, failure: { code: 'locked' } };
-				const mime = enc.encode(s.message!.mime.replace(/\n/g, '\r\n'));
-				return { ok: true, value: { storedBytes: mime.length, mime } };
-			}
+			case 'body':
+				return this.#body(r.pointer);
+			case 'bodies':
+				if (this.blocked > 0) {
+					this.blocked--;
+					return { ok: false, failure: { code: 'retry', retryAfterSeconds: null } };
+				}
+				return { ok: true, value: r.items.map((item) => this.#body(item.pointer)) };
 			case 'draft': {
 				const s = this.#sources.get(this.#k('draft', r.draftId));
 				if (!s || s.state !== 'live') return { ok: false, failure: { code: 'gone' } };

@@ -1,11 +1,11 @@
-import { FrameError, fetchSearchArtifacts, listSearchArtifacts, uploadSearchArtifacts } from '../../api/searchSync';
+import { FrameError, fetchMessageBodies, fetchSearchArtifacts, listSearchArtifacts, uploadSearchArtifacts } from '../../api/searchSync';
 import { describeSources, getSourceBarrier, listSourceChanges, listSourceSnapshot, type SourceResult } from '../../api/searchSources';
 import { getDraft } from '../../api/drafts';
 import { ApiCallError } from '../../api/types';
-import { BlobChangedError, DecryptionError, decryptPreviewRaw, decryptStoredBody } from '../../mail/decrypt';
+import { BlobChangedError, DecryptionError, decryptPreviewRaw, decryptStoredBody, openStoredBody } from '../../mail/decrypt';
 import { AttachmentError, decryptAttachmentFull, fetchAttachmentHeader } from '../../mail/attachments';
 import { loadDraftDoc, restoreDraftAttachments } from '../../mail/draft';
-import type { BridgeFailure, BridgeMessage, BridgeReply, BridgeRequest, BridgeResult, BridgeValues } from './protocol';
+import type { BodyRequest, BodyValue, BridgeFailure, BridgeMessage, BridgeReply, BridgeRequest, BridgeResult, BridgeValues } from './protocol';
 
 const EXPIRED = new Set(['source_cursor_expired', 'source_snapshot_expired']);
 const GENERATION = new Set(['search_sync_disabled', 'search_generation_changed', 'search_product_epoch_stale', 'search_generation_used']);
@@ -57,6 +57,7 @@ export function failureOf(error: unknown): BridgeFailure {
 		if (code && GENERATION.has(code)) return { code: 'generation' };
 		if (error.status === 507 || code === 'search_capacity_exceeded') return { code: 'full' };
 		if (error.status === 404) return { code: 'gone' };
+		if (error.status === 403 && !error.envelope) return { code: 'retry', retryAfterSeconds: error.retryAfterSeconds };
 		if (error.status === 0 || error.status === 401 || error.status === 408 || error.status === 429 || error.status >= 500) {
 			return { code: 'retry', retryAfterSeconds: error.retryAfterSeconds };
 		}
@@ -66,6 +67,23 @@ export function failureOf(error: unknown): BridgeFailure {
 	if (error instanceof TypeError || (error instanceof DOMException && error.name === 'AbortError')) return { code: 'retry', retryAfterSeconds: null };
 	if (error instanceof SyntaxError) return { code: 'failed', reason: 'malformed' };
 	return { code: 'failed', reason: 'unknown' };
+}
+
+async function storedBodies(accountId: string, requests: BodyRequest[]): Promise<BridgeResult<BodyValue>[]> {
+	const fetched = new Map((await fetchMessageBodies(accountId, requests.map((r) => r.messageId))).map((f) => [f.item.id, f]));
+	const out: BridgeResult<BodyValue>[] = [];
+	for (const { messageId, pointer } of requests) {
+		const f = fetched.get(messageId);
+		try {
+			if (!f || f.item.status === 'gone') out.push({ ok: false, failure: { code: 'gone' } });
+			else if (f.item.status === 'deferred') out.push({ ok: false, failure: { code: 'retry', retryAfterSeconds: null } });
+			else if (f.item.status === 'single' || !f.bytes) out.push({ ok: true, value: await decryptStoredBody(accountId, pointer) });
+			else out.push({ ok: true, value: await openStoredBody(accountId, pointer, f.bytes) });
+		} catch (error) {
+			out.push({ ok: false, failure: failureOf(error) });
+		}
+	}
+	return out;
 }
 
 function source<T>(res: SourceResult<T>): BridgeResult<T> {
@@ -88,6 +106,8 @@ async function perform(accountId: string, r: BridgeRequest): Promise<BridgeResul
 			const body = await decryptStoredBody(accountId, r.pointer);
 			return { ok: true, value: body };
 		}
+		case 'bodies':
+			return { ok: true, value: await storedBodies(accountId, r.items) };
 		case 'draft': {
 			const detail = await getDraft(r.draftId, accountId);
 			if (detail.body.sha256 !== r.pointer.sha256 || detail.body.sizeBytes !== r.pointer.sizeBytes) return { ok: false, failure: { code: 'changed' } };
@@ -128,12 +148,28 @@ async function perform(accountId: string, r: BridgeRequest): Promise<BridgeResul
 	}
 }
 
+type Payload = { mime?: Uint8Array; json?: Uint8Array; bytes?: Uint8Array | null } | null;
+
+function payloadOf(v: unknown): Uint8Array | null {
+	const p = v as Payload;
+	return p?.mime ?? p?.json ?? p?.bytes ?? null;
+}
+
+function unwrapped(v: unknown): unknown {
+	if (!v || typeof v !== 'object' || !('ok' in v)) return v;
+	const r = v as BridgeResult<unknown>;
+	return r.ok ? r.value : null;
+}
+
 function transfers(result: BridgeResult<unknown>): Transferable[] {
 	if (!result.ok) return [];
-	if (Array.isArray(result.value)) return (result.value as { bytes?: Uint8Array | null }[]).flatMap((v) => (v.bytes ? [v.bytes.buffer] : []));
-	const v = result.value as { mime?: Uint8Array; json?: Uint8Array; bytes?: Uint8Array };
-	const bytes = v?.mime ?? v?.json ?? v?.bytes;
-	return bytes ? [bytes.buffer] : [];
+	const values = Array.isArray(result.value) ? (result.value as unknown[]).map(unwrapped) : [result.value];
+	const buffers = new Set<ArrayBufferLike>();
+	for (const v of values) {
+		const bytes = payloadOf(v);
+		if (bytes) buffers.add(bytes.buffer);
+	}
+	return [...buffers] as Transferable[];
 }
 
 export function serveBridge(accountId: string, port: MessagePort, hooks: BridgeHooks = {}): () => void {

@@ -33,6 +33,11 @@ export interface BodyValue {
 	mime: Uint8Array;
 }
 
+export interface BodyRequest {
+	messageId: string;
+	pointer: BlobPointer;
+}
+
 export interface DraftValue {
 	storedBytes: number;
 	json: Uint8Array;
@@ -59,6 +64,7 @@ export type BridgeRequest =
 	| { op: 'describe'; items: SearchSourceDescriptorRequestItem[] }
 	| { op: 'preview'; data: string; keyFingerprint?: string }
 	| { op: 'body'; pointer: BlobPointer }
+	| { op: 'bodies'; items: BodyRequest[] }
 	| { op: 'draft'; draftId: string; pointer: BlobPointer }
 	| { op: 'attachment'; pointer: BlobPointer }
 	| { op: 'attachmentBytes'; pointer: BlobPointer }
@@ -74,6 +80,7 @@ export interface BridgeValues {
 	describe: SearchSourceDescriptorResponse;
 	preview: string;
 	body: BodyValue;
+	bodies: BridgeResult<BodyValue>[];
 	draft: DraftValue;
 	attachment: AttachmentValue;
 	attachmentBytes: FileValue;

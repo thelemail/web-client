@@ -1,6 +1,7 @@
 import { apiFetch, apiFetchWithStatus, apiRawFetch } from './client';
 import {
 	ApiCallError,
+	type MessageBodyFetchItem,
 	type SearchArtifactFetchItem,
 	type SearchArtifactKey,
 	type SearchArtifactPage,
@@ -114,6 +115,22 @@ export async function fetchSearchArtifacts(accountId: string, generationId: stri
 	const { manifest, items } = decodeFrames<{ items: SearchArtifactFetchItem[] }>(raw, (m) => {
 		if (!Array.isArray(m?.items)) throw new FrameError('malformed manifest');
 		return m.items.filter((i) => i.status === 'ready').map((i) => i.length ?? -1);
+	});
+	let next = 0;
+	return manifest.items.map((item) => ({ item, bytes: item.status === 'ready' ? items[next++] : null }));
+}
+
+export interface FetchedMessageBody {
+	item: MessageBodyFetchItem;
+	bytes: Uint8Array | null;
+}
+
+export async function fetchMessageBodies(accountId: string, ids: readonly string[]): Promise<FetchedMessageBody[]> {
+	const resp = await apiRawFetch('/v1/messages/bodies', { method: 'POST', body: JSON.stringify({ ids }), contentType: 'application/json' }, { accountId });
+	const raw = new Uint8Array(await resp.arrayBuffer());
+	const { manifest, items } = decodeFrames<{ items: MessageBodyFetchItem[] }>(raw, (m) => {
+		if (!Array.isArray(m?.items)) throw new FrameError('malformed manifest');
+		return m.items.filter((i) => i.status === 'ready').map((i) => i.body?.sizeBytes ?? -1);
 	});
 	let next = 0;
 	return manifest.items.map((item) => ({ item, bytes: item.status === 'ready' ? items[next++] : null }));

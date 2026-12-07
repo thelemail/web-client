@@ -176,6 +176,14 @@ export interface BlobPointer {
 	keyFingerprint?: string;
 }
 
+export type MessageBodyFetchStatus = 'ready' | 'gone' | 'deferred' | 'single';
+
+export interface MessageBodyFetchItem {
+	id: string;
+	status: MessageBodyFetchStatus;
+	body?: BlobPointer;
+}
+
 export type SearchSourceKind = 'message' | 'draft' | 'scheduled' | 'collection' | 'alias';
 export type SearchSourceState = 'live' | 'held' | 'deleted';
 export type SearchSourceChange = 'created' | 'held' | 'activated' | 'content' | 'metadata' | 'deleted' | 'invalidated';

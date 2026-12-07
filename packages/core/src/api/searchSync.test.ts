@@ -6,9 +6,13 @@ vi.mock('$app/env/public', () => ({
 }));
 vi.mock('$platform', () => ({ platform: {} }));
 vi.mock('$core/realtime/device', () => ({ deviceId: () => 'device-1' }));
+vi.mock('../mail/decrypt', () => ({ BlobChangedError: class extends Error {}, DecryptionError: class extends Error {} }));
+vi.mock('../mail/attachments', () => ({ AttachmentError: class extends Error {} }));
+vi.mock('../mail/draft', () => ({}));
 
 import { registerAuthRouter, registerTransport } from './client';
-import { FrameError, createSearchGeneration, decodeFrames, encodeFrames, fetchSearchArtifacts, uploadSearchArtifacts } from './searchSync';
+import { failureOf } from '../search/sync/serve';
+import { FrameError, createSearchGeneration, decodeFrames, encodeFrames, fetchMessageBodies, fetchSearchArtifacts, uploadSearchArtifacts } from './searchSync';
 import type { SearchArtifactKey } from './types';
 
 const ACCOUNT = 'acct-1';
@@ -101,6 +105,50 @@ describe('fetchSearchArtifacts', () => {
 		const raw = await framed({ items: [{ ...key, status: 'ready', length: 4096 }] }, [new Uint8Array(4096)]);
 		transport.mockResolvedValue(new Response(raw.subarray(0, raw.byteLength - 10), { status: 200 }));
 		await expect(fetchSearchArtifacts(ACCOUNT, GEN, [key])).rejects.toThrow(FrameError);
+	});
+});
+
+describe('fetchMessageBodies', () => {
+	it('pairs ready bodies with their bytes in manifest order', async () => {
+		const first = new Uint8Array(300).fill(1);
+		const second = new Uint8Array(20).fill(2);
+		const pointer = (id: string, sizeBytes: number) => ({ path: `/v1/messages/${id}/body`, sizeBytes, sha256: 'ab'.repeat(32) });
+		const manifest = {
+			items: [
+				{ id: 'm1', status: 'ready', body: pointer('m1', 300) },
+				{ id: 'm2', status: 'gone' },
+				{ id: 'm3', status: 'single', body: pointer('m3', 9 << 20) },
+				{ id: 'm4', status: 'ready', body: pointer('m4', 20) },
+				{ id: 'm5', status: 'deferred', body: pointer('m5', 10) }
+			]
+		};
+		transport.mockResolvedValue(new Response(await framed(manifest, [first, second]), { status: 200 }));
+		const out = await fetchMessageBodies(ACCOUNT, ['m1', 'm2', 'm3', 'm4', 'm5']);
+		expect(out.map((o) => [o.item.id, o.item.status, o.bytes?.length ?? null])).toEqual([
+			['m1', 'ready', 300],
+			['m2', 'gone', null],
+			['m3', 'single', null],
+			['m4', 'ready', 20],
+			['m5', 'deferred', null]
+		]);
+		const [url, init] = transport.mock.calls[0];
+		expect(String(url)).toBe('https://api.test/v1/messages/bodies');
+		expect(JSON.parse(init.body as string)).toEqual({ ids: ['m1', 'm2', 'm3', 'm4', 'm5'] });
+	});
+
+	it('throws when a ready body is cut short', async () => {
+		const raw = await framed({ items: [{ id: 'm1', status: 'ready', body: { path: '/v1/messages/m1/body', sizeBytes: 64 } }] }, [new Uint8Array(64)]);
+		transport.mockResolvedValue(new Response(raw.subarray(0, raw.byteLength - 1), { status: 200 }));
+		await expect(fetchMessageBodies(ACCOUNT, ['m1'])).rejects.toThrow(FrameError);
+	});
+
+	it('retries a refusal from the edge and fails a refusal from the platform', async () => {
+		transport.mockResolvedValueOnce(new Response('Forbidden', { status: 403, headers: { 'Content-Type': 'text/plain', Server: 'Caddy' } }));
+		const edge = await fetchMessageBodies(ACCOUNT, ['m1']).catch((e: unknown) => e);
+		expect(failureOf(edge)).toEqual({ code: 'retry', retryAfterSeconds: null });
+		transport.mockResolvedValueOnce(Response.json({ error: { code: 'forbidden', message: 'no' } }, { status: 403 }));
+		const platform = await fetchMessageBodies(ACCOUNT, ['m1']).catch((e: unknown) => e);
+		expect(failureOf(platform)).toEqual({ code: 'failed', reason: 'unknown' });
 	});
 });
 
