@@ -185,7 +185,10 @@ async function matchesPointer(ciphertext: Uint8Array, pointer: BlobPointer): Pro
 
 export async function decryptStoredBody(accountId: string, pointer: BlobPointer, signal?: AbortSignal): Promise<StoredBody> {
 	const resp = await apiBlobFetch(pointer.path, { accountId, signal });
-	const ciphertext = new Uint8Array(await resp.arrayBuffer());
+	return openStoredBody(accountId, pointer, new Uint8Array(await resp.arrayBuffer()));
+}
+
+export async function openStoredBody(accountId: string, pointer: BlobPointer, ciphertext: Uint8Array): Promise<StoredBody> {
 	if (!(await matchesPointer(ciphertext, pointer))) throw new BlobChangedError();
 	const keyFingerprintHex = pointer.keyFingerprint ? b64ToHex(pointer.keyFingerprint) : undefined;
 	const stored = await withAliasKeys(accountId, async () => {
