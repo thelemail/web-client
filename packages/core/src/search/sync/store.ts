@@ -55,6 +55,15 @@ export interface CoverageCount {
 	count: number;
 }
 
+export const MAX_FAILURES = 3;
+
+export const ORPHANS = ['unqueued', 'gone', 'held', 'revision', 'unextracted', 'rows'] as const;
+export type Orphan = (typeof ORPHANS)[number];
+
+export interface OrphanSource extends QueueKey {
+	orphan: Orphan;
+}
+
 export interface QueueCounts {
 	total: number;
 	undescribed: number;
@@ -62,6 +71,8 @@ export interface QueueCounts {
 	waiting: number;
 	bodies: Partial<Record<Coverage, number>>;
 	attachments: Partial<Record<Coverage, number>>;
+	orphans: Partial<Record<Orphan, number>>;
+	repaired: Partial<Record<Orphan, number>>;
 }
 
 export interface AttachmentRow extends QueueKey {
@@ -193,7 +204,7 @@ export class SyncStore {
 
 	extracted(key: QueueKey, contentRev: number, state: Coverage, epoch: number, reason: string | null): void {
 		this.#exec(
-			`UPDATE source_queue SET extracted_rev = ?, body_state = ?, extractor_epoch = ?, reason = ?, attempts = 0, next_at = 0,
+			`UPDATE source_queue SET extracted_rev = ?, body_state = ?, extractor_epoch = ?, reason = ?, attempts = 0, failures = 0, next_at = 0,
 				artifact_state = CASE WHEN kind = ? AND ? = ? THEN ? ELSE ? END
 			WHERE kind = ? AND source_id = ? AND content_rev = ? AND state != 2`,
 			[contentRev, state, epoch, reason, QueueKind.message, state, Coverage.complete, ArtifactState.due, ArtifactState.clean, key.kind, key.sourceId, contentRev]
@@ -207,6 +218,13 @@ export class SyncStore {
 			key.kind,
 			key.sourceId
 		]);
+	}
+
+	strike(key: QueueKey, contentRev: number, reason: string): number {
+		this.#exec('UPDATE source_queue SET failures = failures + 1, reason = ? WHERE kind = ? AND source_id = ? AND content_rev = ?', [reason, key.kind, key.sourceId, contentRev]);
+		return Number(
+			this.#db.selectValue('SELECT failures FROM source_queue WHERE kind = ? AND source_id = ? AND content_rev = ?', [key.kind, key.sourceId, contentRev]) ?? MAX_FAILURES
+		);
 	}
 
 	attempts(key: QueueKey): number {
@@ -242,8 +260,8 @@ export class SyncStore {
 	}
 
 	retryLocked(): number {
-		this.#exec('UPDATE attachment_queue SET state = 0, next_at = 0, attempts = 0 WHERE state = ?', [Coverage.locked]);
-		this.#exec('UPDATE source_queue SET extracted_rev = 0, next_at = 0, attempts = 0 WHERE state = 0 AND body_state = ?', [Coverage.locked]);
+		this.#exec('UPDATE attachment_queue SET state = 0, next_at = 0, attempts = 0, failures = 0 WHERE state = ?', [Coverage.locked]);
+		this.#exec('UPDATE source_queue SET extracted_rev = 0, next_at = 0, attempts = 0, failures = 0 WHERE state = 0 AND body_state = ?', [Coverage.locked]);
 		this.#exec(
 			`UPDATE source_queue SET described_rev = 0, next_at = 0 WHERE state = 0 AND kind <= 3 AND EXISTS (
 				SELECT 1 FROM sources s JOIN coverage c ON c.source = s.id
@@ -254,19 +272,19 @@ export class SyncStore {
 	}
 
 	retryFailed(): void {
-		this.#exec('UPDATE source_queue SET extracted_rev = 0, next_at = 0, attempts = 0 WHERE state = 0 AND kind <= 3 AND body_state IN (?, ?, ?)', [
+		this.#exec('UPDATE source_queue SET extracted_rev = 0, next_at = 0, attempts = 0, failures = 0 WHERE state = 0 AND kind <= 3 AND body_state IN (?, ?, ?)', [
 			Coverage.failed,
 			Coverage.resourceLimited,
 			Coverage.timeout
 		]);
-		this.#exec(`UPDATE attachment_queue SET state = 0, next_at = 0, attempts = 0 WHERE state IN (${RETRYABLE_ATTACHMENT.map(() => '?').join(', ')}) OR (state = 0 AND next_at > 0)`, [
+		this.#exec(`UPDATE attachment_queue SET state = 0, next_at = 0, attempts = 0, failures = 0 WHERE state IN (${RETRYABLE_ATTACHMENT.map(() => '?').join(', ')}) OR (state = 0 AND next_at > 0)`, [
 			...RETRYABLE_ATTACHMENT
 		]);
-		this.#exec('UPDATE source_queue SET described_rev = 0, next_at = 0, attempts = 0 WHERE state != 2 AND next_at > 0', []);
+		this.#exec('UPDATE source_queue SET described_rev = 0, next_at = 0, attempts = 0, failures = 0 WHERE state != 2 AND (next_at > 0 OR failures > 0)', []);
 	}
 
 	retryEpoch(epoch: number): void {
-		this.#exec('UPDATE source_queue SET extracted_rev = 0, next_at = 0 WHERE state = 0 AND kind <= 3 AND extractor_epoch < ? AND body_state IN (?, ?, ?)', [
+		this.#exec('UPDATE source_queue SET extracted_rev = 0, next_at = 0, failures = 0 WHERE state = 0 AND kind <= 3 AND extractor_epoch < ? AND body_state IN (?, ?, ?)', [
 			epoch,
 			Coverage.failed,
 			Coverage.resourceLimited,
@@ -300,7 +318,7 @@ export class SyncStore {
 
 	attached(row: AttachmentRow, state: Coverage, epoch: number, reason: string | null): void {
 		this.#exec(
-			`UPDATE attachment_queue SET state = ?, epoch = ?, reason = ?, attempts = 0, next_at = 0
+			`UPDATE attachment_queue SET state = ?, epoch = ?, reason = ?, attempts = 0, failures = 0, next_at = 0
 			WHERE kind = ? AND source_id = ? AND attachment_id = ? AND content_rev = ?`,
 			[state, epoch, reason, row.kind, row.sourceId, row.attachmentId, row.contentRev]
 		);
@@ -320,6 +338,39 @@ export class SyncStore {
 			row.attachmentId,
 			row.contentRev
 		]);
+	}
+
+	strikeAttachment(row: AttachmentRow, reason: string): number {
+		const bind = [row.kind, row.sourceId, row.attachmentId, row.contentRev];
+		this.#exec('UPDATE attachment_queue SET failures = failures + 1, reason = ? WHERE kind = ? AND source_id = ? AND attachment_id = ? AND content_rev = ?', [reason, ...bind]);
+		return Number(this.#db.selectValue('SELECT failures FROM attachment_queue WHERE kind = ? AND source_id = ? AND attachment_id = ? AND content_rev = ?', bind) ?? MAX_FAILURES);
+	}
+
+	orphans(limit: number): OrphanSource[] {
+		return this.#rows(
+			`SELECT s.kind, s.source_id, CASE
+					WHEN sq.kind IS NULL THEN 'unqueued'
+					WHEN sq.state = 2 THEN 'gone'
+					WHEN sq.state != 0 THEN 'held'
+					WHEN sq.content_rev != s.content_rev THEN 'revision'
+					WHEN sq.extracted_rev < sq.content_rev THEN 'unextracted'
+					ELSE 'rows' END
+				FROM coverage c
+				JOIN sources s ON s.id = c.source
+				LEFT JOIN source_queue sq ON sq.kind = s.kind AND sq.source_id = s.source_id
+				WHERE c.dimension = ? AND c.state IN (?, ?)
+				AND NOT EXISTS (SELECT 1 FROM attachment_queue q JOIN source_queue sq ON ${CURRENT_ATTACHMENT} WHERE q.kind = s.kind AND q.source_id = s.source_id AND q.state = 0)
+				LIMIT ?`,
+			[Dimension.attachmentText, Coverage.pending, Coverage.processing, limit]
+		).map((r) => ({ kind: r[0] as QueueKind, sourceId: r[1] as string, orphan: r[2] as Orphan }));
+	}
+
+	requeue(key: QueueKey): void {
+		this.#exec('UPDATE source_queue SET extracted_rev = 0, next_at = 0, attempts = 0 WHERE kind = ? AND source_id = ? AND state = 0', [key.kind, key.sourceId]);
+	}
+
+	repaired(orphan: Orphan): void {
+		this.#exec('INSERT INTO meta (key, value) VALUES (?, 1) ON CONFLICT (key) DO UPDATE SET value = value + 1', [`orphan_${orphan}`]);
 	}
 
 	nextAttachmentWake(now: number): number | null {
@@ -375,7 +426,13 @@ export class SyncStore {
 		for (const r of this.#rows(`SELECT q.state, count(*) FROM attachment_queue q JOIN source_queue sq ON ${CURRENT_ATTACHMENT} GROUP BY q.state`, [])) {
 			attachments[r[0] as Coverage] = r[1] as number;
 		}
-		return { total, undescribed, held, waiting, bodies, attachments };
+		const orphans: Partial<Record<Orphan, number>> = {};
+		for (const o of this.orphans(-1)) orphans[o.orphan] = (orphans[o.orphan] ?? 0) + 1;
+		const repaired: Partial<Record<Orphan, number>> = {};
+		for (const r of this.#rows(`SELECT key, value FROM meta WHERE key IN (${ORPHANS.map(() => '?').join(', ')})`, ORPHANS.map((o) => `orphan_${o}`))) {
+			repaired[(r[0] as string).slice('orphan_'.length) as Orphan] = r[1] as number;
+		}
+		return { total, undescribed, held, waiting, bodies, attachments, orphans, repaired };
 	}
 
 	coverage(): CoverageCount[] {

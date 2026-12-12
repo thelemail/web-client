@@ -270,6 +270,12 @@ export const MIGRATIONS: readonly string[] = [
 		PRIMARY KEY (source_id, component_epoch)
 	) WITHOUT ROWID;
 	CREATE INDEX vector_index_listed ON vector_index (source_id, content_rev) WHERE state = 0;
+	`,
+	`
+	ALTER TABLE source_queue ADD COLUMN failures INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN failures INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE coverage ADD COLUMN failures INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE coverage ADD COLUMN reason TEXT;
 	`
 ];
 
