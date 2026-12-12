@@ -53,7 +53,7 @@
 		timeout: m.mail_search_gap_timeout
 	};
 	const failures = $derived(
-		coverage.dimensions.reduce((n, d) => n + (d.gaps.failed ?? 0) + (d.gaps.tooLarge ?? 0) + (d.gaps.locked ?? 0), 0)
+		coverage.dimensions.reduce((n, d) => n + (d.gaps.failed ?? 0) + (d.gaps.tooLarge ?? 0) + (d.gaps.locked ?? 0) + (d.gaps.timeout ?? 0), 0)
 	);
 	const statusLine = $derived.by(() => {
 		if (!saved) return m.settings_search_off_status();
@@ -227,7 +227,7 @@
 		<Row t={m.settings_search_retry()} d={retried ? m.settings_search_retry_started() : m.settings_search_retry_desc({ count: fmt(failures) })}>
 			<Button
 				size="sm"
-				disabled={busy || failures === 0 || phase !== 'ready'}
+				disabled={busy || (failures === 0 && engine?.state !== 'unavailable') || phase !== 'ready'}
 				onclick={() =>
 					void run(async () => {
 						await searchRuntime.retryFailed();
