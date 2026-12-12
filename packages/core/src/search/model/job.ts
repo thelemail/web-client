@@ -3,6 +3,7 @@ import manifest from 'virtual:model-assets';
 import { VECTOR_HYDRATE_JOB, VECTOR_UPLOAD_JOB } from '../artifacts/jobs';
 import type { JobFactory } from '../runtime/host';
 import { Coverage } from '../sqlite/types';
+import { MAX_FAILURES } from '../sync/store';
 import { semanticEpoch } from './epoch';
 import { modelId } from './store';
 import { VECTOR_BYTES } from './pool';
@@ -60,30 +61,46 @@ export const embeddingsJob: JobFactory = (ctx) => {
 				}
 				for (const s of todo) {
 					if (step.shouldYield()) return 'more';
+					const tries = store.begin(s.id, s.contentRev);
+					if (tries === null) continue;
+					if (tries > MAX_FAILURES) {
+						store.mark(s.id, s.contentRev, Coverage.failed);
+						continue;
+					}
 					const fence = link.fence;
 					const embedded = await link.embed(store.input(s.id), step.signal);
 					if (!embedded.ok) {
 						switch (embedded.reason) {
 							case 'tooMany':
 							case 'tooLong':
-								store.mark(s.id, s.contentRev, Coverage.resourceLimited);
+								store.mark(s.id, s.contentRev, Coverage.resourceLimited, embedded.reason);
 								continue;
 							case 'invalid':
-								store.mark(s.id, s.contentRev, Coverage.failed);
+								store.mark(s.id, s.contentRev, Coverage.failed, embedded.reason);
 								continue;
 							case 'cancelled':
+								store.refund(s.id);
 								return 'more';
 							case 'memory':
 							case 'wasm':
+								store.note(s.id, embedded.reason);
 								store.setUnavailable(ctx.now());
 								return 'idle';
 							default:
+								if (link.fence !== fence) store.refund(s.id);
+								else store.note(s.id, embedded.reason);
 								return 'more';
 						}
 					}
-					if (!(await link.check(fence))) return 'more';
+					if (!(await link.check(fence))) {
+						store.refund(s.id);
+						return 'more';
+					}
 					const admitted = await ctx.admit(embedded.passages.length * RECORD_BYTES);
-					if (!admitted.ok) return 'blocked';
+					if (!admitted.ok) {
+						store.refund(s.id);
+						return 'blocked';
+					}
 					if (store.put(s.id, s.contentRev, epoch, embedded.passages)) ctx.wake(VECTOR_UPLOAD_JOB);
 				}
 			}

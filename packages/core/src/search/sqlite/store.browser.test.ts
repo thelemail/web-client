@@ -54,7 +54,13 @@ async function ftsRows(h: Harness): Promise<{ parts: number; partsFts: number; l
 	return { parts, partsFts, literals, literalsFts };
 }
 
-const UNDO_VECTORS = `DROP TABLE vector_index;
+const UNDO_FAILURES = `ALTER TABLE coverage DROP COLUMN reason;
+	ALTER TABLE coverage DROP COLUMN failures;
+	ALTER TABLE attachment_queue DROP COLUMN failures;
+	ALTER TABLE source_queue DROP COLUMN failures`;
+
+const UNDO_VECTORS = `${UNDO_FAILURES};
+	DROP TABLE vector_index;
 	DROP TABLE vector_uploads;
 	DROP TABLE passage_refs;
 	DROP TABLE passages;
@@ -325,6 +331,55 @@ describe('attachment text', () => {
 			attachments: [{ attachmentId: 'a1', filename: 'ledger.txt', mime: 'text/plain', size: 10 }]
 		});
 
+	async function orphans(h: Harness): Promise<string[]> {
+		return (await h.call<{ orphan: string }[]>({ op: 'queue', method: 'orphans', args: [10] })).map((o) => o.orphan);
+	}
+
+	it('names the cause when pending attachment text has no queue row that can make progress', async () => {
+		const h = await memory();
+		await h.call({ op: 'put', doc: doc(1) });
+		await queue(h, Coverage.pending);
+		expect(await orphans(h)).toEqual([]);
+		await h.call({ op: 'exec', sql: 'DELETE FROM attachment_queue', bind: [] });
+		expect(await state(h)).toBe(Coverage.pending);
+		expect(await orphans(h)).toEqual(['rows']);
+		await h.call({ op: 'exec', sql: 'UPDATE source_queue SET content_rev = 2, extracted_rev = 2', bind: [] });
+		expect(await orphans(h)).toEqual(['revision']);
+		await h.call({ op: 'exec', sql: 'UPDATE source_queue SET content_rev = 1, extracted_rev = 0', bind: [] });
+		expect(await orphans(h)).toEqual(['unextracted']);
+		await h.call({ op: 'exec', sql: 'UPDATE source_queue SET extracted_rev = 1, state = 1', bind: [] });
+		expect(await orphans(h)).toEqual(['held']);
+		await h.call({ op: 'exec', sql: 'UPDATE source_queue SET state = 2', bind: [] });
+		expect(await orphans(h)).toEqual(['gone']);
+		await h.call({ op: 'exec', sql: 'DELETE FROM source_queue', bind: [] });
+		expect(await orphans(h)).toEqual(['unqueued']);
+		expect((await h.call<{ orphans: Record<string, number> }>({ op: 'queue', method: 'counts', args: [] })).orphans).toEqual({ unqueued: 1 });
+	});
+
+	it('sends an orphan back to extraction and keeps a tally of what was repaired', async () => {
+		const h = await memory();
+		await h.call({ op: 'put', doc: doc(1) });
+		await queue(h, Coverage.pending);
+		await h.call({ op: 'exec', sql: 'DELETE FROM attachment_queue', bind: [] });
+		await h.call({ op: 'queue', method: 'requeue', args: [{ kind: 1, sourceId: 'm1' }] });
+		await h.call({ op: 'queue', method: 'repaired', args: ['rows'] });
+		await h.call({ op: 'queue', method: 'repaired', args: ['rows'] });
+		expect(await h.select('SELECT extracted_rev FROM source_queue', [])).toEqual([[0]]);
+		expect((await h.call<{ repaired: Record<string, number> }>({ op: 'queue', method: 'counts', args: [] })).repaired).toEqual({ rows: 2 });
+	});
+
+	it('counts failures per source until a settled extraction or a retry clears them', async () => {
+		const h = await memory();
+		await queue(h, Coverage.pending);
+		const strike = () => h.call<number>({ op: 'queue', method: 'strike', args: [{ kind: 1, sourceId: 'm1' }, 1, 'parser'] });
+		expect(await strike()).toBe(1);
+		expect(await strike()).toBe(2);
+		expect(await h.select('SELECT failures, reason FROM source_queue', [])).toEqual([[2, 'parser']]);
+		await h.call({ op: 'exec', sql: 'UPDATE source_queue SET body_state = ?', bind: [Coverage.failed] });
+		await h.call({ op: 'queue', method: 'retryFailed', args: [] });
+		expect(await h.select('SELECT failures FROM source_queue', [])).toEqual([[0]]);
+	});
+
 	it('merges late attachment text into the same source and keeps it through body re-extraction', async () => {
 		const h = await memory();
 		await h.call({ op: 'put', doc: doc(1) });
@@ -436,6 +491,19 @@ describe('encrypted file', () => {
 		expect(await h.call({ op: 'open', directory: dir, file: '/index.db', key, rebuild: true })).toEqual({ ok: true, rebuilt: true });
 		expect(await h.select('SELECT count(*) FROM sources')).toEqual([[0]]);
 		expect(await h.select("SELECT value FROM meta WHERE key = 'schema_version'")).toEqual([[SCHEMA_VERSION]]);
+	});
+
+	it('upgrades a version 9 database in place with no failures counted', async (ctx) => {
+		if (!opfs) ctx.skip();
+		const dir = directory();
+		const key = randomKey();
+		const h = harness();
+		await h.call({ op: 'open', directory: dir, file: '/index.db', key, rebuild: false });
+		await h.call({ op: 'put', doc: document('m1') });
+		await h.call({ op: 'exec', sql: `${UNDO_FAILURES}; UPDATE meta SET value = 9 WHERE key = 'schema_version'` });
+		expect(await h.call({ op: 'open', directory: dir, file: '/index.db', key, rebuild: false })).toEqual({ ok: true, rebuilt: false });
+		expect(await h.select("SELECT value FROM meta WHERE key = 'schema_version'")).toEqual([[SCHEMA_VERSION]]);
+		expect(await h.select('SELECT DISTINCT failures, reason FROM coverage')).toEqual([[0, null]]);
 	});
 
 	it('upgrades a version 8 database in place and keeps its passages under their epoch', async (ctx) => {

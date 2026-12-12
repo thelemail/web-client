@@ -200,7 +200,7 @@ export class PassageStore {
 					});
 				}
 			});
-			this.#db.exec('UPDATE coverage SET state = ? WHERE source = ? AND dimension = ?', { bind: [Coverage.complete, id, Dimension.semantic] });
+			this.#db.exec('UPDATE coverage SET state = ?, failures = 0, reason = NULL WHERE source = ? AND dimension = ?', { bind: [Coverage.complete, id, Dimension.semantic] });
 			if (this.#db.selectValue('SELECT kind FROM sources WHERE id = ?', [id]) === SourceKind.message) {
 				const state = hydratedRev === null ? ArtifactState.due : ArtifactState.clean;
 				this.#db.exec(
@@ -214,17 +214,41 @@ export class PassageStore {
 		});
 	}
 
-	mark(id: number, contentRev: number, state: Coverage): boolean {
+	mark(id: number, contentRev: number, state: Coverage, reason: string | null = null): boolean {
 		return this.#writer.atomic(() => {
 			if (!this.#current(id, contentRev)) return false;
-			this.#db.exec('UPDATE coverage SET state = ? WHERE source = ? AND dimension = ?', { bind: [state, id, Dimension.semantic] });
+			this.#db.exec('UPDATE coverage SET state = ?, reason = coalesce(?, reason) WHERE source = ? AND dimension = ?', { bind: [state, reason, id, Dimension.semantic] });
 			return true;
+		});
+	}
+
+	begin(id: number, contentRev: number): number | null {
+		return this.#writer.atomic(() => {
+			if (!this.#current(id, contentRev)) return null;
+			this.#db.exec('UPDATE coverage SET failures = failures + 1 WHERE source = ? AND dimension = ?', { bind: [id, Dimension.semantic] });
+			return Number(this.#db.selectValue('SELECT failures FROM coverage WHERE source = ? AND dimension = ?', [id, Dimension.semantic]));
+		});
+	}
+
+	refund(id: number): void {
+		this.#writer.atomic(() => {
+			this.#db.exec('UPDATE coverage SET failures = max(failures - 1, 0) WHERE source = ? AND dimension = ? AND state = ?', {
+				bind: [id, Dimension.semantic, Coverage.pending]
+			});
+		});
+	}
+
+	note(id: number, reason: string): void {
+		this.#writer.atomic(() => {
+			this.#db.exec('UPDATE coverage SET reason = ? WHERE source = ? AND dimension = ?', { bind: [reason, id, Dimension.semantic] });
 		});
 	}
 
 	retryFailed(): void {
 		this.#writer.atomic(() => {
-			this.#db.exec('UPDATE coverage SET state = ? WHERE dimension = ? AND state = ?', { bind: [Coverage.pending, Dimension.semantic, Coverage.failed] });
+			this.#db.exec('UPDATE coverage SET state = ?, failures = 0, reason = NULL WHERE dimension = ? AND state = ?', {
+				bind: [Coverage.pending, Dimension.semantic, Coverage.failed]
+			});
 		});
 	}
 

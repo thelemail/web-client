@@ -10,7 +10,7 @@ import { Coverage, Dimension, Field, Role, SourceKind, type Attachment, type Par
 import { backoffDelay } from './backoff';
 import { MESSAGE_FLAGS, SIZE_VERSION, parsePreview, previewDocument, storedAtOf, type Preview, type PreviewOutcome } from './documents';
 import type { BodyValue, BridgeFailure, BridgeResult } from './protocol';
-import { KIND_NAME, QueueKind, QueueState, isDocumentKind, type AttachmentRow, type Pointers, type QueueKey, type QueueRow, type Revisions } from './store';
+import { KIND_NAME, MAX_FAILURES, QueueKind, QueueState, isDocumentKind, type AttachmentRow, type Pointers, type QueueKey, type QueueRow, type Revisions } from './store';
 
 export const SYNC_JOB = 'sync';
 export const DESCRIBE_JOB = 'describe';
@@ -26,6 +26,8 @@ const COPY_WAIT_MS = 30_000;
 const MAX_BODY_BYTES = 64 * 1024 * 1024;
 const MAX_FILE_CIPHERTEXT = 25 * 1024 * 1024;
 const TIMEOUT_RETRIES = 2;
+const ORPHAN_BATCH = 50;
+const STRUCK: ReadonlySet<string> = new Set(['copy']);
 
 export type SyncPhase = 'snapshot' | 'barrier' | 'drain' | 'live';
 
@@ -710,6 +712,12 @@ export const bodyJob: JobFactory = (ctx) => {
 				for (const res of results) {
 					const key = { kind: res.row.kind, sourceId: res.row.sourceId };
 					if (res.stop) continue;
+					const struck = res.redescribe ? (res.reason ?? 'pointers') : res.defer && STRUCK.has(res.defer.reason) ? res.defer.reason : null;
+					if (struck !== null && ctx.store.strike(key, res.row.contentRev, struck) >= MAX_FAILURES) {
+						ctx.store.extracted(key, res.row.contentRev, Coverage.failed, EXTRACTOR_EPOCH, struck);
+						if (isDocumentKind(res.row.kind)) ctx.writer.setCoverage({ kind: res.row.kind, sourceId: res.row.sourceId }, Dimension.body, Coverage.failed);
+						continue;
+					}
 					if (res.defer) {
 						ctx.store.defer(key, now + res.defer.delay, res.defer.reason);
 						continue;
@@ -835,8 +843,31 @@ function textBytes(results: readonly AttachmentResult[]): number {
 	return n;
 }
 
+function repairOrphans(ctx: JobContext, requeued: Set<string>): boolean {
+	return ctx.writer.atomic(() => {
+		let woke = false;
+		for (const o of ctx.store.orphans(ORPHAN_BATCH)) {
+			const id = `${o.kind}:${o.sourceId}`;
+			const key = { kind: o.kind as SourceKind, sourceId: o.sourceId };
+			if (o.orphan === 'unextracted') continue;
+			if (requeued.has(id)) {
+				ctx.writer.setCoverage(key, Dimension.attachmentText, Coverage.failed);
+				continue;
+			}
+			requeued.add(id);
+			ctx.store.repaired(o.orphan);
+			if (o.orphan === 'revision' || o.orphan === 'rows') {
+				ctx.store.requeue(o);
+				woke = true;
+			} else ctx.writer.delete(key);
+		}
+		return woke;
+	});
+}
+
 export const attachmentJob: JobFactory = (ctx) => {
 	let attempt = 0;
+	const requeued = new Set<string>();
 	ctx.writer.atomic(() => ctx.store.retryAttachmentEpoch(FILE_EXTRACTOR_EPOCH));
 	return {
 		name: ATTACHMENT_JOB,
@@ -846,6 +877,7 @@ export const attachmentJob: JobFactory = (ctx) => {
 			const now = ctx.now();
 			const rows = ctx.store.toAttach(DOWNLOADS, now);
 			if (rows.length === 0) {
+				if (repairOrphans(ctx, requeued)) ctx.wake(BODY_JOB);
 				const wake = ctx.store.nextAttachmentWake(now);
 				if (wake !== null) ctx.later(ATTACHMENT_JOB, wake - now);
 				return 'idle';
@@ -860,6 +892,12 @@ export const attachmentJob: JobFactory = (ctx) => {
 				for (const res of results) {
 					const key = { kind: res.row.kind as SourceKind, sourceId: res.row.sourceId };
 					if (res.skip || res.stop) continue;
+					const struck = res.redescribe ? 'pointers' : res.defer && STRUCK.has(res.defer.reason) ? res.defer.reason : null;
+					if (struck !== null && ctx.store.strikeAttachment(res.row, struck) >= MAX_FAILURES) {
+						ctx.store.attached(res.row, Coverage.failed, FILE_EXTRACTOR_EPOCH, struck);
+						ctx.writer.refreshAttachmentCoverage(key);
+						continue;
+					}
 					if (res.redescribe) {
 						ctx.store.invalidateOne(res.row);
 						continue;

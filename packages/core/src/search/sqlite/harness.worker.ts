@@ -9,6 +9,7 @@ import type { Grouping } from './compile';
 import type { Coverage, Dimension, SearchDocument, SourceKey, SourceMetadata } from './types';
 import { SearchWriter, integrityCheck, maintain, type AttachmentText, type MaintenanceStep } from './writer';
 import { PassageStore } from '../model/store';
+import { SyncStore } from '../sync/store';
 import { encodeHalf } from '../model/pool';
 import { VectorCache } from '../vectors/cache';
 import { Corpus, type CorpusShape } from '../vectors/corpus';
@@ -46,13 +47,15 @@ export type HarnessRequest =
 	| { op: 'historyList'; now: number }
 	| { op: 'historyClear' }
 	| { op: 'passages'; method: PassageMethod; args: unknown[] }
+	| { op: 'queue'; method: QueueMethod; args: unknown[] }
 	| { op: 'meaning'; token: number; query: ParsedQuery; ctx: QueryContext; group: Grouping; vector: Float32Array; epoch: MeaningEpoch; exclude?: number }
 	| { op: 'vectorCache'; capacity: number }
 	| { op: 'vectorStats' }
 	| { op: 'synthetic'; shape: CorpusShape; epoch: number; model: number }
 	| { op: 'reference'; shape: CorpusShape; query: number; group: Grouping; after: number | null; k: number };
 
-export type PassageMethod = 'adopt' | 'promote' | 'scanEpoch' | 'target' | 'clear' | 'seed' | 'pending' | 'input' | 'put' | 'mark' | 'retryFailed' | 'count';
+export type PassageMethod = 'adopt' | 'promote' | 'scanEpoch' | 'target' | 'clear' | 'seed' | 'pending' | 'input' | 'put' | 'mark' | 'begin' | 'refund' | 'note' | 'retryFailed' | 'count';
+export type QueueMethod = 'orphans' | 'requeue' | 'repaired' | 'strike' | 'counts' | 'retryFailed';
 
 export type HarnessReply = { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string };
 
@@ -297,6 +300,10 @@ async function handle(r: HarnessRequest): Promise<unknown> {
 			return null;
 		case 'passages': {
 			const store = new PassageStore(db!, writer!) as unknown as Record<PassageMethod, (...args: unknown[]) => unknown>;
+			return store[r.method](...r.args);
+		}
+		case 'queue': {
+			const store = new SyncStore(db!) as unknown as Record<QueueMethod, (...args: unknown[]) => unknown>;
 			return store[r.method](...r.args);
 		}
 		case 'meaning': {
