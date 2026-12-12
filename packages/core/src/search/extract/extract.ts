@@ -1,5 +1,5 @@
 import PostalMime, { type Address, type Email } from 'postal-mime';
-import { charsetDecodable, enableIconvFallback, mayNeedIconv } from '../../mail/render/textDecoderPolyfill';
+import { charsetDecodable } from '../../mail/render/textDecoderPolyfill';
 import { Field, Role, type Part, type Participant } from '../sqlite/types';
 import { htmlToText } from './html';
 import { regions } from './regions';
@@ -131,15 +131,10 @@ function addsWords(extra: string, base: string): boolean {
 	return false;
 }
 
-function charsetWarnings(bytes: Uint8Array): { iconv: boolean; unknown: boolean } {
+function unknownCharset(bytes: Uint8Array): boolean {
 	const head = new TextDecoder('latin1').decode(bytes.subarray(0, HEAD_SCAN));
-	let iconv = false;
-	const labels: string[] = [];
-	for (const m of head.matchAll(CHARSET)) {
-		labels.push(m[1]);
-		if (mayNeedIconv(m[1])) iconv = true;
-	}
-	return { iconv, unknown: labels.some((l) => !charsetDecodable(l)) };
+	for (const m of head.matchAll(CHARSET)) if (!charsetDecodable(m[1])) return true;
+	return false;
 }
 
 function byteLength(content: ArrayBuffer | Uint8Array | string): number {
@@ -153,7 +148,6 @@ function contentBytes(content: ArrayBuffer | Uint8Array | string): Uint8Array {
 }
 
 export async function parseMime(bytes: Uint8Array): Promise<Email> {
-	if (charsetWarnings(bytes).iconv) await enableIconvFallback().catch(() => undefined);
 	return parse(bytes);
 }
 
@@ -169,9 +163,6 @@ function textOf(email: Email): { text: string; html: string | null } {
 }
 
 export async function extractMime(bytes: Uint8Array, limits: ExtractLimits = LIMITS): Promise<Extracted> {
-	const charsets = charsetWarnings(bytes);
-	if (charsets.iconv) await enableIconvFallback().catch(() => undefined);
-	const after = charsetWarnings(bytes);
 	let email: Email;
 	try {
 		email = await parse(bytes);
@@ -179,7 +170,7 @@ export async function extractMime(bytes: Uint8Array, limits: ExtractLimits = LIM
 		return { outcome: 'malformed', subject: null, participants: [], parts: [], attachments: [], messageId: null, listId: null, warnings: 0 };
 	}
 	const c = new Collector(limits);
-	if (after.unknown) c.warnings |= Warning.charset;
+	if (unknownCharset(bytes)) c.warnings |= Warning.charset;
 	let locator = 0;
 	const attachments: ExtractedAttachment[] = [];
 	const nested: Uint8Array[] = [];

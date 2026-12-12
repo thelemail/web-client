@@ -1,4 +1,4 @@
-import { enableIconvFallback, mayNeedIconv } from '../render/textDecoderPolyfill';
+import '../render/textDecoderPolyfill';
 import PostalMime, { type Address, type Attachment } from 'postal-mime';
 import { m } from '$paraglide/messages.js';
 
@@ -42,14 +42,6 @@ export class EmlParseError extends Error {
 	}
 }
 
-function sniffNeedsIconv(head: string): boolean {
-	const re = /charset\s*=\s*"?([A-Za-z0-9_\-:.]+)"?/gi;
-	for (const m of head.matchAll(re)) {
-		if (mayNeedIconv(m[1])) return true;
-	}
-	return false;
-}
-
 function attachmentBytes(content: Attachment['content']): Uint8Array {
 	if (content instanceof Uint8Array) return content;
 	if (content instanceof ArrayBuffer) return new Uint8Array(content);
@@ -89,13 +81,6 @@ function extractRemoteImageUrls(html: string | undefined): string[] {
 
 export async function parseEml(raw: Uint8Array): Promise<ParsedEml> {
 	const head = new TextDecoder('latin1').decode(raw.subarray(0, 8192));
-	if (sniffNeedsIconv(head)) {
-		try {
-			await enableIconvFallback();
-		} catch {
-		}
-	}
-
 	let email;
 	try {
 		email = await PostalMime.parse(raw);
