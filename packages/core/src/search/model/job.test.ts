@@ -22,6 +22,7 @@ function setup(f: Fakes) {
 	const puts: unknown[][] = [];
 	const marks: unknown[][] = [];
 	const later = vi.fn();
+	const tries = new Map<number, number>();
 	const store = {
 		unavailableSince: () => f.unavailableSince ?? null,
 		setUnavailable: vi.fn(),
@@ -38,6 +39,12 @@ function setup(f: Fakes) {
 			marks.push(args);
 			return true;
 		}),
+		begin: vi.fn((id: number) => {
+			tries.set(id, (tries.get(id) ?? 0) + 1);
+			return tries.get(id)!;
+		}),
+		refund: vi.fn((id: number) => tries.set(id, Math.max((tries.get(id) ?? 0) - 1, 0))),
+		note: vi.fn(),
 		retryFailed: vi.fn()
 	};
 	const link = {
@@ -57,7 +64,7 @@ function setup(f: Fakes) {
 		later,
 		wake: vi.fn()
 	} as unknown as JobContext;
-	return { job: embeddingsJob(ctx), store, link, puts, marks, later };
+	return { job: embeddingsJob(ctx), store, link, puts, marks, later, tries };
 }
 
 const step: StepContext = { signal: new AbortController().signal, shouldYield: () => false };
@@ -72,9 +79,10 @@ describe('embeddingsJob', () => {
 	});
 
 	it('discards a result when the lease is gone after inference, as after a lock or account switch', async () => {
-		const { job, puts } = setup({ pending: [[{ id: 1, contentRev: 3, body: Coverage.complete }], []], live: false });
+		const { job, puts, tries } = setup({ pending: [[{ id: 1, contentRev: 3, body: Coverage.complete }], []], live: false });
 		expect(await job.step(step)).toBe('more');
 		expect(puts).toEqual([]);
+		expect(tries.get(1)).toBe(0);
 	});
 
 	it('copies a body that cannot be read into the semantic dimension', async () => {
@@ -87,7 +95,40 @@ describe('embeddingsJob', () => {
 	it('marks a message over the passage limit as too large', async () => {
 		const { job, marks } = setup({ pending: [[{ id: 1, contentRev: 3, body: Coverage.complete }], []], embedded: { ok: false, reason: 'tooMany' } });
 		expect(await job.step(step)).toBe('idle');
-		expect(marks).toEqual([[1, 3, Coverage.resourceLimited]]);
+		expect(marks).toEqual([[1, 3, Coverage.resourceLimited, 'tooMany']]);
+	});
+
+	it('fails a source that crashes the model on every attempt and indexes the ones behind it', async () => {
+		const settled = new Set<number>();
+		const sources = [3, 2, 1].map((id) => ({ id, contentRev: 1, body: Coverage.complete }));
+		const { job, store, link, puts, marks } = setup({ pending: [] });
+		store.pending.mockImplementation(() => sources.filter((s) => !settled.has(s.id)));
+		store.put.mockImplementation((id: number) => {
+			settled.add(id);
+			puts.push([id]);
+			return true;
+		});
+		store.mark.mockImplementation((id: number, rev: number, state: Coverage) => {
+			settled.add(id);
+			marks.push([id, rev, state]);
+			return true;
+		});
+		link.embed.mockImplementation(async () => (store.begin.mock.lastCall?.[0] === 3 ? { ok: false, reason: 'closed' } : embedded));
+		for (let i = 0; i < 10 && (await job.step(step)) === 'more'; i++);
+		expect(marks).toEqual([[3, 1, Coverage.failed]]);
+		expect(puts).toEqual([[2], [1]]);
+		expect(store.note).toHaveBeenCalledWith(3, 'closed');
+		expect(store.promote).toHaveBeenCalled();
+	});
+
+	it('does not count a lost lease against the source', async () => {
+		const { job, link, tries } = setup({ pending: [[{ id: 1, contentRev: 3, body: Coverage.complete }], []], embedded: { ok: false, reason: 'closed' } });
+		link.embed.mockImplementation(async () => {
+			link.fence = 5;
+			return { ok: false, reason: 'closed' };
+		});
+		expect(await job.step(step)).toBe('more');
+		expect(tries.get(1)).toBe(0);
 	});
 
 	it('waits for another account to finish', async () => {

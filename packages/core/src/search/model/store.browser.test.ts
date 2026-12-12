@@ -38,6 +38,37 @@ beforeEach(async () => {
 afterEach(() => h.terminate());
 
 describe('passage store', () => {
+	it('counts attempts per source, refunds the ones that were not its fault, and resets them on success or retry', async () => {
+		await h.call({ op: 'put', doc: document('m') });
+		await store('seed');
+		const id = await idOf('m');
+		expect(await store('begin', id, 1)).toBe(1);
+		expect(await store('begin', id, 1)).toBe(2);
+		await store('refund', id);
+		expect(await store('begin', id, 1)).toBe(2);
+		await store('note', id, 'closed');
+		expect(await store('mark', id, 1, Coverage.failed)).toBe(true);
+		expect(await h.select('SELECT state, failures, reason FROM coverage WHERE source = ? AND dimension = ?', [id, Dimension.semantic])).toEqual([[Coverage.failed, 2, 'closed']]);
+		await store('retryFailed');
+		expect(await h.select('SELECT state, failures, reason FROM coverage WHERE source = ? AND dimension = ?', [id, Dimension.semantic])).toEqual([[Coverage.pending, 0, null]]);
+		expect(await store('begin', id, 1)).toBe(1);
+		await store('put', id, 1, EPOCH, [passage(0.5, 1)]);
+		expect(await h.select('SELECT state, failures FROM coverage WHERE source = ? AND dimension = ?', [id, Dimension.semantic])).toEqual([[Coverage.complete, 0]]);
+		expect(await store('begin', id, 1)).toBeNull();
+	});
+
+	it('goes live with failed and too-large sources present', async () => {
+		await h.call({ op: 'put', doc: document('ok') });
+		await h.call({ op: 'put', doc: document('bad') });
+		await h.call({ op: 'put', doc: document('big') });
+		await store('seed');
+		await store('put', await idOf('ok'), 1, EPOCH, [passage(0.5, 1)]);
+		await store('mark', await idOf('bad'), 1, Coverage.failed, 'closed');
+		expect(await store('promote')).toBe(false);
+		await store('mark', await idOf('big'), 1, Coverage.resourceLimited, 'tooMany');
+		expect(await store('promote')).toBe(true);
+	});
+
 	it('seeds a semantic row for every source with body coverage and picks only settled ones', async () => {
 		await h.call({ op: 'put', doc: document('ready') });
 		await h.call({ op: 'put', doc: document('reading', { coverage: { [Dimension.metadata]: Coverage.complete, [Dimension.body]: Coverage.pending } }) });
