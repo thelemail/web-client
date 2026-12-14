@@ -163,7 +163,6 @@ describe('vectors artifact sync', () => {
 
 		const a = await browser(server, vault);
 		await started(a, ctx);
-		await a.client.setCloudSync(true);
 		await until(a.client, (s) => semantic(s, Coverage.complete) === MESSAGES);
 		await vi.waitFor(() => expect(cloudVectors(server)).toBe(MESSAGES), { timeout: WAIT_MS, interval: 200 });
 		for (const u of server.cloud.uploads) {
@@ -192,7 +191,6 @@ describe('vectors artifact sync', () => {
 		ids.forEach((id, i) => server.addMessage(message(id, i)));
 		const a = await browser(server, vault);
 		await started(a, ctx);
-		await a.client.setCloudSync(true);
 		await vi.waitFor(() => expect(cloudVectors(server)).toBe(4), { timeout: WAIT_MS, interval: 200 });
 		const slot = server.cloud.artifacts.get(server.cloud.slot({ kind: 'vectors', sourceKind: 'message', sourceId: ids[1] }))!;
 		slot.bytes = slot.bytes.slice();

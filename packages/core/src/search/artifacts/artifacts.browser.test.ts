@@ -127,6 +127,14 @@ function synced(server: FakeSource) {
 	};
 }
 
+async function poll(test: () => boolean, ms = WAIT_MS): Promise<void> {
+	const end = Date.now() + ms;
+	while (!test()) {
+		if (Date.now() > end) throw new Error('timed out');
+		await new Promise((r) => setTimeout(r, 100));
+	}
+}
+
 async function started(b: Browser, ctx: TestContext): Promise<void> {
 	b.client.start();
 	const state = await until(b.client, (s) => s.phase === 'ready' && s.status?.cloud !== null && s.status?.cloud !== undefined);
@@ -141,9 +149,13 @@ async function search(client: SearchClient, input: string): Promise<string[]> {
 	if (!parsed.ok) throw new Error(parsed.error.code);
 	const reply: QueryReply = await client.query(parsed.query, FULL, OPTIONS);
 	if (!reply.ok) throw new Error('query failed');
-	const page = await client.page(reply.summary.id, 0);
+	const ids: string[] = [];
+	for (let p = 0; p < Math.max(1, reply.summary.pages); p++) {
+		const page = await client.page(reply.summary.id, p);
+		if (page.ok) ids.push(...page.groups.map((g) => g.best.sourceId));
+	}
 	await client.closeQuery(reply.summary.id);
-	return page.ok ? page.groups.map((g) => g.best.sourceId).sort() : [];
+	return ids.sort();
 }
 
 const text = (s: string) => new TextEncoder().encode(s);
@@ -186,8 +198,6 @@ describe('search artifact sync', () => {
 		const { ids, bundle } = await mailbox(server, 30);
 		const a = browser(server, vault);
 		await started(a, ctx);
-		expect(a.client.state.status!.cloud).toBe('off');
-		await a.client.setCloudSync(true);
 		const first = await until(a.client, synced(server));
 
 		const stored = server.cloud.uploads.filter((u) => u.status === 'stored');
@@ -227,8 +237,6 @@ describe('search artifact sync', () => {
 		const { ids } = await mailbox(server, 6);
 		const a = browser(server, vault);
 		await started(a, ctx);
-		expect(a.client.state.status!.cloud).toBe('off');
-		await a.client.setCloudSync(true);
 		await until(a.client, synced(server));
 		server.cloud.tamper(ids[0]);
 		server.cloud.swap(ids[1], ids[2]);
@@ -269,7 +277,7 @@ describe('search artifact sync', () => {
 		expect(await search(b.client, 'lighthouse')).toEqual(await search(a.client, 'lighthouse'));
 	}, SLOW_MS);
 
-	it('removes a message deleted elsewhere and keeps the local index when sync is turned off', async (ctx) => {
+	it('removes a message deleted elsewhere and keeps the local index when the synced copy is reset', async (ctx) => {
 		const server = new FakeSource();
 		const vault = new Map<string, Uint8Array>();
 		server.cloud.enable();
@@ -287,15 +295,75 @@ describe('search artifact sync', () => {
 		await until(b.client, synced(server));
 		expect(await search(b.client, 'lighthouse')).toEqual(ids.slice(1).sort());
 
-		await b.client.setCloudSync(false);
-		const off = await until(b.client, (s) => s.status?.cloud === 'off');
-		expect(off.status!.artifacts).toBeNull();
-		expect(server.cloud.artifacts.size).toBe(0);
+		await b.client.resetCloud();
 		expect(await search(b.client, 'lighthouse')).toEqual(ids.slice(1).sort());
-
-		await b.client.setCloudSync(true);
 		await until(b.client, synced(server));
 		expect(server.cloud.artifacts.size).toBe(5);
 		expect(server.cloud.used.size).toBe(2);
 	}, SLOW_MS);
+});
+
+describe('shared indexing', () => {
+	it('splits the mailbox between three browsers so each message is extracted once', async (ctx) => {
+		const server = new FakeSource();
+		const vault = new Map<string, Uint8Array>();
+		server.cloud.enable();
+		const { ids } = await mailbox(server, 120);
+		const all = [browser(server, vault), browser(server, vault), browser(server, vault)];
+		await Promise.all(all.map((b) => started(b, ctx)));
+		const done = await Promise.all(all.map((b) => until(b.client, synced(server), SLOW_MS)));
+
+		const handed = server.cloud.handed.filter((h) => h.kind === 'document');
+		expect(new Set(handed.map((h) => h.sourceId)).size).toBe(handed.length);
+		expect(server.bodyReads).toBe(121);
+		expect(new Set(server.cloud.handed.map((h) => h.claimId)).size).toBeGreaterThan(1);
+		for (const d of done.slice(1)) {
+			expect(d.status!.sources).toBe(done[0].status!.sources);
+			expect(d.status!.sync!.queue.bodies).toEqual(done[0].status!.sync!.queue.bodies);
+		}
+		for (const b of all) expect(await search(b.client, 'lighthouse')).toEqual([...ids].sort());
+	}, SLOW_MS * 2);
+
+	it('hands a closed browser\'s sources to another browser once its claim expires', async (ctx) => {
+		const server = new FakeSource();
+		const vault = new Map<string, Uint8Array>();
+		server.cloud.enable();
+		server.cloud.claimTtl = 1_000;
+		const { ids } = await mailbox(server, 40);
+		const gone = browser(server, vault);
+		await started(gone, ctx);
+		await poll(() => server.cloud.handed.length > 0);
+		const held = new Set(server.cloud.handed.map((h) => h.sourceId));
+		await gone.client.shutdown();
+
+		const b = browser(server, vault);
+		await started(b, ctx);
+		await until(b.client, synced(server), SLOW_MS);
+		expect(await search(b.client, 'lighthouse')).toEqual([...ids].sort());
+		const later = server.cloud.handed.filter((h) => held.has(h.sourceId));
+		expect(new Set(later.map((h) => h.claimId)).size).toBeGreaterThan(1);
+		expect(server.cloud.artifacts.size).toBe(41);
+	}, SLOW_MS * 2);
+
+	it('indexes new mail at once while offline and uploads it on reconnect', async (ctx) => {
+		const server = new FakeSource();
+		const vault = new Map<string, Uint8Array>();
+		server.cloud.enable();
+		const { ids } = await mailbox(server, 5);
+		const a = browser(server, vault);
+		await started(a, ctx);
+		await until(a.client, synced(server));
+
+		server.offline = true;
+		const fresh = crypto.randomUUID();
+		server.addMessage(message(fresh, 'Storm warning', 'Gale expected at the lighthouse.'));
+		await a.client.tell('sync', null);
+		await until(a.client, (s) => s.status?.working === null && (s.status?.sync?.seq ?? -1) >= server.seq && !s.status?.sync?.queue.bodies[Coverage.pending]);
+		expect(await search(a.client, 'gale')).toEqual([fresh]);
+		expect(server.cloud.artifacts.has(server.cloud.slot({ kind: 'document', sourceKind: 'message', sourceId: fresh }))).toBe(false);
+
+		server.offline = false;
+		await poll(() => server.cloud.artifacts.has(server.cloud.slot({ kind: 'document', sourceKind: 'message', sourceId: fresh })), SLOW_MS);
+		expect(await search(a.client, 'lighthouse')).toEqual([...ids, fresh].sort());
+	}, SLOW_MS * 2);
 });

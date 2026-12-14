@@ -203,15 +203,5 @@
 			<span>{msg.mail_search_new_mail()}</span>
 		</button>
 	{/if}
-	{#if search.mode === 'preview' && search.consent === null && search.canEnable}
-		<section class="ss-setup" aria-labelledby="{uid}-setup">
-			<h2 id="{uid}-setup">{msg.mail_search_setup_title()}</h2>
-			<p>{msg.mail_search_setup_body()}</p>
-			<div class="ss-actions">
-				<Button size="sm" variant="primary" onclick={search.onEnable}>{msg.mail_search_setup_enable()}</Button>
-				<Button size="sm" variant="ghost" onclick={search.onDecline}>{msg.mail_search_setup_later()}</Button>
-			</div>
-		</section>
-	{/if}
 	<span class="sr-only" role="status" aria-live="polite">{announce}</span>
 </div>

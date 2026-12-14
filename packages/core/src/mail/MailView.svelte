@@ -94,7 +94,7 @@
 	import { replyWorkspace } from '$core/stores/replyWorkspace.svelte';
 	import { DEFAULT_QUERY, withFilters, type Query } from './url';
 	import { mailActionsFor } from './actions';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 
 	interface Props {
 		basePath: string;
@@ -1675,8 +1675,7 @@
 			onRefresh: () => mailSearch.refresh(),
 			onRetry: () => mailSearch.refresh(),
 			onClear: () => mailSearch.clear(),
-			onEnable: () => void searchRuntime.enable().then(() => mailSearch.refresh()),
-			onDecline: () => void searchRuntime.decline()
+			onEnable: () => void searchRuntime.enable().then(() => mailSearch.refresh())
 		};
 	});
 
@@ -1737,6 +1736,9 @@
 			anchor.click();
 		}
 	}
+
+	let searchOffered = $state(false);
+	onMount(() => searchRuntime.subscribeOffer(() => (searchOffered = searchRuntime.offered)));
 </script>
 
 <svelte:head>
@@ -1747,6 +1749,11 @@
 
 <LifecycleBanners />
 <UpdateBanner />
+{#if searchOffered}
+	{#await import('./SearchOfferBanner.svelte') then mod}
+		<mod.default />
+	{/await}
+{/if}
 <SystemAlerts />
 <div class="mailbody" class:show-reader={messageId !== null}>
 	{#if !supported}

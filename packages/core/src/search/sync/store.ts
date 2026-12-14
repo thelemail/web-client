@@ -1,6 +1,7 @@
 import type { BindValue, Database } from '@thelemail/sqlite-wasm';
 import type { BlobPointer, SearchSourceKind } from '../../api/types';
 import { Coverage, Dimension, Role, SourceKind } from '../sqlite/types';
+import { ClaimKind, shareFilter, type ShareGate } from '../artifacts/share';
 
 export const QueueKind = { message: 1, draft: 2, scheduled: 3, collection: 4, alias: 5 } as const;
 export type QueueKind = (typeof QueueKind)[keyof typeof QueueKind];
@@ -173,12 +174,13 @@ export class SyncStore {
 		).map(row);
 	}
 
-	toExtract(limit: number, now: number): QueueRow[] {
+	toExtract(limit: number, now: number, gate: ShareGate | null = null): QueueRow[] {
+		const share = shareFilter('source_queue', gate, ClaimKind.document);
 		return this.#rows(
 			`SELECT ${ROW} FROM source_queue WHERE state = 0 AND kind <= 3 AND described_rev >= content_rev AND extracted_rev < content_rev AND next_at <= ?
-				AND NOT EXISTS (SELECT 1 FROM artifact_index a WHERE a.kind = source_queue.kind AND a.source_id = source_queue.source_id AND a.content_rev = source_queue.content_rev AND a.state = 0)
+				AND NOT EXISTS (SELECT 1 FROM artifact_index a WHERE a.kind = source_queue.kind AND a.source_id = source_queue.source_id AND a.content_rev = source_queue.content_rev AND a.state = 0)${share.sql}
 				ORDER BY stored_at DESC, kind, source_id LIMIT ?`,
-			[now, limit]
+			[now, ...share.bind, limit]
 		).map(row);
 	}
 

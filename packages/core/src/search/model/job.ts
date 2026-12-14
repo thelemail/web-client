@@ -39,7 +39,7 @@ export const embeddingsJob: JobFactory = (ctx) => {
 			const adopted = store.adopt(epoch, MODEL_ID);
 			if (store.seed() > 0 || adopted) ctx.wake(VECTOR_HYDRATE_JOB);
 			while (!step.shouldYield()) {
-				const batch = store.pending(PICK);
+				const batch = store.pending(PICK, ctx.share());
 				if (batch.length === 0) {
 					store.promote();
 					link.idleSoon();

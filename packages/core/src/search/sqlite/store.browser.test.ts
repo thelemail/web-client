@@ -54,7 +54,10 @@ async function ftsRows(h: Harness): Promise<{ parts: number; partsFts: number; l
 	return { parts, partsFts, literals, literalsFts };
 }
 
-const UNDO_FAILURES = `ALTER TABLE coverage DROP COLUMN reason;
+const UNDO_CLAIMS = `DROP TABLE held_claims`;
+
+const UNDO_FAILURES = `${UNDO_CLAIMS};
+	ALTER TABLE coverage DROP COLUMN reason;
 	ALTER TABLE coverage DROP COLUMN failures;
 	ALTER TABLE attachment_queue DROP COLUMN failures;
 	ALTER TABLE source_queue DROP COLUMN failures`;
@@ -491,6 +494,20 @@ describe('encrypted file', () => {
 		expect(await h.call({ op: 'open', directory: dir, file: '/index.db', key, rebuild: true })).toEqual({ ok: true, rebuilt: true });
 		expect(await h.select('SELECT count(*) FROM sources')).toEqual([[0]]);
 		expect(await h.select("SELECT value FROM meta WHERE key = 'schema_version'")).toEqual([[SCHEMA_VERSION]]);
+	});
+
+	it('upgrades a version 10 database in place with no claims held', async (ctx) => {
+		if (!opfs) ctx.skip();
+		const dir = directory();
+		const key = randomKey();
+		const h = harness();
+		await h.call({ op: 'open', directory: dir, file: '/index.db', key, rebuild: false });
+		await h.call({ op: 'put', doc: document('m1') });
+		await h.call({ op: 'exec', sql: `${UNDO_CLAIMS}; UPDATE meta SET value = 10 WHERE key = 'schema_version'` });
+		expect(await h.call({ op: 'open', directory: dir, file: '/index.db', key, rebuild: false })).toEqual({ ok: true, rebuilt: false });
+		expect(await h.select("SELECT value FROM meta WHERE key = 'schema_version'")).toEqual([[SCHEMA_VERSION]]);
+		expect(await h.select('SELECT count(*) FROM held_claims')).toEqual([[0]]);
+		expect(await matches(h, 'parts_fts', 'm1')).toEqual(['m1']);
 	});
 
 	it('upgrades a version 9 database in place with no failures counted', async (ctx) => {

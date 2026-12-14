@@ -60,6 +60,7 @@ function setup(f: Fakes) {
 		model: link as unknown as ModelLink,
 		passages: store as unknown as PassageStore,
 		admit: async () => ({ ok: true }),
+		share: () => null,
 		now: () => 1_000_000,
 		later,
 		wake: vi.fn()

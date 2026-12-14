@@ -276,6 +276,16 @@ export const MIGRATIONS: readonly string[] = [
 	ALTER TABLE attachment_queue ADD COLUMN failures INTEGER NOT NULL DEFAULT 0;
 	ALTER TABLE coverage ADD COLUMN failures INTEGER NOT NULL DEFAULT 0;
 	ALTER TABLE coverage ADD COLUMN reason TEXT;
+	`,
+	`
+	CREATE TABLE held_claims (
+		kind INTEGER NOT NULL,
+		source_id TEXT NOT NULL,
+		content_rev INTEGER NOT NULL,
+		claim_id TEXT NOT NULL,
+		expires_at INTEGER NOT NULL,
+		PRIMARY KEY (kind, source_id)
+	) WITHOUT ROWID;
 	`
 ];
 
@@ -302,7 +312,8 @@ const REQUIRED_TABLES = [
 	'passages',
 	'passage_refs',
 	'vector_uploads',
-	'vector_index'
+	'vector_index',
+	'held_claims'
 ];
 
 export type SchemaState =

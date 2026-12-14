@@ -47,5 +47,4 @@ export interface SearchView {
 	onRetry: () => void;
 	onClear: () => void;
 	onEnable: () => void;
-	onDecline: () => void;
 }
