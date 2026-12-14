@@ -4,9 +4,15 @@ import {
 	type MessageBodyFetchItem,
 	type SearchArtifactFetchItem,
 	type SearchArtifactKey,
+	type SearchArtifactKind,
 	type SearchArtifactPage,
 	type SearchArtifactUploadItem,
 	type SearchArtifactUploadResponse,
+	type SearchClaimBatch,
+	type SearchClaimFailurePage,
+	type SearchClaimRenewal,
+	type SearchClaimReport,
+	type SearchDeviceClass,
 	type SearchGeneration,
 	type SearchSyncState
 } from './types';
@@ -118,6 +124,33 @@ export async function fetchSearchArtifacts(accountId: string, generationId: stri
 	});
 	let next = 0;
 	return manifest.items.map((item) => ({ item, bytes: item.status === 'ready' ? items[next++] : null }));
+}
+
+export function claimSearchWork(
+	accountId: string,
+	body: { generationId: string; kinds: SearchArtifactKind[]; deviceClass: SearchDeviceClass; limit: number }
+): Promise<SearchClaimBatch> {
+	return apiFetch('/v1/search/claims', { method: 'POST', accountId, body });
+}
+
+export function renewSearchClaims(accountId: string, generationId: string, claimId: string): Promise<SearchClaimRenewal> {
+	return apiFetch('/v1/search/claims/renew', { method: 'POST', accountId, body: { generationId, claimId } });
+}
+
+export async function releaseSearchClaims(
+	accountId: string,
+	generationId: string,
+	claimId: string,
+	items: SearchClaimReport[],
+	keepalive = false
+): Promise<void> {
+	await apiFetch('/v1/search/claims/release', { method: 'POST', accountId, body: { generationId, claimId, items }, keepalive });
+}
+
+export function failedSearchClaims(accountId: string, generationId: string, after: string | null): Promise<SearchClaimFailurePage> {
+	const params = new URLSearchParams({ generationId });
+	if (after) params.set('after', after);
+	return apiFetch(`/v1/search/claims/failed?${params}`, { accountId });
 }
 
 export interface FetchedMessageBody {

@@ -347,6 +347,39 @@ export interface SearchSyncState {
 	usedObjects: number;
 	generation?: SearchGeneration;
 	limits: SearchSyncLimits;
+	defaultOn: boolean;
+}
+
+export type SearchDeviceClass = 'browser' | 'desktop' | 'mobile';
+
+export interface SearchClaimItem {
+	kind: SearchArtifactKind;
+	sourceKind: SearchArtifactSourceKind;
+	sourceId: string;
+	contentRevision: number;
+}
+
+export interface SearchClaimBatch {
+	claimId: string;
+	expiresAt: string;
+	items: SearchClaimItem[];
+}
+
+export interface SearchClaimRenewal {
+	claimId: string;
+	expiresAt: string;
+	renewed: number;
+}
+
+export type SearchClaimReport = SearchClaimItem & ({ outcome: 'released' } | { outcome: 'failed'; reason: string });
+
+export interface SearchClaimFailure extends SearchClaimItem {
+	reason: string;
+}
+
+export interface SearchClaimFailurePage {
+	items: SearchClaimFailure[];
+	next?: string;
 }
 
 export interface SearchArtifactKey {

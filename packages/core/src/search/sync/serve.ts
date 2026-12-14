@@ -1,7 +1,17 @@
-import { FrameError, fetchMessageBodies, fetchSearchArtifacts, listSearchArtifacts, uploadSearchArtifacts } from '../../api/searchSync';
+import {
+	FrameError,
+	claimSearchWork,
+	failedSearchClaims,
+	fetchMessageBodies,
+	fetchSearchArtifacts,
+	listSearchArtifacts,
+	releaseSearchClaims,
+	renewSearchClaims,
+	uploadSearchArtifacts
+} from '../../api/searchSync';
 import { describeSources, getSourceBarrier, listSourceChanges, listSourceSnapshot, type SourceResult } from '../../api/searchSources';
 import { getDraft } from '../../api/drafts';
-import { ApiCallError } from '../../api/types';
+import { ApiCallError, type SearchArtifactUploadResponse, type SearchClaimBatch, type SearchClaimItem, type SearchClaimReport } from '../../api/types';
 import { BlobChangedError, DecryptionError, decryptPreviewRaw, decryptStoredBody, openStoredBody } from '../../mail/decrypt';
 import { AttachmentError, decryptAttachmentFull, fetchAttachmentHeader } from '../../mail/attachments';
 import { loadDraftDoc, restoreDraftAttachments } from '../../mail/draft';
@@ -90,6 +100,48 @@ function source<T>(res: SourceResult<T>): BridgeResult<T> {
 	return res.ok ? { ok: true, value: res.value } : { ok: false, failure: { code: 'pending', retryAfterSeconds: res.retryAfterSeconds } };
 }
 
+export type BridgeStop = (() => void) & { release(): void };
+
+const SETTLED_UPLOAD = new Set(['stored', 'exists', 'superseded', 'stale_revision']);
+
+function slot(i: Pick<SearchClaimItem, 'kind' | 'sourceKind' | 'sourceId'>): string {
+	return `${i.kind}:${i.sourceKind}:${i.sourceId}`;
+}
+
+class HeldClaims {
+	#claims = new Map<string, { generationId: string; items: Map<string, SearchClaimItem> }>();
+
+	claimed(generationId: string, batch: SearchClaimBatch): void {
+		if (batch.items.length === 0) return;
+		this.#claims.set(batch.claimId, { generationId, items: new Map(batch.items.map((i) => [slot(i), i])) });
+	}
+
+	released(claimId: string, items: readonly SearchClaimReport[]): void {
+		const held = this.#claims.get(claimId);
+		if (!held) return;
+		for (const i of items) held.items.delete(slot(i));
+		if (held.items.size === 0) this.#claims.delete(claimId);
+	}
+
+	uploaded(res: SearchArtifactUploadResponse): void {
+		const settled = new Set(res.results.filter((r) => SETTLED_UPLOAD.has(r.status)).map(slot));
+		for (const [id, held] of this.#claims) {
+			for (const key of settled) held.items.delete(key);
+			if (held.items.size === 0) this.#claims.delete(id);
+		}
+	}
+
+	drain(): { generationId: string; claimId: string; items: SearchClaimReport[] }[] {
+		const out = [...this.#claims].map(([claimId, held]) => ({
+			generationId: held.generationId,
+			claimId,
+			items: [...held.items.values()].map((i) => ({ ...i, outcome: 'released' as const }))
+		}));
+		this.#claims.clear();
+		return out;
+	}
+}
+
 async function perform(accountId: string, r: BridgeRequest): Promise<BridgeResult<BridgeValues[BridgeRequest['op']]>> {
 	switch (r.op) {
 		case 'barrier':
@@ -145,7 +197,23 @@ async function perform(accountId: string, r: BridgeRequest): Promise<BridgeResul
 			return { ok: true, value: await fetchSearchArtifacts(accountId, r.generationId, r.keys) };
 		case 'artifactUpload':
 			return { ok: true, value: await uploadSearchArtifacts(accountId, r.generationId, r.items) };
+		case 'claim':
+			return { ok: true, value: await claimSearchWork(accountId, { generationId: r.generationId, kinds: r.kinds, deviceClass: 'browser', limit: r.limit }) };
+		case 'renew':
+			return { ok: true, value: await renewSearchClaims(accountId, r.generationId, r.claimId) };
+		case 'release':
+			await releaseSearchClaims(accountId, r.generationId, r.claimId, r.items);
+			return { ok: true, value: null };
+		case 'failedClaims':
+			return { ok: true, value: await failedSearchClaims(accountId, r.generationId, r.after) };
 	}
+}
+
+function track(held: HeldClaims, r: BridgeRequest, result: BridgeResult<unknown>): void {
+	if (r.op === 'release') held.released(r.claimId, r.items);
+	if (!result.ok) return;
+	if (r.op === 'claim') held.claimed(r.generationId, result.value as SearchClaimBatch);
+	else if (r.op === 'artifactUpload') held.uploaded(result.value as SearchArtifactUploadResponse);
 }
 
 type Payload = { mime?: Uint8Array; json?: Uint8Array; bytes?: Uint8Array | null } | null;
@@ -172,8 +240,9 @@ function transfers(result: BridgeResult<unknown>): Transferable[] {
 	return [...buffers] as Transferable[];
 }
 
-export function serveBridge(accountId: string, port: MessagePort, hooks: BridgeHooks = {}): () => void {
+export function serveBridge(accountId: string, port: MessagePort, hooks: BridgeHooks = {}): BridgeStop {
 	let open = true;
+	const held = new HeldClaims();
 	port.onmessage = async (e: MessageEvent<BridgeMessage>) => {
 		const { id, ...request } = e.data;
 		let result: BridgeResult<unknown>;
@@ -183,12 +252,20 @@ export function serveBridge(accountId: string, port: MessagePort, hooks: BridgeH
 			result = { ok: false, failure: failureOf(error) };
 			if (result.failure.code === 'generation') hooks.onSyncChanged?.();
 		}
+		track(held, request as BridgeRequest, result);
 		if (open) port.postMessage({ id, result } satisfies BridgeReply, transfers(result));
 	};
 	port.start();
-	return () => {
-		open = false;
-		port.onmessage = null;
-		port.close();
+	const release = (): void => {
+		for (const c of held.drain()) void releaseSearchClaims(accountId, c.generationId, c.claimId, c.items, true).catch(() => undefined);
 	};
+	return Object.assign(
+		() => {
+			open = false;
+			port.onmessage = null;
+			port.close();
+			release();
+		},
+		{ release }
+	);
 }

@@ -27,6 +27,8 @@ import {
 import type { PrefStore, RecordStore, SearchRecord } from './records';
 import type { Conditions } from './scheduler';
 
+type StopBridge = (() => void) & { release?(): void };
+
 const CONNECT_TIMEOUT_MS = 3000;
 const PING_EVERY_MS = 5000;
 const PING_TIMEOUT_MS = 5000;
@@ -56,7 +58,7 @@ export interface ClientDeps {
 	prefs: PrefStore;
 	locks: LockManager | null;
 	watch(report: (conditions: Conditions) => void): () => void;
-	serveBridge?(accountId: string, port: MessagePort, hooks?: BridgeHooks): () => void;
+	serveBridge?(accountId: string, port: MessagePort, hooks?: BridgeHooks): StopBridge;
 	parser?(): MessagePort | null;
 	cloud?: CloudApi;
 }
@@ -179,7 +181,7 @@ interface Ownership {
 	stopWatching: (() => void) | null;
 	claim: ReturnType<typeof setInterval> | null;
 	persistent: boolean;
-	stopBridge: (() => void) | null;
+	stopBridge: StopBridge | null;
 	syncing: Promise<void> | null;
 	again: boolean;
 	retry: ReturnType<typeof setTimeout> | null;
@@ -286,11 +288,11 @@ export class SearchClient {
 		await this.#ready().call({ op: 'retryFailed' });
 	}
 
-	async setCloudSync(enabled: boolean): Promise<void> {
+	async resetCloud(): Promise<void> {
 		const cloud = this.#deps.cloud;
 		if (!cloud) throw new Error('unavailable');
-		if (enabled) await cloud.enable(this.accountId);
-		else await cloud.disable(this.accountId);
+		await cloud.disable(this.accountId);
+		await cloud.enable(this.accountId);
 		const owned = this.#owned;
 		if (owned) await this.#resync(owned);
 		else await this.#ready().call({ op: 'resync' });
@@ -381,6 +383,7 @@ export class SearchClient {
 
 	#onPageHide = (e: PageTransitionEvent): void => {
 		if (e.persisted) this.#suspend();
+		else this.#owned?.stopBridge?.release?.();
 	};
 
 	#listen(on: boolean): void {
@@ -628,7 +631,15 @@ export class SearchClient {
 			await send({ op: 'sync', sync: null, cloud: cloud ? 'unavailable' : null });
 			return;
 		}
-		const resolved = await resolveSync(this.accountId, { ...cloud, openRoot: this.#deps.openRoot, records: this.#deps.records });
+		const deps = { ...cloud, openRoot: this.#deps.openRoot, records: this.#deps.records };
+		let resolved = await resolveSync(this.accountId, deps);
+		if (!resolved.ok && resolved.reason === 'off' && this.mode === 'saved' && this.#owned === owned) {
+			const enabled = await cloud.enable(this.accountId).then(
+				() => true,
+				() => false
+			);
+			resolved = enabled ? await resolveSync(this.accountId, deps) : { ok: false, reason: 'error', state: resolved.state };
+		}
 		if (this.#owned !== owned) {
 			if (resolved.ok) resolved.attach.keystore.close();
 			return;
