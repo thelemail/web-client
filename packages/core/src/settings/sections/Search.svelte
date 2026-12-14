@@ -278,13 +278,17 @@
 {/if}
 
 {#if confirm}
+	{@const sub = CONFIRM[confirm].sub()}
 	<ConfirmDialog
 		title={CONFIRM[confirm].title()}
-		sub={CONFIRM[confirm].sub()}
 		tone={confirm === 'rebuild' || confirm === 'meaning' ? 'neutral' : 'danger'}
 		confirmLabel={CONFIRM[confirm].action()}
 		{busy}
 		onConfirm={confirmed}
 		onClose={() => (confirm = null)}
-	/>
+	>
+		{#snippet body()}
+			<p class="dialog-p">{sub}</p>
+		{/snippet}
+	</ConfirmDialog>
 {/if}
