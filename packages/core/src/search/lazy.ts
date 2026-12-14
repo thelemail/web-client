@@ -2,6 +2,7 @@ import { afterBoot } from '$core/async/idle';
 import { keystore } from '$core/keystore/keystore-client';
 import type { Broadcast } from '$core/keystore/protocol';
 import { platform } from '$platform';
+import { getSearchSyncState } from '$core/api/searchSync';
 import type { SearchClient } from './runtime/client';
 import { defaultPrefs, searchPrefs, searchRecords, semanticInUse, type Consent, type SearchPrefs } from './runtime/records';
 
@@ -30,18 +31,25 @@ class SearchRuntime {
 	#channel: BroadcastChannel | null = null;
 	#legacyDropped = false;
 	#fullSearch: () => boolean = () => false;
+	#persistent: () => boolean = () => false;
+	#offer: string | null = null;
+	#offerListeners = new Set<() => void>();
 
-	attach(accountId: string, fullSearch: () => boolean = () => true): () => void {
+	attach(accountId: string, fullSearch: () => boolean = () => true, persistent: () => boolean = () => false): () => void {
 		if (!searchSupported()) return () => {};
 		this.#accountId = accountId;
 		this.#fullSearch = fullSearch;
+		this.#persistent = persistent;
+		this.#setOffer(null);
 		this.#attachChanged();
 		this.#listen();
 		const cancelIdle = afterBoot(() => {
 			this.#dropLegacy();
-			void this.#loadPrefs(accountId).then((prefs) => {
-				if (prefs?.consent === 'saved' && this.#accountId === accountId && this.fullSearch) this.#ensure(accountId);
-			});
+			void this.#loadPrefs(accountId)
+				.then((prefs) => this.#decide(accountId, prefs))
+				.then((prefs) => {
+					if (prefs?.consent === 'saved' && this.#accountId === accountId && this.fullSearch) this.#ensure(accountId);
+				});
 		});
 		const unsubscribe = keystore.subscribeAccount(accountId, (b) => this.#onKeystore(accountId, b));
 		return () => {
@@ -49,6 +57,7 @@ class SearchRuntime {
 			unsubscribe();
 			if (this.#accountId === accountId) {
 				this.#accountId = null;
+				this.#setOffer(null);
 				this.#setPrefs(null);
 				this.#attachChanged();
 			}
@@ -62,6 +71,34 @@ class SearchRuntime {
 
 	get prefs(): SearchPrefs | null {
 		return this.#prefs;
+	}
+
+	get offered(): boolean {
+		return this.#offer !== null && this.#offer === this.#accountId && this.#prefs?.consent === null;
+	}
+
+	subscribeOffer(listener: () => void): () => void {
+		this.#offerListeners.add(listener);
+		listener();
+		return () => this.#offerListeners.delete(listener);
+	}
+
+	#setOffer(accountId: string | null): void {
+		this.#offer = accountId;
+		for (const l of this.#offerListeners) l();
+	}
+
+	async #decide(accountId: string, prefs: SearchPrefs | null): Promise<SearchPrefs | null> {
+		if (!prefs || prefs.consent !== null || !this.fullSearch) return prefs;
+		const defaultOn = this.#persistent() && (await getSearchSyncState(accountId).then((s) => s.defaultOn, () => null));
+		if (this.#accountId !== accountId) return null;
+		if (defaultOn === null) return prefs;
+		if (defaultOn) {
+			await this.#update({ consent: 'saved' });
+			return this.#prefs;
+		}
+		this.#setOffer(accountId);
+		return prefs;
 	}
 
 	subscribeAttach(listener: () => void): () => void {
@@ -119,6 +156,7 @@ class SearchRuntime {
 
 	async decline(): Promise<void> {
 		await this.#update({ consent: 'declined' });
+		this.#setOffer(null);
 	}
 
 	async clear(): Promise<void> {
@@ -161,10 +199,10 @@ class SearchRuntime {
 		await import('./model/assets').then((m) => m.dropAssets()).catch(() => undefined);
 	}
 
-	async setCloudSync(enabled: boolean): Promise<void> {
+	async resetCloud(): Promise<void> {
 		const client = this.client();
 		if (!client) throw new Error('unavailable');
-		await (await client).setCloudSync(enabled);
+		await (await client).resetCloud();
 	}
 
 	#dropLegacy(): void {
@@ -203,6 +241,7 @@ class SearchRuntime {
 	#setPrefs(prefs: SearchPrefs | null): void {
 		this.#prefs = prefs;
 		for (const l of this.#listeners) l(prefs);
+		for (const l of this.#offerListeners) l();
 	}
 
 	async #update(change: Partial<Omit<SearchPrefs, 'accountId'>>): Promise<void> {
@@ -213,6 +252,7 @@ class SearchRuntime {
 		await searchPrefs.put(next);
 		if (this.#accountId !== accountId) return;
 		this.#setPrefs(next);
+		if (next.consent !== null) this.#setOffer(null);
 		this.#channel?.postMessage({ accountId, restart: false });
 	}
 

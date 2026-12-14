@@ -17,7 +17,7 @@
 	import { MODEL_DOWNLOAD_BYTES } from '$core/search/model/download';
 
 	let prefs = $state.raw<SearchPrefs | null>(null);
-	let confirm = $state<'clear' | 'rebuild' | 'cloud' | 'meaning' | null>(null);
+	let confirm = $state<'clear' | 'rebuild' | 'reset' | 'meaning' | null>(null);
 	let busy = $state(false);
 	let failed = $state<string | null>(null);
 	let retried = $state(false);
@@ -76,9 +76,8 @@
 		stale: m.settings_search_cloud_stale,
 		error: m.settings_search_cloud_error
 	};
-	const cloudLine = $derived.by(() => {
-		if (phase !== 'ready' || cloud === null) return m.settings_search_cloud_checking();
-		if (cloud === 'off') return null;
+	const cloudLine = $derived.by((): string => {
+		if (phase !== 'ready' || cloud === null || cloud === 'off') return m.settings_search_cloud_checking();
 		if (cloud !== 'on') return CLOUD_LINE[cloud]();
 		if (artifacts?.full) return m.settings_search_cloud_full();
 		if (artifacts?.state !== 'ready') return m.settings_search_cloud_listing();
@@ -111,11 +110,6 @@
 		else void run(() => searchRuntime.setSemantic(false));
 	}
 
-	function toggleCloud(on: boolean) {
-		if (on) void run(() => searchRuntime.setCloudSync(true));
-		else confirm = 'cloud';
-	}
-
 	async function run(work: () => Promise<void>) {
 		busy = true;
 		failed = null;
@@ -135,7 +129,7 @@
 
 	const CONFIRM: Record<NonNullable<typeof confirm>, { title: () => string; sub: () => string; action: () => string }> = {
 		clear: { title: m.settings_search_clear_confirm_title, sub: m.settings_search_clear_confirm_body, action: m.settings_search_clear_action },
-		cloud: { title: m.settings_search_cloud_off_confirm_title, sub: m.settings_search_cloud_off_confirm_body, action: m.settings_search_cloud_off_action },
+		reset: { title: m.settings_search_cloud_reset_confirm_title, sub: m.settings_search_cloud_reset_confirm_body, action: m.settings_search_cloud_reset_action },
 		rebuild: { title: m.settings_search_rebuild_confirm_title, sub: m.settings_search_rebuild_confirm_body, action: m.settings_search_rebuild_action },
 		meaning: {
 			title: m.settings_search_meaning_confirm_title,
@@ -149,7 +143,7 @@
 		await run(async () => {
 			if (which === 'clear') await searchRuntime.clear();
 			else if (which === 'rebuild') await searchRuntime.rebuild();
-			else if (which === 'cloud') await searchRuntime.setCloudSync(false);
+			else if (which === 'reset') await searchRuntime.resetCloud();
 			else if (which === 'meaning') await searchRuntime.setSemantic(true);
 			mailSearch.refresh();
 		});
@@ -249,32 +243,24 @@
 
 {#if saved}
 	<Card title={m.settings_search_cloud_title()}>
-		<Row t={m.settings_search_cloud()} d={cloud === 'off' ? m.settings_search_cloud_off_desc() : m.settings_search_cloud_on_desc()}>
-			{#snippet children(row)}
-				{#if cloud !== null && phase === 'ready'}
-					<Switch
-						bind:checked={() => cloud !== 'off', toggleCloud}
-						disabled={busy || cloud === 'unavailable'}
-						aria-labelledby={row.labelId}
-						aria-describedby={row.descId}
-					/>
+		<div class="setrow col" role="status" aria-live="polite">
+			<div class="info">
+				<div class="d">{m.settings_search_cloud_desc()}</div>
+				<div class="t">{cloudLine}</div>
+				{#if cloud === 'on' && artifacts}
+					<ul class="srch-cov-list">
+						{#if artifacts.hydrated}<li>{m.settings_search_cloud_hydrated({ count: fmt(artifacts.hydrated) })}</li>{/if}
+						{#if artifacts.due}<li>{m.settings_search_cloud_due({ count: fmt(artifacts.due) })}</li>{/if}
+						{#if artifacts.localOnly}<li class="d">{m.settings_search_cloud_local({ count: fmt(artifacts.localOnly) })}</li>{/if}
+					</ul>
 				{/if}
-			{/snippet}
-		</Row>
-		{#if cloudLine}
-			<div class="setrow col" role="status" aria-live="polite">
-				<div class="info">
-					<div class="t">{cloudLine}</div>
-					{#if cloud === 'on' && artifacts}
-						<ul class="srch-cov-list">
-							{#if artifacts.hydrated}<li>{m.settings_search_cloud_hydrated({ count: fmt(artifacts.hydrated) })}</li>{/if}
-							{#if artifacts.due}<li>{m.settings_search_cloud_due({ count: fmt(artifacts.due) })}</li>{/if}
-							{#if artifacts.localOnly}<li class="d">{m.settings_search_cloud_local({ count: fmt(artifacts.localOnly) })}</li>{/if}
-						</ul>
-					{/if}
-				</div>
 			</div>
-		{/if}
+		</div>
+		<Row t={m.settings_search_cloud_reset()} d={m.settings_search_cloud_reset_desc()}>
+			<Button size="sm" variant="danger" disabled={busy || phase !== 'ready' || cloud === 'unavailable'} onclick={() => (confirm = 'reset')}>
+				{m.settings_search_cloud_reset_action()}
+			</Button>
+		</Row>
 	</Card>
 
 	<Card title={m.settings_search_history_title()}>

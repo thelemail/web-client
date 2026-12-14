@@ -20,6 +20,7 @@
 	} from '@fortawesome/pro-regular-svg-icons';
 	import SystemAlerts from './SystemAlerts.svelte';
 	import UpdateBanner from './UpdateBanner.svelte';
+	import SearchOfferBanner from './SearchOfferBanner.svelte';
 	import LifecycleBanners from '$core/lifecycle/LifecycleBanners.svelte';
 	import { lifecycle } from '$core/lifecycle/lifecycle.svelte';
 	import MessageList, { type BulkAction } from './MessageList.svelte';
@@ -1675,8 +1676,7 @@
 			onRefresh: () => mailSearch.refresh(),
 			onRetry: () => mailSearch.refresh(),
 			onClear: () => mailSearch.clear(),
-			onEnable: () => void searchRuntime.enable().then(() => mailSearch.refresh()),
-			onDecline: () => void searchRuntime.decline()
+			onEnable: () => void searchRuntime.enable().then(() => mailSearch.refresh())
 		};
 	});
 
@@ -1747,6 +1747,7 @@
 
 <LifecycleBanners />
 <UpdateBanner />
+<SearchOfferBanner />
 <SystemAlerts />
 <div class="mailbody" class:show-reader={messageId !== null}>
 	{#if !supported}
