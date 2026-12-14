@@ -175,9 +175,6 @@ importers:
       ical.js:
         specifier: 2.2.1
         version: 2.2.1
-      iconv-lite:
-        specifier: ^0.7.2
-        version: 0.7.2
       marked:
         specifier: ^18.0.11
         version: 18.0.11
@@ -323,9 +320,6 @@ importers:
       ical.js:
         specifier: 2.2.1
         version: 2.2.1
-      iconv-lite:
-        specifier: ^0.7.2
-        version: 0.7.2
       marked:
         specifier: ^18.0.11
         version: 18.0.11
@@ -438,9 +432,6 @@ importers:
       '@zip.js/zip.js':
         specifier: 2.24.0
         version: 2.24.0
-      iconv-lite:
-        specifier: ^0.7.2
-        version: 0.7.2
       pdfjs-dist:
         specifier: ^6.3.289
         version: 6.3.289
@@ -556,9 +547,6 @@ importers:
       ical.js:
         specifier: 2.2.1
         version: 2.2.1
-      iconv-lite:
-        specifier: ^0.7.2
-        version: 0.7.2
       marked:
         specifier: ^18.0.11
         version: 18.0.11
@@ -1951,10 +1939,6 @@ packages:
   ical.js@2.2.1:
     resolution: {integrity: sha512-yK/UlPbEs316igb/tjRgbFA8ZV75rCsBJp/hWOatpyaPNlgw0dGDmU+FoicOcwX4xXkeXOkYiOmCqNPFpNPkQg==}
 
-  iconv-lite@0.7.2:
-    resolution: {integrity: sha512-im9DjEDQ55s9fL4EYzOAv0yMqmMBSZp6G0VvFyTMPKWxiSBHUj9NW/qqLmXUwXrrM7AvqSlTCfvqRb0cM8yYqw==}
-    engines: {node: '>=0.10.0'}
-
   indent-string@4.0.0:
     resolution: {integrity: sha512-EdDDZu4A2OyIK7Lr/2zG+w5jmbuk1DVBnEwREQvBzspBJkCEbRa8GxU1lghYcaGJCnRWibjDXlq779X1/y5xwg==}
     engines: {node: '>=8'}
@@ -2365,9 +2349,6 @@ packages:
   sade@1.8.1:
     resolution: {integrity: sha512-xal3CZX1Xlo/k4ApwCFrHVACi9fBqJ7V+mwhBsuf/1IOKbBy098Fex+Wa/5QMubw09pSZ/u8EY8PWgevJsXp1A==}
     engines: {node: '>=6'}
-
-  safer-buffer@2.1.2:
-    resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
 
   sax@1.6.1:
     resolution: {integrity: sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q==}
@@ -3763,10 +3744,6 @@ snapshots:
 
   ical.js@2.2.1: {}
 
-  iconv-lite@0.7.2:
-    dependencies:
-      safer-buffer: 2.1.2
-
   indent-string@4.0.0: {}
 
   inline-style-parser@0.2.7: {}
@@ -4185,8 +4162,6 @@ snapshots:
   sade@1.8.1:
     dependencies:
       mri: 1.2.0
-
-  safer-buffer@2.1.2: {}
 
   sax@1.6.1: {}
 

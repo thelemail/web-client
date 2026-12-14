@@ -1,16 +1,7 @@
-import { enableIconvFallback, mayNeedIconv } from './textDecoderPolyfill';
+import './textDecoderPolyfill';
 import PostalMime, { type Attachment } from 'postal-mime';
 import { parseIcs, type CalendarEvent } from './icalParse';
 import { m } from '$paraglide/messages.js';
-
-function sniffNeedsIconv(raw: string): boolean {
-	const head = raw.slice(0, 8192);
-	const re = /charset\s*=\s*"?([A-Za-z0-9_\-:.]+)"?/gi;
-	for (const m of head.matchAll(re)) {
-		if (mayNeedIconv(m[1])) return true;
-	}
-	return false;
-}
 
 export interface InlineImage {
 	mimeType: string;
@@ -52,13 +43,6 @@ function attachmentBytes(content: Attachment['content']): Uint8Array {
 }
 
 export async function parseMimeBody(raw: string): Promise<ParsedMime> {
-	if (sniffNeedsIconv(raw)) {
-		try {
-			await enableIconvFallback();
-		} catch {
-		}
-	}
-
 	let email;
 	try {
 		email = await PostalMime.parse(raw);
