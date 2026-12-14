@@ -5,8 +5,15 @@ const platformState = vi.hoisted(() => ({ mirror: undefined as unknown, keystore
 vi.mock('$platform', () => ({ platform: platformState }));
 
 const listeners = new Set<(b: Broadcast) => void>();
+const account = vi.hoisted(() => ({ persistent: false, defaultOn: false as boolean | Error }));
+const syncState = vi.fn(async () => {
+	if (account.defaultOn instanceof Error) throw account.defaultOn;
+	return { defaultOn: account.defaultOn };
+});
+vi.mock('$core/api/searchSync', () => ({ getSearchSyncState: () => syncState() }));
 vi.mock('$core/keystore/keystore-client', () => ({
 	keystore: {
+		status: async () => ({ accounts: [{ accountId: 'acc-1', hasPersistent: account.persistent }] }),
 		subscribeAccount: (_accountId: string, cb: (b: Broadcast) => void) => {
 			listeners.add(cb);
 			return () => listeners.delete(cb);
@@ -85,7 +92,9 @@ beforeEach(() => {
 	listeners.clear();
 	stored.prefs.clear();
 	stored.record = null;
-	for (const f of [shutdown, retry, pause, forget, startSearch, wipeSearch, startLoaded, deleted, deletePrefs]) f.mockClear();
+	account.persistent = false;
+	account.defaultOn = false;
+	for (const f of [syncState, shutdown, retry, pause, forget, startSearch, wipeSearch, startLoaded, deleted, deletePrefs]) f.mockClear();
 });
 
 afterEach(() => {
@@ -119,6 +128,72 @@ describe('searchRuntime', () => {
 		const detach = runtime.attach('acc-1');
 		await vi.advanceTimersByTimeAsync(3000);
 		await settle();
+		expect(startLoaded).not.toHaveBeenCalled();
+		detach();
+	});
+
+	it('turns search on for a new account on a remembered session', async () => {
+		account.persistent = true;
+		account.defaultOn = true;
+		const runtime = await fresh();
+		const detach = runtime.attach('acc-1');
+		await vi.advanceTimersByTimeAsync(3000);
+		await settle();
+		expect(stored.prefs.get('acc-1')?.consent).toBe('saved');
+		expect(runtime.offered).toBe(false);
+		expect(startSearch).toHaveBeenCalledWith('acc-1', 'saved');
+		detach();
+	});
+
+	it('offers search instead of turning it on for an existing account', async () => {
+		account.persistent = true;
+		const runtime = await fresh();
+		const detach = runtime.attach('acc-1');
+		await vi.advanceTimersByTimeAsync(3000);
+		await settle();
+		expect(runtime.offered).toBe(true);
+		expect(stored.prefs.get('acc-1')?.consent ?? null).toBeNull();
+		expect(startLoaded).not.toHaveBeenCalled();
+		await runtime.decline();
+		expect(runtime.offered).toBe(false);
+		expect(stored.prefs.get('acc-1')?.consent).toBe('declined');
+		detach();
+	});
+
+	it('offers search without asking the server when the session is not remembered', async () => {
+		account.defaultOn = true;
+		const runtime = await fresh();
+		const detach = runtime.attach('acc-1');
+		await vi.advanceTimersByTimeAsync(3000);
+		await settle();
+		expect(syncState).not.toHaveBeenCalled();
+		expect(runtime.offered).toBe(true);
+		expect(startLoaded).not.toHaveBeenCalled();
+		detach();
+	});
+
+	it('neither offers nor turns on search while the server cannot answer', async () => {
+		account.persistent = true;
+		account.defaultOn = new Error('down');
+		const runtime = await fresh();
+		const detach = runtime.attach('acc-1');
+		await vi.advanceTimersByTimeAsync(3000);
+		await settle();
+		expect(runtime.offered).toBe(false);
+		expect(stored.prefs.get('acc-1')?.consent ?? null).toBeNull();
+		detach();
+	});
+
+	it('keeps an earlier choice without asking the server', async () => {
+		consent('declined');
+		account.persistent = true;
+		account.defaultOn = true;
+		const runtime = await fresh();
+		const detach = runtime.attach('acc-1');
+		await vi.advanceTimersByTimeAsync(3000);
+		await settle();
+		expect(syncState).not.toHaveBeenCalled();
+		expect(runtime.offered).toBe(false);
 		expect(startLoaded).not.toHaveBeenCalled();
 		detach();
 	});
