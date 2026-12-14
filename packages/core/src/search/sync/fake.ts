@@ -3,6 +3,9 @@ import type {
 	SearchArtifactFetchItem,
 	SearchArtifactInfo,
 	SearchArtifactKey,
+	SearchArtifactKind,
+	SearchClaimFailure,
+	SearchClaimItem,
 	SearchArtifactUploadResult,
 	SearchGeneration,
 	SearchSyncLimits,
@@ -88,6 +91,14 @@ export interface StoredArtifact {
 	seq: number;
 }
 
+export interface FakeClaim {
+	contentRevision: number;
+	claimId: string | null;
+	expiresAt: number;
+	attempts: number;
+	reason: string | null;
+}
+
 export class FakeCloud {
 	enabled = false;
 	policyRevision = 0;
@@ -96,6 +107,9 @@ export class FakeCloud {
 	seq = 0;
 	artifacts = new Map<string, StoredArtifact>();
 	uploads: { sourceId: string; length: number; status: SearchArtifactUploadResult['status'] }[] = [];
+	claims = new Map<string, FakeClaim>();
+	claimTtl = 600_000;
+	handed: { kind: SearchArtifactKind; sourceId: string; claimId: string }[] = [];
 
 	state(): SearchSyncState {
 		let usedBytes = 0;
@@ -106,7 +120,8 @@ export class FakeCloud {
 			usedBytes,
 			usedObjects: this.artifacts.size,
 			...(this.generation ? { generation: this.generation } : {}),
-			limits: FAKE_LIMITS
+			limits: FAKE_LIMITS,
+			defaultOn: false
 		};
 	}
 
@@ -123,6 +138,7 @@ export class FakeCloud {
 		this.policyRevision++;
 		this.generation = null;
 		this.artifacts.clear();
+		this.claims.clear();
 	}
 
 	create(body: { generationId: string; productKeyEpoch: number; bundle: string }): { created: SearchGeneration } | { exists: SearchGeneration } {
@@ -162,6 +178,7 @@ export class FakeSource {
 	locked = new Set<string>();
 	ops: string[] = [];
 	bodyReads = 0;
+	offline = false;
 	blocked = 0;
 	cloud = new FakeCloud();
 	#sources = new Map<string, Source>();
@@ -383,20 +400,92 @@ export class FakeSource {
 			const existing = cloud.artifacts.get(slot);
 			if (existing) {
 				const k = existing.key;
-				if (k.contentRevision === key.contentRevision && k.componentEpoch === key.componentEpoch && existing.extractionRevision >= item.extractionRevision) return done('exists');
+				if (k.contentRevision === key.contentRevision && k.componentEpoch === key.componentEpoch && existing.extractionRevision >= item.extractionRevision) {
+					cloud.claims.delete(`${item.kind}:${item.sourceId}`);
+					return done('exists');
+				}
 				if (k.contentRevision === key.contentRevision && k.componentEpoch > key.componentEpoch) return done('superseded');
 			}
 			const seq = ++cloud.seq;
 			cloud.artifacts.set(slot, { key, extractionRevision: item.extractionRevision, bytes: bytes.slice(), seq });
+			cloud.claims.delete(`${item.kind}:${item.sourceId}`);
 			return done('stored', seq);
 		});
 		return { ok: true, value: { results } };
 	}
 
+	#claims(r: Extract<BridgeMessage, { op: 'claim' | 'renew' | 'release' | 'failedClaims' }>): BridgeResult<unknown> {
+		const cloud = this.cloud;
+		if (!cloud.current(r.generationId)) return { ok: false, failure: { code: 'generation' } };
+		const now = Date.now();
+		const live = (kind: SearchArtifactKind, s: Source) => {
+			const c = cloud.claims.get(`${kind}:${s.sourceId}`);
+			return c && c.contentRevision === s.contentRevision ? c : null;
+		};
+		if (r.op === 'claim') {
+			const claimId = crypto.randomUUID();
+			const expiresAt = now + cloud.claimTtl;
+			const items: SearchClaimItem[] = [];
+			const messages = [...this.#sources.values()]
+				.filter((s) => s.kind === 'message' && s.state === 'live')
+				.sort((a, b) => b.message!.storedAt - a.message!.storedAt || b.sourceId.localeCompare(a.sourceId));
+			for (const kind of r.kinds) {
+				for (const s of messages) {
+					if (items.length >= r.limit) break;
+					const a = cloud.artifacts.get(cloud.slot({ kind, sourceKind: 'message', sourceId: s.sourceId }));
+					if (a && a.key.contentRevision === s.contentRevision) continue;
+					const c = live(kind, s);
+					if (c && ((c.claimId && c.expiresAt > now) || c.attempts >= 3)) continue;
+					cloud.claims.set(`${kind}:${s.sourceId}`, { contentRevision: s.contentRevision, claimId, expiresAt, attempts: c?.attempts ?? 0, reason: c?.reason ?? null });
+					cloud.handed.push({ kind, sourceId: s.sourceId, claimId });
+					items.push({ kind, sourceKind: 'message', sourceId: s.sourceId, contentRevision: s.contentRevision });
+				}
+			}
+			return { ok: true, value: { claimId, expiresAt: new Date(expiresAt).toISOString(), items } };
+		}
+		if (r.op === 'renew') {
+			const expiresAt = now + cloud.claimTtl;
+			let renewed = 0;
+			for (const c of cloud.claims.values()) {
+				if (c.claimId !== r.claimId || c.expiresAt <= now) continue;
+				c.expiresAt = expiresAt;
+				renewed++;
+			}
+			return { ok: true, value: { claimId: r.claimId, expiresAt: new Date(expiresAt).toISOString(), renewed } };
+		}
+		if (r.op === 'release') {
+			for (const it of r.items) {
+				const key = `${it.kind}:${it.sourceId}`;
+				const c = cloud.claims.get(key) ?? { contentRevision: it.contentRevision, claimId: null, expiresAt: 0, attempts: 0, reason: null };
+				if (c.contentRevision > it.contentRevision) continue;
+				const mine = c.claimId === r.claimId;
+				if (it.outcome === 'failed') {
+					c.attempts++;
+					c.reason = it.reason;
+				} else if (!mine) continue;
+				if (mine) c.claimId = null;
+				cloud.claims.set(key, c);
+			}
+			return { ok: true, value: null };
+		}
+		const items: SearchClaimFailure[] = [];
+		for (const [key, c] of cloud.claims) {
+			const [kind, sourceId] = key.split(':') as [SearchArtifactKind, string];
+			const s = this.#sources.get(this.#k('message', sourceId));
+			if (c.attempts >= 3 && s && s.state === 'live' && s.contentRevision === c.contentRevision) {
+				items.push({ kind, sourceKind: 'message', sourceId, contentRevision: c.contentRevision, reason: c.reason ?? 'failed' });
+			}
+		}
+		return { ok: true, value: { items } };
+	}
+
 	async handle(r: BridgeMessage, ops?: string[]): Promise<BridgeResult<unknown>> {
 		this.ops.push(r.op);
 		ops?.push(r.op);
+		const shared = r.op === 'artifactList' || r.op === 'artifactFetch' || r.op === 'artifactUpload' || r.op === 'claim' || r.op === 'renew' || r.op === 'release' || r.op === 'failedClaims';
+		if (shared && this.offline) return { ok: false, failure: { code: 'retry', retryAfterSeconds: 1 } };
 		if (r.op === 'artifactList' || r.op === 'artifactFetch' || r.op === 'artifactUpload') return this.#artifact(r);
+		if (r.op === 'claim' || r.op === 'renew' || r.op === 'release' || r.op === 'failedClaims') return this.#claims(r);
 		if (this.#gate && (r.op === 'body' || r.op === 'draft')) await this.#gate;
 		if (this.#fileGate && r.op === 'attachmentBytes') await this.#fileGate;
 		switch (r.op) {
