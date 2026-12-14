@@ -176,6 +176,11 @@ export class ArtifactStore {
 				i.sourceId,
 				i.contentRev
 			]);
+			this.#exec(
+				`UPDATE artifact_index SET state = ? WHERE kind = ? AND source_id = ? AND content_rev = ? AND state = ?
+				AND EXISTS (SELECT 1 FROM source_queue q WHERE q.kind = artifact_index.kind AND q.source_id = artifact_index.source_id AND q.content_rev = artifact_index.content_rev AND q.extracted_rev >= q.content_rev)`,
+				[IndexState.hydrated, MESSAGE, i.sourceId, i.contentRev, IndexState.listed]
+			);
 		}
 	}
 

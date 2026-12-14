@@ -6,14 +6,15 @@ import type { StepOutcome } from '../runtime/scheduler';
 import { Coverage, Dimension, SourceKind, type SearchDocument } from '../sqlite/types';
 import type { SearchWriter } from '../sqlite/writer';
 import { backoffDelay } from '../sync/backoff';
-import { ATTACHMENT_JOB, BODY_JOB } from '../sync/jobs';
+import { ATTACHMENT_JOB, BODY_JOB, CLAIMS_JOB, UPLOAD_JOB } from '../sync/jobs';
+
+export { CLAIMS_JOB, UPLOAD_JOB };
 import type { BridgeFailure } from '../sync/protocol';
 import { ArtifactState, QueueKind } from '../sync/store';
 import { DocumentError, SETTLED_ATTACHMENT, decodeDocument, encodeDocument, readDocument, type DocumentPayload } from './document';
 import { IndexState, type Listed } from './store';
 
 export const HYDRATE_JOB = 'hydrate';
-export const UPLOAD_JOB = 'upload';
 export const VECTOR_HYDRATE_JOB = 'hydrate-vectors';
 export const VECTOR_UPLOAD_JOB = 'upload-vectors';
 
@@ -30,6 +31,8 @@ export interface SyncSession {
 	readonly limits: SearchSyncLimits;
 	listed: boolean;
 	full: boolean;
+	offline: boolean;
+	fresh: number | null;
 	seal(ref: SearchArtifactRef, payload: Uint8Array): Promise<SealOutcome>;
 	open(ref: SearchArtifactRef, artifact: Uint8Array): Promise<OpenOutcome>;
 }
@@ -176,6 +179,7 @@ export const hydrateJob: JobFactory = (ctx) => {
 				ctx.later(HYDRATE_JOB, RELIST_MS);
 			}
 			ctx.wake(BODY_JOB);
+			ctx.wake(CLAIMS_JOB);
 			return 'idle';
 		}
 		const r = await ctx.bridge!.call({ op: 'artifactFetch', generationId: s.generationId, keys: rows.map((row) => documentKey(row.sourceId, row.contentRev, row.componentEpoch)) });
@@ -358,6 +362,7 @@ export const uploadJob: JobFactory = (ctx) => {
 				}
 				for (const { item } of items) if (!answered.has(item.sourceId)) ctx.artifacts.defer(item.sourceId, item.contentRevision, done + backoffDelay(0, null));
 			});
+			ctx.wake(CLAIMS_JOB);
 			return keyless ? 'idle' : 'more';
 		}
 	};

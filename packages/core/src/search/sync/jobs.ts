@@ -16,6 +16,8 @@ export const SYNC_JOB = 'sync';
 export const DESCRIBE_JOB = 'describe';
 export const BODY_JOB = 'body';
 export const ATTACHMENT_JOB = 'attachments';
+export const UPLOAD_JOB = 'upload';
+export const CLAIMS_JOB = 'claims';
 
 const POLL_MS = 60_000;
 const DESCRIBE_BATCH = 50;
@@ -691,7 +693,7 @@ export const bodyJob: JobFactory = (ctx) => {
 			while (!step.shouldYield() && !batch.full && !stop) {
 				const now = ctx.now();
 				const rows = ctx.store
-					.toExtract(taken.size + BODY_BATCH, now)
+					.toExtract(taken.size + BODY_BATCH, now, ctx.share())
 					.filter((r) => !taken.has(`${r.kind}:${r.sourceId}`))
 					.slice(0, BODY_BATCH);
 				if (rows.length === 0) break;
@@ -735,6 +737,10 @@ export const bodyJob: JobFactory = (ctx) => {
 				}
 			});
 			if (!committed.ok) return 'blocked';
+			if (results.length) {
+				ctx.wake(UPLOAD_JOB);
+				ctx.wake(CLAIMS_JOB);
+			}
 			if (results.some((r) => r.doc?.attachments.some((a) => !a.inline))) ctx.wake(ATTACHMENT_JOB);
 			if (results.some((r) => r.redescribe)) ctx.wake(DESCRIBE_JOB);
 			const wake = ctx.store.nextWake(now);
@@ -912,6 +918,7 @@ export const attachmentJob: JobFactory = (ctx) => {
 				}
 			});
 			if (!applied.ok) return 'blocked';
+			ctx.wake(UPLOAD_JOB);
 			if (results.some((r) => r.defer)) attempt++;
 			else attempt = 0;
 			if (results.some((r) => r.redescribe)) ctx.wake(DESCRIBE_JOB);

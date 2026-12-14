@@ -1,4 +1,5 @@
 import type { Database } from '@thelemail/sqlite-wasm';
+import { ClaimKind, shareFilter, type ShareGate } from '../artifacts/share';
 import type { SearchWriter } from '../sqlite/writer';
 import { Coverage, Dimension, Field, SourceKind } from '../sqlite/types';
 import { ArtifactState } from '../sync/store';
@@ -149,18 +150,21 @@ export class PassageStore {
 		});
 	}
 
-	pending(limit: number): PendingSource[] {
+	pending(limit: number, gate: ShareGate | null = null): PendingSource[] {
+		const share = shareFilter('q', gate, ClaimKind.vectors);
+		const queue = gate ? 'JOIN source_queue q ON q.kind = s.kind AND q.source_id = s.source_id' : '';
 		return (
 			this.#db.selectArrays(
 				`SELECT s.id, s.content_rev, b.state FROM coverage c
 				JOIN sources s ON s.id = c.source
+				${queue}
 				JOIN coverage b ON b.source = c.source AND b.dimension = ?
 				LEFT JOIN coverage a ON a.source = c.source AND a.dimension = ?
 				WHERE c.dimension = ? AND c.state = ? AND b.state NOT IN (${WAITING.join(', ')}) AND (a.state IS NULL OR a.state NOT IN (${WAITING.join(', ')}))
-				AND NOT EXISTS (SELECT 1 FROM vector_index v WHERE s.kind = ? AND v.source_id = s.source_id AND v.content_rev = s.content_rev AND v.component_epoch = ? AND v.state = 0)
+				AND NOT EXISTS (SELECT 1 FROM vector_index v WHERE s.kind = ? AND v.source_id = s.source_id AND v.content_rev = s.content_rev AND v.component_epoch = ? AND v.state = 0)${share.sql}
 				ORDER BY s.date DESC, s.id DESC
 				LIMIT ?`,
-				[Dimension.body, Dimension.attachmentText, Dimension.semantic, Coverage.pending, SourceKind.message, this.#meta(EPOCH_KEY) ?? -1, limit]
+				[Dimension.body, Dimension.attachmentText, Dimension.semantic, Coverage.pending, SourceKind.message, this.#meta(EPOCH_KEY) ?? -1, ...share.bind, limit]
 			) as [number, number, number][]
 		).map(([id, contentRev, body]) => ({ id, contentRev, body: body as Coverage }));
 	}

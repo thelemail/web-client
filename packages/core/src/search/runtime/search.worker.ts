@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { claimsJob } from '../artifacts/claims';
 import { hydrateJob, uploadJob } from '../artifacts/jobs';
 import { vectorHydrateJob, vectorUploadJob } from '../artifacts/semantic';
 import { embeddingsJob } from '../model/job';
@@ -9,6 +10,7 @@ serve(self as unknown as DedicatedWorkerGlobalScope, [
 	sourceSyncJob,
 	describeJob,
 	hydrateJob,
+	claimsJob,
 	bodyJob,
 	attachmentJob,
 	vectorHydrateJob,

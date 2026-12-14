@@ -12,6 +12,8 @@ import type { SyncProgress } from '../sync/jobs';
 import { SyncStore } from '../sync/store';
 import { ArtifactStore } from '../artifacts/store';
 import { attachGeneration, type SyncSession } from '../artifacts/jobs';
+import { ClaimStore } from '../artifacts/claims';
+import type { ShareGate } from '../artifacts/share';
 import { MODEL_ID } from '../model/job';
 import { ModelLink } from '../model/link';
 import { PassageStore } from '../model/store';
@@ -49,6 +51,7 @@ export interface JobContext {
 	readonly writer: SearchWriter;
 	readonly store: SyncStore;
 	readonly artifacts: ArtifactStore;
+	readonly claims: ClaimStore;
 	readonly bridge: BridgeCaller | null;
 	readonly extractor: ExtractorPort;
 	readonly progress: SyncProgress;
@@ -57,6 +60,7 @@ export interface JobContext {
 	admit(bytes: number): Promise<Admission>;
 	sync(): SyncSession | null;
 	syncSettled(): boolean;
+	share(): ShareGate | null;
 	batch(job: string): Batch;
 	wake(job?: string): void;
 	later(job: string, ms: number): void;
@@ -83,6 +87,7 @@ interface Open {
 	writer: SearchWriter;
 	store: SyncStore;
 	artifacts: ArtifactStore;
+	claims: ClaimStore;
 	bridge: Bridge | null;
 	extractor: ExtractorPort;
 	progress: SyncProgress;
@@ -110,6 +115,8 @@ function syncSession(a: SyncAttach): SyncSession {
 		limits: a.limits,
 		listed: false,
 		full: false,
+		offline: false,
+		fresh: null,
 		async seal(ref, payload) {
 			const r = await sessionCall<SealSearchArtifactResponse>(port, 'sealSearchArtifact', { ...ref, payload });
 			if (r?.ok) return r;
@@ -204,6 +211,7 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 			writer,
 			store: new SyncStore(db),
 			artifacts: new ArtifactStore(db),
+			claims: new ClaimStore(db),
 			bridge,
 			extractor: (options.extractor ?? defaultExtractor)(parser ?? null),
 			progress: { phase: null, seq: null, syncedAt: null, waiting: null },
@@ -234,6 +242,7 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 			writer,
 			store: o.store,
 			artifacts: o.artifacts,
+			claims: o.claims,
 			bridge,
 			extractor: o.extractor,
 			progress: o.progress,
@@ -242,6 +251,10 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 			admit: admission,
 			sync: () => (open === o && sync.state === 'on' ? sync.session : null),
 			syncSettled: () => sync.state === 'off' || (sync.state === 'on' && sync.session.listed),
+			share: () => {
+				if (open !== o || sync.state !== 'on' || sync.session.offline) return null;
+				return { fresh: sync.session.fresh ?? Number.POSITIVE_INFINITY };
+			},
 			batch: (job) => new Batch(writer, job, admission, () => scheduler.wake('maintenance')),
 			wake: (job) => scheduler.wake(job),
 			later: (job, ms) => {

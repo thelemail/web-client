@@ -7,7 +7,7 @@ import type { StepOutcome } from '../runtime/scheduler';
 import { backoffDelay } from '../sync/backoff';
 import type { BridgeFailure } from '../sync/protocol';
 import { ArtifactState } from '../sync/store';
-import { UUID_RE, VECTOR_HYDRATE_JOB, VECTOR_UPLOAD_JOB, retryAfter, sha256 } from './jobs';
+import { CLAIMS_JOB, UUID_RE, VECTOR_HYDRATE_JOB, VECTOR_UPLOAD_JOB, retryAfter, sha256 } from './jobs';
 import { IndexState, type VectorRow } from './store';
 import { VectorsError, decodeVectors, encodeVectors, localParts, partsDigest, readVectors, toLocal } from './vectors';
 
@@ -205,6 +205,7 @@ export const vectorUploadJob: JobFactory = (ctx) => {
 				}
 				for (const row of bySource.values()) ctx.artifacts.deferVectors(row.source, done + backoffDelay(0, null));
 			});
+			ctx.wake(CLAIMS_JOB);
 			return keyless ? 'idle' : 'more';
 		}
 	};
