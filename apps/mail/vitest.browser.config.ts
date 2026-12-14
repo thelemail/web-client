@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { CDPSession } from 'playwright';
@@ -126,6 +127,15 @@ const removeVirtualAuthenticator: BrowserCommand<[authenticatorId: string]> = as
 	await session.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
 };
 
+const conformanceTarget: BrowserCommand<[]> = async () => process.env.THELEMAIL_CONFORMANCE_OUT ?? null;
+
+const writeConformance: BrowserCommand<[text: string]> = async (_ctx, text) => {
+	const target = process.env.THELEMAIL_CONFORMANCE_OUT;
+	if (!target) throw new Error('THELEMAIL_CONFORMANCE_OUT is not set');
+	writeFileSync(target, text);
+	return null;
+};
+
 export default mergeConfig(
 	viteConfig,
 	defineConfig({
@@ -146,7 +156,9 @@ export default mergeConfig(
 					parserRequests,
 					watchNetwork,
 					networkSeen,
-					frameDatabases
+					frameDatabases,
+					conformanceTarget,
+					writeConformance
 				},
 				headless: true,
 				provider: playwright(),
