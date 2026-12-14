@@ -20,7 +20,6 @@
 	} from '@fortawesome/pro-regular-svg-icons';
 	import SystemAlerts from './SystemAlerts.svelte';
 	import UpdateBanner from './UpdateBanner.svelte';
-	import SearchOfferBanner from './SearchOfferBanner.svelte';
 	import LifecycleBanners from '$core/lifecycle/LifecycleBanners.svelte';
 	import { lifecycle } from '$core/lifecycle/lifecycle.svelte';
 	import MessageList, { type BulkAction } from './MessageList.svelte';
@@ -95,7 +94,7 @@
 	import { replyWorkspace } from '$core/stores/replyWorkspace.svelte';
 	import { DEFAULT_QUERY, withFilters, type Query } from './url';
 	import { mailActionsFor } from './actions';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 
 	interface Props {
 		basePath: string;
@@ -1737,6 +1736,9 @@
 			anchor.click();
 		}
 	}
+
+	let searchOffered = $state(false);
+	onMount(() => searchRuntime.subscribeOffer(() => (searchOffered = searchRuntime.offered)));
 </script>
 
 <svelte:head>
@@ -1747,7 +1749,11 @@
 
 <LifecycleBanners />
 <UpdateBanner />
-<SearchOfferBanner />
+{#if searchOffered}
+	{#await import('./SearchOfferBanner.svelte') then mod}
+		<mod.default />
+	{/await}
+{/if}
 <SystemAlerts />
 <div class="mailbody" class:show-reader={messageId !== null}>
 	{#if !supported}

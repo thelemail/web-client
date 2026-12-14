@@ -2,7 +2,6 @@ import { afterBoot } from '$core/async/idle';
 import { keystore } from '$core/keystore/keystore-client';
 import type { Broadcast } from '$core/keystore/protocol';
 import { platform } from '$platform';
-import { getSearchSyncState } from '$core/api/searchSync';
 import type { SearchClient } from './runtime/client';
 import { defaultPrefs, searchPrefs, searchRecords, semanticInUse, type Consent, type SearchPrefs } from './runtime/records';
 
@@ -93,7 +92,7 @@ class SearchRuntime {
 
 	async #decide(accountId: string, prefs: SearchPrefs | null): Promise<SearchPrefs | null> {
 		if (!prefs || prefs.consent !== null || !this.fullSearch) return prefs;
-		const defaultOn = (await this.#persistent(accountId)) && (await getSearchSyncState(accountId).then((s) => s.defaultOn, () => null));
+		const defaultOn = (await this.#persistent(accountId)) && (await import('$core/api/searchSync').then((m) => m.getSearchSyncState(accountId)).then((s) => s.defaultOn, () => null));
 		if (this.#accountId !== accountId) return null;
 		if (defaultOn === null) return prefs;
 		if (defaultOn) {
