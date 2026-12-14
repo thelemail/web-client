@@ -16,6 +16,7 @@ interface Fakes {
 	embedded?: Embedded;
 	live?: boolean;
 	unavailableSince?: number | null;
+	cached?: boolean;
 }
 
 function setup(f: Fakes) {
@@ -65,7 +66,9 @@ function setup(f: Fakes) {
 		later,
 		wake: vi.fn()
 	} as unknown as JobContext;
-	return { job: embeddingsJob(ctx), store, link, puts, marks, later, tries };
+	const cache = f.cached === undefined ? null : ({ match: async () => (f.cached ? new Response('') : undefined) } as unknown as Cache);
+	const assets = { fetch: vi.fn(), cache: async () => cache };
+	return { job: embeddingsJob(ctx, assets), store, link, puts, marks, later, tries };
 }
 
 const step: StepContext = { signal: new AbortController().signal, shouldYield: () => false };
@@ -153,6 +156,29 @@ describe('embeddingsJob', () => {
 		const { job, link } = setup({ pending: [[]] });
 		expect(await job.step(step)).toBe('idle');
 		expect(link.idleSoon).toHaveBeenCalled();
+	});
+
+	it('downloads the model once meaning is on even when every vector came from another device', async () => {
+		const { job, link } = setup({ pending: [[], []], cached: false });
+		expect(await job.step(step)).toBe('idle');
+		expect(link.acquire).toHaveBeenCalledTimes(1);
+		expect(link.idleSoon).toHaveBeenCalled();
+		expect(await job.step(step)).toBe('idle');
+		expect(link.acquire).toHaveBeenCalledTimes(1);
+	});
+
+	it('leaves a downloaded model alone when nothing is left to embed', async () => {
+		const { job, link } = setup({ pending: [[]], cached: true });
+		expect(await job.step(step)).toBe('idle');
+		expect(link.acquire).not.toHaveBeenCalled();
+	});
+
+	it('tries the download again later while another account holds the model', async () => {
+		const { job, link, later } = setup({ pending: [[], []], cached: false, acquired: { ok: false, retryMs: 5000 } });
+		expect(await job.step(step)).toBe('idle');
+		expect(later).toHaveBeenCalledWith('embeddings', 5000);
+		expect(await job.step(step)).toBe('idle');
+		expect(link.acquire).toHaveBeenCalledTimes(2);
 	});
 
 	it('clears the device mark and failed sources on retry', () => {
