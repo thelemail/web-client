@@ -31,15 +31,13 @@ class SearchRuntime {
 	#channel: BroadcastChannel | null = null;
 	#legacyDropped = false;
 	#fullSearch: () => boolean = () => false;
-	#persistent: () => boolean = () => false;
 	#offer: string | null = null;
 	#offerListeners = new Set<() => void>();
 
-	attach(accountId: string, fullSearch: () => boolean = () => true, persistent: () => boolean = () => false): () => void {
+	attach(accountId: string, fullSearch: () => boolean = () => true): () => void {
 		if (!searchSupported()) return () => {};
 		this.#accountId = accountId;
 		this.#fullSearch = fullSearch;
-		this.#persistent = persistent;
 		this.#setOffer(null);
 		this.#attachChanged();
 		this.#listen();
@@ -88,9 +86,14 @@ class SearchRuntime {
 		for (const l of this.#offerListeners) l();
 	}
 
+	async #persistent(accountId: string): Promise<boolean> {
+		const status = await keystore.status().catch(() => null);
+		return status?.accounts.find((a) => a.accountId === accountId)?.hasPersistent ?? false;
+	}
+
 	async #decide(accountId: string, prefs: SearchPrefs | null): Promise<SearchPrefs | null> {
 		if (!prefs || prefs.consent !== null || !this.fullSearch) return prefs;
-		const defaultOn = this.#persistent() && (await getSearchSyncState(accountId).then((s) => s.defaultOn, () => null));
+		const defaultOn = (await this.#persistent(accountId)) && (await getSearchSyncState(accountId).then((s) => s.defaultOn, () => null));
 		if (this.#accountId !== accountId) return null;
 		if (defaultOn === null) return prefs;
 		if (defaultOn) {

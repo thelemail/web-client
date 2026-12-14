@@ -39,7 +39,7 @@
 
 	$effect(() => mailSearch.start(accountId));
 
-	$effect(() => searchRuntime.attach(accountId, () => auth.mailOnlyFor(accountId), () => auth.hasPersistentFor(accountId)));
+	$effect(() => searchRuntime.attach(accountId, () => auth.mailOnlyFor(accountId)));
 
 	onMount(() => {
 		const mirror = platform.mirror;
