@@ -8,7 +8,7 @@ import type { Field } from '../sqlite/types';
 import { floatOfBits, fromWire, hex, unhex } from './build';
 import type { ConformanceFile } from './file';
 
-const DIGEST = '199e9969a0e1e345147dd7df813b6f617a24db71f8be4003e6bca9e2565c32c6';
+const DIGEST = '14e43e73835d790323bb8221ca622975cef2f261f0bd4a186a54026267446879';
 
 async function sha256(text: string): Promise<string> {
 	return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));

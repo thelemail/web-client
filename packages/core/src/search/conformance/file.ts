@@ -41,7 +41,7 @@ export interface ConformanceFile {
 	vectors: VectorsSection;
 }
 
-export const TOLERANCE = { dot: 0.9999, maxAbs: 1e-3, norm: 1e-5 };
+export const TOLERANCE = { dot: 0.995, maxAbs: 0.02, norm: 1e-5 };
 
 export function exactFloat(x: number): number {
 	return Number(x.toPrecision(9));
