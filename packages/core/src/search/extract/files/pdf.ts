@@ -1,5 +1,5 @@
 import 'pdfjs-dist/build/pdf.worker.mjs';
-import { getDocument } from 'pdfjs-dist';
+import { OPS, getDocument } from 'pdfjs-dist';
 import { recognize } from './ocr';
 import { OCR_LIMITS, fitPixels, grayscale, poorTextLayer } from './scan';
 import { Stop, type Sink } from './sink';
@@ -68,7 +68,7 @@ function open(bytes: Uint8Array, render: boolean) {
 		disableStream: true,
 		disableRange: true,
 		stopAtErrors: false,
-		maxImageSize: render ? OCR_LIMITS.maxPixels : 0,
+		maxImageSize: render ? OCR_LIMITS.maxDecodePixels : 0,
 		verbosity: 0
 	} as Parameters<typeof getDocument>[0]);
 }
@@ -106,6 +106,13 @@ export type OcrPage =
 	| { state: 'password_required' }
 	| { state: 'unsupported' };
 
+const IMAGE_OPS: ReadonlySet<number> = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageXObjectRepeat, OPS.paintImageMaskXObject]);
+
+async function paintsImage(page: { getOperatorList(): Promise<{ fnArray: number[] }> }): Promise<boolean> {
+	const list = await page.getOperatorList();
+	return list.fnArray.some((op) => IMAGE_OPS.has(op));
+}
+
 async function renderPage(page: Awaited<ReturnType<Awaited<ReturnType<typeof open>['promise']>['getPage']>>) {
 	const base = page.getViewport({ scale: 1 });
 	const fit = fitPixels(base.width * (OCR_LIMITS.maxDpi / 72), base.height * (OCR_LIMITS.maxDpi / 72), OCR_LIMITS.maxPixels);
@@ -133,7 +140,7 @@ export async function ocrPdf(bytes: Uint8Array, from: number, langs: string, tic
 			const page = await doc.getPage(n);
 			const content = await page.getTextContent({ includeMarkedContent: false });
 			tick();
-			if (!poorTextLayer(pageText(content.items as TextItem[]))) {
+			if (!poorTextLayer(pageText(content.items as TextItem[])) || !(await paintsImage(page))) {
 				page.cleanup();
 				continue;
 			}
