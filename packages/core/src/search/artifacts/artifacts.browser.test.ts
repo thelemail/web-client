@@ -164,6 +164,16 @@ async function search(client: SearchClient, input: string): Promise<string[]> {
 }
 
 const text = (s: string) => new TextEncoder().encode(s);
+const byId = (attachmentId: string) => ({ attachmentId, filename: null, nth: 0 });
+
+function withAttachment(id: string, subject: string, filename: string, type: string, bytes: Uint8Array): FakeMessage {
+	const data = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/.{76}/g, '$&\n');
+	return {
+		id,
+		preview: { subject, sender: { display: 'Bram', address: 'bram@calloway.test' }, recipients: [{ display: 'Ada', address: 'ada@calloway.test', kind: 'to' }], snippet: subject },
+		mime: `From: Bram <bram@calloway.test>\nTo: Ada <ada@calloway.test>\nSubject: ${subject}\nMessage-ID: <${id}@calloway.test>\nContent-Type: multipart/mixed; boundary="b"\n\n--b\nContent-Type: text/plain; charset=utf-8\n\nAttached.\n--b\nContent-Type: ${type}; name="${filename}"\nContent-Disposition: attachment; filename="${filename}"\nContent-Transfer-Encoding: base64\n\n${data}\n--b--\n`
+	};
+}
 
 function message(id: string, subject: string, body: string, files?: FakeFile[]): FakeMessage {
 	return {
@@ -443,21 +453,26 @@ describe('shared OCR', () => {
 		server.cloud.enable();
 		const id = crypto.randomUUID();
 		server.addMessage(message(id, 'Delivery note', 'Attached.', [{ id: 'g1', filename: 'note.gif', mime: 'image/gif', bytes: await fixture('deu.gif') }]));
+		const inBody = crypto.randomUUID();
+		server.addMessage(withAttachment(inBody, 'Delivery note copy', 'note.gif', 'image/gif', await fixture('deu.gif')));
 		const a = browser(server, vault, true);
 		await started(a, ctx);
 		await poll(() => !!server.cloud.claims.get(`ocr:${id}`)?.done, SLOW_MS);
-		expect(await a.client.ocrScan(id, 'g1')).toEqual({ state: Coverage.complete, langs: null, available: ['eng', 'por', 'rus', 'fra', 'deu'] });
-		expect(await a.client.ocrScan(id, 'missing')).toBeNull();
+		expect(await a.client.ocrScan(id, byId('g1'))).toEqual({ state: Coverage.complete, langs: null, available: ['eng', 'por', 'rus', 'fra', 'deu'] });
+		expect(await a.client.ocrScan(id, byId('missing'))).toBeNull();
+		await poll(() => !!server.cloud.claims.get(`ocr:${inBody}`)?.done, SLOW_MS);
+		expect(await a.client.ocrScan(inBody, { attachmentId: crypto.randomUUID(), filename: 'note.gif', nth: 0 })).toMatchObject({ state: Coverage.complete });
+		expect(await a.client.ocrScan(inBody, { attachmentId: crypto.randomUUID(), filename: 'note.gif', nth: 1 })).toBeNull();
 		const uploads = server.cloud.uploads.filter((u) => u.sourceId === id).length;
 
-		expect(await a.client.narrowOcr(id, 'g1', 'deu')).toBe(true);
+		expect(await a.client.narrowOcr(id, byId('g1'), 'deu')).toBe(true);
 		const end = Date.now() + SLOW_MS;
-		while ((await a.client.ocrScan(id, 'g1'))?.state !== Coverage.complete) {
+		while ((await a.client.ocrScan(id, byId('g1')))?.state !== Coverage.complete) {
 			if (Date.now() > end) throw new Error('timed out');
 			await new Promise((r) => setTimeout(r, 100));
 		}
-		expect(await a.client.ocrScan(id, 'g1')).toMatchObject({ state: Coverage.complete, langs: 'deu' });
-		expect(await search(a.client, 'attachment:Rechnung')).toEqual([id]);
+		expect(await a.client.ocrScan(id, byId('g1'))).toMatchObject({ state: Coverage.complete, langs: 'deu' });
+		expect(await search(a.client, 'attachment:Rechnung')).toEqual([id, inBody].sort());
 		await poll(() => server.cloud.uploads.filter((u) => u.sourceId === id && u.status === 'stored').length > uploads, SLOW_MS);
 	}, SLOW_MS * 3);
 

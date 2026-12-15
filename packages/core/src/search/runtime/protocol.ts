@@ -4,7 +4,7 @@ import type { Completions, MeaningSummary, PageResult, Provisional, QueryOutcome
 import type { QueryError } from '../query/ast';
 import type { Conditions, JobClass } from './scheduler';
 import type { SyncProgress } from '../sync/jobs';
-import type { CoverageCount, QueueCounts } from '../sync/store';
+import type { CoverageCount, QueueCounts, ScanTarget } from '../sync/store';
 import type { SearchSyncLimits } from '../../api/types';
 import type { ArtifactCounts } from '../artifacts/store';
 import type { ModelState } from '../model/link';
@@ -93,8 +93,8 @@ export type ClientRequest =
 	| { op: 'pause'; paused: boolean }
 	| { op: 'retryFailed' }
 	| { op: 'continueOcr' }
-	| { op: 'ocrScan'; sourceId: string; attachmentId: string }
-	| { op: 'narrowOcr'; sourceId: string; attachmentId: string; langs: string | null }
+	| { op: 'ocrScan'; sourceId: string; target: ScanTarget }
+	| { op: 'narrowOcr'; sourceId: string; target: ScanTarget; langs: string | null }
 	| { op: 'resync' }
 	| { op: 'status' }
 	| { op: 'ping' }

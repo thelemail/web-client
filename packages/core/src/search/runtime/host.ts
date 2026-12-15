@@ -556,14 +556,16 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 				return null;
 			}
 			case 'ocrScan': {
-				const s = open.store.ocrScan({ kind: QueueKind.message, sourceId: r.sourceId }, r.attachmentId);
+				const s = open.store.ocrScan({ kind: QueueKind.message, sourceId: r.sourceId }, r.target);
 				return s ? ({ ...s, available: [...OCR_LANGS] } satisfies OcrScanInfo) : null;
 			}
 			case 'narrowOcr': {
 				const o = open;
+				const key = { kind: QueueKind.message, sourceId: r.sourceId };
 				const narrowed = o.writer.atomic(() => {
-					if (!o.store.narrowOcr({ kind: QueueKind.message, sourceId: r.sourceId }, r.attachmentId, r.langs)) return false;
-					o.writer.clearOcrText({ kind: SourceKind.message, sourceId: r.sourceId }, r.attachmentId);
+					const attachmentId = o.store.ocrTarget(key, r.target);
+					if (attachmentId === null || !o.store.narrowOcr(key, { ...r.target, attachmentId }, r.langs)) return false;
+					o.writer.clearOcrText({ kind: SourceKind.message, sourceId: r.sourceId }, attachmentId);
 					return true;
 				});
 				if (narrowed) o.scheduler.wake();

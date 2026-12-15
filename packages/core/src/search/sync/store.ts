@@ -24,6 +24,12 @@ export function isDocumentKind(kind: QueueKind): kind is SourceKind {
 	return kind === SourceKind.message || kind === SourceKind.draft || kind === SourceKind.scheduled;
 }
 
+export interface ScanTarget {
+	attachmentId: string;
+	filename: string | null;
+	nth: number;
+}
+
 export interface OcrScan {
 	state: Coverage;
 	langs: string | null;
@@ -463,7 +469,26 @@ export class SyncStore {
 		return this.#db.changes() as number;
 	}
 
-	narrowOcr(key: QueueKey, attachmentId: string, langs: string | null): boolean {
+	ocrTarget(key: QueueKey, target: ScanTarget): string | null {
+		const exact = this.#db.selectValue('SELECT attachment_id FROM attachment_queue WHERE kind = ? AND source_id = ? AND attachment_id = ?', [
+			key.kind,
+			key.sourceId,
+			target.attachmentId
+		]) as string | undefined;
+		if (exact !== undefined) return exact;
+		if (!target.filename) return null;
+		const named = this.#db.selectValue(
+			`SELECT q.attachment_id FROM attachment_queue q JOIN source_queue s ON s.kind = q.kind AND s.source_id = q.source_id AND s.content_rev = q.content_rev
+			WHERE q.kind = ? AND q.source_id = ? AND q.attachment_id LIKE 'mime:%' AND q.filename = ?
+			ORDER BY CAST(substr(q.attachment_id, 6) AS INTEGER) LIMIT 1 OFFSET ?`,
+			[key.kind, key.sourceId, target.filename, target.nth]
+		) as string | undefined;
+		return named ?? null;
+	}
+
+	narrowOcr(key: QueueKey, target: ScanTarget, langs: string | null): boolean {
+		const attachmentId = this.ocrTarget(key, target);
+		if (attachmentId === null) return false;
 		this.#exec(
 			`UPDATE attachment_queue SET ocr_langs = ?, ocr_state = 0, ocr_from = 0, ocr_to = 0, ocr_pages = 0, ocr_confidence = 0, ocr_slice = 0, ocr_ms = 0, ocr_next_at = 0, ocr_attempts = 0, ocr_local = 1
 			WHERE kind = ? AND source_id = ? AND attachment_id = ? AND ocr_state IS NOT NULL AND content_rev = (SELECT content_rev FROM source_queue WHERE kind = ? AND source_id = ?)`,
@@ -472,7 +497,9 @@ export class SyncStore {
 		return (this.#db.changes() as number) > 0;
 	}
 
-	ocrScan(key: QueueKey, attachmentId: string): OcrScan | null {
+	ocrScan(key: QueueKey, target: ScanTarget): OcrScan | null {
+		const attachmentId = this.ocrTarget(key, target);
+		if (attachmentId === null) return null;
 		const row = this.#db.selectArray(
 			`SELECT q.ocr_state, q.ocr_langs FROM attachment_queue q JOIN source_queue s ON s.kind = q.kind AND s.source_id = q.source_id AND s.content_rev = q.content_rev
 			WHERE q.kind = ? AND q.source_id = ? AND q.attachment_id = ? AND q.ocr_state IS NOT NULL`,

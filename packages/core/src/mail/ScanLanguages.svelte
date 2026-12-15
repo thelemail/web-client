@@ -6,15 +6,15 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { faLanguage } from '@fortawesome/pro-regular-svg-icons';
 	import { searchRuntime } from '$core/search/lazy';
-	import type { OcrScanInfo } from '$core/search/sync/store';
+	import type { OcrScanInfo, ScanTarget } from '$core/search/sync/store';
 	import { Latest } from '$core/async/latest';
 
 	interface Props {
 		sourceId: string;
-		attachmentId: string;
+		target: ScanTarget;
 	}
 
-	let { sourceId, attachmentId }: Props = $props();
+	let { sourceId, target }: Props = $props();
 
 	const NAMES: Record<string, string> = {
 		eng: 'English',
@@ -42,7 +42,7 @@
 
 	$effect(() => {
 		const source = sourceId;
-		const attachment = attachmentId;
+		const attachment = target;
 		const token = latest.begin();
 		scan = null;
 		open = false;
@@ -71,7 +71,7 @@
 		const token = latest.begin();
 		try {
 			const langs = selected.length === available.length ? null : wanted;
-			const ok = await searchRuntime.narrowOcr(sourceId, attachmentId, langs);
+			const ok = await searchRuntime.narrowOcr(sourceId, target, langs);
 			if (!latest.isCurrent(token)) return;
 			if (ok) {
 				if (scan) scan = { ...scan, langs };
