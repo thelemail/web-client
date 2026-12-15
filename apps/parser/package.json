@@ -28,6 +28,7 @@
     "@zip.js/zip.js": "2.24.0",
     "pdfjs-dist": "^6.3.289",
     "postal-mime": "^2.7.4",
-    "sax": "1.6.1"
+    "sax": "1.6.1",
+    "tesseract.js-core": "7.0.0"
   }
 }

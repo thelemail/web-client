@@ -1,0 +1,30 @@
+{
+	"name": "tesseract-ocr",
+	"core": {
+		"package": "tesseract.js-core",
+		"version": "7.0.0",
+		"commit": "acffef2b66eb44a31df297e11d905f4b39001068",
+		"integrity": "sha512-WnNH518NzmbSq9zgTPeoF8c+xmilS8rFIl1YKbk/ptuuc7p6cLNELNuPAzcmsYw450ca6bLa8j3t0VAtq435Vw==",
+		"license": "Apache-2.0"
+	},
+	"tessdata": {
+		"repository": "https://github.com/tesseract-ocr/tessdata_fast",
+		"tag": "4.1.0",
+		"commit": "65727574dfcd264acbb0c3e07860e4e9e9b22185",
+		"license": "Apache-2.0",
+		"oem": "LSTM_ONLY",
+		"languages": "eng+por+rus+fra+deu"
+	},
+	"files": [
+		{ "id": "ocr/tesseract-core-simd-lstm.wasm", "source": "package", "path": "tesseract.js-core/tesseract-core-simd-lstm.wasm", "size": 2857601, "sha256": "34e8d50cac216427d86bf397d610fdd9f49492539bbcdfbfccc4eda20c810bea" },
+		{ "id": "tessdata/eng.traineddata", "source": "tessdata", "path": "eng.traineddata", "size": 4113088, "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2" },
+		{ "id": "tessdata/por.traineddata", "source": "tessdata", "path": "por.traineddata", "size": 1982756, "sha256": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb" },
+		{ "id": "tessdata/rus.traineddata", "source": "tessdata", "path": "rus.traineddata", "size": 3861738, "sha256": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225" },
+		{ "id": "tessdata/fra.traineddata", "source": "tessdata", "path": "fra.traineddata", "size": 1130365, "sha256": "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca" },
+		{ "id": "tessdata/deu.traineddata", "source": "tessdata", "path": "deu.traineddata", "size": 1525436, "sha256": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d" }
+	],
+	"licenses": [
+		{ "covers": ["ocr/tesseract-core-simd-lstm.wasm"], "source": "package", "path": "tesseract.js-core/LICENSE", "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08" },
+		{ "covers": ["tessdata/eng.traineddata", "tessdata/por.traineddata", "tessdata/rus.traineddata", "tessdata/fra.traineddata", "tessdata/deu.traineddata"], "source": "repo", "path": "scripts/ocr-licenses/tessdata-fast-apache-2.0.txt", "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30" }
+	]
+}

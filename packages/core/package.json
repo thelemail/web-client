@@ -35,6 +35,7 @@
     "pdfjs-dist": "^6.3.289",
     "postal-mime": "^2.7.4",
     "sax": "1.6.1",
+    "tesseract.js-core": "7.0.0",
     "turndown": "^7.2.4"
   },
   "devDependencies": {
