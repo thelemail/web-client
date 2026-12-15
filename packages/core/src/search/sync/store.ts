@@ -24,6 +24,11 @@ export function isDocumentKind(kind: QueueKind): kind is SourceKind {
 	return kind === SourceKind.message || kind === SourceKind.draft || kind === SourceKind.scheduled;
 }
 
+export interface OcrScan {
+	state: Coverage;
+	langs: string | null;
+}
+
 export interface QueueKey {
 	kind: QueueKind;
 	sourceId: string;
@@ -461,6 +466,15 @@ export class SyncStore {
 			[langs, key.kind, key.sourceId, attachmentId, key.kind, key.sourceId]
 		);
 		return (this.#db.changes() as number) > 0;
+	}
+
+	ocrScan(key: QueueKey, attachmentId: string): OcrScan | null {
+		const row = this.#db.selectArray(
+			`SELECT q.ocr_state, q.ocr_langs FROM attachment_queue q JOIN source_queue s ON s.kind = q.kind AND s.source_id = q.source_id AND s.content_rev = q.content_rev
+			WHERE q.kind = ? AND q.source_id = ? AND q.attachment_id = ? AND q.ocr_state IS NOT NULL`,
+			[key.kind, key.sourceId, attachmentId]
+		) as [number, string | null] | undefined;
+		return row ? { state: row[0] as Coverage, langs: row[1] } : null;
 	}
 
 	ocrPartial(): number {

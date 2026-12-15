@@ -93,6 +93,8 @@ export type ClientRequest =
 	| { op: 'pause'; paused: boolean }
 	| { op: 'retryFailed' }
 	| { op: 'continueOcr' }
+	| { op: 'ocrScan'; sourceId: string; attachmentId: string }
+	| { op: 'narrowOcr'; sourceId: string; attachmentId: string; langs: string | null }
 	| { op: 'resync' }
 	| { op: 'status' }
 	| { op: 'ping' }

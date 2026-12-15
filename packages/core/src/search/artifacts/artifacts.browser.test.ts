@@ -435,6 +435,30 @@ describe('shared OCR', () => {
 		expect(ocrCoverage(c.client)[Coverage.complete]).toBe(2);
 	}, SLOW_MS * 3);
 
+	it('re-reads one scan with fewer languages on request', async (ctx) => {
+		const server = new FakeSource();
+		const vault = new Map<string, Uint8Array>();
+		server.cloud.enable();
+		const id = crypto.randomUUID();
+		server.addMessage(message(id, 'Delivery note', 'Attached.', [{ id: 'g1', filename: 'note.gif', mime: 'image/gif', bytes: await fixture('deu.gif') }]));
+		const a = browser(server, vault, true);
+		await started(a, ctx);
+		await poll(() => !!server.cloud.claims.get(`ocr:${id}`)?.done, SLOW_MS);
+		expect(await a.client.ocrScan(id, 'g1')).toEqual({ state: Coverage.complete, langs: null });
+		expect(await a.client.ocrScan(id, 'missing')).toBeNull();
+		const uploads = server.cloud.uploads.filter((u) => u.sourceId === id).length;
+
+		expect(await a.client.narrowOcr(id, 'g1', 'deu')).toBe(true);
+		const end = Date.now() + SLOW_MS;
+		while ((await a.client.ocrScan(id, 'g1'))?.state !== Coverage.complete) {
+			if (Date.now() > end) throw new Error('timed out');
+			await new Promise((r) => setTimeout(r, 100));
+		}
+		expect(await a.client.ocrScan(id, 'g1')).toEqual({ state: Coverage.complete, langs: 'deu' });
+		expect(await search(a.client, 'attachment:Rechnung')).toEqual([id]);
+		await poll(() => server.cloud.uploads.filter((u) => u.sourceId === id && u.status === 'stored').length > uploads, SLOW_MS);
+	}, SLOW_MS * 3);
+
 	it('stops a long scan at the page limit and reads the rest when asked to continue', async (ctx) => {
 		const server = new FakeSource();
 		const vault = new Map<string, Uint8Array>();

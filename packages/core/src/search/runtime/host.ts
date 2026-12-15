@@ -9,7 +9,8 @@ import { Batch } from './batch';
 import { Bridge, type BridgeCaller } from '../sync/bridge';
 import { ParserClient, type ExtractorPort } from '../sync/extractor';
 import type { SyncProgress } from '../sync/jobs';
-import { SyncStore } from '../sync/store';
+import { QueueKind, SyncStore } from '../sync/store';
+import { SourceKind } from '../sqlite/types';
 import { ArtifactStore } from '../artifacts/store';
 import { attachGeneration, type SyncSession } from '../artifacts/jobs';
 import { ClaimStore } from '../artifacts/claims';
@@ -552,6 +553,18 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 				o.scheduler.tell('embeddings', 'retry');
 				o.scheduler.wake();
 				return null;
+			}
+			case 'ocrScan':
+				return open.store.ocrScan({ kind: QueueKind.message, sourceId: r.sourceId }, r.attachmentId);
+			case 'narrowOcr': {
+				const o = open;
+				const narrowed = o.writer.atomic(() => {
+					if (!o.store.narrowOcr({ kind: QueueKind.message, sourceId: r.sourceId }, r.attachmentId, r.langs)) return false;
+					o.writer.clearOcrText({ kind: SourceKind.message, sourceId: r.sourceId }, r.attachmentId);
+					return true;
+				});
+				if (narrowed) o.scheduler.wake();
+				return narrowed;
 			}
 			case 'continueOcr': {
 				const o = open;

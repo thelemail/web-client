@@ -3,6 +3,7 @@ import { keystore } from '$core/keystore/keystore-client';
 import type { Broadcast } from '$core/keystore/protocol';
 import { platform } from '$platform';
 import type { SearchClient } from './runtime/client';
+import type { OcrScan } from './sync/store';
 import { defaultPrefs, searchPrefs, searchRecords, semanticInUse, type Consent, type SearchPrefs } from './runtime/records';
 
 interface Running {
@@ -205,7 +206,17 @@ class SearchRuntime {
 	}
 
 	async continueOcr(): Promise<void> {
-		await this.#running?.client.then((c) => c.continueOcr()).catch(() => undefined);
+		await this.#running?.client.then((c) => c.continueOcr());
+	}
+
+	async ocrScan(sourceId: string, attachmentId: string): Promise<OcrScan | null> {
+		if (!this.#running) return null;
+		return (await this.#running.client).ocrScan(sourceId, attachmentId);
+	}
+
+	async narrowOcr(sourceId: string, attachmentId: string, langs: string | null): Promise<boolean> {
+		if (!this.#running) return false;
+		return (await this.#running.client).narrowOcr(sourceId, attachmentId, langs);
 	}
 
 	async #dropUnusedModel(): Promise<void> {
