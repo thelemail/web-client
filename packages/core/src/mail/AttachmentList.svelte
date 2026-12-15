@@ -19,9 +19,10 @@
 	interface Props {
 		chips: AttachmentChip[];
 		refresh?: PointerRefresh;
+		sourceId?: string | null;
 	}
 
-	let { chips, refresh }: Props = $props();
+	let { chips, refresh, sourceId = null }: Props = $props();
 
 	const dock = $derived(replyWorkspace.expanded && replyWorkspace.pane ? '.reader.ws' : null);
 	let wasDocked = false;
@@ -194,6 +195,7 @@
 			bind:index={() => viewing ?? 0, (v) => (viewing = v)}
 			onClose={() => (viewing = null)}
 			{dock}
+			{sourceId}
 		/>
 	{/key}
 {/if}

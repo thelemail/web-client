@@ -1,0 +1,142 @@
+{
+	"tolerance": {
+		"cer": 0.05
+	},
+	"cases": [
+		{
+			"file": "eng.png",
+			"mime": "image/png",
+			"lang": "eng",
+			"pages": [
+				{
+					"page": 1,
+					"text": "Invoice QX4471 from Calloway Freight\nTotal due 1284.50 by the third of March",
+					"probes": [
+						"QX4471",
+						"Calloway",
+						"Freight"
+					]
+				}
+			]
+		},
+		{
+			"file": "por.jpg",
+			"mime": "image/jpeg",
+			"lang": "por",
+			"pages": [
+				{
+					"page": 1,
+					"text": "Fatura de serviço para Calloway Lda\nPagamento até três de março",
+					"probes": [
+						"Fatura",
+						"Calloway",
+						"Pagamento"
+					]
+				}
+			]
+		},
+		{
+			"file": "rus.webp",
+			"mime": "image/webp",
+			"lang": "rus",
+			"pages": [
+				{
+					"page": 1,
+					"text": "Счёт за доставку для Каллоуэй\nОплатить до третьего марта",
+					"probes": [
+						"доставку",
+						"Каллоуэй",
+						"Оплатить"
+					]
+				}
+			]
+		},
+		{
+			"file": "fra.bmp",
+			"mime": "image/bmp",
+			"lang": "fra",
+			"pages": [
+				{
+					"page": 1,
+					"text": "Facture de livraison pour Calloway\nÀ régler avant le trois mars",
+					"probes": [
+						"Facture",
+						"Calloway",
+						"livraison"
+					]
+				}
+			]
+		},
+		{
+			"file": "deu.gif",
+			"mime": "image/gif",
+			"lang": "deu",
+			"pages": [
+				{
+					"page": 1,
+					"text": "Rechnung für Lieferung an Calloway\nZahlbar bis zum dritten März",
+					"probes": [
+						"Rechnung",
+						"Calloway",
+						"Lieferung"
+					]
+				}
+			]
+		},
+		{
+			"file": "scan.pdf",
+			"mime": "application/pdf",
+			"lang": "eng+deu",
+			"pages": [
+				{
+					"page": 1,
+					"text": "Invoice QX4471 from Calloway Freight\nTotal due 1284.50 by the third of March",
+					"probes": [
+						"QX4471",
+						"Calloway",
+						"Freight"
+					]
+				},
+				{
+					"page": 2,
+					"text": "Rechnung für Lieferung an Calloway\nZahlbar bis zum dritten März",
+					"probes": [
+						"Rechnung",
+						"Calloway",
+						"Lieferung"
+					]
+				}
+			]
+		},
+		{
+			"file": "long-scan.pdf",
+			"mime": "application/pdf",
+			"lang": "eng",
+			"pages": [
+				{
+					"page": 1,
+					"text": "Ledger page QX4471",
+					"probes": [
+						"QX4471"
+					]
+				}
+			],
+			"limit": "pages"
+		},
+		{
+			"file": "oversized.png",
+			"mime": "image/png",
+			"lang": "eng",
+			"pages": [
+				{
+					"page": 1,
+					"text": "Invoice QX4471 from Calloway Freight\nTotal due 1284.50 by the third of March",
+					"probes": [
+						"QX4471"
+					]
+				}
+			],
+			"limit": "pixels"
+		}
+	]
+}

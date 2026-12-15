@@ -44,7 +44,7 @@ class FakeWorker extends EventTarget {
 	}
 }
 
-function pool(behaviour: Behaviour, sliceMs = 50) {
+function pool(behaviour: Behaviour, sliceMs = 50, extra: [string, Uint8Array][] = [], size = 1) {
 	const workers: FakeWorker[] = [];
 	const p = new Pool({
 		spawn: () => {
@@ -52,8 +52,8 @@ function pool(behaviour: Behaviour, sliceMs = 50) {
 			workers.push(w);
 			return w as unknown as Worker;
 		},
-		assets: new Map([['cmaps/a.bcmap', new Uint8Array([1, 2])]]),
-		size: 1,
+		assets: new Map([['cmaps/a.bcmap', new Uint8Array([1, 2])], ...extra]),
+		size,
 		sliceMs,
 		jobMs: 2000
 	});
@@ -61,6 +61,15 @@ function pool(behaviour: Behaviour, sliceMs = 50) {
 }
 
 const request = () => ({ kind: 'mime' as const, bytes: new Uint8Array(4) });
+const ocrRequest = () => ({ kind: 'ocr' as const, bytes: new Uint8Array(4), filename: 'scan.png', mime: 'image/png', from: 1, langs: null });
+const OCR_ASSETS: [string, Uint8Array][] = [
+	['ocr/tesseract-core-simd-lstm.wasm', new Uint8Array([9])],
+	['tessdata/eng.traineddata', new Uint8Array([8])]
+];
+
+function ids(m: ToWorker): string[] {
+	return m.type === 'init' || m.type === 'ocr' ? m.assets.map(([id]) => id) : [];
+}
 
 describe('parser pool', () => {
 	it('sends verified assets before the first job', async () => {
@@ -97,6 +106,41 @@ describe('parser pool', () => {
 		expect(results.every((r) => r.ok)).toBe(true);
 		expect(workers).toHaveLength(2);
 		expect(workers[0].terminated).toBe(true);
+	});
+
+	it('refuses OCR when the frame did not load the OCR assets', async () => {
+		const { p, workers } = pool('done');
+		expect(await p.run(ocrRequest())).toEqual({ ok: false, reason: 'unavailable' });
+		expect(workers).toHaveLength(0);
+	});
+
+	it('hands OCR assets to a worker only before its first OCR job', async () => {
+		const { p, workers } = pool('done', 50, OCR_ASSETS);
+		await p.run(request());
+		expect(workers[0].received.map(ids)[0]).toEqual(['cmaps/a.bcmap']);
+		await p.run(ocrRequest());
+		await p.run(ocrRequest());
+		const sent = workers.flatMap((w) => w.received.filter((m) => m.type === 'ocr').map(ids));
+		expect(sent).toEqual([['ocr/tesseract-core-simd-lstm.wasm', 'tessdata/eng.traineddata']]);
+	});
+
+	it('resets the OCR engine after a batch and before ordinary text work without a new worker', async () => {
+		const { p, workers } = pool('done', 50, OCR_ASSETS);
+		for (let i = 0; i < 8; i++) await p.run(ocrRequest());
+		expect(workers[0].received.filter((m) => m.type === 'reset')).toHaveLength(1);
+		await p.run(ocrRequest());
+		await p.run(request());
+		expect(workers).toHaveLength(1);
+		expect(workers[0].terminated).toBe(false);
+		expect(workers[0].received.map((m) => m.type).slice(-3)).toEqual(['job', 'reset', 'job']);
+	});
+
+	it('runs one OCR job at a time even with two slots', async () => {
+		const { p, workers } = pool('done', 50, OCR_ASSETS, 2);
+		const results = await Promise.all([p.run(ocrRequest()), p.run(ocrRequest()), p.run(request())]);
+		expect(results.every((r) => r.ok)).toBe(true);
+		const ocrWorkers = workers.filter((w) => w.received.some((m) => m.type === 'job' && m.request.kind === 'ocr'));
+		expect(ocrWorkers).toHaveLength(1);
 	});
 
 	it('fails queued work on close', async () => {

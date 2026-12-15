@@ -441,6 +441,9 @@ importers:
       sax:
         specifier: 1.6.1
         version: 1.6.1
+      tesseract.js-core:
+        specifier: 7.0.0
+        version: 7.0.0
     devDependencies:
       '@sveltejs/adapter-static':
         specifier: ^4.0.0
@@ -565,6 +568,9 @@ importers:
       sax:
         specifier: 1.6.1
         version: 1.6.1
+      tesseract.js-core:
+        specifier: 7.0.0
+        version: 7.0.0
       turndown:
         specifier: ^7.2.4
         version: 7.2.4
@@ -2443,6 +2449,9 @@ packages:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
     engines: {node: '>=6'}
 
+  tesseract.js-core@7.0.0:
+    resolution: {integrity: sha512-WnNH518NzmbSq9zgTPeoF8c+xmilS8rFIl1YKbk/ptuuc7p6cLNELNuPAzcmsYw450ca6bLa8j3t0VAtq435Vw==}
+
   tinybench@2.9.0:
     resolution: {integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==}
 
@@ -4261,6 +4270,8 @@ snapshots:
   tailwindcss@4.3.0: {}
 
   tapable@2.3.3: {}
+
+  tesseract.js-core@7.0.0: {}
 
   tinybench@2.9.0: {}
 

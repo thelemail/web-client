@@ -2,7 +2,7 @@ import type { SearchSourceChangeEntry, SearchSourceDescriptor, SearchSourceDescr
 import { EXTRACTOR_EPOCH, FILE_EXTRACTOR_EPOCH } from '../extract/epochs';
 import type { Extracted } from '../extract/extract';
 import { FILE_LIMITS, type FileState, type FileText } from '../extract/files/sink';
-import type { ParseRequest } from '../extract/parse';
+import type { OcrOutcome, ParseRequest } from '../extract/parse';
 import type { ParseFailure } from '../parser/protocol';
 import type { JobContext, JobFactory } from '../runtime/host';
 import type { StepOutcome } from '../runtime/scheduler';
@@ -18,6 +18,7 @@ export const BODY_JOB = 'body';
 export const ATTACHMENT_JOB = 'attachments';
 export const UPLOAD_JOB = 'upload';
 export const CLAIMS_JOB = 'claims';
+export const OCR_JOB = 'ocr';
 
 const POLL_MS = 60_000;
 const DESCRIBE_BATCH = 50;
@@ -467,7 +468,7 @@ function parseFailure(reason: ParseFailure, attempts: number): Parsed<never> {
 	}
 }
 
-async function runParse(ctx: JobContext, key: QueueKey, revision: number, attempts: number, request: ParseRequest): Promise<Parsed<Extracted | FileText>> {
+async function runParse(ctx: JobContext, key: QueueKey, revision: number, attempts: number, request: ParseRequest): Promise<Parsed<Extracted | FileText | OcrOutcome>> {
 	const r = await ctx.extractor.parse(request, { source: `${key.kind}:${key.sourceId}`, revision });
 	if (!r.ok) return parseFailure(r.reason, attempts);
 	return { ok: true, value: r.result.value };
@@ -759,7 +760,7 @@ const FILE_STATE: Record<FileState, Coverage> = {
 	malformed: Coverage.failed
 };
 
-interface AttachmentResult {
+export interface AttachmentResult {
 	row: AttachmentRow;
 	state?: Coverage;
 	reason?: string | null;
@@ -776,7 +777,7 @@ function indexOf(attachmentId: string, prefix: string): number | null {
 	return Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
 
-function attachmentFailure(row: AttachmentRow, f: BridgeFailure, attempt: number): AttachmentResult {
+export function attachmentFailure(row: AttachmentRow, f: BridgeFailure, attempt: number): AttachmentResult {
 	switch (f.code) {
 		case 'locked':
 			return { row, state: Coverage.locked, reason: 'key' };
@@ -800,7 +801,7 @@ function pointersFor(ctx: JobContext, row: AttachmentRow): Pointers | null | 'sk
 	return copy?.pointers?.kind === 'message' ? copy.pointers : null;
 }
 
-async function attachmentRequest(ctx: JobContext, row: AttachmentRow, attempt: number): Promise<ParseRequest | AttachmentResult> {
+export async function attachmentRequest(ctx: JobContext, row: AttachmentRow, attempt: number): Promise<ParseRequest | AttachmentResult> {
 	const pointers = pointersFor(ctx, row);
 	if (pointers === 'skip') return { row, skip: true };
 	if (!pointers) return { row, redescribe: true };
@@ -913,12 +914,14 @@ export const attachmentJob: JobFactory = (ctx) => {
 						continue;
 					}
 					if (res.text?.parts.length) ctx.writer.putAttachmentText(key, { contentRevision: res.row.contentRev, attachmentId: res.row.attachmentId, parts: res.text.parts });
+					if (res.text?.ocr) ctx.store.ocrCandidate(res.row);
 					ctx.store.attached(res.row, res.state ?? Coverage.failed, FILE_EXTRACTOR_EPOCH, res.reason ?? null);
 					ctx.writer.refreshAttachmentCoverage(key);
 				}
 			});
 			if (!applied.ok) return 'blocked';
 			ctx.wake(UPLOAD_JOB);
+			if (results.some((r) => r.text?.ocr)) ctx.wake(OCR_JOB);
 			if (results.some((r) => r.defer)) attempt++;
 			else attempt = 0;
 			if (results.some((r) => r.redescribe)) ctx.wake(DESCRIBE_JOB);

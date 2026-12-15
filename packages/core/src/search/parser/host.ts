@@ -35,6 +35,7 @@ export class ParserHost {
 	#retryAt = 0;
 	#clients = new Set<MessagePort>();
 	#closed = false;
+	#ocr = false;
 
 	constructor(options: ParserHostOptions) {
 		this.#origin = new URL(options.origin).origin;
@@ -44,7 +45,11 @@ export class ParserHost {
 		this.#now = options.now ?? Date.now;
 	}
 
-	connect(): MessagePort {
+	connect(ocr = false): MessagePort {
+		if (ocr && !this.#ocr) {
+			this.#ocr = true;
+			this.#teardown();
+		}
 		const channel = new MessageChannel();
 		const port = channel.port1;
 		this.#clients.add(port);
@@ -119,7 +124,7 @@ export class ParserHost {
 				const target = frame.contentWindow;
 				if (!target || e.source !== target || e.origin !== this.#origin || e.data?.type !== HELLO) return;
 				this.#window.removeEventListener('message', onHello);
-				target.postMessage({ type: CONNECT, nonce: secret } satisfies ConnectMessage, this.#origin, [channel.port2]);
+				target.postMessage({ type: CONNECT, nonce: secret, ocr: this.#ocr } satisfies ConnectMessage, this.#origin, [channel.port2]);
 			};
 			this.#window.addEventListener('message', onHello);
 			this.#document.body.appendChild(frame);

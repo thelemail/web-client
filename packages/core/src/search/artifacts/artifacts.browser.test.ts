@@ -1,14 +1,17 @@
-import { afterEach, describe, expect, it, type TestContext } from 'vitest';
+/// <reference path="../parser/ocr-assets.d.ts" />
+import { afterEach, beforeAll, describe, expect, it, type TestContext } from 'vitest';
+import ocrBundle from 'virtual:parser-ocr-assets';
 import type { OpenSearchRootResponse, SearchArtifactRef } from '$core/keystore/protocol';
 import { ProductKeysError } from '$core/keystore/productkeys/errors';
 import { openArtifact, sealArtifact } from '$core/keystore/searchkeys/artifact';
 import { parseQuery } from '../query';
 import type { QueryContext } from '../sqlite/compile';
 import { SNAPSHOT } from '../sqlite/harness';
-import { Coverage } from '../sqlite/types';
+import { Coverage, Dimension } from '../sqlite/types';
 import { SearchClient, type ClientDeps, type ClientState } from '../runtime/client';
 import { directoryFor, type QueryReply } from '../runtime/protocol';
-import { memoryPrefs, memoryRecords } from '../runtime/records';
+import { defaultPrefs, memoryPrefs, memoryRecords } from '../runtime/records';
+import { setOcrAssets } from '../extract/files/ocr';
 import { docxFiles, pdf, zip } from '../extract/files/fixtures';
 import { FakeSource, localParser, type FakeFile, type FakeMessage } from '../sync/fake';
 
@@ -26,9 +29,11 @@ interface Browser {
 	client: SearchClient;
 }
 
-function browser(server: FakeSource, vault: Map<string, Uint8Array>): Browser {
+function browser(server: FakeSource, vault: Map<string, Uint8Array>, ocr = false): Browser {
 	const accountId = crypto.randomUUID();
 	accounts.push(accountId);
+	const prefs = memoryPrefs();
+	if (ocr) void prefs.put({ ...defaultPrefs(accountId), ocr: true });
 	const dbKey = crypto.getRandomValues(new Uint8Array(32));
 	const ops: string[] = [];
 	const enc = new TextEncoder();
@@ -62,7 +67,7 @@ function browser(server: FakeSource, vault: Map<string, Uint8Array>): Browser {
 			return { ok: true, generationId, unlockEpoch: 1, productKeyEpoch: 1, ...(bundle ? {} : { bundle: enc.encode(generationId) }) };
 		},
 		records: memoryRecords(),
-		prefs: memoryPrefs(),
+		prefs,
 		locks: navigator.locks,
 		watch: (report) => {
 			report({ visible: true, idle: true, constrained: false });
@@ -159,6 +164,16 @@ async function search(client: SearchClient, input: string): Promise<string[]> {
 }
 
 const text = (s: string) => new TextEncoder().encode(s);
+const byId = (attachmentId: string) => ({ attachmentId, filename: null, nth: 0 });
+
+function withAttachment(id: string, subject: string, filename: string, type: string, bytes: Uint8Array): FakeMessage {
+	const data = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/.{76}/g, '$&\n');
+	return {
+		id,
+		preview: { subject, sender: { display: 'Bram', address: 'bram@calloway.test' }, recipients: [{ display: 'Ada', address: 'ada@calloway.test', kind: 'to' }], snippet: subject },
+		mime: `From: Bram <bram@calloway.test>\nTo: Ada <ada@calloway.test>\nSubject: ${subject}\nMessage-ID: <${id}@calloway.test>\nContent-Type: multipart/mixed; boundary="b"\n\n--b\nContent-Type: text/plain; charset=utf-8\n\nAttached.\n--b\nContent-Type: ${type}; name="${filename}"\nContent-Disposition: attachment; filename="${filename}"\nContent-Transfer-Encoding: base64\n\n${data}\n--b--\n`
+	};
+}
 
 function message(id: string, subject: string, body: string, files?: FakeFile[]): FakeMessage {
 	return {
@@ -190,6 +205,28 @@ async function mailbox(server: FakeSource, n: number): Promise<{ ids: string[]; 
 }
 
 const BODY_OPS = new Set(['body', 'bodies', 'attachmentBytes', 'draft', 'draftAttachment']);
+
+const OCR_FIXTURES = Object.fromEntries(
+	Object.entries(import.meta.glob('../extract/files/ocr-fixtures/*', { query: '?url', import: 'default', eager: true }) as Record<string, string>).map(([path, url]) => [
+		path.split('/').pop()!,
+		url
+	])
+);
+
+async function fixture(name: string): Promise<Uint8Array> {
+	return new Uint8Array(await (await fetch(OCR_FIXTURES[name])).arrayBuffer());
+}
+
+function coverageIn(client: SearchClient, dimension: Dimension): Partial<Record<Coverage, number>> {
+	const out: Partial<Record<Coverage, number>> = {};
+	for (const c of client.state.status?.sync?.coverage ?? []) if (c.dimension === dimension) out[c.state] = (out[c.state] ?? 0) + c.count;
+	return out;
+}
+
+beforeAll(async () => {
+	const all = new Uint8Array(await (await fetch(ocrBundle.path)).arrayBuffer());
+	setOcrAssets(new Map(ocrBundle.entries.map((e) => [e.id, all.slice(e.offset, e.offset + e.size)])));
+}, WAIT_MS);
 
 describe('search artifact sync', () => {
 	it('uploads one padded document per message and lets a second browser skip every body', async (ctx) => {
@@ -366,4 +403,93 @@ describe('shared indexing', () => {
 		await poll(() => server.cloud.artifacts.has(server.cloud.slot({ kind: 'document', sourceKind: 'message', sourceId: fresh })), SLOW_MS);
 		expect(await search(a.client, 'lighthouse')).toEqual([...ids, fresh].sort());
 	}, SLOW_MS * 2);
+});
+
+describe('shared OCR', () => {
+	it('reads each scan once and lets a browser without OCR find its text without downloading it', async (ctx) => {
+		const server = new FakeSource();
+		const vault = new Map<string, Uint8Array>();
+		server.cloud.enable();
+		await mailbox(server, 3);
+		const scan = crypto.randomUUID();
+		const photos = crypto.randomUUID();
+		server.addMessage(message(scan, 'Scanned letter', 'See attached.', [{ id: 's1', filename: 'scan.pdf', mime: 'application/pdf', bytes: await fixture('scan.pdf') }]));
+		server.addMessage(
+			message(photos, 'Photos of invoices', 'Pictures attached.', [
+				{ id: 'p1', filename: 'eng.png', mime: 'image/png', bytes: await fixture('eng.png') },
+				{ id: 'p2', filename: 'rus.webp', mime: 'image/webp', bytes: await fixture('rus.webp') }
+			])
+		);
+		const a = browser(server, vault, true);
+		await started(a, ctx);
+		await poll(() => [scan, photos].every((id) => server.cloud.claims.get(`ocr:${id}`)?.done), SLOW_MS);
+		expect(await search(a.client, 'attachment:Rechnung')).toEqual([scan]);
+		expect(await search(a.client, 'attachment:QX4471')).toEqual([photos, scan].sort());
+		expect(await search(a.client, 'attachment:Каллоуэй')).toEqual([photos]);
+		expect(await search(a.client, 'attachment:"Signed by Ada"')).toHaveLength(1);
+		expect(server.cloud.handed.filter((h) => h.kind === 'ocr' && h.sourceId === scan)).toHaveLength(1);
+		expect(coverageIn(a.client, Dimension.attachmentText)[Coverage.unsupported]).toBe(1);
+
+		const b = browser(server, vault);
+		await started(b, ctx);
+		await until(b.client, synced(server), SLOW_MS);
+		expect(await search(b.client, 'attachment:Rechnung')).toEqual([scan]);
+		expect(await search(b.client, 'attachment:Freight')).toEqual([photos, scan].sort());
+		expect(b.ops.filter((op) => BODY_OPS.has(op))).toEqual([]);
+
+		const c = browser(server, vault, true);
+		await started(c, ctx);
+		await until(c.client, synced(server), SLOW_MS);
+		expect(await search(c.client, 'attachment:Каллоуэй')).toEqual([photos]);
+		expect(c.ops.filter((op) => BODY_OPS.has(op))).toEqual([]);
+		for (const id of [scan, photos]) expect(server.cloud.handed.filter((h) => h.kind === 'ocr' && h.sourceId === id)).toHaveLength(1);
+		expect(coverageIn(c.client, Dimension.ocr)[Coverage.complete]).toBe(2);
+		expect(coverageIn(c.client, Dimension.attachmentText)[Coverage.unsupported]).toBe(1);
+	}, SLOW_MS * 3);
+
+	it('re-reads one scan with fewer languages on request', async (ctx) => {
+		const server = new FakeSource();
+		const vault = new Map<string, Uint8Array>();
+		server.cloud.enable();
+		const id = crypto.randomUUID();
+		server.addMessage(message(id, 'Delivery note', 'Attached.', [{ id: 'g1', filename: 'note.gif', mime: 'image/gif', bytes: await fixture('deu.gif') }]));
+		const inBody = crypto.randomUUID();
+		server.addMessage(withAttachment(inBody, 'Delivery note copy', 'note.gif', 'image/gif', await fixture('deu.gif')));
+		const a = browser(server, vault, true);
+		await started(a, ctx);
+		await poll(() => !!server.cloud.claims.get(`ocr:${id}`)?.done, SLOW_MS);
+		expect(await a.client.ocrScan(id, byId('g1'))).toEqual({ state: Coverage.complete, langs: null, available: ['eng', 'por', 'rus', 'fra', 'deu'] });
+		expect(await a.client.ocrScan(id, byId('missing'))).toBeNull();
+		await poll(() => !!server.cloud.claims.get(`ocr:${inBody}`)?.done, SLOW_MS);
+		expect(await a.client.ocrScan(inBody, { attachmentId: crypto.randomUUID(), filename: 'note.gif', nth: 0 })).toMatchObject({ state: Coverage.complete });
+		expect(await a.client.ocrScan(inBody, { attachmentId: crypto.randomUUID(), filename: 'note.gif', nth: 1 })).toBeNull();
+		const uploads = server.cloud.uploads.filter((u) => u.sourceId === id).length;
+
+		expect(await a.client.narrowOcr(id, byId('g1'), 'deu')).toBe(true);
+		const end = Date.now() + SLOW_MS;
+		while ((await a.client.ocrScan(id, byId('g1')))?.state !== Coverage.complete) {
+			if (Date.now() > end) throw new Error('timed out');
+			await new Promise((r) => setTimeout(r, 100));
+		}
+		expect(await a.client.ocrScan(id, byId('g1'))).toMatchObject({ state: Coverage.complete, langs: 'deu' });
+		expect(await search(a.client, 'attachment:Rechnung')).toEqual([id, inBody].sort());
+		await poll(() => server.cloud.uploads.filter((u) => u.sourceId === id && u.status === 'stored').length > uploads, SLOW_MS);
+	}, SLOW_MS * 3);
+
+	it('stops a long scan at the page limit and reads the rest when asked to continue', async (ctx) => {
+		const server = new FakeSource();
+		const vault = new Map<string, Uint8Array>();
+		server.cloud.enable();
+		const long = crypto.randomUUID();
+		server.addMessage(message(long, 'Ledger scan', 'Sixty pages.', [{ id: 'l1', filename: 'ledger.pdf', mime: 'application/pdf', bytes: await fixture('long-scan.pdf') }]));
+		const a = browser(server, vault, true);
+		await started(a, ctx);
+		await poll(() => !!server.cloud.claims.get(`ocr:${long}`)?.done, SLOW_MS * 2);
+		expect(coverageIn(a.client, Dimension.ocr)).toEqual({ [Coverage.partial]: 1 });
+		expect(await search(a.client, 'attachment:QX4471')).toEqual([long]);
+
+		await a.client.continueOcr();
+		await poll(() => coverageIn(a.client, Dimension.ocr)[Coverage.complete] === 1, SLOW_MS * 2);
+		await poll(() => server.cloud.uploads.filter((u) => u.sourceId === long && u.status === 'stored').length === 3, SLOW_MS);
+	}, SLOW_MS * 5);
 });

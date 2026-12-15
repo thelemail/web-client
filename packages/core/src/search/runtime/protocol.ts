@@ -4,7 +4,7 @@ import type { Completions, MeaningSummary, PageResult, Provisional, QueryOutcome
 import type { QueryError } from '../query/ast';
 import type { Conditions, JobClass } from './scheduler';
 import type { SyncProgress } from '../sync/jobs';
-import type { CoverageCount, QueueCounts } from '../sync/store';
+import type { CoverageCount, QueueCounts, ScanTarget } from '../sync/store';
 import type { SearchSyncLimits } from '../../api/types';
 import type { ArtifactCounts } from '../artifacts/store';
 import type { ModelState } from '../model/link';
@@ -59,9 +59,10 @@ export type ControlRequest =
 			parser?: MessagePort;
 			paused: boolean;
 			semantic: boolean;
+			ocr: boolean;
 			syncPending: boolean;
 	  }
-	| { op: 'memory'; bridge?: MessagePort; parser?: MessagePort; mode: Mode; paused: boolean; semantic: boolean }
+	| { op: 'memory'; bridge?: MessagePort; parser?: MessagePort; mode: Mode; paused: boolean; semantic: boolean; ocr: boolean }
 	| { op: 'model'; port: MessagePort | null }
 	| { op: 'connect'; port: MessagePort }
 	| { op: 'sync'; sync: SyncAttach | null; cloud: CloudState | null }
@@ -91,6 +92,9 @@ export type ClientRequest =
 	| { op: 'forget' }
 	| { op: 'pause'; paused: boolean }
 	| { op: 'retryFailed' }
+	| { op: 'continueOcr' }
+	| { op: 'ocrScan'; sourceId: string; target: ScanTarget }
+	| { op: 'narrowOcr'; sourceId: string; target: ScanTarget; langs: string | null }
 	| { op: 'resync' }
 	| { op: 'status' }
 	| { op: 'ping' }

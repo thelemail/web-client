@@ -3,6 +3,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 import { loadBuildEnv } from '../../scripts/csp.ts';
 import { moduleInventory } from '../../scripts/module-inventory.ts';
+import { ocrAssets } from '../../scripts/ocr-assets.ts';
 import { pdfjsAssets } from '../../scripts/pdfjs-assets.ts';
 
 const workspaceRoot = '../..';
@@ -46,7 +47,8 @@ export default defineConfig({
 				register: false
 			}
 		}),
-		pdfjsAssets(import.meta.dirname, { dirs: ['cmaps', 'standard_fonts'], manifest: true }),
+		pdfjsAssets(import.meta.dirname, { dirs: ['cmaps', 'standard_fonts', 'wasm'], manifest: true }),
+		ocrAssets(import.meta.dirname),
 		moduleInventory(import.meta.dirname, 'app')
 	],
 	envPrefix: ['VITE_', 'PUBLIC_'],

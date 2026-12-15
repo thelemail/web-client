@@ -1,11 +1,11 @@
 import type { BindValue, Database } from '@thelemail/sqlite-wasm';
-import type { SearchArtifactKind, SearchClaimFailurePage, SearchClaimItem, SearchClaimReport } from '../../api/types';
+import type { SearchClaimFailurePage, SearchClaimItem, SearchClaimKind, SearchClaimReport } from '../../api/types';
 import { EXTRACTOR_EPOCH } from '../extract/epochs';
 import type { JobContext, JobFactory } from '../runtime/host';
 import type { StepOutcome } from '../runtime/scheduler';
 import { Coverage, Dimension, SourceKind } from '../sqlite/types';
 import { backoffDelay } from '../sync/backoff';
-import { BODY_JOB } from '../sync/jobs';
+import { BODY_JOB, OCR_JOB } from '../sync/jobs';
 import type { BridgeFailure, BridgeResult } from '../sync/protocol';
 import { ArtifactState, QueueKind } from '../sync/store';
 import { CLAIMS_JOB, UUID_RE, retryAfter, type SyncSession } from './jobs';
@@ -17,11 +17,12 @@ export { ClaimKind, shareFilter, type ShareGate } from './share';
 export const EMBEDDINGS_JOB = 'embeddings';
 
 
-const KIND_OF: Record<SearchArtifactKind, ClaimKind> = { document: ClaimKind.document, vectors: ClaimKind.vectors };
-const NAME_OF: Record<ClaimKind, SearchArtifactKind> = { 1: 'document', 2: 'vectors' };
+const KIND_OF: Record<SearchClaimKind, ClaimKind> = { document: ClaimKind.document, vectors: ClaimKind.vectors, ocr: ClaimKind.ocr };
+const NAME_OF: Record<ClaimKind, SearchClaimKind> = { 1: 'document', 2: 'vectors', 3: 'ocr' };
 
 const DOCUMENT_BATCH = 50;
 const VECTOR_BATCH = 20;
+const OCR_BATCH = 50;
 const RENEW_BEFORE_MS = 5 * 60_000;
 const IDLE_MS = 60_000;
 const FAILED_MS = 10 * 60_000;
@@ -70,7 +71,12 @@ export class ClaimStore {
 				ON CONFLICT (kind, source_id) DO UPDATE SET content_rev = excluded.content_rev, claim_id = excluded.claim_id, expires_at = excluded.expires_at`,
 				[KIND_OF[i.kind], i.sourceId, i.contentRevision, claimId, expiresAt]
 			);
-			if (i.kind === 'document') {
+			if (i.kind === 'ocr') {
+				this.#exec(
+					`UPDATE attachment_queue SET ocr_next_at = 0 WHERE kind = ? AND source_id = ? AND content_rev = ? AND ocr_state = 0`,
+					[QueueKind.message, i.sourceId, i.contentRevision]
+				);
+			} else if (i.kind === 'document') {
 				this.#exec(
 					`UPDATE source_queue SET artifact_state = ?, upload_at = 0
 					WHERE kind = ? AND source_id = ? AND content_rev = ? AND state = 0 AND extracted_rev = content_rev AND body_state = ? AND artifact_state = ?`,
@@ -120,7 +126,7 @@ export class ClaimStore {
 	settle(): Settlement[] {
 		const out: Settlement[] = [];
 		for (const row of this.held()) {
-			const s = row.kind === ClaimKind.document ? this.#document(row) : this.#vectors(row);
+			const s = row.kind === ClaimKind.document ? this.#document(row) : row.kind === ClaimKind.ocr ? this.#ocr(row) : this.#vectors(row);
 			if (s) out.push(s);
 		}
 		return out;
@@ -140,6 +146,26 @@ export class ClaimStore {
 		if (artifactState === ArtifactState.localOnly) return { row, outcome: 'failed', reason: 'tooLarge' };
 		if (artifactState === ArtifactState.clean && artifactRev > 0) return { row, outcome: 'done' };
 		return null;
+	}
+
+	#ocr(row: HeldRow): Settlement | null {
+		const q = this.#rows('SELECT state, content_rev, extracted_rev, body_state, artifact_state FROM source_queue WHERE kind = ? AND source_id = ?', [
+			QueueKind.message,
+			row.sourceId
+		])[0];
+		if (!q) return null;
+		const [state, contentRev, extractedRev, body, artifactState] = q as [number, number, number, number, number];
+		if (state !== 0 || contentRev !== row.contentRev) return { row, outcome: 'released' };
+		if (extractedRev < contentRev) return null;
+		if (body !== Coverage.complete) return { row, outcome: 'done' };
+		const open = this.#db.selectValue('SELECT 1 FROM attachment_queue WHERE kind = ? AND source_id = ? AND content_rev = ? AND (state = 0 OR ocr_state = 0) LIMIT 1', [
+			QueueKind.message,
+			row.sourceId,
+			row.contentRev
+		]);
+		if (open === 1) return null;
+		if (artifactState === ArtifactState.due || artifactState === ArtifactState.sealing) return null;
+		return { row, outcome: 'done' };
 	}
 
 	#vectors(row: HeldRow): Settlement | null {
@@ -205,15 +231,20 @@ export function freshCheckpoint(generationId: string, fresh: number): { job: str
 	return { job: FRESH, cursor: JSON.stringify({ generationId, fresh }) };
 }
 
-function capable(ctx: JobContext): SearchArtifactKind[] {
-	const kinds: SearchArtifactKind[] = ['document'];
+function capable(ctx: JobContext): SearchClaimKind[] {
+	const kinds: SearchClaimKind[] = ['document'];
 	if (ctx.model && ctx.passages && ctx.model.state.state !== 'unavailable') kinds.push('vectors');
+	if (ctx.ocr) kinds.push('ocr');
 	return kinds;
 }
 
+const BATCH: Record<SearchClaimKind, number> = { document: DOCUMENT_BATCH, vectors: VECTOR_BATCH, ocr: OCR_BATCH };
+const WORKER: Record<SearchClaimKind, string> = { document: BODY_JOB, vectors: EMBEDDINGS_JOB, ocr: OCR_JOB };
+
 function report(s: Settlement): SearchClaimReport {
 	const item = { kind: NAME_OF[s.row.kind], sourceKind: 'message' as const, sourceId: s.row.sourceId, contentRevision: s.row.contentRev };
-	return s.outcome === 'failed' ? { ...item, outcome: 'failed', reason: s.reason } : { ...item, outcome: 'released' };
+	if (s.outcome === 'failed') return { ...item, outcome: 'failed', reason: s.reason };
+	return s.outcome === 'done' ? { ...item, outcome: 'done' } : { ...item, outcome: 'released' };
 }
 
 export const claimsJob: JobFactory = (ctx) => {
@@ -253,7 +284,7 @@ export const claimsJob: JobFactory = (ctx) => {
 			if (ctx.sync() !== s) return 'idle';
 			if (!r.ok) return wait(s, r.failure);
 			for (const f of r.value.items) {
-				if (f.sourceKind !== 'message' || !UUID_RE.test(f.sourceId)) continue;
+				if (f.sourceKind !== 'message' || f.kind === 'ocr' || !UUID_RE.test(f.sourceId)) continue;
 				const row = { sourceId: f.sourceId, contentRev: f.contentRevision, reason: reasonCode(f.reason, 'failed') };
 				(f.kind === 'document' ? documents : vectors).push(row);
 			}
@@ -271,8 +302,9 @@ export const claimsJob: JobFactory = (ctx) => {
 	const flush = async (s: SyncSession): Promise<StepOutcome | null> => {
 		const settled = claims.settle();
 		if (settled.length === 0) return null;
-		const done = settled.filter((x) => x.outcome === 'done').map((x) => x.row);
-		const reported = settled.filter((x) => x.outcome !== 'done');
+		const reports = (x: Settlement) => x.outcome !== 'done' || x.row.kind === ClaimKind.ocr;
+		const done = settled.filter((x) => !reports(x)).map((x) => x.row);
+		const reported = settled.filter(reports);
 		const byClaim = new Map<string, Settlement[]>();
 		for (const x of reported) byClaim.set(x.row.claimId, [...(byClaim.get(x.row.claimId) ?? []), x]);
 		for (const [claimId, list] of byClaim) {
@@ -301,7 +333,7 @@ export const claimsJob: JobFactory = (ctx) => {
 		return null;
 	};
 
-	const claim = async (s: SyncSession, kind: SearchArtifactKind, limit: number): Promise<StepOutcome | number> => {
+	const claim = async (s: SyncSession, kind: SearchClaimKind, limit: number): Promise<StepOutcome | number> => {
 		const r = await ctx.bridge!.call({ op: 'claim', generationId: s.generationId, kinds: [kind], limit });
 		if (ctx.sync() !== s) return 'idle';
 		if (!r.ok) return wait(s, r.failure);
@@ -347,11 +379,11 @@ export const claimsJob: JobFactory = (ctx) => {
 			}
 			let got = 0;
 			for (const kind of capable(ctx)) {
-				const n = await claim(s, kind, kind === 'document' ? DOCUMENT_BATCH : VECTOR_BATCH);
+				const n = await claim(s, kind, BATCH[kind]);
 				if (typeof n !== 'number') return n;
 				got = n;
 				if (n > 0) {
-					ctx.wake(kind === 'document' ? BODY_JOB : EMBEDDINGS_JOB);
+					ctx.wake(WORKER[kind]);
 					break;
 				}
 			}

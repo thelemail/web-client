@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
 import type { CDPSession } from 'playwright';
 import type { Plugin } from 'vite';
 import type { BrowserCommand } from 'vitest/node';
@@ -9,6 +10,7 @@ import { defineConfig, mergeConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import viteConfig from './vite.config.ts';
 import { frameDatabases, networkSeen, parserOrigin, parserRequests, watchNetwork } from './parser-probe.ts';
+import { ocrAssets } from '../../scripts/ocr-assets.ts';
 
 function submissionProbe(): Plugin {
 	return {
@@ -139,7 +141,7 @@ const writeConformance: BrowserCommand<[text: string]> = async (_ctx, text) => {
 export default mergeConfig(
 	viteConfig,
 	defineConfig({
-		plugins: [submissionProbe(), linkProbe()],
+		plugins: [submissionProbe(), linkProbe(), ocrAssets(join(import.meta.dirname, '..', 'parser'))],
 		test: {
 			env: {
 				PUBLIC_API_BASE_URL: 'https://api.test.thelemail.local'

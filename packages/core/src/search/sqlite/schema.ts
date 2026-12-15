@@ -286,6 +286,23 @@ export const MIGRATIONS: readonly string[] = [
 		expires_at INTEGER NOT NULL,
 		PRIMARY KEY (kind, source_id)
 	) WITHOUT ROWID;
+	`,
+	`
+	ALTER TABLE attachment_queue ADD COLUMN ocr_state INTEGER;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_epoch INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_pack TEXT;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_confidence INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_low INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_from INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_to INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_langs TEXT;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_attempts INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_next_at INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_pages INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_slice INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_ms INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_local INTEGER NOT NULL DEFAULT 0;
+	CREATE INDEX attachment_queue_ocr_due ON attachment_queue (ocr_next_at, kind, source_id) WHERE ocr_state = 0;
 	`
 ];
 

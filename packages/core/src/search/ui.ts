@@ -105,6 +105,7 @@ export function messageFromRow(row: ResultRow): Message {
 					quoted: passage.field === Field.quoted,
 					filename: passage.attachmentId && passage.attachmentId === row.excerpt?.attachmentId ? row.filename : null,
 					place: passage.place,
+					ocrLow: false,
 					channel: row.channel ?? null,
 					channelLabel: row.channel ? CHANNEL[row.channel]() : null
 				}
@@ -120,6 +121,7 @@ export function messageFromRow(row: ResultRow): Message {
 					quoted: row.excerpt?.field === Field.quoted,
 					filename: row.filename,
 					place: row.excerpt?.place ?? null,
+					ocrLow: row.ocrLow,
 					channel: row.channel ?? null,
 					channelLabel: row.channel ? CHANNEL[row.channel]() : null
 				}

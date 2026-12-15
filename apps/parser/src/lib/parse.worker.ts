@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { parse } from '$core/search/extract/parse';
 import { setPdfAssets } from '$core/search/extract/files/index';
+import { resetOcr, setOcrAssets } from '$core/search/extract/files/ocr';
 import type { FromWorker, ToWorker } from './messages';
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
@@ -14,6 +15,14 @@ scope.addEventListener('message', async (e: MessageEvent<ToWorker>) => {
 	const m = e.data;
 	if (m?.type === 'init') {
 		setPdfAssets(new Map(m.assets));
+		return;
+	}
+	if (m?.type === 'ocr') {
+		setOcrAssets(new Map(m.assets));
+		return;
+	}
+	if (m?.type === 'reset') {
+		resetOcr();
 		return;
 	}
 	if (m?.type !== 'job') return;

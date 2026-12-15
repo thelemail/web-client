@@ -166,7 +166,7 @@ class MailSearchStore {
 	get coverage(): CoverageView | null {
 		const ui = this.#ui;
 		if (!ui || platform.mirror) return null;
-		return ui.coverageOf(this.client?.status ?? null, this.summary?.dims ?? []);
+		return ui.coverageOf(this.client?.status ?? null, this.summary?.dims ?? [], !!this.prefs?.ocr);
 	}
 
 	get indexing(): Progress | null {

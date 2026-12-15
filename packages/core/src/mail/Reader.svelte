@@ -1062,7 +1062,7 @@
 					{/each}
 
 					{#if !isThreadView}
-						<AttachmentList chips={attachmentChips} refresh={refreshPointer} />
+						<AttachmentList chips={attachmentChips} refresh={refreshPointer} sourceId={m?.id ?? null} />
 					{/if}
 				{/if}
 

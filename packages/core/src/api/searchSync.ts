@@ -4,7 +4,7 @@ import {
 	type MessageBodyFetchItem,
 	type SearchArtifactFetchItem,
 	type SearchArtifactKey,
-	type SearchArtifactKind,
+	type SearchClaimKind,
 	type SearchArtifactPage,
 	type SearchArtifactUploadItem,
 	type SearchArtifactUploadResponse,
@@ -128,7 +128,7 @@ export async function fetchSearchArtifacts(accountId: string, generationId: stri
 
 export function claimSearchWork(
 	accountId: string,
-	body: { generationId: string; kinds: SearchArtifactKind[]; deviceClass: SearchDeviceClass; limit: number }
+	body: { generationId: string; kinds: SearchClaimKind[]; deviceClass: SearchDeviceClass; limit: number }
 ): Promise<SearchClaimBatch> {
 	return apiFetch('/v1/search/claims', { method: 'POST', accountId, body });
 }

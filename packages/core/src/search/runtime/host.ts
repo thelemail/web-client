@@ -9,7 +9,9 @@ import { Batch } from './batch';
 import { Bridge, type BridgeCaller } from '../sync/bridge';
 import { ParserClient, type ExtractorPort } from '../sync/extractor';
 import type { SyncProgress } from '../sync/jobs';
-import { SyncStore } from '../sync/store';
+import { QueueKind, SyncStore, type OcrScanInfo } from '../sync/store';
+import { OCR_LANGS } from '../extract/epochs';
+import { SourceKind } from '../sqlite/types';
 import { ArtifactStore } from '../artifacts/store';
 import { attachGeneration, type SyncSession } from '../artifacts/jobs';
 import { ClaimStore } from '../artifacts/claims';
@@ -57,6 +59,7 @@ export interface JobContext {
 	readonly progress: SyncProgress;
 	readonly model: ModelLink | null;
 	readonly passages: PassageStore | null;
+	readonly ocr: boolean;
 	admit(bytes: number): Promise<Admission>;
 	sync(): SyncSession | null;
 	syncSettled(): boolean;
@@ -197,7 +200,8 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 		port: MessagePort | undefined,
 		parser: MessagePort | undefined,
 		paused: boolean,
-		semantic: boolean
+		semantic: boolean,
+		ocr: boolean
 	): Promise<void> {
 		const sqlite = await loadSqlite();
 		const writer = new SearchWriter(db);
@@ -248,6 +252,7 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 			progress: o.progress,
 			model: o.model,
 			passages: o.passages,
+			ocr: ocr && mode === 'saved',
 			admit: admission,
 			sync: () => (open === o && sync.state === 'on' ? sync.session : null),
 			syncSettled: () => sync.state === 'off' || (sync.state === 'on' && sync.session.listed),
@@ -322,13 +327,13 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 		}
 		if (result.ok) {
 			sync = r.syncPending ? { state: 'pending' } : { state: 'off' };
-			await attach(result.db, 'persistent', 'saved', directory, file, r.bridge, r.parser, r.paused, r.semantic);
+			await attach(result.db, 'persistent', 'saved', directory, file, r.bridge, r.parser, r.paused, r.semantic, r.ocr);
 			void requestPersistence();
 			await pruneSearchDb(directory, file).catch(() => undefined);
 			return { ok: true, status: status(), rebuilt: result.rebuilt };
 		}
 		if (result.code === 'bad-key') return { ok: false, code: 'failed' };
-		return memory(r.bridge, r.parser, 'saved', r.paused, r.semantic, true);
+		return memory(r.bridge, r.parser, 'saved', r.paused, r.semantic, r.ocr, true);
 	}
 
 	async function memory(
@@ -337,11 +342,12 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 		mode: Mode,
 		paused: boolean,
 		semantic: boolean,
+		ocr: boolean,
 		keepKeystore = false
 	): Promise<InitResult> {
 		if (open) await close(false, keepKeystore);
 		try {
-			await attach(await openMemorySearchDb(), 'session', mode, null, null, bridge, parser, paused, semantic);
+			await attach(await openMemorySearchDb(), 'session', mode, null, null, bridge, parser, paused, semantic, ocr);
 		} catch {
 			return { ok: false, code: 'failed' };
 		}
@@ -549,6 +555,27 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 				o.scheduler.wake();
 				return null;
 			}
+			case 'ocrScan': {
+				const s = open.store.ocrScan({ kind: QueueKind.message, sourceId: r.sourceId }, r.target);
+				return s ? ({ ...s, available: [...OCR_LANGS] } satisfies OcrScanInfo) : null;
+			}
+			case 'narrowOcr': {
+				const o = open;
+				const key = { kind: QueueKind.message, sourceId: r.sourceId };
+				const narrowed = o.writer.atomic(() => {
+					const attachmentId = o.store.ocrTarget(key, r.target);
+					if (attachmentId === null || !o.store.narrowOcr(key, { ...r.target, attachmentId }, r.langs)) return false;
+					o.writer.clearOcrText({ kind: SourceKind.message, sourceId: r.sourceId }, attachmentId);
+					return true;
+				});
+				if (narrowed) o.scheduler.wake();
+				return narrowed;
+			}
+			case 'continueOcr': {
+				const o = open;
+				if (o.writer.atomic(() => o.store.continueOcr()) > 0) o.scheduler.wake();
+				return null;
+			}
 			case 'resync':
 				scope.postMessage({ type: 'resync' } satisfies ResyncEvent);
 				return null;
@@ -582,7 +609,7 @@ export function serve(scope: DedicatedWorkerGlobalScope, factories: readonly Job
 			case 'init':
 				return init(r);
 			case 'memory':
-				return memory(r.bridge, r.parser, r.mode, r.paused, r.semantic);
+				return memory(r.bridge, r.parser, r.mode, r.paused, r.semantic, r.ocr);
 			case 'model':
 				model(r.port);
 				return null;

@@ -35,7 +35,8 @@
 		1: msg.mail_search_dim_metadata,
 		2: msg.mail_search_dim_body,
 		3: msg.mail_search_dim_attachment_names,
-		4: msg.mail_search_dim_attachment_text
+		4: msg.mail_search_dim_attachment_text,
+		5: msg.mail_search_dim_ocr
 	};
 	const GAP_LABEL: Record<Gap, (p: { count: string }) => string> = {
 		waiting: msg.mail_search_gap_waiting,

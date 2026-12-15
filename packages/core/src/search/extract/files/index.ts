@@ -1,6 +1,7 @@
 import { extractOdf, odfKindOf } from './odf';
 import { extractOoxml, ooxmlKindOf } from './ooxml';
 import { extractPdf } from './pdf';
+import { imageSize, ocrSource } from './scan';
 import { FILE_LIMITS, Sink, Stop, type FileLimits, type FileText, type Tick } from './sink';
 import { extractHtml, extractPlain } from './text';
 import { Package, isZip } from './zip';
@@ -37,7 +38,7 @@ function startsWith(bytes: Uint8Array, magic: readonly number[]): boolean {
 	return magic.every((b, i) => bytes[i] === b);
 }
 
-function isPdf(bytes: Uint8Array): boolean {
+export function isPdf(bytes: Uint8Array): boolean {
 	const head = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
 	return head.includes('%PDF-');
 }
@@ -66,6 +67,7 @@ async function dispatch(input: FileInput, sink: Sink): Promise<void> {
 	if (startsWith(bytes, OLE)) throw new Stop(OOXML_EXT.has(ext) ? 'password_required' : 'unsupported');
 	if (type === 'text/html' || type === 'application/xhtml+xml' || HTML_EXT.has(ext)) return extractHtml(bytes, charsetOf(mime), sink);
 	if (TEXT_MIME.test(type) || TEXT_EXT.has(ext)) return extractPlain(bytes, charsetOf(mime), sink);
+	sink.ocr = ocrSource(filename, type, false) === 'image' && imageSize(bytes) !== null;
 	throw new Stop('unsupported');
 }
 

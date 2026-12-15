@@ -12,7 +12,7 @@ export interface AssetBundle {
 	entries: readonly AssetEntry[];
 }
 
-const BUNDLE_PATH = /^\/_app\/immutable\/assets\/pdfjs-[0-9a-f]{16}\.bin$/;
+const BUNDLE_PATH = /^\/_app\/immutable\/assets\/(?:pdfjs|ocr)-[0-9a-f]{16}\.bin$/;
 const ID = /^[a-z_]+\/[A-Za-z0-9._-]+$/;
 
 async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {

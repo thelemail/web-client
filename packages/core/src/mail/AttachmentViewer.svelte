@@ -37,15 +37,17 @@
 	import type { PdfFailure } from './pdf';
 	import PdfPages from './PdfPages.svelte';
 	import { untrack } from 'svelte';
+	import { scanTarget as targetOf } from './scanTarget';
 
 	interface Props {
 		items: PreviewItem[];
 		index: number;
 		onClose: () => void;
 		dock?: string | null;
+		sourceId?: string | null;
 	}
 
-	let { items, index = $bindable(), onClose, dock = null }: Props = $props();
+	let { items, index = $bindable(), onClose, dock = null, sourceId = null }: Props = $props();
 
 	type View =
 		| { status: 'loading' }
@@ -63,6 +65,11 @@
 	let modal: HTMLDivElement | undefined = $state();
 
 	const item = $derived(items[Math.min(Math.max(index, 0), items.length - 1)]);
+	const named = $derived(items.map((i) => (i.kind === 'remote' ? { id: i.chip.id, filename: i.header.filename || null } : { id: i.id, filename: null })));
+
+	function scanTarget(i: PreviewItem & { kind: 'remote' }) {
+		return targetOf(named, i.chip.id);
+	}
 	const name = $derived(item.kind === 'local' ? item.file.name : item.header.filename || 'attachment');
 	const type = $derived(item.kind === 'local' ? item.file.type : item.header.contentType);
 	const size = $derived(item.kind === 'local' ? item.file.size : item.header.plaintextSize);
@@ -256,6 +263,11 @@
 					<Button variant="ghost" size="icon-sm" tooltip={m.mail_preview_next()} onclick={() => step(1)}>
 						<Icon icon={faChevronRight} size={17} />
 					</Button>
+				{/if}
+				{#if item.kind === 'remote' && sourceId}
+					{#await import('./ScanLanguages.svelte') then { default: ScanLanguages }}
+						<ScanLanguages {sourceId} target={scanTarget(item)} />
+					{/await}
 				{/if}
 				{#if item.kind === 'remote'}
 					<Button

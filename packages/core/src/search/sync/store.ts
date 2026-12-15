@@ -1,6 +1,6 @@
 import type { BindValue, Database } from '@thelemail/sqlite-wasm';
 import type { BlobPointer, SearchSourceKind } from '../../api/types';
-import { Coverage, Dimension, Role, SourceKind } from '../sqlite/types';
+import { Coverage, Dimension, Field, Role, SourceKind } from '../sqlite/types';
 import { ClaimKind, shareFilter, type ShareGate } from '../artifacts/share';
 
 export const QueueKind = { message: 1, draft: 2, scheduled: 3, collection: 4, alias: 5 } as const;
@@ -22,6 +22,21 @@ export type QueueState = (typeof QueueState)[keyof typeof QueueState];
 
 export function isDocumentKind(kind: QueueKind): kind is SourceKind {
 	return kind === SourceKind.message || kind === SourceKind.draft || kind === SourceKind.scheduled;
+}
+
+export interface ScanTarget {
+	attachmentId: string;
+	filename: string | null;
+	nth: number;
+}
+
+export interface OcrScan {
+	state: Coverage;
+	langs: string | null;
+}
+
+export interface OcrScanInfo extends OcrScan {
+	available: string[];
 }
 
 export interface QueueKey {
@@ -88,6 +103,43 @@ export interface AttachmentRow extends QueueKey {
 const ATTACHMENT_ROW = 'q.kind, q.source_id, q.attachment_id, q.content_rev, q.filename, q.mime, q.state, q.attempts';
 const CURRENT_ATTACHMENT = 'sq.kind = q.kind AND sq.source_id = q.source_id AND sq.state = 0 AND sq.content_rev = q.content_rev AND sq.extracted_rev >= q.content_rev';
 const RETRYABLE_ATTACHMENT = [Coverage.failed, Coverage.timeout, Coverage.resourceLimited];
+
+export interface OcrRow extends AttachmentRow {
+	from: number;
+	langs: string | null;
+	ocrAttempts: number;
+	slice: number;
+	ms: number;
+}
+
+export interface OcrSettled {
+	state: Coverage;
+	epoch: number;
+	pack: string;
+	confidence: number;
+	low: boolean;
+	from: number;
+	to: number;
+}
+
+export interface OcrProgress {
+	page: number;
+	confidence: number | null;
+	ms: number;
+}
+
+const OCR_ROW = `${ATTACHMENT_ROW}, q.ocr_from, q.ocr_to, q.ocr_langs, q.ocr_attempts, q.ocr_slice, q.ocr_ms`;
+const OCR_IMAGE_MIME = ['image/png', 'image/jpeg', 'image/pjpeg', 'image/webp', 'image/bmp', 'image/x-ms-bmp', 'image/gif'];
+const OCR_IMAGE_EXT = ['png', 'jpg', 'jpeg', 'jpe', 'webp', 'bmp', 'dib', 'gif'];
+
+function ocrRow(r: unknown[]): OcrRow {
+	const to = r[9] as number;
+	return { ...attachmentRow(r), from: to > 0 ? to + 1 : 1, langs: r[10] as string | null, ocrAttempts: r[11] as number, slice: r[12] as number, ms: r[13] as number };
+}
+
+function ext(column: string, list: readonly string[]): string {
+	return list.map((e) => `lower(${column}) LIKE '%.${e}'`).join(' OR ');
+}
 
 function attachmentRow(r: unknown[]): AttachmentRow {
 	return {
@@ -329,6 +381,135 @@ export class SyncStore {
 				AND extracted_rev = content_rev AND body_state = ? AND artifact_state IN (?, ?)`,
 			[ArtifactState.due, row.kind, row.sourceId, row.contentRev, QueueKind.message, Coverage.complete, ArtifactState.clean, ArtifactState.sealing]
 		);
+	}
+
+	ocrCandidate(row: AttachmentRow): void {
+		this.#exec('UPDATE attachment_queue SET ocr_state = 0, ocr_next_at = 0 WHERE kind = ? AND source_id = ? AND attachment_id = ? AND content_rev = ? AND ocr_state IS NULL', [
+			row.kind,
+			row.sourceId,
+			row.attachmentId,
+			row.contentRev
+		]);
+	}
+
+	ocrBackfill(): void {
+		this.#exec(
+			`UPDATE attachment_queue SET ocr_state = 0, ocr_next_at = 0 WHERE ocr_state IS NULL AND (
+				(state = ? AND (lower(mime) IN (${OCR_IMAGE_MIME.map(() => '?').join(', ')}) OR ${ext('filename', OCR_IMAGE_EXT)}))
+				OR (state IN (?, ?) AND (lower(mime) = 'application/pdf' OR ${ext('filename', ['pdf'])})
+					AND NOT EXISTS (SELECT 1 FROM parts p JOIN sources s ON s.id = p.source
+						WHERE s.kind = attachment_queue.kind AND s.source_id = attachment_queue.source_id AND p.field = ? AND p.attachment_id = attachment_queue.attachment_id)))`,
+			[Coverage.unsupported, ...OCR_IMAGE_MIME, Coverage.complete, Coverage.partial, Field.attachmentText]
+		);
+	}
+
+	toOcr(limit: number, now: number, gate: ShareGate | null = null): OcrRow[] {
+		const claimed = gate
+			? ` AND (q.kind != ${QueueKind.message} OR q.ocr_local = 1 OR sq.artifact_state = ${ArtifactState.localOnly}
+				OR EXISTS (SELECT 1 FROM held_claims h WHERE h.kind = ${ClaimKind.ocr} AND h.source_id = q.source_id AND h.content_rev = q.content_rev))`
+			: '';
+		return this.#rows(
+			`SELECT ${OCR_ROW} FROM attachment_queue q JOIN source_queue sq ON ${CURRENT_ATTACHMENT}
+				WHERE q.ocr_state = 0 AND q.state != 0 AND q.ocr_next_at <= ?${claimed} ORDER BY sq.stored_at DESC, q.kind, q.source_id, q.attachment_id LIMIT ?`,
+			[now, limit]
+		).map(ocrRow);
+	}
+
+	nextOcrWake(now: number): number | null {
+		const at = this.#db.selectValue(`SELECT min(q.ocr_next_at) FROM attachment_queue q JOIN source_queue sq ON ${CURRENT_ATTACHMENT} WHERE q.ocr_state = 0 AND q.ocr_next_at > ?`, [now]);
+		return typeof at === 'number' ? at : null;
+	}
+
+	ocrPage(row: AttachmentRow, p: OcrProgress): void {
+		this.#exec(
+			`UPDATE attachment_queue SET
+				ocr_from = 1, ocr_to = max(ocr_to, ?),
+				ocr_confidence = CASE WHEN ? IS NULL THEN ocr_confidence ELSE (ocr_confidence * ocr_pages + ?) / (ocr_pages + 1) END,
+				ocr_pages = ocr_pages + CASE WHEN ? IS NULL THEN 0 ELSE 1 END,
+				ocr_slice = ocr_slice + CASE WHEN ? IS NULL THEN 0 ELSE 1 END, ocr_ms = ocr_ms + ?, ocr_attempts = 0, ocr_next_at = 0
+			WHERE kind = ? AND source_id = ? AND attachment_id = ? AND content_rev = ? AND ocr_state = 0`,
+			[p.page, p.confidence, p.confidence, p.confidence, p.confidence, Math.max(0, Math.round(p.ms)), row.kind, row.sourceId, row.attachmentId, row.contentRev]
+		);
+	}
+
+	ocred(row: AttachmentRow, state: Coverage, pack: string, epoch: number, lowBelow: number): void {
+		this.#exec(
+			`UPDATE attachment_queue SET ocr_state = ?, ocr_epoch = ?, ocr_pack = ?, ocr_low = CASE WHEN ocr_pages > 0 AND ocr_confidence < ? THEN 1 ELSE 0 END,
+				ocr_from = CASE WHEN ocr_to > 0 THEN ocr_from ELSE 1 END, ocr_to = max(ocr_to, 1), ocr_attempts = 0, ocr_next_at = 0, ocr_local = 0
+			WHERE kind = ? AND source_id = ? AND attachment_id = ? AND content_rev = ? AND ocr_state = 0`,
+			[state, epoch, pack, lowBelow, row.kind, row.sourceId, row.attachmentId, row.contentRev]
+		);
+		this.#exec(
+			`UPDATE source_queue SET artifact_state = ? WHERE kind = ? AND source_id = ? AND content_rev = ? AND kind = ? AND state = 0
+				AND extracted_rev = content_rev AND body_state = ? AND artifact_state IN (?, ?)`,
+			[ArtifactState.due, row.kind, row.sourceId, row.contentRev, QueueKind.message, Coverage.complete, ArtifactState.clean, ArtifactState.sealing]
+		);
+	}
+
+	adoptOcr(row: AttachmentRow, out: OcrSettled): void {
+		this.#exec(
+			`UPDATE attachment_queue SET ocr_state = ?, ocr_epoch = ?, ocr_pack = ?, ocr_confidence = ?, ocr_low = ?, ocr_from = ?, ocr_to = ?, ocr_attempts = 0, ocr_next_at = 0
+			WHERE kind = ? AND source_id = ? AND attachment_id = ? AND content_rev = ?`,
+			[out.state, out.epoch, out.pack, out.confidence, out.low ? 1 : 0, out.from, out.to, row.kind, row.sourceId, row.attachmentId, row.contentRev]
+		);
+	}
+
+	deferOcr(row: AttachmentRow, until: number): void {
+		this.#exec('UPDATE attachment_queue SET ocr_next_at = ?, ocr_attempts = ocr_attempts + 1 WHERE kind = ? AND source_id = ? AND attachment_id = ? AND content_rev = ?', [
+			until,
+			row.kind,
+			row.sourceId,
+			row.attachmentId,
+			row.contentRev
+		]);
+	}
+
+	continueOcr(): number {
+		this.#exec('UPDATE attachment_queue SET ocr_state = 0, ocr_next_at = 0, ocr_attempts = 0, ocr_slice = 0, ocr_ms = 0, ocr_local = 1 WHERE ocr_state = ?', [Coverage.partial]);
+		return this.#db.changes() as number;
+	}
+
+	ocrTarget(key: QueueKey, target: ScanTarget): string | null {
+		const exact = this.#db.selectValue('SELECT attachment_id FROM attachment_queue WHERE kind = ? AND source_id = ? AND attachment_id = ?', [
+			key.kind,
+			key.sourceId,
+			target.attachmentId
+		]) as string | undefined;
+		if (exact !== undefined) return exact;
+		if (!target.filename) return null;
+		const named = this.#db.selectValue(
+			`SELECT q.attachment_id FROM attachment_queue q JOIN source_queue s ON s.kind = q.kind AND s.source_id = q.source_id AND s.content_rev = q.content_rev
+			WHERE q.kind = ? AND q.source_id = ? AND q.attachment_id LIKE 'mime:%' AND q.filename = ?
+			ORDER BY CAST(substr(q.attachment_id, 6) AS INTEGER) LIMIT 1 OFFSET ?`,
+			[key.kind, key.sourceId, target.filename, target.nth]
+		) as string | undefined;
+		return named ?? null;
+	}
+
+	narrowOcr(key: QueueKey, target: ScanTarget, langs: string | null): boolean {
+		const attachmentId = this.ocrTarget(key, target);
+		if (attachmentId === null) return false;
+		this.#exec(
+			`UPDATE attachment_queue SET ocr_langs = ?, ocr_state = 0, ocr_from = 0, ocr_to = 0, ocr_pages = 0, ocr_confidence = 0, ocr_slice = 0, ocr_ms = 0, ocr_next_at = 0, ocr_attempts = 0, ocr_local = 1
+			WHERE kind = ? AND source_id = ? AND attachment_id = ? AND ocr_state IS NOT NULL AND content_rev = (SELECT content_rev FROM source_queue WHERE kind = ? AND source_id = ?)`,
+			[langs, key.kind, key.sourceId, attachmentId, key.kind, key.sourceId]
+		);
+		return (this.#db.changes() as number) > 0;
+	}
+
+	ocrScan(key: QueueKey, target: ScanTarget): OcrScan | null {
+		const attachmentId = this.ocrTarget(key, target);
+		if (attachmentId === null) return null;
+		const row = this.#db.selectArray(
+			`SELECT q.ocr_state, q.ocr_langs FROM attachment_queue q JOIN source_queue s ON s.kind = q.kind AND s.source_id = q.source_id AND s.content_rev = q.content_rev
+			WHERE q.kind = ? AND q.source_id = ? AND q.attachment_id = ? AND q.ocr_state IS NOT NULL`,
+			[key.kind, key.sourceId, attachmentId]
+		) as [number, string | null] | undefined;
+		return row ? { state: row[0] as Coverage, langs: row[1] } : null;
+	}
+
+	ocrPartial(): number {
+		return Number(this.#db.selectValue('SELECT count(*) FROM attachment_queue WHERE ocr_state = ?', [Coverage.partial]) ?? 0);
 	}
 
 	deferAttachment(row: AttachmentRow, until: number, reason: string): void {

@@ -3,6 +3,7 @@ import { keystore } from '$core/keystore/keystore-client';
 import type { Broadcast } from '$core/keystore/protocol';
 import { platform } from '$platform';
 import type { SearchClient } from './runtime/client';
+import type { OcrScanInfo, ScanTarget } from './sync/store';
 import { defaultPrefs, searchPrefs, searchRecords, semanticInUse, type Consent, type SearchPrefs } from './runtime/records';
 
 interface Running {
@@ -162,7 +163,7 @@ class SearchRuntime {
 	}
 
 	async clear(): Promise<void> {
-		await this.#update({ consent: 'declined', history: false, semantic: false });
+		await this.#update({ consent: 'declined', history: false, semantic: false, ocr: false });
 		await this.#restart(true);
 		await this.#dropUnusedModel();
 	}
@@ -194,6 +195,28 @@ class SearchRuntime {
 		await this.#restart(false, false);
 		this.#channel?.postMessage({ accountId, restart: true });
 		if (!semantic) await this.#dropUnusedModel();
+	}
+
+	async setOcr(ocr: boolean): Promise<void> {
+		const accountId = this.#accountId;
+		if (!accountId || (ocr && !this.fullSearch)) return;
+		await this.#update({ ocr });
+		await this.#restart(false, false);
+		this.#channel?.postMessage({ accountId, restart: true });
+	}
+
+	async continueOcr(): Promise<void> {
+		await this.#running?.client.then((c) => c.continueOcr());
+	}
+
+	async ocrScan(sourceId: string, target: ScanTarget): Promise<OcrScanInfo | null> {
+		if (!this.#running || !this.#prefs?.ocr) return null;
+		return (await this.#running.client).ocrScan(sourceId, target);
+	}
+
+	async narrowOcr(sourceId: string, target: ScanTarget, langs: string | null): Promise<boolean> {
+		if (!this.#running) return false;
+		return (await this.#running.client).narrowOcr(sourceId, target, langs);
 	}
 
 	async #dropUnusedModel(): Promise<void> {

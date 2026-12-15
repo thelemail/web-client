@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXTRACTOR_EPOCH, FILE_EXTRACTOR_EPOCH } from '../extract/epochs';
+import { EXTRACTOR_EPOCH, FILE_EXTRACTOR_EPOCH, OCR_EPOCH, OCR_PACK } from '../extract/epochs';
 import { Coverage, Field, Role } from '../sqlite/types';
 import { DocumentError, decodeDocument, encodeDocument, type DocumentPayload } from './document';
 
@@ -22,9 +22,11 @@ function payload(): DocumentPayload {
 		],
 		parts: [
 			{ field: Field.body, text: 'Numbers attached.' },
-			{ field: Field.attachmentText, text: 'Revenue grew', attachmentId: 'a1', locator: 0, place: 'p1' }
+			{ field: Field.attachmentText, text: 'Revenue grew', attachmentId: 'a1', locator: 0, place: 'p1' },
+			{ field: Field.attachmentText, text: 'Signed by the board', attachmentId: 'a1', locator: 1, place: 'ocr:page:2' }
 		],
 		attachmentStates: [{ attachmentId: 'a1', state: Coverage.complete, epoch: FILE_EXTRACTOR_EPOCH }],
+		ocrStates: [{ attachmentId: 'a1', state: Coverage.partial, epoch: OCR_EPOCH, pack: OCR_PACK, confidence: 61, low: true, from: 2, to: 51 }],
 		body: Coverage.complete,
 		attachmentMetadata: Coverage.complete
 	};
@@ -58,7 +60,14 @@ describe('document payload', () => {
 		['a subject part', (w: Record<string, unknown>) => ((w.t as unknown[][])[0][0] = Field.subject)],
 		['a negative size', (w: Record<string, unknown>) => (w.s = -1)],
 		['a newer file epoch', (w: Record<string, unknown>) => ((w.q as unknown[][])[0][2] = FILE_EXTRACTOR_EPOCH + 1)],
-		['a missing field', (w: Record<string, unknown>) => delete w.t]
+		['a missing field', (w: Record<string, unknown>) => delete w.t],
+		['a newer ocr epoch', (w: Record<string, unknown>) => ((w.o as unknown[][])[0][2] = OCR_EPOCH + 1)],
+		['ocr for an unknown attachment', (w: Record<string, unknown>) => ((w.o as unknown[][])[0][0] = 'zz')],
+		['ocr confidence over 100', (w: Record<string, unknown>) => ((w.o as unknown[][])[0][4] = 101)],
+		['an inverted ocr range', (w: Record<string, unknown>) => ((w.o as unknown[][])[0][7] = 1)],
+		['settled ocr without a pack', (w: Record<string, unknown>) => ((w.o as unknown[][])[0][3] = '')],
+		['an unsettled ocr state', (w: Record<string, unknown>) => ((w.o as unknown[][])[0][1] = Coverage.processing)],
+		['a short ocr tuple', (w: Record<string, unknown>) => (w.o as unknown[][])[0].pop()]
 	])('rejects %s', (_, change) => {
 		expect(() => decodeDocument(wire(change))).toThrow(DocumentError);
 	});
@@ -70,5 +79,15 @@ describe('document payload', () => {
 	it('sends an attachment from an older file extractor back to the queue', () => {
 		const out = decodeDocument(wire((w) => ((w.q as unknown[][])[0][2] = FILE_EXTRACTOR_EPOCH - 1)));
 		expect(out.attachmentStates[0]).toEqual({ attachmentId: 'a1', state: Coverage.pending, epoch: 0 });
+	});
+
+	it('reads a document written before ocr existed', () => {
+		const out = decodeDocument(wire((w) => delete w.o));
+		expect(out.ocrStates).toEqual([]);
+	});
+
+	it('sends ocr from an older engine back to pending', () => {
+		const out = decodeDocument(wire((w) => ((w.o as unknown[][])[0][2] = OCR_EPOCH - 1)));
+		expect(out.ocrStates[0]).toEqual({ attachmentId: 'a1', state: Coverage.pending, epoch: 0, pack: '', confidence: 0, low: false, from: 0, to: 0 });
 	});
 });

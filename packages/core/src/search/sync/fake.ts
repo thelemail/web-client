@@ -4,6 +4,7 @@ import type {
 	SearchArtifactInfo,
 	SearchArtifactKey,
 	SearchArtifactKind,
+	SearchClaimKind,
 	SearchClaimFailure,
 	SearchClaimItem,
 	SearchArtifactUploadResult,
@@ -97,6 +98,7 @@ export interface FakeClaim {
 	expiresAt: number;
 	attempts: number;
 	reason: string | null;
+	done: boolean;
 }
 
 export class FakeCloud {
@@ -109,7 +111,7 @@ export class FakeCloud {
 	uploads: { sourceId: string; length: number; status: SearchArtifactUploadResult['status'] }[] = [];
 	claims = new Map<string, FakeClaim>();
 	claimTtl = 600_000;
-	handed: { kind: SearchArtifactKind; sourceId: string; claimId: string }[] = [];
+	handed: { kind: SearchClaimKind; sourceId: string; claimId: string }[] = [];
 
 	state(): SearchSyncState {
 		let usedBytes = 0;
@@ -418,7 +420,7 @@ export class FakeSource {
 		const cloud = this.cloud;
 		if (!cloud.current(r.generationId)) return { ok: false, failure: { code: 'generation' } };
 		const now = Date.now();
-		const live = (kind: SearchArtifactKind, s: Source) => {
+		const live = (kind: SearchClaimKind, s: Source) => {
 			const c = cloud.claims.get(`${kind}:${s.sourceId}`);
 			return c && c.contentRevision === s.contentRevision ? c : null;
 		};
@@ -432,11 +434,16 @@ export class FakeSource {
 			for (const kind of r.kinds) {
 				for (const s of messages) {
 					if (items.length >= r.limit) break;
-					const a = cloud.artifacts.get(cloud.slot({ kind, sourceKind: 'message', sourceId: s.sourceId }));
-					if (a && a.key.contentRevision === s.contentRevision) continue;
+					const doc = cloud.artifacts.get(cloud.slot({ kind: 'document', sourceKind: 'message', sourceId: s.sourceId }));
+					if (kind === 'ocr') {
+						if (!doc || doc.key.contentRevision !== s.contentRevision) continue;
+					} else {
+						const a = cloud.artifacts.get(cloud.slot({ kind, sourceKind: 'message', sourceId: s.sourceId }));
+						if (a && a.key.contentRevision === s.contentRevision) continue;
+					}
 					const c = live(kind, s);
-					if (c && ((c.claimId && c.expiresAt > now) || c.attempts >= 3)) continue;
-					cloud.claims.set(`${kind}:${s.sourceId}`, { contentRevision: s.contentRevision, claimId, expiresAt, attempts: c?.attempts ?? 0, reason: c?.reason ?? null });
+					if (c && ((c.claimId && c.expiresAt > now) || c.attempts >= 3 || c.done)) continue;
+					cloud.claims.set(`${kind}:${s.sourceId}`, { contentRevision: s.contentRevision, claimId, expiresAt, attempts: c?.attempts ?? 0, reason: c?.reason ?? null, done: false });
 					cloud.handed.push({ kind, sourceId: s.sourceId, claimId });
 					items.push({ kind, sourceKind: 'message', sourceId: s.sourceId, contentRevision: s.contentRevision });
 				}
@@ -456,9 +463,16 @@ export class FakeSource {
 		if (r.op === 'release') {
 			for (const it of r.items) {
 				const key = `${it.kind}:${it.sourceId}`;
-				const c = cloud.claims.get(key) ?? { contentRevision: it.contentRevision, claimId: null, expiresAt: 0, attempts: 0, reason: null };
+				const c = cloud.claims.get(key) ?? { contentRevision: it.contentRevision, claimId: null, expiresAt: 0, attempts: 0, reason: null, done: false };
 				if (c.contentRevision > it.contentRevision) continue;
 				const mine = c.claimId === r.claimId;
+				if (it.outcome === 'done') {
+					if (it.kind !== 'ocr') continue;
+					c.done = true;
+					c.claimId = null;
+					cloud.claims.set(key, c);
+					continue;
+				}
 				if (it.outcome === 'failed') {
 					c.attempts++;
 					c.reason = it.reason;
@@ -470,7 +484,7 @@ export class FakeSource {
 		}
 		const items: SearchClaimFailure[] = [];
 		for (const [key, c] of cloud.claims) {
-			const [kind, sourceId] = key.split(':') as [SearchArtifactKind, string];
+			const [kind, sourceId] = key.split(':') as [SearchClaimKind, string];
 			const s = this.#sources.get(this.#k('message', sourceId));
 			if (c.attempts >= 3 && s && s.state === 'live' && s.contentRevision === c.contentRevision) {
 				items.push({ kind, sourceKind: 'message', sourceId, contentRevision: c.contentRevision, reason: c.reason ?? 'failed' });
