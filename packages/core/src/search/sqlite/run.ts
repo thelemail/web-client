@@ -148,6 +148,7 @@ export interface ResultRow extends ResultGroup {
 	labels: string[];
 	excerpt: Excerpt | null;
 	filename: string | null;
+	ocrLow: boolean;
 	fields: Field[];
 	passage?: MatchedPassage;
 	channel?: Channel;
@@ -375,7 +376,7 @@ export class QueryEngine {
 		const head = this.#db.selectArray('SELECT id, flags, known_flags FROM sources WHERE kind = ? AND source_id = ?', [group.best.kind, group.best.sourceId]) as
 			| [number, number, number]
 			| undefined;
-		const empty: ResultRow = { ...group, subject: null, subjectSpans: [], from: null, to: [], flags: 0, knownFlags: 0, attachments: 0, folders: [], labels: [], excerpt: null, filename: null, fields: [] };
+		const empty: ResultRow = { ...group, subject: null, subjectSpans: [], from: null, to: [], flags: 0, knownFlags: 0, attachments: 0, folders: [], labels: [], excerpt: null, filename: null, ocrLow: false, fields: [] };
 		if (!head) return empty;
 		const [id, flags, knownFlags] = head;
 		const parts: ExcerptPart[] = [];
@@ -405,6 +406,13 @@ export class QueryEngine {
 		const filename = attachmentId
 			? ((this.#db.selectValue('SELECT filename FROM attachments WHERE source = ? AND attachment_id = ?', [id, attachmentId]) as string | undefined) ?? null)
 			: null;
+		const ocrLow =
+			!!attachmentId &&
+			!!lit.excerpt?.place?.startsWith('ocr:') &&
+			this.#db.selectValue(
+				'SELECT q.ocr_low FROM attachment_queue q JOIN sources s ON s.kind = q.kind AND s.source_id = q.source_id AND s.content_rev = q.content_rev WHERE s.id = ? AND q.attachment_id = ?',
+				[id, attachmentId]
+			) === 1;
 		return {
 			...group,
 			subject,
@@ -418,6 +426,7 @@ export class QueryEngine {
 			labels,
 			excerpt: lit.excerpt,
 			filename,
+			ocrLow,
 			fields: lit.fields
 		};
 	}

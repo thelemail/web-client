@@ -183,7 +183,10 @@
 	const hiddenChips = $derived(labelChips.slice(CHIP_LIMIT));
 	const location = $derived(locationFor(m.folder, viewFolder, searching));
 	const hit = $derived(m.match ?? null);
-	function attachmentPlace(name: string, place: string | null): string {
+	function attachmentPlace(name: string, place: string | null, low: boolean): string {
+		const scan = place?.match(/^ocr:page:(\d+)$/);
+		if (scan) return low ? msg.mail_search_in_scan_page_unsure({ name, page: scan[1] }) : msg.mail_search_in_scan_page({ name, page: scan[1] });
+		if (place === 'ocr:image') return low ? msg.mail_search_in_image_unsure({ name }) : msg.mail_search_in_image({ name });
 		const page = place?.match(/^page:(\d+)$/);
 		if (page) return msg.mail_search_in_attachment_page({ name, page: page[1] });
 		const slide = place?.match(/^(?:slide|notes|comments):(\d+)$/);
@@ -195,7 +198,7 @@
 
 	const matchedIn = $derived.by(() => {
 		if (!hit) return null;
-		if (hit.filename) return attachmentPlace(hit.filename, hit.place);
+		if (hit.filename) return attachmentPlace(hit.filename, hit.place, hit.ocrLow);
 		if (hit.quoted) return msg.mail_search_in_quoted();
 		return null;
 	});

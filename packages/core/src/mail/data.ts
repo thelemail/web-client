@@ -135,6 +135,7 @@ export interface SearchMatch {
 	quoted: boolean;
 	filename: string | null;
 	place: string | null;
+	ocrLow: boolean;
 	channel: 'words' | 'meaning' | 'both' | null;
 	channelLabel: string | null;
 }
