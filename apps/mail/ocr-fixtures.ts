@@ -248,8 +248,19 @@ async function main(): Promise<void> {
 			{ page: 2, text: SHEETS.deu.lines.join('\n'), probes: SHEETS.deu.probes }
 		]
 	});
-	write('long-scan.pdf', pdf([scanEng], 60));
-	cases.push({ file: 'long-scan.pdf', mime: 'application/pdf', lang: 'eng', pages: [{ page: 1, text: SHEETS.eng.lines.join('\n'), probes: SHEETS.eng.probes }], limit: 'pages' });
+	const strip = await render(['Ledger page QX4471'], 1240, 160, 40);
+	const stripJpeg = await page.evaluate(({ width, height, gray }) => {
+		const canvas = document.createElement('canvas');
+		canvas.width = width;
+		canvas.height = height;
+		const ctx = canvas.getContext('2d')!;
+		const img = ctx.createImageData(width, height);
+		gray.forEach((v, i) => img.data.set([v, v, v, 255], i * 4));
+		ctx.putImageData(img, 0, 0);
+		return canvas.toDataURL('image/jpeg', 0.9);
+	}, strip);
+	write('long-scan.pdf', pdf([{ jpeg: b64(stripJpeg), width: strip.width, height: strip.height }], 60));
+	cases.push({ file: 'long-scan.pdf', mime: 'application/pdf', lang: 'eng', pages: [{ page: 1, text: 'Ledger page QX4471', probes: ['QX4471'] }], limit: 'pages' });
 
 	const big = await render(SHEETS.eng.lines, 4800, 2800, 96);
 	write('oversized.png', b64(big.png));

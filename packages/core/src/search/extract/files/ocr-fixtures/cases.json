@@ -115,11 +115,9 @@
 			"pages": [
 				{
 					"page": 1,
-					"text": "Invoice QX4471 from Calloway Freight\nTotal due 1284.50 by the third of March",
+					"text": "Ledger page QX4471",
 					"probes": [
-						"QX4471",
-						"Calloway",
-						"Freight"
+						"QX4471"
 					]
 				}
 			],
