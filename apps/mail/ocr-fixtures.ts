@@ -143,7 +143,7 @@ function pdf(pages: { jpeg: Buffer; width: number; height: number }[], repeat = 
 	const images = pages.map((p) =>
 		add(
 			Buffer.concat([
-				Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`, 'latin1'),
+				Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`, 'latin1'),
 				p.jpeg,
 				Buffer.from('\nendstream', 'latin1')
 			])
