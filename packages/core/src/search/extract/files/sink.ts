@@ -42,6 +42,7 @@ export interface FileText {
 	state: FileState;
 	parts: FilePart[];
 	warnings: number;
+	ocr?: boolean;
 }
 
 export class Stop extends Error {
@@ -60,6 +61,7 @@ export class Sink {
 	readonly tick: Tick;
 	parts: FilePart[] = [];
 	warnings = 0;
+	ocr = false;
 	#size = 0;
 
 	constructor(limits: FileLimits, tick: Tick) {
@@ -82,7 +84,7 @@ export class Sink {
 	}
 
 	result(state: FileState = 'complete'): FileText {
-		return { state, parts: this.parts, warnings: this.warnings };
+		return { state, parts: this.parts, warnings: this.warnings, ...(this.ocr ? { ocr: true } : {}) };
 	}
 }
 

@@ -7,6 +7,7 @@ export const MAX_JOB_BYTES = 64 * 1024 * 1024;
 export interface ConnectMessage {
 	type: typeof CONNECT;
 	nonce: string;
+	ocr: boolean;
 }
 
 export type ControlEvent = { type: 'ready' } | { type: 'failed' };
@@ -44,6 +45,15 @@ export function validRequest(value: unknown): value is ParseRequest {
 			return typeof r.filename === 'string' && typeof r.mime === 'string';
 		case 'part':
 			return typeof r.filename === 'string' && typeof r.mime === 'string' && Number.isInteger(r.index) && (r.index as number) >= 0;
+		case 'ocr':
+			return (
+				typeof r.filename === 'string' &&
+				typeof r.mime === 'string' &&
+				Number.isInteger(r.from) &&
+				(r.from as number) >= 1 &&
+				(r.langs === null || (typeof r.langs === 'string' && /^[a-z]{3}(\+[a-z]{3}){0,4}$/.test(r.langs))) &&
+				(r.part === undefined || (Number.isInteger(r.part) && (r.part as number) >= 0))
+			);
 		default:
 			return false;
 	}
