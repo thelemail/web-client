@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CONNECT, HELLO, type JobOutcome } from '$core/search/parser/protocol';
+import type { AssetBundle } from './assets';
 import { startFrame, type FrameDeps, type Runner } from './frame';
 
 const PARENT = 'https://app.thelemail.test';
@@ -22,7 +23,13 @@ function fakeWindow(hash: string) {
 }
 
 function deps(runner: Runner, preload: FrameDeps['preload'] = async () => new Map()): FrameDeps {
-	return { parentOrigin: PARENT, manifest: { path: '', size: 0, sha256: '', entries: [] }, preload, runner: () => runner };
+	return {
+		parentOrigin: PARENT,
+		manifest: { path: '/base', size: 0, sha256: '', entries: [] },
+		ocrManifest: { path: '/ocr', size: 0, sha256: '', entries: [] },
+		preload,
+		runner: () => runner
+	};
 }
 
 function next<T>(port: MessagePort): Promise<T> {
@@ -35,12 +42,12 @@ const okRunner: Runner = {
 	run: async () => ({ ok: true, result: { kind: 'file', value: { state: 'complete', parts: [{ place: 'line:1', text: 'hello' }], warnings: 0 } } })
 };
 
-async function connect(runner: Runner, preload?: FrameDeps['preload']) {
+async function connect(runner: Runner, preload?: FrameDeps['preload'], ocr = false) {
 	const { win, deliver } = fakeWindow(`#n=${NONCE}`);
 	expect(startFrame(win, deps(runner, preload))).toBe(true);
 	const control = new MessageChannel();
 	const ready = next<{ type: string }>(control.port1);
-	deliver({ type: CONNECT, nonce: NONCE }, PARENT, [control.port2]);
+	deliver({ type: CONNECT, nonce: NONCE, ocr }, PARENT, [control.port2]);
 	return { control: control.port1, ready: await ready };
 }
 
@@ -70,6 +77,15 @@ describe('parser frame handshake', () => {
 		expect(win.history.replaceState).toHaveBeenCalledWith(null, '', '/');
 		deliver({ type: CONNECT, nonce: NONCE }, PARENT, [new MessageChannel().port2]);
 		expect(listeners.size).toBe(0);
+	});
+
+	it('preloads the OCR assets before ready only when asked to', async () => {
+		const plain = vi.fn(async (_: AssetBundle) => new Map<string, Uint8Array>());
+		expect((await connect(okRunner, plain)).ready).toEqual({ type: 'ready' });
+		expect(plain.mock.calls.map(([m]) => m.path)).toEqual(['/base']);
+		const ocr = vi.fn(async (_: AssetBundle) => new Map<string, Uint8Array>());
+		expect((await connect(okRunner, ocr, true)).ready).toEqual({ type: 'ready' });
+		expect(ocr.mock.calls.map(([m]) => m.path).sort()).toEqual(['/base', '/ocr']);
 	});
 
 	it('reports failed when assets do not verify', async () => {

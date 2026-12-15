@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import manifest from 'virtual:parser-assets';
+	import ocrManifest from 'virtual:parser-ocr-assets';
 	import { preload } from '../lib/assets';
 	import { startFrame } from '../lib/frame';
 	import { Pool, poolSize } from '../lib/pool';
@@ -11,6 +12,7 @@
 		startFrame(window, {
 			parentOrigin,
 			manifest,
+			ocrManifest,
 			preload,
 			runner(assets) {
 				pool = new Pool({

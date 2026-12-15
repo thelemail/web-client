@@ -4,8 +4,11 @@ import type { FromWorker, ToWorker } from './messages';
 
 export const SLICE_MS = 10_000;
 export const JOB_MS = 120_000;
+export const OCR_PAGE_MS = 15_000;
+export const OCR_BATCH = 8;
 const RECYCLE_JOBS = 20;
 const RECYCLE_BYTES = 64 * 1024 * 1024;
+const OCR_ASSET = /^(?:ocr|tessdata)\//;
 
 export type PoolResult = { ok: true; result: ParseResult } | { ok: false; reason: ParseFailure };
 
@@ -19,6 +22,9 @@ interface Slot {
 	jobs: number;
 	bytes: number;
 	busy: boolean;
+	ocr: number;
+	ocrReady: boolean;
+	running: 'ocr' | 'text' | null;
 	cancel: (() => void) | null;
 }
 
@@ -28,6 +34,7 @@ export interface PoolOptions {
 	size: number;
 	sliceMs?: number;
 	jobMs?: number;
+	ocrPageMs?: number;
 }
 
 export function poolSize(): number {
@@ -40,16 +47,19 @@ export class Pool {
 	#options: PoolOptions;
 	#slots: Slot[];
 	#queue: Task[] = [];
+	#assets = new Map<string, Uint8Array>();
+	#ocrAssets = new Map<string, Uint8Array>();
 	#next = 0;
 	#closed = false;
 
 	constructor(options: PoolOptions) {
 		this.#options = options;
-		this.#slots = Array.from({ length: Math.max(1, options.size) }, () => ({ worker: null, jobs: 0, bytes: 0, busy: false, cancel: null }));
+		this.#slots = Array.from({ length: Math.max(1, options.size) }, () => ({ worker: null, jobs: 0, bytes: 0, busy: false, ocr: 0, ocrReady: false, running: null, cancel: null }));
+		for (const [id, bytes] of options.assets) (OCR_ASSET.test(id) ? this.#ocrAssets : this.#assets).set(id, bytes);
 	}
 
 	run(request: ParseRequest): Promise<PoolResult> {
-		if (this.#closed) return Promise.resolve({ ok: false, reason: 'unavailable' });
+		if (this.#closed || (request.kind === 'ocr' && this.#ocrAssets.size === 0)) return Promise.resolve({ ok: false, reason: 'unavailable' });
 		return new Promise((resolve) => {
 			this.#queue.push({ request, resolve });
 			this.#drain();
@@ -68,8 +78,10 @@ export class Pool {
 	#drain(): void {
 		for (const slot of this.#slots) {
 			if (slot.busy) continue;
-			const task = this.#queue.shift();
-			if (!task) return;
+			const ocrBusy = this.#slots.some((s) => s.running === 'ocr');
+			const index = this.#queue.findIndex((t) => t.request.kind !== 'ocr' || !ocrBusy);
+			if (index < 0) return;
+			const [task] = this.#queue.splice(index, 1);
 			this.#start(slot, task);
 		}
 	}
@@ -77,11 +89,13 @@ export class Pool {
 	#worker(slot: Slot): Worker {
 		if (slot.worker) return slot.worker;
 		const worker = this.#options.spawn();
-		const init: ToWorker = { type: 'init', assets: [...this.#options.assets].map(([k, v]) => [k, v.slice()]) };
+		const init: ToWorker = { type: 'init', assets: [...this.#assets].map(([k, v]) => [k, v.slice()]) };
 		worker.postMessage(init);
 		slot.worker = worker;
 		slot.jobs = 0;
 		slot.bytes = 0;
+		slot.ocr = 0;
+		slot.ocrReady = false;
 		return worker;
 	}
 
@@ -91,11 +105,22 @@ export class Pool {
 	}
 
 	#start(slot: Slot, task: Task): void {
+		const ocr = task.request.kind === 'ocr';
+		if (!ocr && slot.ocr > 0 && slot.worker) {
+			slot.worker.postMessage({ type: 'reset' } satisfies ToWorker);
+			slot.ocr = 0;
+		}
 		slot.busy = true;
+		slot.running = ocr ? 'ocr' : 'text';
 		const worker = this.#worker(slot);
+		if (ocr && !slot.ocrReady) {
+			const assets = [...this.#ocrAssets].map(([k, v]): [string, Uint8Array] => [k, v.slice()]);
+			worker.postMessage({ type: 'ocr', assets } satisfies ToWorker, assets.map(([, v]) => v.buffer));
+			slot.ocrReady = true;
+		}
 		const id = this.#next++;
 		const size = task.request.bytes.byteLength;
-		const sliceMs = this.#options.sliceMs ?? SLICE_MS;
+		const sliceMs = ocr ? (this.#options.ocrPageMs ?? OCR_PAGE_MS) : (this.#options.sliceMs ?? SLICE_MS);
 		let slice: ReturnType<typeof setTimeout>;
 		let settled = false;
 		const finish = (r: PoolResult, kill: boolean) => {
@@ -108,8 +133,14 @@ export class Pool {
 			worker.removeEventListener('error', onError);
 			slot.jobs++;
 			slot.bytes += size;
-			if (kill || slot.jobs >= RECYCLE_JOBS || slot.bytes >= RECYCLE_BYTES) this.#retire(slot);
+			if (ocr) slot.ocr++;
+			if (kill || (!ocr && (slot.jobs >= RECYCLE_JOBS || slot.bytes >= RECYCLE_BYTES))) this.#retire(slot);
+			else if (slot.ocr >= OCR_BATCH) {
+				worker.postMessage({ type: 'reset' } satisfies ToWorker);
+				slot.ocr = 0;
+			}
 			slot.busy = false;
+			slot.running = null;
 			task.resolve(r);
 			if (!this.#closed) this.#drain();
 		};

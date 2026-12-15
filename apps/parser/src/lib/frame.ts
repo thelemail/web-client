@@ -12,6 +12,7 @@ export interface Runner {
 export interface FrameDeps {
 	parentOrigin: string;
 	manifest: AssetBundle;
+	ocrManifest: AssetBundle;
 	preload(manifest: AssetBundle): Promise<Map<string, Uint8Array>>;
 	runner(assets: Map<string, Uint8Array>): Runner;
 }
@@ -51,10 +52,11 @@ function serveJob(ticket: JobTicket, port: MessagePort, runner: Runner): void {
 	port.start();
 }
 
-async function accept(control: MessagePort, deps: FrameDeps): Promise<void> {
+async function accept(control: MessagePort, deps: FrameDeps, ocr: boolean): Promise<void> {
 	let runner: Runner;
 	try {
-		runner = deps.runner(await deps.preload(deps.manifest));
+		const [base, extra] = await Promise.all([deps.preload(deps.manifest), ocr ? deps.preload(deps.ocrManifest) : Promise.resolve(new Map<string, Uint8Array>())]);
+		runner = deps.runner(new Map([...base, ...extra]));
 	} catch {
 		control.postMessage({ type: 'failed' } satisfies ControlEvent);
 		control.close();
@@ -77,11 +79,11 @@ export function startFrame(win: Window, deps: FrameDeps): boolean {
 	const nonce = NONCE.exec(win.location.hash)?.[1];
 	win.history.replaceState(null, '', win.location.pathname);
 	if (!nonce || win.parent === win) return false;
-	const listener = (e: MessageEvent<{ type?: string; nonce?: string }>) => {
+	const listener = (e: MessageEvent<{ type?: string; nonce?: string; ocr?: unknown }>) => {
 		if (e.origin !== deps.parentOrigin || e.source !== win.parent) return;
 		if (e.data?.type !== CONNECT || e.data.nonce !== nonce || e.ports.length !== 1) return;
 		win.removeEventListener('message', listener);
-		void accept(e.ports[0], deps);
+		void accept(e.ports[0], deps, e.data.ocr === true);
 	};
 	win.addEventListener('message', listener);
 	win.parent.postMessage({ type: HELLO }, deps.parentOrigin);

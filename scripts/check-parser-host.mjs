@@ -9,9 +9,11 @@ if (!base || !buildDir || !ancestor) {
 
 const workers = readdirSync(join(buildDir, '_app', 'immutable', 'workers')).filter((n) => n.endsWith('.js'));
 const chunk = readdirSync(join(buildDir, '_app', 'immutable', 'entry')).find((n) => n.endsWith('.js'));
-const asset = readdirSync(join(buildDir, '_app', 'immutable', 'assets')).find((n) => /^pdfjs-[0-9a-f]{16}\.bin$/.test(n));
-if (workers.length !== 1 || !chunk || !asset) {
-	console.error('check-parser-host: build lacks the worker, an entry chunk or the pdf.js assets');
+const assets = readdirSync(join(buildDir, '_app', 'immutable', 'assets'));
+const asset = assets.find((n) => /^pdfjs-[0-9a-f]{16}\.bin$/.test(n));
+const ocrAsset = assets.find((n) => /^ocr-[0-9a-f]{16}\.bin$/.test(n));
+if (workers.length !== 1 || !chunk || !asset || !ocrAsset) {
+	console.error('check-parser-host: build lacks the worker, an entry chunk, the pdf.js assets or the OCR assets');
 	process.exit(1);
 }
 const worker = `/_app/immutable/workers/${workers[0]}`;
@@ -51,6 +53,7 @@ async function check(path, { status = 200, method = 'GET', headers = {}, csp = '
 await check('/');
 await check(`/_app/immutable/entry/${chunk}`);
 await check(`/_app/immutable/assets/${asset}`, { cache: 'public, max-age=31536000, immutable' });
+await check(`/_app/immutable/assets/${ocrAsset}`, { cache: 'public, max-age=31536000, immutable' });
 await check('/pdfjs/cmaps/Adobe-Japan1-UCS2.bcmap', { status: 404 });
 await check(worker, { csp: 'worker' });
 await check(worker, { status: 403, headers: { 'Service-Worker': 'script' } });
