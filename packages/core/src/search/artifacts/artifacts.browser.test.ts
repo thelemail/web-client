@@ -444,7 +444,7 @@ describe('shared OCR', () => {
 		const a = browser(server, vault, true);
 		await started(a, ctx);
 		await poll(() => !!server.cloud.claims.get(`ocr:${id}`)?.done, SLOW_MS);
-		expect(await a.client.ocrScan(id, 'g1')).toEqual({ state: Coverage.complete, langs: null });
+		expect(await a.client.ocrScan(id, 'g1')).toEqual({ state: Coverage.complete, langs: null, available: ['eng', 'por', 'rus', 'fra', 'deu'] });
 		expect(await a.client.ocrScan(id, 'missing')).toBeNull();
 		const uploads = server.cloud.uploads.filter((u) => u.sourceId === id).length;
 
@@ -454,7 +454,7 @@ describe('shared OCR', () => {
 			if (Date.now() > end) throw new Error('timed out');
 			await new Promise((r) => setTimeout(r, 100));
 		}
-		expect(await a.client.ocrScan(id, 'g1')).toEqual({ state: Coverage.complete, langs: 'deu' });
+		expect(await a.client.ocrScan(id, 'g1')).toMatchObject({ state: Coverage.complete, langs: 'deu' });
 		expect(await search(a.client, 'attachment:Rechnung')).toEqual([id]);
 		await poll(() => server.cloud.uploads.filter((u) => u.sourceId === id && u.status === 'stored').length > uploads, SLOW_MS);
 	}, SLOW_MS * 3);

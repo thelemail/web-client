@@ -29,6 +29,10 @@ export interface OcrScan {
 	langs: string | null;
 }
 
+export interface OcrScanInfo extends OcrScan {
+	available: string[];
+}
+
 export interface QueueKey {
 	kind: QueueKind;
 	sourceId: string;

@@ -3,7 +3,7 @@ import type { GenerationResult } from '../../api/searchSync';
 import type { SearchSyncState } from '../../api/types';
 import { resolveSync } from '../artifacts/generation';
 import type { BridgeHooks } from '../sync/serve';
-import type { OcrScan } from '../sync/store';
+import type { OcrScanInfo } from '../sync/store';
 import type { ParsedQuery } from '../query/ast';
 import type { QueryContext } from '../sqlite/compile';
 import type { Completions, PageResult, Provisional } from '../sqlite/run';
@@ -293,8 +293,8 @@ export class SearchClient {
 		await this.#ready().call({ op: 'continueOcr' });
 	}
 
-	async ocrScan(sourceId: string, attachmentId: string): Promise<OcrScan | null> {
-		return (await this.#ready().call({ op: 'ocrScan', sourceId, attachmentId })) as OcrScan | null;
+	async ocrScan(sourceId: string, attachmentId: string): Promise<OcrScanInfo | null> {
+		return (await this.#ready().call({ op: 'ocrScan', sourceId, attachmentId })) as OcrScanInfo | null;
 	}
 
 	async narrowOcr(sourceId: string, attachmentId: string, langs: string | null): Promise<boolean> {

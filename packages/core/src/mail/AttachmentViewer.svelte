@@ -36,7 +36,6 @@
 	} from './previewKind';
 	import type { PdfFailure } from './pdf';
 	import PdfPages from './PdfPages.svelte';
-	import ScanLanguages from './ScanLanguages.svelte';
 	import { untrack } from 'svelte';
 
 	interface Props {
@@ -260,7 +259,9 @@
 					</Button>
 				{/if}
 				{#if item.kind === 'remote' && sourceId}
-					<ScanLanguages {sourceId} attachmentId={item.chip.id} />
+					{#await import('./ScanLanguages.svelte') then { default: ScanLanguages }}
+						<ScanLanguages {sourceId} attachmentId={item.chip.id} />
+					{/await}
 				{/if}
 				{#if item.kind === 'remote'}
 					<Button

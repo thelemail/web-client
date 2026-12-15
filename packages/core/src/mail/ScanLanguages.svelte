@@ -6,10 +6,8 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { faLanguage } from '@fortawesome/pro-regular-svg-icons';
 	import { searchRuntime } from '$core/search/lazy';
-	import { OCR_LANGS } from '$core/search/extract/epochs';
-	import type { OcrScan } from '$core/search/sync/store';
+	import type { OcrScanInfo } from '$core/search/sync/store';
 	import { Latest } from '$core/async/latest';
-	import { Coverage } from '$core/search/sqlite/types';
 
 	interface Props {
 		sourceId: string;
@@ -18,25 +16,28 @@
 
 	let { sourceId, attachmentId }: Props = $props();
 
-	const NAMES: Record<(typeof OCR_LANGS)[number], string> = {
+	const NAMES: Record<string, string> = {
 		eng: 'English',
 		por: 'Português',
 		rus: 'Русский',
 		fra: 'Français',
 		deu: 'Deutsch'
 	};
-	const TAGS: Record<(typeof OCR_LANGS)[number], string> = { eng: 'en', por: 'pt', rus: 'ru', fra: 'fr', deu: 'de' };
+	const TAGS: Record<string, string> = { eng: 'en', por: 'pt', rus: 'ru', fra: 'fr', deu: 'de' };
 
-	let scan = $state.raw<OcrScan | null>(null);
+	let scan = $state.raw<OcrScanInfo | null>(null);
 	let chosen = $state<Record<string, boolean>>({});
 	let open = $state(false);
 	let busy = $state(false);
 	let note = $state<{ tone: 'ok' | 'bad'; text: string } | null>(null);
 	const latest = new Latest();
 
-	function pick(langs: string | null) {
-		const on = new Set(langs ? langs.split('+') : OCR_LANGS);
-		chosen = Object.fromEntries(OCR_LANGS.map((l) => [l, on.has(l)]));
+	const available = $derived(scan?.available ?? []);
+
+	function pick(s: OcrScanInfo | null) {
+		const all = s?.available ?? [];
+		const on = new Set(s?.langs ? s.langs.split('+') : all);
+		chosen = Object.fromEntries(all.map((l) => [l, on.has(l)]));
 	}
 
 	$effect(() => {
@@ -51,7 +52,7 @@
 			.then((s) => {
 				if (!latest.isCurrent(token)) return;
 				scan = s;
-				pick(s?.langs ?? null);
+				pick(s);
 			})
 			.catch(() => {
 				if (latest.isCurrent(token)) scan = null;
@@ -59,8 +60,8 @@
 		return () => latest.invalidate();
 	});
 
-	const selected = $derived(OCR_LANGS.filter((l) => chosen[l]));
-	const current = $derived(scan?.langs ?? OCR_LANGS.join('+'));
+	const selected = $derived(available.filter((l) => chosen[l]));
+	const current = $derived(scan?.langs ?? available.join('+'));
 	const wanted = $derived(selected.join('+'));
 	const changed = $derived(selected.length > 0 && wanted !== current);
 
@@ -69,11 +70,11 @@
 		note = null;
 		const token = latest.begin();
 		try {
-			const langs = selected.length === OCR_LANGS.length ? null : wanted;
+			const langs = selected.length === available.length ? null : wanted;
 			const ok = await searchRuntime.narrowOcr(sourceId, attachmentId, langs);
 			if (!latest.isCurrent(token)) return;
 			if (ok) {
-				scan = { state: Coverage.pending, langs };
+				if (scan) scan = { ...scan, langs };
 				note = { tone: 'ok', text: m.mail_scan_languages_started() };
 			} else {
 				note = { tone: 'bad', text: m.mail_scan_languages_gone() };
@@ -91,7 +92,7 @@
 		bind:open
 		onOpenChange={(v) => {
 			if (v) {
-				pick(scan?.langs ?? null);
+				pick(scan);
 				note = null;
 			}
 		}}
@@ -107,10 +108,10 @@
 			<p class="popover-label">{m.mail_scan_languages_title()}</p>
 			<p class="sl-desc">{m.mail_scan_languages_desc()}</p>
 			<div class="sl-list" role="group" aria-label={m.mail_scan_languages_title()}>
-				{#each OCR_LANGS as lang (lang)}
+				{#each available as lang (lang)}
 					<label class="sl-row" lang={TAGS[lang]}>
 						<Checkbox bind:checked={chosen[lang]} disabled={busy} />
-						<span>{NAMES[lang]}</span>
+						<span>{NAMES[lang] ?? lang}</span>
 					</label>
 				{/each}
 			</div>
