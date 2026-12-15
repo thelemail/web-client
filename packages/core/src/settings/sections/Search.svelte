@@ -34,12 +34,15 @@
 	const saved = $derived(prefs?.consent === 'saved' && available);
 	const status = $derived(mailSearch.client?.status ?? null);
 	const phase = $derived(mailSearch.client?.phase ?? null);
-	const coverage = $derived(coverageOf(status, SHOWN_DIMENSIONS));
+	const ocr = $derived(prefs?.ocr ?? false);
+	const shown = $derived(ocr ? SHOWN_DIMENSIONS : SHOWN_DIMENSIONS.filter((d) => d !== Dimension.ocr));
+	const coverage = $derived(coverageOf(status, shown));
 	const DIMENSION_LABEL: Record<number, () => string> = {
 		[Dimension.metadata]: m.mail_search_dim_metadata,
 		[Dimension.body]: m.mail_search_dim_body,
 		[Dimension.attachmentMetadata]: m.mail_search_dim_attachment_names,
 		[Dimension.attachmentText]: m.mail_search_dim_attachment_text,
+		[Dimension.ocr]: m.mail_search_dim_ocr,
 		[Dimension.semantic]: m.mail_search_dim_meaning
 	};
 	const GAP_LABEL: Record<Gap, (p: { count: string }) => string> = {
@@ -104,6 +107,16 @@
 				return null;
 		}
 	});
+
+	const ocrPartial = $derived(coverage.dimensions.find((d) => d.dimension === Dimension.ocr)?.gaps.partial ?? 0);
+	let continued = $state(false);
+
+	function continueOcr() {
+		void run(async () => {
+			await searchRuntime.continueOcr();
+			continued = true;
+		});
+	}
 
 	function toggleMeaning(on: boolean) {
 		if (on) confirm = 'meaning';
@@ -175,7 +188,7 @@
 			{/if}
 			{#if saved && status}
 				<ul class="srch-cov-list">
-					{#each coverage.dimensions.filter((d) => DIMENSION_LABEL[d.dimension]) as d (d.dimension)}
+					{#each coverage.dimensions.filter((d) => DIMENSION_LABEL[d.dimension] && shown.includes(d.dimension)) as d (d.dimension)}
 						<li>
 							<span>{m.mail_search_coverage({ what: DIMENSION_LABEL[d.dimension](), done: fmt(d.done), total: fmt(d.total) })}</span>
 							{#each Object.entries(d.gaps) as [gap, n] (gap)}
@@ -207,6 +220,24 @@
 					<div class="t">{meaningLine}</div>
 				</div>
 			</div>
+		{/if}
+		<Row t={m.settings_search_ocr()} d={ocr ? m.settings_search_ocr_on_desc() : m.settings_search_ocr_off_desc()}>
+			{#snippet children(row)}
+				<Switch
+					bind:checked={() => ocr, (v) => void run(() => searchRuntime.setOcr(v))}
+					disabled={busy || prefs === null}
+					aria-labelledby={row.labelId}
+					aria-describedby={row.descId}
+				/>
+			{/snippet}
+		</Row>
+		{#if ocr && (ocrPartial > 0 || continued)}
+			<Row
+				t={m.settings_search_ocr_continue()}
+				d={continued && ocrPartial === 0 ? m.settings_search_ocr_continue_started() : m.settings_search_ocr_continue_desc({ count: fmt(ocrPartial) })}
+			>
+				<Button size="sm" variant="tonal" disabled={busy || ocrPartial === 0 || phase !== 'ready'} onclick={continueOcr}>{m.settings_search_ocr_continue_action()}</Button>
+			</Row>
 		{/if}
 		<Row t={m.settings_search_pause()} d={m.settings_search_pause_desc()}>
 			{#snippet children(row)}

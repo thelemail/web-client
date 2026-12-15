@@ -5240,5 +5240,17 @@
 	"settings_security_pq_turn_on_elsewhere": "Sie können ihn in Ihren Kontoeinstellungen einschalten.",
 	"settings_security_pq_failed": "Konnte nicht eingeschaltet werden. Versuchen Sie es erneut.",
 	"settings_security_pq_fingerprint": "Post-Quanten-Schlüssel",
-	"settings_security_pq_fingerprint_desc": "Thelemail-Apps verschlüsseln E-Mails zwischen Konten mit diesem Schlüssel. Andere E-Mail-Programme verwenden weiterhin den Schlüssel oben."
+	"settings_security_pq_fingerprint_desc": "Thelemail-Apps verschlüsseln E-Mails zwischen Konten mit diesem Schlüssel. Andere E-Mail-Programme verwenden weiterhin den Schlüssel oben.",
+	"mail_search_dim_ocr": "Text in Bildern und Scans",
+	"mail_search_in_scan_page": "Gelesen aus {name}, Seite {page}",
+	"mail_search_in_scan_page_unsure": "Gelesen aus {name}, Seite {page}, möglicherweise ungenau",
+	"mail_search_in_image": "Gelesen aus {name}",
+	"mail_search_in_image_unsure": "Gelesen aus {name}, möglicherweise ungenau",
+	"settings_search_ocr": "Text in Bildern und Scans lesen",
+	"settings_search_ocr_off_desc": "Findet auch Wörter in gescannten PDFs und Fotos von Dokumenten. Gelesen wird auf diesem Gerät, ein Scan nach dem anderen.",
+	"settings_search_ocr_on_desc": "Scans und Fotos werden auf diesem Gerät gelesen. Ihre anderen Geräte erhalten den Text, ohne sie erneut zu lesen.",
+	"settings_search_ocr_continue": "Indexierung fortsetzen",
+	"settings_search_ocr_continue_desc": "{count} lange Scans wurden an der automatischen Grenze von 50 Seiten oder einer Minute angehalten.",
+	"settings_search_ocr_continue_started": "Die restlichen Seiten werden gelesen.",
+	"settings_search_ocr_continue_action": "Fortsetzen"
 }

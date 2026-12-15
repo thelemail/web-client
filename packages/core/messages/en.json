@@ -5240,5 +5240,17 @@
 	"settings_security_pq_turn_on_elsewhere": "You can turn it on in your account settings.",
 	"settings_security_pq_failed": "Could not turn it on. Try again.",
 	"settings_security_pq_fingerprint": "Post-quantum key",
-	"settings_security_pq_fingerprint_desc": "Thelemail apps encrypt mail between accounts to this key. Other mail apps keep using the key above."
+	"settings_security_pq_fingerprint_desc": "Thelemail apps encrypt mail between accounts to this key. Other mail apps keep using the key above.",
+	"mail_search_dim_ocr": "Text in images and scans",
+	"mail_search_in_scan_page": "Read from {name}, page {page}",
+	"mail_search_in_scan_page_unsure": "Read from {name}, page {page}, may be inaccurate",
+	"mail_search_in_image": "Read from {name}",
+	"mail_search_in_image_unsure": "Read from {name}, may be inaccurate",
+	"settings_search_ocr": "Read text in images and scans",
+	"settings_search_ocr_off_desc": "Also find words in scanned PDFs and photos of documents. Reading happens on this device, one scan at a time.",
+	"settings_search_ocr_on_desc": "Scans and photos are read on this device. Your other devices get the text without reading them again.",
+	"settings_search_ocr_continue": "Continue indexing",
+	"settings_search_ocr_continue_desc": "{count} long scans stopped at the automatic limit of 50 pages or one minute.",
+	"settings_search_ocr_continue_started": "Reading the remaining pages.",
+	"settings_search_ocr_continue_action": "Continue"
 }

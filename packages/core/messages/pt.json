@@ -5240,5 +5240,17 @@
 	"settings_security_pq_turn_on_elsewhere": "Pode ativá-la nas definições da sua conta.",
 	"settings_security_pq_failed": "Não foi possível ativar. Tente novamente.",
 	"settings_security_pq_fingerprint": "Chave pós-quântica",
-	"settings_security_pq_fingerprint_desc": "As apps Thelemail cifram o correio entre contas com esta chave. As outras aplicações de correio continuam a usar a chave acima."
+	"settings_security_pq_fingerprint_desc": "As apps Thelemail cifram o correio entre contas com esta chave. As outras aplicações de correio continuam a usar a chave acima.",
+	"mail_search_dim_ocr": "Texto em imagens e digitalizações",
+	"mail_search_in_scan_page": "Lido em {name}, página {page}",
+	"mail_search_in_scan_page_unsure": "Lido em {name}, página {page}, pode ser impreciso",
+	"mail_search_in_image": "Lido em {name}",
+	"mail_search_in_image_unsure": "Lido em {name}, pode ser impreciso",
+	"settings_search_ocr": "Ler texto em imagens e digitalizações",
+	"settings_search_ocr_off_desc": "Encontre também palavras em PDF digitalizados e fotografias de documentos. A leitura é feita neste dispositivo, uma digitalização de cada vez.",
+	"settings_search_ocr_on_desc": "As digitalizações e fotografias são lidas neste dispositivo. Os seus outros dispositivos recebem o texto sem as voltar a ler.",
+	"settings_search_ocr_continue": "Continuar a indexação",
+	"settings_search_ocr_continue_desc": "{count} digitalizações longas pararam no limite automático de 50 páginas ou um minuto.",
+	"settings_search_ocr_continue_started": "A ler as páginas restantes.",
+	"settings_search_ocr_continue_action": "Continuar"
 }
