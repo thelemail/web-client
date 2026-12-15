@@ -36,7 +36,7 @@
 	const phase = $derived(mailSearch.client?.phase ?? null);
 	const ocr = $derived(prefs?.ocr ?? false);
 	const shown = $derived(ocr ? SHOWN_DIMENSIONS : SHOWN_DIMENSIONS.filter((d) => d !== Dimension.ocr));
-	const coverage = $derived(coverageOf(status, shown));
+	const coverage = $derived(coverageOf(status, shown, ocr));
 	const DIMENSION_LABEL: Record<number, () => string> = {
 		[Dimension.metadata]: m.mail_search_dim_metadata,
 		[Dimension.body]: m.mail_search_dim_body,

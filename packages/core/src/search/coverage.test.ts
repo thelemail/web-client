@@ -25,6 +25,17 @@ function status(coverage: { dimension: Dimension; state: Coverage; count: number
 }
 
 describe('coverageOf', () => {
+	it('leaves out text in scans when reading scans is off here', () => {
+		const s = status([
+			{ dimension: Dimension.metadata, state: Coverage.complete, count: 100 },
+			{ dimension: Dimension.ocr, state: Coverage.pending, count: 3 }
+		]);
+		expect(coverageOf(s, [Dimension.metadata, Dimension.ocr]).complete).toBe(false);
+		const off = coverageOf(s, [Dimension.metadata, Dimension.ocr], false);
+		expect(off.complete).toBe(true);
+		expect(off.dimensions.map((d) => d.dimension)).toEqual([Dimension.metadata]);
+	});
+
 	it('is complete only when every relevant dimension is done', () => {
 		const s = status([
 			{ dimension: Dimension.metadata, state: Coverage.complete, count: 100 },

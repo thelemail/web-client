@@ -50,7 +50,8 @@ const STATEMENTS = {
 	deleteLiteralFts: 'DELETE FROM literals_fts WHERE rowid = ?',
 	deleteLiterals: 'DELETE FROM literals WHERE source = ?',
 	deleteLiteral: 'DELETE FROM literals WHERE id = ?',
-	attachmentStates: 'SELECT q.state FROM attachment_queue q JOIN sources s ON s.kind = q.kind AND s.source_id = q.source_id AND s.content_rev = q.content_rev WHERE s.id = ?',
+	attachmentStates: `SELECT CASE WHEN q.state = ${Coverage.unsupported} AND q.ocr_state = ${Coverage.complete} THEN ${Coverage.complete} ELSE q.state END
+			FROM attachment_queue q JOIN sources s ON s.kind = q.kind AND s.source_id = q.source_id AND s.content_rev = q.content_rev WHERE s.id = ?`,
 	ocrStates:
 		'SELECT q.ocr_state FROM attachment_queue q JOIN sources s ON s.kind = q.kind AND s.source_id = q.source_id AND s.content_rev = q.content_rev WHERE s.id = ? AND q.ocr_state IS NOT NULL',
 	deleteDimension: 'DELETE FROM coverage WHERE source = ? AND dimension = ?',

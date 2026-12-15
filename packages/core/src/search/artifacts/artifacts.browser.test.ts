@@ -207,9 +207,9 @@ async function fixture(name: string): Promise<Uint8Array> {
 	return new Uint8Array(await (await fetch(OCR_FIXTURES[name])).arrayBuffer());
 }
 
-function ocrCoverage(client: SearchClient): Partial<Record<Coverage, number>> {
+function coverageIn(client: SearchClient, dimension: Dimension): Partial<Record<Coverage, number>> {
 	const out: Partial<Record<Coverage, number>> = {};
-	for (const c of client.state.status?.sync?.coverage ?? []) if (c.dimension === Dimension.ocr) out[c.state] = (out[c.state] ?? 0) + c.count;
+	for (const c of client.state.status?.sync?.coverage ?? []) if (c.dimension === dimension) out[c.state] = (out[c.state] ?? 0) + c.count;
 	return out;
 }
 
@@ -418,6 +418,7 @@ describe('shared OCR', () => {
 		expect(await search(a.client, 'attachment:Каллоуэй')).toEqual([photos]);
 		expect(await search(a.client, 'attachment:"Signed by Ada"')).toHaveLength(1);
 		expect(server.cloud.handed.filter((h) => h.kind === 'ocr' && h.sourceId === scan)).toHaveLength(1);
+		expect(coverageIn(a.client, Dimension.attachmentText)[Coverage.unsupported]).toBe(1);
 
 		const b = browser(server, vault);
 		await started(b, ctx);
@@ -432,7 +433,8 @@ describe('shared OCR', () => {
 		expect(await search(c.client, 'attachment:Каллоуэй')).toEqual([photos]);
 		expect(c.ops.filter((op) => BODY_OPS.has(op))).toEqual([]);
 		for (const id of [scan, photos]) expect(server.cloud.handed.filter((h) => h.kind === 'ocr' && h.sourceId === id)).toHaveLength(1);
-		expect(ocrCoverage(c.client)[Coverage.complete]).toBe(2);
+		expect(coverageIn(c.client, Dimension.ocr)[Coverage.complete]).toBe(2);
+		expect(coverageIn(c.client, Dimension.attachmentText)[Coverage.unsupported]).toBe(1);
 	}, SLOW_MS * 3);
 
 	it('re-reads one scan with fewer languages on request', async (ctx) => {
@@ -468,11 +470,11 @@ describe('shared OCR', () => {
 		const a = browser(server, vault, true);
 		await started(a, ctx);
 		await poll(() => !!server.cloud.claims.get(`ocr:${long}`)?.done, SLOW_MS * 2);
-		expect(ocrCoverage(a.client)).toEqual({ [Coverage.partial]: 1 });
+		expect(coverageIn(a.client, Dimension.ocr)).toEqual({ [Coverage.partial]: 1 });
 		expect(await search(a.client, 'attachment:QX4471')).toEqual([long]);
 
 		await a.client.continueOcr();
-		await poll(() => ocrCoverage(a.client)[Coverage.complete] === 1, SLOW_MS * 2);
+		await poll(() => coverageIn(a.client, Dimension.ocr)[Coverage.complete] === 1, SLOW_MS * 2);
 		await poll(() => server.cloud.uploads.filter((u) => u.sourceId === long && u.status === 'stored').length === 3, SLOW_MS);
 	}, SLOW_MS * 5);
 });

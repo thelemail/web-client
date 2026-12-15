@@ -33,12 +33,12 @@ const GAP_OF: Partial<Record<Coverage, Gap>> = {
 
 export const SHOWN_DIMENSIONS: readonly Dimension[] = [Dimension.metadata, Dimension.body, Dimension.attachmentMetadata, Dimension.attachmentText, Dimension.ocr, Dimension.semantic];
 
-export function coverageOf(status: SearchStatus | null, relevant: readonly Dimension[]): CoverageView {
+export function coverageOf(status: SearchStatus | null, relevant: readonly Dimension[], ocr = true): CoverageView {
 	const sync = status?.sync ?? null;
 	const inventoryDone = sync?.phase === 'live' && sync.queue.undescribed === 0;
 	const byDimension = new Map<Dimension, DimensionCoverage>();
 	for (const c of sync?.coverage ?? []) {
-		if (c.state === Coverage.deleted) continue;
+		if (c.state === Coverage.deleted || (!ocr && c.dimension === Dimension.ocr)) continue;
 		let d = byDimension.get(c.dimension);
 		if (!d) {
 			d = { dimension: c.dimension, total: 0, done: 0, excluded: 0, gaps: {} };
