@@ -23,6 +23,7 @@ export interface SearchPrefs {
 	paused: boolean;
 	history: boolean;
 	semantic: boolean;
+	ocr: boolean;
 }
 
 export interface RecordStore {
@@ -38,7 +39,7 @@ export interface PrefStore {
 }
 
 export function defaultPrefs(accountId: string): SearchPrefs {
-	return { accountId, consent: null, paused: false, history: false, semantic: false };
+	return { accountId, consent: null, paused: false, history: false, semantic: false, ocr: false };
 }
 
 const DB_NAME = 'thelemail-search-keys';

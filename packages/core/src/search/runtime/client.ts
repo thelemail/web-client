@@ -59,7 +59,7 @@ export interface ClientDeps {
 	locks: LockManager | null;
 	watch(report: (conditions: Conditions) => void): () => void;
 	serveBridge?(accountId: string, port: MessagePort, hooks?: BridgeHooks): StopBridge;
-	parser?(): MessagePort | null;
+	parser?(ocr: boolean): MessagePort | null;
 	cloud?: CloudApi;
 }
 
@@ -286,6 +286,10 @@ export class SearchClient {
 
 	async retryFailed(): Promise<void> {
 		await this.#ready().call({ op: 'retryFailed' });
+	}
+
+	async continueOcr(): Promise<void> {
+		await this.#ready().call({ op: 'continueOcr' });
 	}
 
 	async resetCloud(): Promise<void> {
@@ -521,7 +525,7 @@ export class SearchClient {
 			owned.stopBridge = this.#deps.serveBridge(this.accountId, channel.port1, { onSyncChanged: () => void this.#resync(owned) });
 			bridge = channel.port2;
 		}
-		const parser = this.#deps.parser?.() ?? undefined;
+		const parser = this.#deps.parser?.(prefs.ocr) ?? undefined;
 		const request: ControlRequest =
 			record && keystore
 				? {
@@ -534,9 +538,10 @@ export class SearchClient {
 						parser,
 						paused: prefs.paused,
 						semantic: prefs.semantic,
+						ocr: prefs.ocr,
 						syncPending: true
 					}
-				: { op: 'memory', bridge, parser, mode: this.mode, paused: prefs.paused, semantic: prefs.semantic };
+				: { op: 'memory', bridge, parser, mode: this.mode, paused: prefs.paused, semantic: prefs.semantic, ocr: prefs.ocr };
 		const transfer: Transferable[] = [];
 		if (keystore) transfer.push(keystore);
 		if (bridge) transfer.push(bridge);

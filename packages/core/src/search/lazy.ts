@@ -162,7 +162,7 @@ class SearchRuntime {
 	}
 
 	async clear(): Promise<void> {
-		await this.#update({ consent: 'declined', history: false, semantic: false });
+		await this.#update({ consent: 'declined', history: false, semantic: false, ocr: false });
 		await this.#restart(true);
 		await this.#dropUnusedModel();
 	}
@@ -194,6 +194,18 @@ class SearchRuntime {
 		await this.#restart(false, false);
 		this.#channel?.postMessage({ accountId, restart: true });
 		if (!semantic) await this.#dropUnusedModel();
+	}
+
+	async setOcr(ocr: boolean): Promise<void> {
+		const accountId = this.#accountId;
+		if (!accountId || (ocr && !this.fullSearch)) return;
+		await this.#update({ ocr });
+		await this.#restart(false, false);
+		this.#channel?.postMessage({ accountId, restart: true });
+	}
+
+	async continueOcr(): Promise<void> {
+		await this.#running?.client.then((c) => c.continueOcr()).catch(() => undefined);
 	}
 
 	async #dropUnusedModel(): Promise<void> {

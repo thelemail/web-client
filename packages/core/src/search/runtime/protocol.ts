@@ -59,9 +59,10 @@ export type ControlRequest =
 			parser?: MessagePort;
 			paused: boolean;
 			semantic: boolean;
+			ocr: boolean;
 			syncPending: boolean;
 	  }
-	| { op: 'memory'; bridge?: MessagePort; parser?: MessagePort; mode: Mode; paused: boolean; semantic: boolean }
+	| { op: 'memory'; bridge?: MessagePort; parser?: MessagePort; mode: Mode; paused: boolean; semantic: boolean; ocr: boolean }
 	| { op: 'model'; port: MessagePort | null }
 	| { op: 'connect'; port: MessagePort }
 	| { op: 'sync'; sync: SyncAttach | null; cloud: CloudState | null }
@@ -91,6 +92,7 @@ export type ClientRequest =
 	| { op: 'forget' }
 	| { op: 'pause'; paused: boolean }
 	| { op: 'retryFailed' }
+	| { op: 'continueOcr' }
 	| { op: 'resync' }
 	| { op: 'status' }
 	| { op: 'ping' }

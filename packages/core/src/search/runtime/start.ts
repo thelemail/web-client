@@ -17,11 +17,11 @@ function broker(): MessagePort | null {
 
 let parserHost: ParserHost | null = null;
 
-function parser(): MessagePort | null {
+function parser(ocr: boolean): MessagePort | null {
 	const origin = import.meta.env.PUBLIC_PARSER_ORIGIN;
 	if (!origin || typeof document === 'undefined') return null;
 	parserHost ??= new ParserHost({ origin });
-	return parserHost.connect();
+	return parserHost.connect(ocr);
 }
 
 const deps: ClientDeps = {
