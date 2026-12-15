@@ -1,7 +1,7 @@
 import type { BindValue } from '@thelemail/sqlite-wasm';
 import { SourceKind } from '../sqlite/types';
 
-export const ClaimKind = { document: 1, vectors: 2 } as const;
+export const ClaimKind = { document: 1, vectors: 2, ocr: 3 } as const;
 export type ClaimKind = (typeof ClaimKind)[keyof typeof ClaimKind];
 
 export interface ShareGate {

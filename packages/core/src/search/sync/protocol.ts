@@ -9,7 +9,7 @@ import type {
 	SearchClaimFailurePage,
 	SearchClaimRenewal,
 	SearchClaimReport,
-	SearchArtifactKind,
+	SearchClaimKind,
 	SearchSourceBarrier,
 	SearchSourceChangesPage,
 	SearchSourceDescriptorRequestItem,
@@ -77,7 +77,7 @@ export type BridgeRequest =
 	| { op: 'artifactList'; generationId: string; afterSeq: number; limit: number }
 	| { op: 'artifactFetch'; generationId: string; keys: SearchArtifactKey[] }
 	| { op: 'artifactUpload'; generationId: string; items: { item: SearchArtifactUploadItem; bytes: Uint8Array }[] }
-	| { op: 'claim'; generationId: string; kinds: SearchArtifactKind[]; limit: number }
+	| { op: 'claim'; generationId: string; kinds: SearchClaimKind[]; limit: number }
 	| { op: 'renew'; generationId: string; claimId: string }
 	| { op: 'release'; generationId: string; claimId: string; items: SearchClaimReport[] }
 	| { op: 'failedClaims'; generationId: string; after: string | null };

@@ -36,7 +36,9 @@ const STATEMENTS = {
 	insertPartFts: 'INSERT INTO parts_fts (rowid, body, source, field) VALUES (?, ?, ?, ?)',
 	partIds: 'SELECT id FROM parts WHERE source = ?',
 	contentPartIds: 'SELECT id FROM parts WHERE source = ? AND field != ?',
-	attachmentPartIds: 'SELECT id FROM parts WHERE source = ? AND field = ? AND attachment_id = ?',
+	attachmentPartIds: "SELECT id FROM parts WHERE source = ? AND field = ? AND attachment_id = ? AND (place IS NULL OR place NOT LIKE 'ocr:%')",
+	ocrPartIds: "SELECT id FROM parts WHERE source = ? AND field = ? AND attachment_id = ? AND place LIKE 'ocr:%'",
+	ocrPlacePartIds: 'SELECT id FROM parts WHERE source = ? AND field = ? AND attachment_id = ? AND place = ?',
 	deletePartFts: 'DELETE FROM parts_fts WHERE rowid = ?',
 	deleteParts: 'DELETE FROM parts WHERE source = ?',
 	deletePart: 'DELETE FROM parts WHERE id = ?',
@@ -90,6 +92,14 @@ export function attachmentCoverage(states: readonly Coverage[]): Coverage | null
 		if (states.includes(state)) return state === Coverage.processing ? Coverage.pending : state;
 	}
 	return Coverage.complete;
+}
+
+export interface OcrText {
+	contentRevision: number;
+	attachmentId: string;
+	place: string;
+	locator: number;
+	text: string;
 }
 
 export interface AttachmentText {
@@ -397,6 +407,32 @@ export class SearchWriter {
 			});
 			this.#refreshAttachmentCoverage(existing.id);
 			return true;
+		});
+	}
+
+	putOcrText(key: SourceKey, text: OcrText): boolean {
+		return this.#atomic(() => {
+			if (this.#superseded(key, text.contentRevision)) return false;
+			const existing = this.#find(key);
+			if (!existing || existing.contentRev !== text.contentRevision) return false;
+			for (const part of this.#column<number>('ocrPlacePartIds', [existing.id, Field.attachmentText, text.attachmentId, text.place])) this.#deletePart(part);
+			this.#clearPassages(existing.id);
+			if (text.text) {
+				const part = this.#addPart(existing.id, Field.attachmentText, text.text, text.attachmentId, text.locator, text.place);
+				this.#addLiterals(existing.id, Field.attachmentText, part, literals(text.text));
+			}
+			return true;
+		});
+	}
+
+	clearOcrText(key: SourceKey, attachmentId: string): void {
+		this.#atomic(() => {
+			const existing = this.#find(key);
+			if (!existing) return;
+			const parts = this.#column<number>('ocrPartIds', [existing.id, Field.attachmentText, attachmentId]);
+			if (parts.length === 0) return;
+			for (const part of parts) this.#deletePart(part);
+			this.#clearPassages(existing.id);
 		});
 	}
 

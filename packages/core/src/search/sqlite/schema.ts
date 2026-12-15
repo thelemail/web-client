@@ -298,6 +298,10 @@ export const MIGRATIONS: readonly string[] = [
 	ALTER TABLE attachment_queue ADD COLUMN ocr_langs TEXT;
 	ALTER TABLE attachment_queue ADD COLUMN ocr_attempts INTEGER NOT NULL DEFAULT 0;
 	ALTER TABLE attachment_queue ADD COLUMN ocr_next_at INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_pages INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_slice INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_ms INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE attachment_queue ADD COLUMN ocr_local INTEGER NOT NULL DEFAULT 0;
 	CREATE INDEX attachment_queue_ocr_due ON attachment_queue (ocr_next_at, kind, source_id) WHERE ocr_state = 0;
 	`
 ];

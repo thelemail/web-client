@@ -352,8 +352,10 @@ export interface SearchSyncState {
 
 export type SearchDeviceClass = 'browser' | 'desktop' | 'mobile';
 
+export type SearchClaimKind = SearchArtifactKind | 'ocr';
+
 export interface SearchClaimItem {
-	kind: SearchArtifactKind;
+	kind: SearchClaimKind;
 	sourceKind: SearchArtifactSourceKind;
 	sourceId: string;
 	contentRevision: number;
@@ -371,7 +373,7 @@ export interface SearchClaimRenewal {
 	renewed: number;
 }
 
-export type SearchClaimReport = SearchClaimItem & ({ outcome: 'released' } | { outcome: 'failed'; reason: string });
+export type SearchClaimReport = SearchClaimItem & ({ outcome: 'released' } | { outcome: 'done' } | { outcome: 'failed'; reason: string });
 
 export interface SearchClaimFailure extends SearchClaimItem {
 	reason: string;
