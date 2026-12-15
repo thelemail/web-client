@@ -5252,5 +5252,14 @@
 	"settings_search_ocr_continue": "Continuar a indexação",
 	"settings_search_ocr_continue_desc": "{count} digitalizações longas pararam no limite automático de 50 páginas ou um minuto.",
 	"settings_search_ocr_continue_started": "A ler as páginas restantes.",
-	"settings_search_ocr_continue_action": "Continuar"
+	"settings_search_ocr_continue_action": "Continuar",
+	"mail_scan_languages": "Idiomas da digitalização",
+	"mail_scan_languages_title": "Idiomas nesta digitalização",
+	"mail_scan_languages_desc": "Volte a ler o texto apenas com os idiomas escolhidos. Isto acontece neste dispositivo.",
+	"mail_scan_languages_pick": "Escolha pelo menos um idioma.",
+	"mail_scan_languages_action": "Ler novamente",
+	"mail_scan_languages_busy": "A iniciar",
+	"mail_scan_languages_started": "A ler novamente. A pesquisa é atualizada quando terminar.",
+	"mail_scan_languages_gone": "Este anexo ainda não está na pesquisa neste dispositivo.",
+	"mail_scan_languages_failed": "Não foi possível iniciar. Tente novamente."
 }

@@ -5252,5 +5252,14 @@
 	"settings_search_ocr_continue": "Continue indexing",
 	"settings_search_ocr_continue_desc": "{count} long scans stopped at the automatic limit of 50 pages or one minute.",
 	"settings_search_ocr_continue_started": "Reading the remaining pages.",
-	"settings_search_ocr_continue_action": "Continue"
+	"settings_search_ocr_continue_action": "Continue",
+	"mail_scan_languages": "Scan languages",
+	"mail_scan_languages_title": "Languages in this scan",
+	"mail_scan_languages_desc": "Read the text again using only the languages you pick. This happens on this device.",
+	"mail_scan_languages_pick": "Pick at least one language.",
+	"mail_scan_languages_action": "Read again",
+	"mail_scan_languages_busy": "Starting",
+	"mail_scan_languages_started": "Reading again. Search updates when it finishes.",
+	"mail_scan_languages_gone": "This attachment is not in search on this device yet.",
+	"mail_scan_languages_failed": "Could not start. Try again."
 }

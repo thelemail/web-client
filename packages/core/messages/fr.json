@@ -5252,5 +5252,14 @@
   "settings_search_ocr_continue": "Poursuivre l'indexation",
   "settings_search_ocr_continue_desc": "{count} longs scans se sont arrêtés à la limite automatique de 50 pages ou d'une minute.",
   "settings_search_ocr_continue_started": "Lecture des pages restantes.",
-  "settings_search_ocr_continue_action": "Poursuivre"
+  "settings_search_ocr_continue_action": "Poursuivre",
+  "mail_scan_languages": "Langues du scan",
+  "mail_scan_languages_title": "Langues de ce scan",
+  "mail_scan_languages_desc": "Relire le texte avec seulement les langues choisies. Cela se fait sur cet appareil.",
+  "mail_scan_languages_pick": "Choisissez au moins une langue.",
+  "mail_scan_languages_action": "Relire",
+  "mail_scan_languages_busy": "Démarrage",
+  "mail_scan_languages_started": "Relecture en cours. La recherche sera mise à jour ensuite.",
+  "mail_scan_languages_gone": "Cette pièce jointe n'est pas encore dans la recherche sur cet appareil.",
+  "mail_scan_languages_failed": "Impossible de démarrer. Réessayez."
 }

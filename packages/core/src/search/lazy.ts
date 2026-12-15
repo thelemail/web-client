@@ -210,7 +210,7 @@ class SearchRuntime {
 	}
 
 	async ocrScan(sourceId: string, attachmentId: string): Promise<OcrScan | null> {
-		if (!this.#running) return null;
+		if (!this.#running || !this.#prefs?.ocr) return null;
 		return (await this.#running.client).ocrScan(sourceId, attachmentId);
 	}
 

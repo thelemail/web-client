@@ -5252,5 +5252,14 @@
 	"settings_search_ocr_continue": "Indexierung fortsetzen",
 	"settings_search_ocr_continue_desc": "{count} lange Scans wurden an der automatischen Grenze von 50 Seiten oder einer Minute angehalten.",
 	"settings_search_ocr_continue_started": "Die restlichen Seiten werden gelesen.",
-	"settings_search_ocr_continue_action": "Fortsetzen"
+	"settings_search_ocr_continue_action": "Fortsetzen",
+	"mail_scan_languages": "Sprachen des Scans",
+	"mail_scan_languages_title": "Sprachen in diesem Scan",
+	"mail_scan_languages_desc": "Liest den Text erneut, nur mit den gewählten Sprachen. Das geschieht auf diesem Gerät.",
+	"mail_scan_languages_pick": "Wählen Sie mindestens eine Sprache.",
+	"mail_scan_languages_action": "Erneut lesen",
+	"mail_scan_languages_busy": "Wird gestartet",
+	"mail_scan_languages_started": "Wird erneut gelesen. Die Suche wird danach aktualisiert.",
+	"mail_scan_languages_gone": "Dieser Anhang ist auf diesem Gerät noch nicht in der Suche.",
+	"mail_scan_languages_failed": "Konnte nicht gestartet werden. Versuchen Sie es erneut."
 }

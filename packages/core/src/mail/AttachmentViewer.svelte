@@ -36,6 +36,7 @@
 	} from './previewKind';
 	import type { PdfFailure } from './pdf';
 	import PdfPages from './PdfPages.svelte';
+	import ScanLanguages from './ScanLanguages.svelte';
 	import { untrack } from 'svelte';
 
 	interface Props {
@@ -43,9 +44,10 @@
 		index: number;
 		onClose: () => void;
 		dock?: string | null;
+		sourceId?: string | null;
 	}
 
-	let { items, index = $bindable(), onClose, dock = null }: Props = $props();
+	let { items, index = $bindable(), onClose, dock = null, sourceId = null }: Props = $props();
 
 	type View =
 		| { status: 'loading' }
@@ -256,6 +258,9 @@
 					<Button variant="ghost" size="icon-sm" tooltip={m.mail_preview_next()} onclick={() => step(1)}>
 						<Icon icon={faChevronRight} size={17} />
 					</Button>
+				{/if}
+				{#if item.kind === 'remote' && sourceId}
+					<ScanLanguages {sourceId} attachmentId={item.chip.id} />
 				{/if}
 				{#if item.kind === 'remote'}
 					<Button

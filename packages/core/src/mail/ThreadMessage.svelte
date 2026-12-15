@@ -302,7 +302,7 @@
 				</div>
 			{/if}
 
-			<AttachmentList {chips} refresh={refreshPointer} />
+			<AttachmentList {chips} refresh={refreshPointer} sourceId={e.id ?? null} />
 		</div>
 	</div>
 {/if}
