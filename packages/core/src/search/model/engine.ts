@@ -90,10 +90,14 @@ export class Embedder {
 		return chunked.passages;
 	}
 
-	async query(text: string): Promise<Float32Array> {
+	queryInput(text: string): number[] {
 		const content = this.tokenize(text);
 		if (content.length > RECIPE.total - 2 - this.#queryPrefix.length) throw new ModelError('tooLong');
-		return this.vector([this.#specials.cls, ...this.#queryPrefix, ...content, this.#specials.sep]);
+		return [this.#specials.cls, ...this.#queryPrefix, ...content, this.#specials.sep];
+	}
+
+	async query(text: string): Promise<Float32Array> {
+		return this.vector(this.queryInput(text));
 	}
 
 	async release(): Promise<void> {

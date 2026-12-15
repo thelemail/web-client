@@ -207,7 +207,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "go",
-				"version": "1.27.4"
+				"version": "1.27.5"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -260,7 +260,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "go",
-				"version": "1.27.4"
+				"version": "1.27.5"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -318,7 +318,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "go",
-				"version": "1.27.4"
+				"version": "1.27.5"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -733,7 +733,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "go",
-				"version": "1.27.4"
+				"version": "1.27.5"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -901,7 +901,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "go",
-				"version": "1.27.4"
+				"version": "1.27.5"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -965,7 +965,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "go",
-				"version": "1.27.4"
+				"version": "1.27.5"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -1099,7 +1099,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "go",
-				"version": "1.27.4"
+				"version": "1.27.5"
 			})
 		]),
 		"admitted": "2026-11-27",
@@ -1180,7 +1180,7 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 		"dependencyReleases": Object.freeze([
 			Object.freeze({
 				"module": "go",
-				"version": "1.27.4"
+				"version": "1.27.5"
 			})
 		]),
 		"admitted": "2026-11-27",

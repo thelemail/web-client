@@ -96,6 +96,15 @@ export async function loadAsset(asset: ModelAsset, deps: AssetDeps, progress?: (
 	return bytes;
 }
 
+export async function cachedAssets(manifest: ModelManifest, deps: AssetDeps): Promise<boolean | null> {
+	const cache = await deps.cache();
+	if (!cache) return null;
+	for (const asset of Object.values(manifest.files)) {
+		if (!(await cache.match(asset.url).catch(() => undefined))) return false;
+	}
+	return true;
+}
+
 export async function dropAssets(): Promise<void> {
 	if (typeof caches === 'undefined') return;
 	await caches.delete(ASSET_CACHE).catch(() => false);

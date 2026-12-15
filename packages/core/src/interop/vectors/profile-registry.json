@@ -270,7 +270,7 @@
       "dependencyReleases": [
         {
           "module": "go",
-          "version": "1.27.4"
+          "version": "1.27.5"
         }
       ],
       "admitted": "2026-11-27",
@@ -324,7 +324,7 @@
       "dependencyReleases": [
         {
           "module": "go",
-          "version": "1.27.4"
+          "version": "1.27.5"
         }
       ],
       "admitted": "2026-11-27",
@@ -383,7 +383,7 @@
       "dependencyReleases": [
         {
           "module": "go",
-          "version": "1.27.4"
+          "version": "1.27.5"
         }
       ],
       "admitted": "2026-11-27",
@@ -804,7 +804,7 @@
       "dependencyReleases": [
         {
           "module": "go",
-          "version": "1.27.4"
+          "version": "1.27.5"
         }
       ],
       "admitted": "2026-11-27",
@@ -974,7 +974,7 @@
       "dependencyReleases": [
         {
           "module": "go",
-          "version": "1.27.4"
+          "version": "1.27.5"
         }
       ],
       "admitted": "2026-11-27",
@@ -1039,7 +1039,7 @@
       "dependencyReleases": [
         {
           "module": "go",
-          "version": "1.27.4"
+          "version": "1.27.5"
         }
       ],
       "admitted": "2026-11-27",
@@ -1175,7 +1175,7 @@
       "dependencyReleases": [
         {
           "module": "go",
-          "version": "1.27.4"
+          "version": "1.27.5"
         }
       ],
       "admitted": "2026-11-27",
@@ -1257,7 +1257,7 @@
       "dependencyReleases": [
         {
           "module": "go",
-          "version": "1.27.4"
+          "version": "1.27.5"
         }
       ],
       "admitted": "2026-11-27",

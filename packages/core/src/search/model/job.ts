@@ -1,7 +1,9 @@
 /// <reference path="./virtual.d.ts" />
 import manifest from 'virtual:model-assets';
 import { VECTOR_HYDRATE_JOB, VECTOR_UPLOAD_JOB } from '../artifacts/jobs';
-import type { JobFactory } from '../runtime/host';
+import { browserAssetDeps, cachedAssets, type AssetDeps } from './assets';
+import type { JobContext } from '../runtime/host';
+import type { Job } from '../runtime/scheduler';
 import { Coverage } from '../sqlite/types';
 import { MAX_FAILURES } from '../sync/store';
 import { semanticEpoch } from './epoch';
@@ -14,8 +16,9 @@ const PICK = 8;
 export const RECORD_BYTES = VECTOR_BYTES + 32;
 const EMBEDDABLE: readonly Coverage[] = [Coverage.complete, Coverage.partial];
 
-export const embeddingsJob: JobFactory = (ctx) => {
+export const embeddingsJob = (ctx: JobContext, assets: AssetDeps = browserAssetDeps): Job => {
 	let epoch: number | null = null;
+	let fetched = false;
 	return {
 		name: 'embeddings',
 		class: 'embeddings',
@@ -42,6 +45,14 @@ export const embeddingsJob: JobFactory = (ctx) => {
 				const batch = store.pending(PICK, ctx.share());
 				if (batch.length === 0) {
 					store.promote();
+					if (!fetched && link.state.state === 'idle' && (await cachedAssets(manifest, assets)) === false) {
+						const acquired = await link.acquire();
+						if (!acquired.ok && 'retryMs' in acquired) {
+							ctx.later('embeddings', acquired.retryMs);
+							return 'idle';
+						}
+						fetched = true;
+					}
 					link.idleSoon();
 					return 'idle';
 				}
