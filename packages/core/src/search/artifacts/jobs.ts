@@ -11,7 +11,7 @@ import { ATTACHMENT_JOB, BODY_JOB, CLAIMS_JOB, UPLOAD_JOB } from '../sync/jobs';
 export { CLAIMS_JOB, UPLOAD_JOB };
 import type { BridgeFailure } from '../sync/protocol';
 import { ArtifactState, QueueKind } from '../sync/store';
-import { DocumentError, SETTLED_ATTACHMENT, decodeDocument, encodeDocument, readDocument, type DocumentPayload } from './document';
+import { DocumentError, SETTLED_ATTACHMENT, SETTLED_OCR, decodeDocument, encodeDocument, readDocument, type DocumentPayload } from './document';
 import { IndexState, type Listed } from './store';
 
 export const HYDRATE_JOB = 'hydrate';
@@ -267,6 +267,14 @@ function apply(ctx: JobContext, h: Hydrated): void {
 		const st = states.get(a.attachmentId);
 		if (!st || !SETTLED_ATTACHMENT.includes(st.state)) continue;
 		ctx.store.attached({ ...key, attachmentId: a.attachmentId, contentRev: h.contentRev, filename: a.filename, mime: a.mime, state: Coverage.pending, attempts: 0 }, st.state, st.epoch, null);
+	}
+	const ocr = new Map(h.payload.ocrStates.map((o) => [o.attachmentId, o]));
+	for (const a of separate) {
+		const o = ocr.get(a.attachmentId);
+		if (!o) continue;
+		const row = { ...key, attachmentId: a.attachmentId, contentRev: h.contentRev, filename: a.filename, mime: a.mime, state: Coverage.pending, attempts: 0 };
+		ctx.store.ocrCandidate(row);
+		if (SETTLED_OCR.includes(o.state)) ctx.store.adoptOcr(row, o);
 	}
 	ctx.writer.refreshAttachmentCoverage({ kind: SourceKind.message, sourceId: h.sourceId });
 	ctx.artifacts.hydrated(h.sourceId, h.contentRev, h.extractionRev);

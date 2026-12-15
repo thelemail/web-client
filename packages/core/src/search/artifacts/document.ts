@@ -1,5 +1,5 @@
 import type { Database } from '@thelemail/sqlite-wasm';
-import { EXTRACTOR_EPOCH, FILE_EXTRACTOR_EPOCH } from '../extract/epochs';
+import { EXTRACTOR_EPOCH, FILE_EXTRACTOR_EPOCH, OCR_EPOCH } from '../extract/epochs';
 import { Coverage, Dimension, Field, Role, type Attachment, type Part, type Participant, type SourceKind } from '../sqlite/types';
 
 export const DOCUMENT_VERSION = 1;
@@ -22,6 +22,21 @@ export const SETTLED_ATTACHMENT: readonly Coverage[] = [
 	Coverage.failed
 ];
 
+export const SETTLED_OCR: readonly Coverage[] = [Coverage.complete, Coverage.partial, Coverage.failed];
+
+const MAX_PACK = 64;
+
+export interface OcrState {
+	attachmentId: string;
+	state: Coverage;
+	epoch: number;
+	pack: string;
+	confidence: number;
+	low: boolean;
+	from: number;
+	to: number;
+}
+
 export interface AttachmentState {
 	attachmentId: string;
 	state: Coverage;
@@ -40,6 +55,7 @@ export interface DocumentPayload {
 	attachments: Attachment[];
 	parts: Part[];
 	attachmentStates: AttachmentState[];
+	ocrStates: OcrState[];
 	body: Coverage;
 	attachmentMetadata: Coverage | null;
 }
@@ -59,6 +75,7 @@ type Wire = {
 	q: [string, number, number][];
 	b: number;
 	am: number | null;
+	o: [string, number, number, string, number, number, number, number][];
 };
 
 export function readDocument(db: Database, kind: SourceKind, sourceId: string, contentRev: number): DocumentPayload | null {
@@ -107,6 +124,16 @@ export function readDocument(db: Database, kind: SourceKind, sourceId: string, c
 	).map(([attachmentId, state, epoch]) =>
 		SETTLED_ATTACHMENT.includes(state as Coverage) ? { attachmentId, state: state as Coverage, epoch } : { attachmentId, state: Coverage.pending, epoch: 0 }
 	);
+	const ocrStates = (
+		db.selectArrays(
+			'SELECT attachment_id, ocr_state, ocr_epoch, ocr_pack, ocr_confidence, ocr_low, ocr_from, ocr_to FROM attachment_queue WHERE kind = ? AND source_id = ? AND content_rev = ? AND ocr_state IS NOT NULL ORDER BY attachment_id',
+			[kind, sourceId, contentRev]
+		) as [string, number, number, string | null, number, number, number, number][]
+	).map(([attachmentId, state, epoch, pack, confidence, low, from, to]): OcrState =>
+		SETTLED_OCR.includes(state as Coverage) && pack !== null
+			? { attachmentId, state: state as Coverage, epoch, pack, confidence, low: low === 1, from, to }
+			: { attachmentId, state: Coverage.pending, epoch: 0, pack: '', confidence: 0, low: false, from: 0, to: 0 }
+	);
 	return {
 		extractorEpoch: row[5],
 		size: row[4],
@@ -119,6 +146,7 @@ export function readDocument(db: Database, kind: SourceKind, sourceId: string, c
 		attachments,
 		parts,
 		attachmentStates,
+		ocrStates,
 		body,
 		attachmentMetadata: coverage.get(Dimension.attachmentMetadata) ?? null
 	};
@@ -139,7 +167,8 @@ export function encodeDocument(d: DocumentPayload): Uint8Array {
 		t: d.parts.map((p) => [p.field, p.text, p.attachmentId ?? null, p.locator ?? null, p.place ?? null]),
 		q: d.attachmentStates.map((a) => [a.attachmentId, a.state, a.epoch]),
 		b: d.body,
-		am: d.attachmentMetadata
+		am: d.attachmentMetadata,
+		o: d.ocrStates.map((o) => [o.attachmentId, o.state, o.epoch, o.pack, o.confidence, o.low ? 1 : 0, o.from, o.to])
 	};
 	return new TextEncoder().encode(JSON.stringify(wire));
 }
@@ -241,6 +270,30 @@ export function decodeDocument(bytes: Uint8Array): DocumentPayload {
 		if (ep > FILE_EXTRACTOR_EPOCH) fail('attachment epoch');
 		return { attachmentId: id, state: ep < FILE_EXTRACTOR_EPOCH ? Coverage.pending : st, epoch: ep < FILE_EXTRACTOR_EPOCH ? 0 : ep };
 	});
+	const ocrSeen = new Set<string>();
+	const ocrStates = (w.o === undefined ? [] : list(w.o, 'ocr states')).map((o): OcrState => {
+		const [attachmentId, state, epoch, pack, confidence, low, from, to] = tuple(o, 8, 'ocr state');
+		const id = str(attachmentId, 'ocr state id', MAX_ID);
+		if (!ids.has(id) || ocrSeen.has(id)) fail('ocr state id');
+		ocrSeen.add(id);
+		const st = coverage(state, 'ocr state');
+		if (st !== Coverage.pending && !SETTLED_OCR.includes(st)) fail('ocr state');
+		const ep = int(epoch, 'ocr epoch');
+		if (ep > OCR_EPOCH) fail('ocr epoch');
+		const out: OcrState = {
+			attachmentId: id,
+			state: st,
+			epoch: ep,
+			pack: str(pack, 'ocr pack', MAX_PACK),
+			confidence: int(confidence, 'ocr confidence', 0, 100),
+			low: int(low, 'ocr low', 0, 1) === 1,
+			from: int(from, 'ocr from'),
+			to: int(to, 'ocr to')
+		};
+		if (out.to < out.from) fail('ocr range');
+		if (st !== Coverage.pending && (out.pack === '' || out.from < 1)) fail('ocr range');
+		return st === Coverage.pending || ep < OCR_EPOCH ? { attachmentId: id, state: Coverage.pending, epoch: 0, pack: '', confidence: 0, low: false, from: 0, to: 0 } : out;
+	});
 	const body = coverage(w.b, 'body');
 	if (body !== Coverage.complete) fail('body');
 	return {
@@ -255,6 +308,7 @@ export function decodeDocument(bytes: Uint8Array): DocumentPayload {
 		attachments,
 		parts,
 		attachmentStates,
+		ocrStates,
 		body,
 		attachmentMetadata: w.am === null ? null : coverage(w.am, 'attachment metadata')
 	};
