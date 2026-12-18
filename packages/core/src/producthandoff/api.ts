@@ -56,7 +56,6 @@ export async function hostFetch<T>(path: string, call: HostCall = {}, nonced = f
 	if (call.token) headers['Authorization'] = `${schemeFor(call.token.tokenType)} ${call.token.accessToken}`;
 	const proof = call.dpopSlot ? await dpopProof(call.dpopSlot, method, url, call.token?.accessToken) : null;
 	if (proof) headers['DPoP'] = proof;
-	else if (call.token?.tokenType === 'DPoP') throw new TypeError('dpop: no proof for a bound token');
 	const resp = await fetch(url, {
 		method,
 		credentials: 'same-origin',

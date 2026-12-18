@@ -7,5 +7,10 @@ export const platform: Platform = {
 		new SharedWorker(new URL('../../keystore/keystore-worker.ts', import.meta.url), {
 			type: 'module',
 			name: 'thelemail-keystore'
+		}),
+	spawnDpop: () =>
+		new Worker(new URL('../../dpop/dpop-worker.ts', import.meta.url), {
+			type: 'module',
+			name: 'thelemail-dpop'
 		})
 };

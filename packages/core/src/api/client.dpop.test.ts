@@ -4,22 +4,22 @@ vi.mock('$app/env/public', () => ({
 	PUBLIC_API_BASE_URL: 'https://api.test',
 	PUBLIC_SUBMISSION_BASE_URL: 'https://submit.test'
 }));
-vi.mock('$platform', () => ({ platform: { spawnKeystore: () => ({}) } }));
+vi.stubGlobal('Worker', class {});
+vi.mock('$platform', () => ({ platform: { spawnDpop: () => ({}) } }));
 vi.mock('$core/realtime/device', () => ({ deviceId: () => 'device-1' }));
 
 const proofs = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[], fail: false }));
-vi.mock('$core/keystore/keystore-client', () => ({
-	keystore: {
-		dpopProof: vi.fn(async (args: Record<string, unknown>) => {
-			if (proofs.fail) throw new Error('keystore dpopProof timed out');
-			proofs.calls.push(args);
-			return { proof: `proof-${proofs.calls.length}` };
-		})
-	}
+vi.mock('$core/dpop/channel', () => ({
+	dpopCall: vi.fn(async (cmd: string, args: Record<string, unknown>) => {
+		if (cmd !== 'proof') return undefined;
+		if (proofs.fail) throw new Error('dpop: proof timed out');
+		proofs.calls.push(args);
+		return { proof: `proof-${proofs.calls.length}` };
+	})
 }));
 
 import { apiBlobFetch, apiFetch, registerAuthRouter, registerTransport } from './client';
-import { forgetNonces } from '$core/dpop/client';
+import { DpopUnavailableError, forgetNonces } from '$core/dpop/client';
 import { resetServerClock } from './serverclock';
 import { ApiCallError } from './types';
 
@@ -162,16 +162,17 @@ describe('DPoP on API requests', () => {
 		expect(proofs.calls[2].serverClockOffsetMs as number).toBeGreaterThan(110_000);
 	});
 
-	it('does not send a bound token when no proof can be made', async () => {
+	it('sends nothing when no proof can be made and fails like the network', async () => {
 		proofs.fail = true;
-		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 		capture(() => json(200, {}));
-		await expect(apiFetch('/v1/me')).rejects.toBeInstanceOf(TypeError);
-		expect(seen).toHaveLength(0);
+		await expect(apiFetch('/v1/me')).rejects.toBeInstanceOf(DpopUnavailableError);
 		tokenType = 'Bearer';
-		await apiFetch('/v1/me');
-		expect(seen[0].headers.Authorization).toBe('Bearer tok-1');
-		expect(seen[0].headers.DPoP).toBeUndefined();
+		await expect(apiFetch('/v1/me')).rejects.toBeInstanceOf(TypeError);
+		await expect(
+			apiFetch('/v1/auth/refresh', { method: 'POST', skipAuth: true, skipRetryOnUnauthorized: true, accountId: ACCOUNT })
+		).rejects.toBeInstanceOf(TypeError);
+		expect(seen).toHaveLength(0);
+		expect(refreshes).toBe(0);
 	});
 
 	it('signs a fresh proof for a blob fetch retried after a nonce challenge', async () => {

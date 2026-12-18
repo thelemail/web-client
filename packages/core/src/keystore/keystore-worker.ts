@@ -170,8 +170,7 @@ import {
 	handleSignReply
 } from './worker/calendar-ops';
 
-import type { CloseSearchSessionArgs, DpopAdoptArgs, DpopForgetArgs, DpopProofArgs, OpenSearchRootArgs } from './protocol';
-import { forgetDpopKey, handleDpopAdopt, handleDpopProof } from '../dpop/keys';
+import type { CloseSearchSessionArgs, OpenSearchRootArgs } from './protocol';
 import { handleCloseSearchSession, handleOpenSearchRoot, SESSION_ONLY } from './worker/search-ops';
 
 declare const self: SharedWorkerGlobalScope;
@@ -566,15 +565,6 @@ async function dispatch(port: MessagePort, msg: RequestMessage, transferred: rea
 				break;
 			case 'custodyDiscard':
 				respond(port, msg.id, await handleCustodyDiscard(msg.args as CustodyScopedArgs));
-				break;
-			case 'dpopProof':
-				respond(port, msg.id, await handleDpopProof(msg.args as DpopProofArgs));
-				break;
-			case 'dpopAdopt':
-				respond(port, msg.id, await handleDpopAdopt(msg.args as DpopAdoptArgs));
-				break;
-			case 'dpopForget':
-				respond(port, msg.id, await forgetDpopKey(msg.args as DpopForgetArgs));
 				break;
 			default:
 				respondError(port, msg.id, `unknown command: ${msg.cmd}`);

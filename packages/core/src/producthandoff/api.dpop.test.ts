@@ -1,16 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/env', () => ({ version: '0.0.0-test', browser: true }));
-vi.mock('$platform', () => ({ platform: { spawnKeystore: () => ({}) } }));
+vi.mock('$platform', () => ({ platform: { spawnDpop: () => ({}) } }));
 
 const proofs = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[] }));
-vi.mock('$core/keystore/keystore-client', () => ({
-	keystore: {
-		dpopProof: vi.fn(async (args: Record<string, unknown>) => {
-			proofs.calls.push(args);
-			return { proof: `proof-${proofs.calls.length}` };
-		})
-	}
+vi.mock('$core/dpop/channel', () => ({
+	dpopCall: vi.fn(async (cmd: string, args: Record<string, unknown>) => {
+		if (cmd !== 'proof') return undefined;
+		proofs.calls.push(args);
+		return { proof: `proof-${proofs.calls.length}` };
+	})
 }));
 
 import { acknowledge, createRequest, redeem } from './api';
@@ -27,6 +26,7 @@ beforeEach(() => {
 	seen = [];
 	proofs.calls = [];
 	forgetNonces();
+	vi.stubGlobal('Worker', class {});
 	vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
 		seen.push({ url, headers: { ...(init.headers as Record<string, string>) } });
 		return respond(seen.length);

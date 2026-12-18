@@ -1,6 +1,6 @@
 import { platform } from '$platform';
-import { keystore } from '$core/keystore/keystore-client';
-import type { AttachmentDpop } from '$core/keystore/protocol';
+import type { DpopProofResponse } from './protocol';
+import { dpopCall } from './channel';
 import { recordServerDate, serverClockOffsetMs } from '$core/api/serverclock';
 import type { TokenType } from '$core/api/types';
 
@@ -8,7 +8,6 @@ const SKEW_THRESHOLD_MS = 30_000;
 const PENDING_PREFIX = 'pending:';
 
 const nonces = new Map<string, string>();
-let unavailableNoted = false;
 
 async function accessTokenHash(token: string): Promise<string> {
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
@@ -26,7 +25,7 @@ function originOf(url: string): string | null {
 }
 
 export function dpopEnabled(): boolean {
-	return !platform.keystoreChannel && typeof platform.spawnKeystore === 'function';
+	return !platform.keystoreChannel && typeof platform.spawnDpop === 'function' && typeof Worker === 'function';
 }
 
 export function schemeFor(tokenType: TokenType | null | undefined): TokenType {
@@ -60,17 +59,18 @@ export function nonceChallenge(status: number, headers: Headers, code?: string |
 	return /error="use_dpop_nonce"/.test(headers.get('www-authenticate') ?? '');
 }
 
-function noteUnavailable(err: unknown): void {
-	if (unavailableNoted) return;
-	unavailableNoted = true;
-	console.warn('dpop: proofs unavailable', err);
+export class DpopUnavailableError extends TypeError {
+	constructor(cause: unknown) {
+		super('dpop: proof unavailable', { cause });
+		this.name = 'DpopUnavailableError';
+	}
 }
 
 export async function dpopProof(slot: string, htm: string, url: string, accessToken?: string | null): Promise<string | null> {
 	if (!dpopEnabled()) return null;
 	try {
 		const ath = accessToken ? await accessTokenHash(accessToken) : undefined;
-		const { proof } = await keystore.dpopProof({
+		const { proof } = await dpopCall<DpopProofResponse>('proof', {
 			slot,
 			htm,
 			htu: url,
@@ -80,19 +80,8 @@ export async function dpopProof(slot: string, htm: string, url: string, accessTo
 		});
 		return proof;
 	} catch (err) {
-		noteUnavailable(err);
-		return null;
+		throw new DpopUnavailableError(err);
 	}
-}
-
-export async function attachmentDpop(slot: string, url: string, accessToken?: string | null): Promise<AttachmentDpop | undefined> {
-	if (!dpopEnabled()) return undefined;
-	return {
-		slot,
-		ath: accessToken ? await accessTokenHash(accessToken) : undefined,
-		nonce: nonceFor(url),
-		serverClockOffsetMs: dpopClockOffsetMs()
-	};
 }
 
 export function pendingDpopSlot(id: string = crypto.randomUUID()): string {
@@ -102,7 +91,7 @@ export function pendingDpopSlot(id: string = crypto.randomUUID()): string {
 export async function adoptDpopKey(from: string, to: string): Promise<void> {
 	if (!dpopEnabled() || from === to) return;
 	try {
-		await keystore.dpopAdopt({ from, to });
+		await dpopCall<void>('adopt', { from, to });
 	} catch (err) {
 		console.warn('dpop: could not keep the sign-in key', err);
 	}
@@ -111,7 +100,7 @@ export async function adoptDpopKey(from: string, to: string): Promise<void> {
 export async function forgetDpopKey(slot: string): Promise<void> {
 	if (!dpopEnabled()) return;
 	try {
-		await keystore.dpopForget({ slot });
+		await dpopCall<void>('forget', { slot });
 	} catch (err) {
 		console.warn('dpop: could not delete the key', err);
 	}

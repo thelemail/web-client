@@ -219,6 +219,7 @@ export interface Platform {
 	mirror?: LocalMirror;
 	keystoreChannel?: KeystoreChannel;
 	spawnKeystore?: () => SharedWorker;
+	spawnDpop?: () => Worker;
 	vaultDeviceKeys?: VaultDeviceKeys;
 	transport?: Transport;
 	openEventSource?: (url: string, accountId: string) => EventSourceLike;

@@ -81,34 +81,9 @@ export type AttachmentFailureCode =
 	| 'network'
 	| 'unknown';
 
-export interface DpopProofArgs {
-	slot: string;
-	htm: string;
-	htu: string;
-	ath?: string;
-	nonce?: string;
-	serverClockOffsetMs?: number;
-}
-
-export interface DpopProofResponse {
-	proof: string;
-}
-
-export interface DpopAdoptArgs {
-	from: string;
-	to: string;
-}
-
-export interface DpopForgetArgs {
-	slot: string;
-}
-
-export type AttachmentDpop = Omit<DpopProofArgs, 'htm' | 'htu'>;
-
 export interface AttachmentHeaderArgs extends AccountScopedArgs {
 	url: string;
 	headers?: Record<string, string>;
-	dpop?: AttachmentDpop;
 	keyFingerprintHex?: string;
 }
 
@@ -119,7 +94,6 @@ export type AttachmentHeaderResponse =
 export interface AttachmentBytesArgs extends AccountScopedArgs {
 	url: string;
 	headers?: Record<string, string>;
-	dpop?: AttachmentDpop;
 	attachmentId?: string;
 	keyFingerprintHex?: string;
 }
@@ -1014,10 +988,7 @@ export type KeystoreCommand =
 	| 'openSearchArtifact'
 	| 'deriveSearchDbKey'
 	| 'deriveSearchHistoryKey'
-	| 'closeSearchSession'
-	| 'dpopProof'
-	| 'dpopAdopt'
-	| 'dpopForget';
+	| 'closeSearchSession';
 
 export type VaultMode = 'account' | 'mail' | 'calendar' | 'auth';
 
@@ -1113,10 +1084,7 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	openSearchArtifact: ['mail'],
 	deriveSearchDbKey: ['mail'],
 	deriveSearchHistoryKey: ['mail'],
-	closeSearchSession: ['mail'],
-	dpopProof: ['account', 'mail', 'calendar', 'auth'],
-	dpopAdopt: ['account', 'mail', 'calendar', 'auth'],
-	dpopForget: ['account', 'mail', 'calendar', 'auth']
+	closeSearchSession: ['mail']
 };
 
 export interface OpenSearchRootArgs extends AccountScopedArgs {

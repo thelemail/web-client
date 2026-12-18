@@ -5,8 +5,7 @@ import { deviceId } from '$core/realtime/device';
 import type { Transport } from '$core/platform/types';
 import { ApiCallError, type ErrorEnvelope, type TokenType } from './types';
 import { clientUpdate } from '$core/stores/clientUpdate.svelte';
-import { attachmentDpop, dpopProof, nonceChallenge, observeResponse, schemeFor } from '$core/dpop/client';
-import type { AttachmentDpop } from '$core/keystore/protocol';
+import { dpopProof, nonceChallenge, observeResponse, schemeFor } from '$core/dpop/client';
 
 let transport: Transport = platform.transport ?? ((url, init) => fetch(url, init));
 
@@ -182,13 +181,7 @@ interface AuthRequest {
 	dpopSlot?: string | null;
 }
 
-interface Credentials {
-	headers: Record<string, string>;
-	token: string | null;
-	slot: string | null;
-}
-
-async function credentials(req: AuthRequest): Promise<Credentials> {
+async function authHeaders(req: AuthRequest): Promise<Record<string, string>> {
 	const headers: Record<string, string> = { 'X-Device-Id': deviceId(), 'X-Client-Version': version };
 	if (req.accountId) headers['X-Account-Id'] = req.accountId;
 	let token: string | null = null;
@@ -199,14 +192,8 @@ async function credentials(req: AuthRequest): Promise<Credentials> {
 		if (token) headers['Authorization'] = `${schemeFor(authRouter.getTokenType?.(req.accountId))} ${token}`;
 	}
 	const slot = req.dpopSlot ?? (req.withAuth ? req.accountId : null);
-	return { headers, token, slot };
-}
-
-async function authHeaders(req: AuthRequest): Promise<Record<string, string>> {
-	const { headers, token, slot } = await credentials(req);
 	const proof = slot ? await dpopProof(slot, req.htm, req.url, token) : null;
 	if (proof) headers['DPoP'] = proof;
-	else if (headers['Authorization']?.startsWith('DPoP ')) throw new TypeError('dpop: no proof for a bound token');
 	return headers;
 }
 
@@ -217,15 +204,8 @@ export function apiUrl(path: string): string {
 	return PUBLIC_API_BASE_URL.replace(/\/$/, '') + path;
 }
 
-export interface BlobRequest {
-	headers: Record<string, string>;
-	dpop?: AttachmentDpop;
-}
-
-export async function blobRequest(url: string, accountId?: string): Promise<BlobRequest> {
-	const { headers, token, slot } = await credentials({ accountId: resolveAccountId(accountId), withAuth: true, htm: 'GET', url });
-	const dpop = slot ? await attachmentDpop(slot, url, token) : undefined;
-	return dpop ? { headers, dpop } : { headers };
+export function blobRequestHeaders(url: string, accountId?: string): Promise<Record<string, string>> {
+	return authHeaders({ accountId: resolveAccountId(accountId), withAuth: true, htm: 'GET', url });
 }
 
 function noteErrorCode(status: number, code: string | undefined) {

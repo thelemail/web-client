@@ -4,13 +4,11 @@ import * as openpgp from 'openpgp';
 import { isProductIdentity } from '$core/keys/productIdentity';
 import { ALGO_MLDSA65_ED25519 } from '$core/keys/mailShapes';
 import { isAllowedBlobUrl } from '../blobOrigins';
-import { handleDpopProof } from '../../dpop/keys';
 import { PgpProfileError, open, readConfig, seal } from '../pgp/profileAdapter';
 import { currentProduct, isProductVault } from '../../products';
 import { MAX_HEADER_BYTES, parseHeaderPrefix } from '$core/mail/attframe';
 import type { DecryptedAttachmentHeader } from '$core/mail/attframe';
 import type {
-	AttachmentDpop,
 	AttachmentBytesArgs,
 	AttachmentBytesResponse,
 	AttachmentFailureCode,
@@ -421,31 +419,15 @@ export function attachmentFailure(err: unknown): AttachmentFailureCode {
 
 class AttachmentNetworkError extends Error {}
 
-async function withProof(
-	url: string,
-	headers: Record<string, string> | undefined,
-	dpop: AttachmentDpop | undefined
-): Promise<Record<string, string> | undefined> {
-	if (!dpop) return headers;
-	try {
-		const { proof } = await handleDpopProof({ ...dpop, htm: 'GET', htu: url });
-		return { ...headers, DPoP: proof };
-	} catch (err) {
-		console.warn('keystore: attachment proof failed', err);
-		return headers;
-	}
-}
-
 export async function openAttachmentStream(
 	url: string,
 	headers: Record<string, string> | undefined,
-	signal: AbortSignal,
-	dpop?: AttachmentDpop
+	signal: AbortSignal
 ): Promise<ReadableStream<Uint8Array>> {
 	if (!isAllowedBlobUrl(url)) throw new AttachmentNetworkError('blocked origin');
 	let resp: Response;
 	try {
-		resp = await fetch(url, { signal, headers: await withProof(url, headers, dpop) });
+		resp = await fetch(url, { signal, headers });
 	} catch (err) {
 		throw new AttachmentNetworkError(err instanceof Error ? err.message : 'fetch failed');
 	}
@@ -479,10 +461,9 @@ export async function decryptAttachmentStream(
 	keyFingerprintHex: string | undefined,
 	signal: AbortSignal,
 	allowUnauthenticated: boolean,
-	ciphertextLimit?: number,
-	dpop?: AttachmentDpop
+	ciphertextLimit?: number
 ): Promise<ReadableStreamDefaultReader<Uint8Array>> {
-	const fetched = await openAttachmentStream(url, headers, signal, dpop);
+	const fetched = await openAttachmentStream(url, headers, signal);
 	const keys = decryptionKeysFor(v, keyFingerprintHex);
 	let data: Uint8Array | ReadableStream<Uint8Array>;
 	if (allowUnauthenticated) {
@@ -532,8 +513,7 @@ export async function peekAttachmentHeader(
 			args.keyFingerprintHex,
 			abort.signal,
 			true,
-			ciphertextLimit,
-			args.dpop
+			ciphertextLimit
 		);
 		const chunks: Uint8Array[] = [];
 		let total = 0;
@@ -587,9 +567,7 @@ export async function handleAttachmentBytes(args: AttachmentBytesArgs): Promise<
 			args.headers,
 			args.keyFingerprintHex,
 			abort.signal,
-			false,
-			undefined,
-			args.dpop
+			false
 		);
 		const chunks: BlobPart[] = [];
 		const lead: Uint8Array[] = [];

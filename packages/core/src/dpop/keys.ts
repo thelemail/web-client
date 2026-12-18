@@ -4,7 +4,7 @@ import type {
 	DpopForgetArgs,
 	DpopProofArgs,
 	DpopProofResponse
-} from '../keystore/protocol';
+} from './protocol';
 import { createProof } from './proof';
 
 const DB_NAME = 'thelemail-dpop';

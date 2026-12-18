@@ -153,11 +153,7 @@ import type {
 	CustodyScopedArgs,
 	CustodyStageArgs,
 	CustodyStageResponse,
-	CommitHandoffResponse,
-	DpopAdoptArgs,
-	DpopForgetArgs,
-	DpopProofArgs,
-	DpopProofResponse
+	CommitHandoffResponse
 } from './protocol';
 import { LOCAL_KEY_UNSTORABLE } from './vault-wrap';
 
@@ -169,7 +165,6 @@ const DEFAULT_TIMEOUT_MS = 60_000;
 const CRYPTO_TIMEOUT_MS = 180_000;
 const ATTACHMENT_HEADER_TIMEOUT_MS = 30_000;
 const ATTACHMENT_BYTES_TIMEOUT_MS = 180_000;
-const DPOP_TIMEOUT_MS = 15_000;
 
 const WORKER_UNAVAILABLE = 'keystore worker unavailable';
 
@@ -522,9 +517,6 @@ export const keystore = {
 		call<SealProductForkResponse>('sealProductFork', args, CRYPTO_TIMEOUT_MS),
 	openProductFork: (args: OpenProductForkArgs) =>
 		call<OpenProductForkResponse>('openProductFork', args, CRYPTO_TIMEOUT_MS),
-	dpopProof: (args: DpopProofArgs) => call<DpopProofResponse>('dpopProof', args, DPOP_TIMEOUT_MS),
-	dpopAdopt: (args: DpopAdoptArgs) => call<void>('dpopAdopt', args, DPOP_TIMEOUT_MS),
-	dpopForget: (args: DpopForgetArgs) => call<void>('dpopForget', args, DPOP_TIMEOUT_MS),
 	subscribe(cb: (b: Broadcast) => void): () => void {
 		const channel = platform.keystoreChannel as KeystoreChannel<Broadcast> | undefined;
 		if (channel) return channel.subscribe(cb);
