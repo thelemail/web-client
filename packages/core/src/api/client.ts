@@ -204,10 +204,9 @@ async function credentials(req: AuthRequest): Promise<Credentials> {
 
 async function authHeaders(req: AuthRequest): Promise<Record<string, string>> {
 	const { headers, token, slot } = await credentials(req);
-	if (slot) {
-		const proof = await dpopProof(slot, req.htm, req.url, token);
-		if (proof) headers['DPoP'] = proof;
-	}
+	const proof = slot ? await dpopProof(slot, req.htm, req.url, token) : null;
+	if (proof) headers['DPoP'] = proof;
+	else if (headers['Authorization']?.startsWith('DPoP ')) throw new TypeError('dpop: no proof for a bound token');
 	return headers;
 }
 

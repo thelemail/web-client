@@ -7,10 +7,11 @@ vi.mock('$app/env/public', () => ({
 vi.mock('$platform', () => ({ platform: { spawnKeystore: () => ({}) } }));
 vi.mock('$core/realtime/device', () => ({ deviceId: () => 'device-1' }));
 
-const proofs = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[] }));
+const proofs = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[], fail: false }));
 vi.mock('$core/keystore/keystore-client', () => ({
 	keystore: {
 		dpopProof: vi.fn(async (args: Record<string, unknown>) => {
+			if (proofs.fail) throw new Error('keystore dpopProof timed out');
 			proofs.calls.push(args);
 			return { proof: `proof-${proofs.calls.length}` };
 		})
@@ -48,6 +49,7 @@ beforeEach(() => {
 	refreshes = 0;
 	seen = [];
 	proofs.calls = [];
+	proofs.fail = false;
 	forgetNonces();
 	resetServerClock();
 	registerAuthRouter({
@@ -158,6 +160,18 @@ describe('DPoP on API requests', () => {
 		await apiFetch('/v1/me');
 		expect(proofs.calls[1].serverClockOffsetMs).toBe(0);
 		expect(proofs.calls[2].serverClockOffsetMs as number).toBeGreaterThan(110_000);
+	});
+
+	it('does not send a bound token when no proof can be made', async () => {
+		proofs.fail = true;
+		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+		capture(() => json(200, {}));
+		await expect(apiFetch('/v1/me')).rejects.toBeInstanceOf(TypeError);
+		expect(seen).toHaveLength(0);
+		tokenType = 'Bearer';
+		await apiFetch('/v1/me');
+		expect(seen[0].headers.Authorization).toBe('Bearer tok-1');
+		expect(seen[0].headers.DPoP).toBeUndefined();
 	});
 
 	it('signs a fresh proof for a blob fetch retried after a nonce challenge', async () => {
