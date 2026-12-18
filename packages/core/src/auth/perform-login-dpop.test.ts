@@ -54,7 +54,7 @@ vi.mock('$core/keys/uid-sync', () => ({ syncAddressUids: async () => undefined }
 vi.mock('$platform', () => ({ platform: {} }));
 vi.mock('$app/navigation', () => ({ refreshAll: vi.fn(), goto: vi.fn() }));
 
-const { abandonTwoFactorLogin, performLogin, submitTwoFactorTotp } = await import('./perform-login');
+const { abandonTwoFactorLogin, performLogin, submitTwoFactorTotp, TwoFactorExpiredError, TwoFactorRejectedError } = await import('./perform-login');
 
 const grant = {
 	accountId: ACCOUNT,
@@ -148,5 +148,30 @@ describe('sign-in with a DPoP key', () => {
 
 		expect(dpop.forgetDpopKey).toHaveBeenCalledWith('pending:1');
 		expect(dpop.adoptDpopKey).not.toHaveBeenCalled();
+	});
+
+	it('drops the key once the second factor has expired but keeps it for a wrong code', async () => {
+		api.loginComplete.mockResolvedValue({ twoFactor: { pendingToken: 'pt-1', methods: ['totp'], expiresInSeconds: 300 } });
+		const outcome = await login();
+		if (outcome.status !== 'twoFactorRequired') throw new Error('expected a second factor');
+
+		twofactor.verify2faTotp.mockRejectedValueOnce(new ApiCallError(401, null, 'HTTP 401'));
+		await expect(submitTwoFactorTotp(outcome.pending, '000000')).rejects.toBeInstanceOf(TwoFactorRejectedError);
+		expect(dpop.forgetDpopKey).not.toHaveBeenCalled();
+
+		twofactor.verify2faTotp.mockRejectedValueOnce(new ApiCallError(410, null, 'HTTP 410'));
+		await expect(submitTwoFactorTotp(outcome.pending, '123456')).rejects.toBeInstanceOf(TwoFactorExpiredError);
+		expect(dpop.forgetDpopKey).toHaveBeenCalledWith('pending:1');
+		expect(dpop.adoptDpopKey).not.toHaveBeenCalled();
+	});
+
+	it('drops the key when the server answers with an unusable session', async () => {
+		api.loginComplete.mockResolvedValue({ ...grant, masterKeyId: undefined });
+
+		await expect(login()).rejects.toThrow();
+
+		expect(dpop.forgetDpopKey).toHaveBeenCalledWith('pending:1');
+		expect(dpop.adoptDpopKey).not.toHaveBeenCalled();
+		expect(session.addSession).not.toHaveBeenCalled();
 	});
 });

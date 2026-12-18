@@ -389,6 +389,7 @@ async function finishOpaqueLogin(
 		!grant.wrappedMasterKey ||
 		!grant.masterKeyId
 	) {
+		if (dpopSlot) await forgetDpopKey(dpopSlot);
 		throw new Error(m.auth_login_unexpected_response());
 	}
 	if (dpopSlot) await adoptDpopKey(dpopSlot, grant.accountId);
@@ -497,6 +498,7 @@ async function finishLogin(
 		!grant.encryptedPrivateKey ||
 		!grant.keySalt
 	) {
+		if (dpopSlot) await forgetDpopKey(dpopSlot);
 		throw new Error(m.auth_login_unexpected_response());
 	}
 	if (dpopSlot) await adoptDpopKey(dpopSlot, grant.accountId);
@@ -552,21 +554,23 @@ async function finishLoginSession(
 	return { accountId, slot };
 }
 
-function classifyTwoFactorError(err: unknown): never {
+async function classifyTwoFactorError(err: unknown, pending: PendingTwoFactorLogin): Promise<never> {
 	if (err instanceof ApiCallError) {
 		if (err.status === 401) {
 			throw new TwoFactorRejectedError();
 		}
 		if (err.status === 404 || err.status === 410) {
+			if (pending.dpopSlot) await forgetDpopKey(pending.dpopSlot);
 			throw new TwoFactorExpiredError();
 		}
 	}
 	throw err;
 }
 
-function assertSessionGrant(res: unknown): Partial<LoginSessionGrant> {
+async function assertSessionGrant(res: unknown, pending: PendingTwoFactorLogin): Promise<Partial<LoginSessionGrant>> {
 	const grant = res as Partial<LoginSessionGrant>;
 	if (!grant.accessToken || !grant.accountId || !grant.encryptedPrivateKey) {
+		if (pending.dpopSlot) await forgetDpopKey(pending.dpopSlot);
 		throw new Error(m.auth_login_unexpected_response());
 	}
 	return grant;
@@ -616,9 +620,9 @@ export async function submitTwoFactorTotp(
 			pending.dpopSlot
 		);
 	} catch (err) {
-		classifyTwoFactorError(err);
+		await classifyTwoFactorError(err, pending);
 	}
-	return finishPendingLogin(assertSessionGrant(res), pending);
+	return finishPendingLogin(await assertSessionGrant(res, pending), pending);
 }
 
 export async function submitTwoFactorBackupCode(
@@ -636,9 +640,9 @@ export async function submitTwoFactorBackupCode(
 			pending.dpopSlot
 		);
 	} catch (err) {
-		classifyTwoFactorError(err);
+		await classifyTwoFactorError(err, pending);
 	}
-	return finishPendingLogin(assertSessionGrant(res), pending);
+	return finishPendingLogin(await assertSessionGrant(res, pending), pending);
 }
 
 export async function submitTwoFactorWebauthn(
@@ -648,7 +652,7 @@ export async function submitTwoFactorWebauthn(
 	try {
 		options = await init2faWebauthn({ pendingToken: pending.pendingToken });
 	} catch (err) {
-		classifyTwoFactorError(err);
+		await classifyTwoFactorError(err, pending);
 	}
 	const credential = await getAssertion(options);
 	let res;
@@ -662,9 +666,9 @@ export async function submitTwoFactorWebauthn(
 			pending.dpopSlot
 		);
 	} catch (err) {
-		classifyTwoFactorError(err);
+		await classifyTwoFactorError(err, pending);
 	}
-	return finishPendingLogin(assertSessionGrant(res), pending);
+	return finishPendingLogin(await assertSessionGrant(res, pending), pending);
 }
 
 export async function abandonTwoFactorLogin(pending: PendingTwoFactorLogin): Promise<void> {
