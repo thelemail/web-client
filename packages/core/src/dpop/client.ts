@@ -3,13 +3,19 @@ import { keystore } from '$core/keystore/keystore-client';
 import type { AttachmentDpop } from '$core/keystore/protocol';
 import { recordServerDate, serverClockOffsetMs } from '$core/api/serverclock';
 import type { TokenType } from '$core/api/types';
-import { accessTokenHash } from './proof';
 
 const SKEW_THRESHOLD_MS = 30_000;
 const PENDING_PREFIX = 'pending:';
 
 const nonces = new Map<string, string>();
 let unavailableNoted = false;
+
+async function accessTokenHash(token: string): Promise<string> {
+	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
+	let bin = '';
+	for (const b of digest) bin += String.fromCharCode(b);
+	return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
 
 function originOf(url: string): string | null {
 	try {
