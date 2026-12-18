@@ -3,6 +3,9 @@
 import type {
 	ClearArgs,
 	DisablePersistentArgs,
+	DpopAdoptArgs,
+	DpopForgetArgs,
+	DpopProofArgs,
 	EnrollPersistentArgs,
 	InvalidatePersistedVaultArgs,
 	KeystoreCommand,
@@ -99,6 +102,7 @@ import {
 	handleLoadAccountKeys,
 	handlePrepareKeyRotation
 } from './worker/account-key-ops';
+import { forgetDpopKey, handleDpopAdopt, handleDpopProof } from '../dpop/keys';
 import type { RequestMessage } from './worker/serve';
 import { respond, respondError } from './worker/serve';
 
@@ -108,6 +112,8 @@ export const AUTH_IDLE_MS = 15 * 60 * 1000;
 const IDLE_SWEEP_MS = 30 * 1000;
 
 let lastActivity = Date.now();
+
+const PASSIVE_COMMANDS: ReadonlySet<KeystoreCommand> = new Set(['status', 'dpopProof', 'dpopAdopt', 'dpopForget']);
 
 function commandAllowed(cmd: KeystoreCommand): boolean {
 	return commandVaultModes[cmd]?.includes('auth') ?? false;
@@ -132,7 +138,7 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 			respondError(port, msg.id, new Error('command unavailable'));
 			return;
 		}
-		if (msg.cmd !== 'status') {
+		if (!PASSIVE_COMMANDS.has(msg.cmd)) {
 			if (Date.now() - lastActivity >= AUTH_IDLE_MS) idleClear();
 			lastActivity = Date.now();
 		}
@@ -359,6 +365,15 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 				break;
 			case 'commitReformattedKey':
 				respond(port, msg.id, await handleCommitReformattedKey(msg.args as CommitReformattedKeyArgs));
+				break;
+			case 'dpopProof':
+				respond(port, msg.id, await handleDpopProof(msg.args as DpopProofArgs));
+				break;
+			case 'dpopAdopt':
+				respond(port, msg.id, await handleDpopAdopt(msg.args as DpopAdoptArgs));
+				break;
+			case 'dpopForget':
+				respond(port, msg.id, await forgetDpopKey(msg.args as DpopForgetArgs));
 				break;
 			default:
 				respondError(port, msg.id, `unknown command: ${msg.cmd}`);
