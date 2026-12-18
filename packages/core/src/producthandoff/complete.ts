@@ -114,15 +114,23 @@ export async function completeHandoff(fragment: string): Promise<CompletedHandof
 	const { code, state, requestId, iss, slot: authSlot, slots: authSlots, route: authRoute } = parseFragment(fragment);
 	if (!authTarget || iss !== authTarget.origin) throw new HandoffError('issuer');
 	if (sessionStorage.getItem(HANDOFF_TAB_PREFIX + requestId) !== state) throw new HandoffError('restart');
-	const rec = await getRequest(requestId);
-	if (!rec || rec.state !== state || rec.expiresAt * 1000 + 360_000 < Date.now()) throw new HandoffError('restart');
-
-	const { csrfToken } = await bootstrap();
-	const deadline = Date.now() + 300_000;
 	const dpopSlot = handoffDpopSlot(state);
-	const red = await withRetry(deadline, () =>
-		redeem(dpopSlot, { requestId, code, state, verifier: rec.verifier, remember: rec.remember }, csrfToken)
-	);
+	const deadline = Date.now() + 300_000;
+	let rec: HandoffRecord;
+	let csrfToken: string;
+	let red: Awaited<ReturnType<typeof redeem>>;
+	try {
+		const stored = await getRequest(requestId);
+		if (!stored || stored.state !== state || stored.expiresAt * 1000 + 360_000 < Date.now()) throw new HandoffError('restart');
+		rec = stored;
+		({ csrfToken } = await bootstrap());
+		red = await withRetry(deadline, () =>
+			redeem(dpopSlot, { requestId, code, state, verifier: stored.verifier, remember: stored.remember }, csrfToken)
+		);
+	} catch (err) {
+		await forgetDpopKey(dpopSlot);
+		throw err;
+	}
 	const token: HostToken = { accessToken: red.accessToken, tokenType: red.tokenType };
 	let adopted = false;
 	try {

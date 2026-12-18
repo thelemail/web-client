@@ -51,52 +51,56 @@ export async function startHandoff(opts: StartOptions): Promise<void> {
 	const codeChallenge = b64url(await challengeS256(verifier));
 	const { csrfToken } = await bootstrap();
 	const dpopSlot = handoffDpopSlot(state);
-	const created = await createRequest(
-		dpopSlot,
-		{
+	let created: Awaited<ReturnType<typeof createRequest>>;
+	let descriptor: Awaited<ReturnType<typeof parseDescriptor>>;
+	try {
+		created = await createRequest(
+			dpopSlot,
+			{
+				state,
+				codeChallenge,
+				codeChallengeMethod: 'S256',
+				receiverPublicKey: b64url(receiverPublicKey),
+				expectedAccountId: opts.expectedAccountId,
+				existingSessionId: opts.existingSessionId ?? null,
+				...(opts.freshAuth ? { requireFreshAuth: true } : {})
+			},
+			csrfToken
+		);
+		const raw = utf8(created.descriptor);
+		descriptor = await parseDescriptor(raw);
+		if (
+			b64url(await sha256(raw)) !== created.descriptorDigest ||
+			descriptor.requestId !== created.requestId ||
+			descriptor.origin !== window.location.origin ||
+			b64url(descriptor.state) !== state ||
+			b64url(descriptor.codeChallenge) !== codeChallenge ||
+			!bytesEqual(descriptor.receiverPublicKey, receiverPublicKey) ||
+			descriptor.expectedAccountId !== opts.expectedAccountId ||
+			descriptor.existingSessionId !== (opts.existingSessionId ?? null)
+		) {
+			throw new HandoffError('descriptor');
+		}
+		await putRequest({
+			requestId: descriptor.requestId,
+			privateKey: pair.privateKey,
+			receiverPublicKey,
+			verifier,
 			state,
-			codeChallenge,
-			codeChallengeMethod: 'S256',
-			receiverPublicKey: b64url(receiverPublicKey),
+			descriptorDigest: created.descriptorDigest,
+			clientId: descriptor.clientId,
+			callback: descriptor.callback,
 			expectedAccountId: opts.expectedAccountId,
-			existingSessionId: opts.existingSessionId ?? null,
-			...(opts.freshAuth ? { requireFreshAuth: true } : {})
-		},
-		csrfToken
-	).catch(async (err: unknown) => {
+			route: safeRoute(opts.route),
+			remember: opts.remember,
+			createdAt: descriptor.createdAt,
+			expiresAt: descriptor.expiresAt
+		});
+		sessionStorage.setItem(HANDOFF_TAB_PREFIX + descriptor.requestId, state);
+	} catch (err) {
 		await forgetDpopKey(dpopSlot);
 		throw err;
-	});
-	const raw = utf8(created.descriptor);
-	const descriptor = await parseDescriptor(raw);
-	if (
-		b64url(await sha256(raw)) !== created.descriptorDigest ||
-		descriptor.requestId !== created.requestId ||
-		descriptor.origin !== window.location.origin ||
-		b64url(descriptor.state) !== state ||
-		b64url(descriptor.codeChallenge) !== codeChallenge ||
-		!bytesEqual(descriptor.receiverPublicKey, receiverPublicKey) ||
-		descriptor.expectedAccountId !== opts.expectedAccountId ||
-		descriptor.existingSessionId !== (opts.existingSessionId ?? null)
-	) {
-		throw new HandoffError('descriptor');
 	}
-	await putRequest({
-		requestId: descriptor.requestId,
-		privateKey: pair.privateKey,
-		receiverPublicKey,
-		verifier,
-		state,
-		descriptorDigest: created.descriptorDigest,
-		clientId: descriptor.clientId,
-		callback: descriptor.callback,
-		expectedAccountId: opts.expectedAccountId,
-		route: safeRoute(opts.route),
-		remember: opts.remember,
-		createdAt: descriptor.createdAt,
-		expiresAt: descriptor.expiresAt
-	});
-	sessionStorage.setItem(HANDOFF_TAB_PREFIX + descriptor.requestId, state);
 	const fragment = new URLSearchParams({ request: descriptor.requestId, digest: created.descriptorDigest });
 	if (opts.hint) fragment.set('hint', opts.hint);
 	if (opts.intent) fragment.set('intent', opts.intent);
