@@ -1,6 +1,6 @@
 import type { AliasKeyGrant } from '$core/api/aliases';
 import type { CryptoStateResponse, ProductCandidateResponse, ProductKeysResponse } from '$core/api/productKeys';
-import type { AccountKeyListResponse, RefreshResponse } from '$core/api/types';
+import type { AccountKeyListResponse, RefreshResponse, TokenType } from '$core/api/types';
 import { ApiCallError } from '$core/api/types';
 import { conversionArgs } from '$core/auth/product-keys';
 import { b64url, challengeS256 } from '$core/keystore/handoff/wire';
@@ -37,6 +37,7 @@ export type CustodyOutcome =
 
 export interface CustodySessionGrant {
 	accessToken: string;
+	tokenType?: TokenType;
 	expiresIn: number;
 	csrfToken?: string;
 }
@@ -71,8 +72,13 @@ export interface CustodyDeps {
 		claimCandidate(accountId: string, body: { rootBundleId: string; rootBundleRevision: number; rootBundle: string; record: string }): Promise<ProductCandidateResponse>;
 		prepare(accountId: string, body: { operationId: string; codeChallenge: string; targetDigest: string }): Promise<PreparedExchange>;
 		bootstrap(): Promise<{ csrfToken: string }>;
-		install(migrationId: string, csrf: string, body: { ticket: string; verifier: string }): Promise<InstalledExchange>;
-		commit(migrationId: string, token: string, body: { targetDigest: string }): Promise<CommittedExchange>;
+		install(migrationId: string, csrf: string, body: { ticket: string; verifier: string }, accountId: string): Promise<InstalledExchange>;
+		commit(
+			migrationId: string,
+			token: string,
+			body: { targetDigest: string },
+			session: { accountId: string; tokenType?: TokenType }
+		): Promise<CommittedExchange>;
 		hostRefresh(accountId: string): Promise<RefreshResponse | null>;
 	};
 	session: {
@@ -193,7 +199,12 @@ async function settle(journal: CustodyJournal, deps: CustodyDeps): Promise<Custo
 		if (!deps.session.hostBound(accountId)) {
 			const grant = await deps.server.hostRefresh(accountId);
 			if (!grant) return { status: 'blocked', reason: 'mail-session-missing' };
-			await deps.session.adopt(accountId, { accessToken: grant.accessToken, expiresIn: grant.expiresInSeconds, csrfToken: grant.csrfToken });
+			await deps.session.adopt(accountId, {
+				accessToken: grant.accessToken,
+				tokenType: grant.tokenType,
+				expiresIn: grant.expiresInSeconds,
+				csrfToken: grant.csrfToken
+			});
 			deps.session.announce(accountId);
 		}
 		const next = advance(j, 'legacy-retired-local', deps.now());
@@ -223,8 +234,11 @@ async function reconcile(journal: CustodyJournal, deps: CustodyDeps): Promise<{ 
 	const exchange = journal.exchange!;
 	const { csrfToken } = await deps.server.bootstrap();
 	try {
-		const inst = await deps.server.install(exchange.id, csrfToken, { ticket: exchange.ticket, verifier: exchange.verifier });
-		if (inst.committed) return { outcome: await finalize(journal, { accessToken: inst.accessToken, expiresIn: inst.expiresIn, csrfToken: inst.csrfToken }, deps) };
+		const inst = await deps.server.install(exchange.id, csrfToken, { ticket: exchange.ticket, verifier: exchange.verifier }, journal.accountId);
+		if (inst.committed) {
+			const grant = { accessToken: inst.accessToken, tokenType: inst.tokenType, expiresIn: inst.expiresIn, csrfToken: inst.csrfToken };
+			return { outcome: await finalize(journal, grant, deps) };
+		}
 		const resumed: CustodyJournal = { ...journal, exchange: { ...exchange, step: 'installed' }, updatedAt: deps.now() };
 		await deps.journal.put(resumed);
 		return { journal: resumed };
@@ -232,7 +246,10 @@ async function reconcile(journal: CustodyJournal, deps: CustodyDeps): Promise<{ 
 		if (apiStatus(err) !== 404) throw err;
 	}
 	const grant = await deps.server.hostRefresh(journal.accountId);
-	if (grant) return { outcome: await finalize(journal, { accessToken: grant.accessToken, expiresIn: grant.expiresInSeconds, csrfToken: grant.csrfToken }, deps) };
+	if (grant) {
+		const session = { accessToken: grant.accessToken, tokenType: grant.tokenType, expiresIn: grant.expiresInSeconds, csrfToken: grant.csrfToken };
+		return { outcome: await finalize(journal, session, deps) };
+	}
 	return { journal: await restart(journal, journal.target, deps) };
 }
 
@@ -272,9 +289,9 @@ async function exchange(accountId: string, existing: CustodyJournal | null, deps
 		await deps.journal.put(j);
 	}
 	const { csrfToken } = await deps.server.bootstrap();
-	const inst = await deps.server.install(j.exchange!.id, csrfToken, { ticket: j.exchange!.ticket, verifier: j.exchange!.verifier });
+	const inst = await deps.server.install(j.exchange!.id, csrfToken, { ticket: j.exchange!.ticket, verifier: j.exchange!.verifier }, accountId);
 	if (inst.accountId !== accountId) return { status: 'blocked', reason: 'exchange-names-another-account' };
-	const grant: CustodySessionGrant = { accessToken: inst.accessToken, expiresIn: inst.expiresIn, csrfToken: inst.csrfToken };
+	const grant: CustodySessionGrant = { accessToken: inst.accessToken, tokenType: inst.tokenType, expiresIn: inst.expiresIn, csrfToken: inst.csrfToken };
 	if (inst.committed) return finalize(stagedState(j, deps), grant, deps);
 	j = { ...j, sessionId: inst.sessionId, exchange: { ...j.exchange!, step: 'installed' }, updatedAt: deps.now() };
 	await deps.journal.put(j);
@@ -286,7 +303,7 @@ async function exchange(accountId: string, existing: CustodyJournal | null, deps
 	await deps.journal.put(j);
 	let committed: CommittedExchange;
 	try {
-		committed = await deps.server.commit(j.exchange!.id, inst.accessToken, { targetDigest: target.digest });
+		committed = await deps.server.commit(j.exchange!.id, inst.accessToken, { targetDigest: target.digest }, { accountId, tokenType: inst.tokenType });
 	} catch (err) {
 		const status = apiStatus(err);
 		if (status === 409 || status === 404 || status === 401) {

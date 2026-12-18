@@ -6,13 +6,14 @@ import { b64url } from '$core/keystore/handoff/wire';
 const local = vi.hoisted(() => ({ list: [] as { accountId: string; slot: number }[] }));
 vi.mock('$core/stores/accounts.svelte', () => ({ accounts: local }));
 
-const created = vi.hoisted(() => ({ requests: [] as Record<string, unknown>[], tamper: null as null | ((d: Record<string, unknown>) => void) }));
+const created = vi.hoisted(() => ({ requests: [] as Record<string, unknown>[], slots: [] as string[], tamper: null as null | ((d: Record<string, unknown>) => void) }));
 
 vi.mock('$core/products', () => ({ productTarget: (audience: string) => (audience === 'auth' ? { audience, origin: 'https://auth.thelemail.test' } : null) }));
 vi.mock('$core/keystore/handoff/store', () => ({ putRequest: vi.fn(async () => undefined), purgeExpiredRequests: vi.fn(async () => []) }));
 vi.mock('./api', () => ({
 	bootstrap: vi.fn(async () => ({ csrfToken: 'csrf' })),
-	createRequest: vi.fn(async (req: Record<string, unknown>) => {
+	createRequest: vi.fn(async (slot: string, req: Record<string, unknown>) => {
+		created.slots.push(slot);
 		created.requests.push(req);
 		const descriptor: Record<string, unknown> = {
 			callback: `${window.location.origin}/auth/callback`,
@@ -44,6 +45,7 @@ const assign = vi.fn();
 
 beforeEach(() => {
 	created.requests = [];
+	created.slots = [];
 	created.tamper = null;
 	local.list = [];
 	assign.mockReset();
@@ -54,6 +56,7 @@ describe('starting a handoff', () => {
 	it('names the session it replaces and carries the address to fill in', async () => {
 		await startHandoff({ expectedAccountId: ACCOUNT, route: '/u/0/mail/inbox', remember: false, existingSessionId: SESSION, hint: 'calloway@thelemail.test' });
 		expect(created.requests[0]).toMatchObject({ expectedAccountId: ACCOUNT, existingSessionId: SESSION });
+		expect(created.slots[0]).toBe(`pending:handoff:${created.requests[0].state}`);
 		const target = new URL(assign.mock.calls[0][0] as string);
 		expect(target.origin + target.pathname).toBe('https://auth.thelemail.test/authorize');
 		const fragment = new URLSearchParams(target.hash.slice(1));

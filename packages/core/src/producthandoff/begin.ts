@@ -4,6 +4,7 @@ import { putRequest, purgeExpiredRequests } from '$core/keystore/handoff/store';
 import { b64url, challengeS256, parseDescriptor } from '$core/keystore/handoff/wire';
 import { productTarget } from '$core/products';
 import { accounts } from '$core/stores/accounts.svelte';
+import { forgetDpopKey, pendingDpopSlot } from '$core/dpop/client';
 import { bootstrap, createRequest } from './api';
 import { registerParams } from './pending';
 import { encodeSlots, slotsOf } from './slots';
@@ -17,6 +18,10 @@ export class HandoffError extends Error {
 		super(`handoff: ${code}`);
 		this.code = code;
 	}
+}
+
+export function handoffDpopSlot(state: string): string {
+	return pendingDpopSlot(`handoff:${state}`);
 }
 
 export function safeRoute(value: string | null | undefined): string {
@@ -45,7 +50,9 @@ export async function startHandoff(opts: StartOptions): Promise<void> {
 	const state = b64url(crypto.getRandomValues(new Uint8Array(32)));
 	const codeChallenge = b64url(await challengeS256(verifier));
 	const { csrfToken } = await bootstrap();
+	const dpopSlot = handoffDpopSlot(state);
 	const created = await createRequest(
+		dpopSlot,
 		{
 			state,
 			codeChallenge,
@@ -56,7 +63,10 @@ export async function startHandoff(opts: StartOptions): Promise<void> {
 			...(opts.freshAuth ? { requireFreshAuth: true } : {})
 		},
 		csrfToken
-	);
+	).catch(async (err: unknown) => {
+		await forgetDpopKey(dpopSlot);
+		throw err;
+	});
 	const raw = utf8(created.descriptor);
 	const descriptor = await parseDescriptor(raw);
 	if (
