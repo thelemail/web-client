@@ -1,0 +1,135 @@
+{
+  "schema": "thelemail-vectors/dpop/v1",
+  "publicKey": "BBlYXGQRwbOKxDztDCNtNUFDQUJwAFgnAMwPnzV7/k3JcDEMTCXkDOvRw7Pj303FhW5hfO6DqkNuN9wR8wN0pgs=",
+  "jwk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "GVhcZBHBs4rEPO0MI201QUNBQnAAWCcAzA-fNXv-Tck",
+    "y": "cDEMTCXkDOvRw7Pj303FhW5hfO6DqkNuN9wR8wN0pgs"
+  },
+  "jkt": "VG-jrxBRNvNuqaXNibV9A7CsM7eP1aUhjrlLAtJxb80",
+  "accessToken": "access-token",
+  "ath": "Pxa-1wifRlPl7yG_0oJNfzqq7MelmOfonFgOFgapzFI",
+  "claims": {
+    "jti": "GzvK0k5gb_yCqOkhRcFJDg",
+    "htm": "POST",
+    "htu": "https://api.thelemail.test/v1/auth/refresh",
+    "iat": 1790856000,
+    "ath": "Pxa-1wifRlPl7yG_0oJNfzqq7MelmOfonFgOFgapzFI",
+    "nonce": "server-nonce"
+  },
+  "signingInput": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0",
+  "signature": "MEUCIQC52sJR6uqY65bXCYG9ePKCEPUyZg3/xF0MzQyKZKNuZQIgP3OyFlWDsPwi7xEn64Efn8mIo93ZvO/C/6/TJGmcyzU=",
+  "proof": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0.udrCUerqmOuW1wmBvXjyghD1MmYN_8RdDM0MimSjbmU_c7IWVYOw_CLvESfrgR-fyYij3dm878L_r9MkaZzLNQ",
+  "normalize": {
+    "HTTPS://API.thelemail.test:443/v1/./auth/x/../refresh?y=1#z": "https://api.thelemail.test/v1/auth/refresh",
+    "http://localhost:8080/v1/%7euser/%2f": "http://localhost:8080/v1/~user/%2F",
+    "https://[2001:DB8::1]/a//b/..": "https://[2001:db8::1]/a//",
+    "https://example.com": "https://example.com/"
+  },
+  "validations": [
+    {
+      "name": "valid",
+      "proof": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0.udrCUerqmOuW1wmBvXjyghD1MmYN_8RdDM0MimSjbmU_c7IWVYOw_CLvESfrgR-fyYij3dm878L_r9MkaZzLNQ",
+      "method": "POST",
+      "uri": "https://api.thelemail.test/v1/auth/refresh?q=1",
+      "now": 1790856000,
+      "windowSeconds": 60,
+      "skewSeconds": 30,
+      "accessToken": "access-token",
+      "jkt": "VG-jrxBRNvNuqaXNibV9A7CsM7eP1aUhjrlLAtJxb80",
+      "nonce": "server-nonce"
+    },
+    {
+      "name": "wrong method",
+      "proof": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0.udrCUerqmOuW1wmBvXjyghD1MmYN_8RdDM0MimSjbmU_c7IWVYOw_CLvESfrgR-fyYij3dm878L_r9MkaZzLNQ",
+      "method": "GET",
+      "uri": "https://api.thelemail.test/v1/auth/refresh",
+      "now": 1790856000,
+      "windowSeconds": 60,
+      "skewSeconds": 30,
+      "accessToken": "access-token",
+      "jkt": "VG-jrxBRNvNuqaXNibV9A7CsM7eP1aUhjrlLAtJxb80",
+      "nonce": "server-nonce",
+      "check": "htm"
+    },
+    {
+      "name": "wrong uri",
+      "proof": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0.udrCUerqmOuW1wmBvXjyghD1MmYN_8RdDM0MimSjbmU_c7IWVYOw_CLvESfrgR-fyYij3dm878L_r9MkaZzLNQ",
+      "method": "POST",
+      "uri": "https://app.thelemail.test/v1/auth/refresh",
+      "now": 1790856000,
+      "windowSeconds": 60,
+      "skewSeconds": 30,
+      "accessToken": "access-token",
+      "jkt": "VG-jrxBRNvNuqaXNibV9A7CsM7eP1aUhjrlLAtJxb80",
+      "nonce": "server-nonce",
+      "check": "htu"
+    },
+    {
+      "name": "stale",
+      "proof": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0.udrCUerqmOuW1wmBvXjyghD1MmYN_8RdDM0MimSjbmU_c7IWVYOw_CLvESfrgR-fyYij3dm878L_r9MkaZzLNQ",
+      "method": "POST",
+      "uri": "https://api.thelemail.test/v1/auth/refresh",
+      "now": 1790856091,
+      "windowSeconds": 60,
+      "skewSeconds": 30,
+      "accessToken": "access-token",
+      "jkt": "VG-jrxBRNvNuqaXNibV9A7CsM7eP1aUhjrlLAtJxb80",
+      "nonce": "server-nonce",
+      "check": "iat"
+    },
+    {
+      "name": "future",
+      "proof": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0.udrCUerqmOuW1wmBvXjyghD1MmYN_8RdDM0MimSjbmU_c7IWVYOw_CLvESfrgR-fyYij3dm878L_r9MkaZzLNQ",
+      "method": "POST",
+      "uri": "https://api.thelemail.test/v1/auth/refresh",
+      "now": 1790855969,
+      "windowSeconds": 60,
+      "skewSeconds": 30,
+      "accessToken": "access-token",
+      "jkt": "VG-jrxBRNvNuqaXNibV9A7CsM7eP1aUhjrlLAtJxb80",
+      "nonce": "server-nonce",
+      "check": "iat"
+    },
+    {
+      "name": "other nonce",
+      "proof": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0.udrCUerqmOuW1wmBvXjyghD1MmYN_8RdDM0MimSjbmU_c7IWVYOw_CLvESfrgR-fyYij3dm878L_r9MkaZzLNQ",
+      "method": "POST",
+      "uri": "https://api.thelemail.test/v1/auth/refresh",
+      "now": 1790856000,
+      "windowSeconds": 60,
+      "skewSeconds": 30,
+      "accessToken": "access-token",
+      "jkt": "VG-jrxBRNvNuqaXNibV9A7CsM7eP1aUhjrlLAtJxb80",
+      "nonce": "other",
+      "check": "nonce"
+    },
+    {
+      "name": "other token",
+      "proof": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0.udrCUerqmOuW1wmBvXjyghD1MmYN_8RdDM0MimSjbmU_c7IWVYOw_CLvESfrgR-fyYij3dm878L_r9MkaZzLNQ",
+      "method": "POST",
+      "uri": "https://api.thelemail.test/v1/auth/refresh",
+      "now": 1790856000,
+      "windowSeconds": 60,
+      "skewSeconds": 30,
+      "accessToken": "other-token",
+      "jkt": "VG-jrxBRNvNuqaXNibV9A7CsM7eP1aUhjrlLAtJxb80",
+      "nonce": "server-nonce",
+      "check": "ath"
+    },
+    {
+      "name": "other key",
+      "proof": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiR1ZoY1pCSEJzNHJFUE8wTUkyMDFRVU5CUW5BQVdDY0F6QS1mTlh2LVRjayIsInkiOiJjREVNVENYa0RPdlJ3N1BqMzAzRmhXNWhmTzZEcWtOdU45d1I4d04wcGdzIn19.eyJqdGkiOiJHenZLMGs1Z2JfeUNxT2toUmNGSkRnIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vYXBpLnRoZWxlbWFpbC50ZXN0L3YxL2F1dGgvcmVmcmVzaCIsImlhdCI6MTc5MDg1NjAwMCwiYXRoIjoiUHhhLTF3aWZSbFBsN3lHXzBvSk5menFxN01lbG1PZm9uRmdPRmdhcHpGSSIsIm5vbmNlIjoic2VydmVyLW5vbmNlIn0.udrCUerqmOuW1wmBvXjyghD1MmYN_8RdDM0MimSjbmU_c7IWVYOw_CLvESfrgR-fyYij3dm878L_r9MkaZzLNQ",
+      "method": "POST",
+      "uri": "https://api.thelemail.test/v1/auth/refresh",
+      "now": 1790856000,
+      "windowSeconds": 60,
+      "skewSeconds": 30,
+      "accessToken": "access-token",
+      "jkt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "nonce": "server-nonce",
+      "check": "ath"
+    }
+  ]
+}
