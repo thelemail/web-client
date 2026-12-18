@@ -1,5 +1,5 @@
 import { apiFetch } from './client';
-import type { RegisterRequest } from './types';
+import type { RegisterRequest, TokenType } from './types';
 
 export type WorkspaceType = 'personal' | 'family' | 'business';
 export type WorkspaceMemberRole = 'owner' | 'admin' | 'member';
@@ -88,7 +88,7 @@ export interface AcceptWorkspaceInviteResult {
 	workspace: Workspace;
 	member: WorkspaceMember;
 	accessToken: string;
-	tokenType: 'Bearer';
+	tokenType: TokenType;
 	expiresInSeconds: number;
 	accountId: string;
 	serverHalf?: string;
@@ -188,12 +188,14 @@ export interface RegisterFromInvitePayload extends RegisterRequest {
 }
 
 export function registerAndAcceptInvite(
-	payload: RegisterFromInvitePayload
+	payload: RegisterFromInvitePayload,
+	dpopSlot?: string
 ): Promise<AcceptWorkspaceInviteResult> {
 	return apiFetch('/v1/workspace-invites/register-and-accept', {
 		method: 'POST',
 		body: payload,
 		skipAuth: true,
-		headers: { 'X-Client': 'web' }
+		headers: { 'X-Client': 'web' },
+		dpopSlot
 	});
 }

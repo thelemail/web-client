@@ -119,19 +119,22 @@
 				throw new Error(m.auth_register_keys_failed());
 			}
 			password = '';
-			const result = await registerAndAcceptInvite({
-				token: page.params.token ?? '',
-				email,
-				fullName: name.trim(),
-				registrationId: init.registrationId,
-				opaqueRecord: finish.opaqueRecord,
-				wrappedMasterKey: finish.wrappedMasterKey,
-				masterKeyId: finish.masterKeyId,
-				opaqueParamsVersion: finish.opaqueParamsVersion,
-				publicKey: finish.publicKey,
-				encryptedPrivateKey: finish.encryptedPrivateKey,
-				enrollPersistentSession: false
-			});
+			const result = await registerAndAcceptInvite(
+				{
+					token: page.params.token ?? '',
+					email,
+					fullName: name.trim(),
+					registrationId: init.registrationId,
+					opaqueRecord: finish.opaqueRecord,
+					wrappedMasterKey: finish.wrappedMasterKey,
+					masterKeyId: finish.masterKeyId,
+					opaqueParamsVersion: finish.opaqueParamsVersion,
+					publicKey: finish.publicKey,
+					encryptedPrivateKey: finish.encryptedPrivateKey,
+					enrollPersistentSession: false
+				},
+				init.accountId
+			);
 
 			const finalize = await keystore.opaqueFinalizeRegister({
 				operationId: start.operationId,
@@ -140,7 +143,7 @@
 			if (!finalize.ok) {
 				throw new Error(m.auth_invite_vault_failed());
 			}
-			auth.setSession(result.accessToken, result.expiresInSeconds, result.accountId);
+			auth.setSession(result.accessToken, result.expiresInSeconds, result.accountId, result.tokenType);
 			await auth.loadProfile(result.accountId);
 			await accounts.load();
 			const existing = accounts.byId(result.accountId);

@@ -27,16 +27,16 @@ const P = {
 	backupCodesRegenerate: '/v1/2fa/backup-codes/regenerate'
 } as const;
 
-export function verify2faTotp(req: {
-	pendingToken: string;
-	code: string;
-	enrollPersistentSession?: boolean;
-}) {
+export function verify2faTotp(
+	req: { pendingToken: string; code: string; enrollPersistentSession?: boolean },
+	dpopSlot?: string
+) {
 	return apiFetch<TwoFactorVerifyResponse>(P.totpVerify, {
 		method: 'POST',
 		body: req,
 		skipAuth: true,
-		headers: { 'X-Client': 'web' }
+		headers: { 'X-Client': 'web' },
+		dpopSlot
 	});
 }
 
@@ -48,29 +48,29 @@ export function init2faWebauthn(req: { pendingToken: string }) {
 	});
 }
 
-export function verify2faWebauthn(req: {
-	pendingToken: string;
-	credential: unknown;
-	enrollPersistentSession?: boolean;
-}) {
+export function verify2faWebauthn(
+	req: { pendingToken: string; credential: unknown; enrollPersistentSession?: boolean },
+	dpopSlot?: string
+) {
 	return apiFetch<TwoFactorVerifyResponse>(P.webauthnVerify, {
 		method: 'POST',
 		body: req,
 		skipAuth: true,
-		headers: { 'X-Client': 'web' }
+		headers: { 'X-Client': 'web' },
+		dpopSlot
 	});
 }
 
-export function verify2faBackupCode(req: {
-	pendingToken: string;
-	code: string;
-	enrollPersistentSession?: boolean;
-}) {
+export function verify2faBackupCode(
+	req: { pendingToken: string; code: string; enrollPersistentSession?: boolean },
+	dpopSlot?: string
+) {
 	return apiFetch<TwoFactorVerifyResponse>(P.backupCodeVerify, {
 		method: 'POST',
 		body: req,
 		skipAuth: true,
-		headers: { 'X-Client': 'web' }
+		headers: { 'X-Client': 'web' },
+		dpopSlot
 	});
 }
 

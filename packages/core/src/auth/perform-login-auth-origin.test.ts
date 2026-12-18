@@ -165,8 +165,8 @@ describe('an SRP account signing in on the auth origin', () => {
 		expect(api.logout).toHaveBeenCalledWith(ACCOUNT);
 		expect(order(api.logout)).toBeLessThan(order(keystore.opaqueStartAuth, 1));
 		expect(session.addSession).toHaveBeenCalledTimes(1);
-		expect(session.addSession).toHaveBeenCalledWith('opaque-token', 3600, ACCOUNT, undefined);
-		expect(session.setSession).toHaveBeenCalledWith('opaque-token', 3600, ACCOUNT);
+		expect(session.addSession).toHaveBeenCalledWith('opaque-token', 3600, ACCOUNT, undefined, 'Bearer');
+		expect(session.setSession).toHaveBeenCalledWith('opaque-token', 3600, ACCOUNT, 'Bearer');
 	});
 
 	it('asks for the second factor again before it finalizes', async () => {
