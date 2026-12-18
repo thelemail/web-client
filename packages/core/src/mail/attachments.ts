@@ -1,9 +1,9 @@
 import { browser } from '$app/env';
 import { platform } from '$platform';
 import { keystore } from '$core/keystore/keystore-client';
-import { apiUrl, blobRequestHeaders } from '$core/api/client';
+import { apiUrl, blobRequest } from '$core/api/client';
 import { aliasKeys } from '$core/stores/aliasKeys.svelte';
-import type { AttachmentFailureCode, AttachmentHeaderResponse } from '$core/keystore/protocol';
+import type { AttachmentDpop, AttachmentFailureCode, AttachmentHeaderResponse } from '$core/keystore/protocol';
 import type { DecryptedAttachmentHeader } from '$core/mail/attframe';
 import type { AttachmentDetail, BlobPointer } from '$core/api/types';
 import { b64ToHex } from '$core/keys/encode';
@@ -109,8 +109,9 @@ subscribeOnce();
 async function attachmentSource(
 	accountId: string,
 	pointer: BlobPointer
-): Promise<{ url: string; headers: Record<string, string> }> {
-	return { url: apiUrl(pointer.path), headers: await blobRequestHeaders(accountId) };
+): Promise<{ url: string; headers: Record<string, string>; dpop?: AttachmentDpop }> {
+	const url = apiUrl(pointer.path);
+	return { url, ...(await blobRequest(url, accountId)) };
 }
 
 async function withFreshPointer<T>(

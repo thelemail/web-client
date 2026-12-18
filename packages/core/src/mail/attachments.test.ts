@@ -13,7 +13,7 @@ vi.mock('$core/keystore/keystore-client', () => ({
 }));
 vi.mock('$core/api/client', () => ({
 	apiUrl: (path: string) => `https://api.test${path}`,
-	blobRequestHeaders: async () => ({ Authorization: 'Bearer tok' })
+	blobRequest: async () => ({ headers: { Authorization: 'Bearer tok' } })
 }));
 vi.mock('$core/stores/aliasKeys.svelte', () => ({
 	aliasKeys: { ready: vi.fn().mockResolvedValue(undefined), refresh: vi.fn() }

@@ -3,9 +3,10 @@ import { version } from '$app/env';
 import { platform } from '$platform';
 import { deviceId } from '$core/realtime/device';
 import type { Transport } from '$core/platform/types';
-import { ApiCallError, type ErrorEnvelope } from './types';
-import { recordServerDate } from './serverclock';
+import { ApiCallError, type ErrorEnvelope, type TokenType } from './types';
 import { clientUpdate } from '$core/stores/clientUpdate.svelte';
+import { attachmentDpop, dpopProof, nonceChallenge, observeResponse, schemeFor } from '$core/dpop/client';
+import type { AttachmentDpop } from '$core/keystore/protocol';
 
 let transport: Transport = platform.transport ?? ((url, init) => fetch(url, init));
 
@@ -16,6 +17,7 @@ export function registerTransport(t: Transport) {
 export interface AuthRouter {
 	currentAccountId(): string | null;
 	getAccessToken(accountId: string | null): string | null;
+	getTokenType?(accountId: string | null): TokenType | null;
 	ensureFreshToken?(accountId: string | null): Promise<void>;
 	isSessionLost?(accountId: string | null): boolean;
 	onUnauthorized(accountId: string | null): Promise<boolean>;
@@ -70,6 +72,7 @@ interface FetchOptions {
 	keepalive?: boolean;
 	csrf?: boolean;
 	withStatus?: boolean;
+	dpopSlot?: string;
 }
 
 export interface StatusResponse<T> {
@@ -130,25 +133,33 @@ export async function submissionUpload<T>(
 	body: Blob,
 	contentType: string,
 	opts: UploadOptions = {},
-	retried = false
+	retried = false,
+	nonced = false
 ): Promise<T> {
 	const base = PUBLIC_SUBMISSION_BASE_URL.replace(/\/$/, '');
 	if (!path.startsWith('/') || path.startsWith('//')) {
 		throw new Error('submission upload path must be relative to the submission origin');
 	}
 	const accountId = resolveAccountId(opts.accountId);
-	const headers = { 'Content-Type': contentType, ...(await authHeaders(accountId, true)) };
-	const resp = await platform.submissionUpload(base + path, body, headers, {
+	const url = base + path;
+	const headers: Record<string, string> = {
+		'Content-Type': contentType,
+		...(await authHeaders({ accountId, withAuth: true, htm: 'PUT', url }))
+	};
+	const resp = await platform.submissionUpload(url, body, headers, {
 		signal: opts.signal,
 		onProgress: opts.onProgress
 	});
-	recordServerDate(resp.headers.get('date'));
+	observeResponse(url, resp.headers);
 	const parsed = (resp.headers.get('content-type') ?? '').includes('application/json')
 		? await resp.json()
 		: null;
 	if (resp.ok) return parsed as T;
+	if (!nonced && headers.DPoP && nonceChallenge(resp.status, resp.headers, (parsed as ErrorEnvelope)?.error?.code)) {
+		return submissionUpload<T>(path, body, contentType, opts, retried, true);
+	}
 	if (resp.status === 401 && !retried && authRouter && (await authRouter.onUnauthorized(accountId))) {
-		return submissionUpload<T>(path, body, contentType, opts, true);
+		return submissionUpload<T>(path, body, contentType, opts, true, nonced);
 	}
 	noteErrorCode(resp.status, (parsed as ErrorEnvelope)?.error?.code);
 	throw new ApiCallError(
@@ -163,14 +174,39 @@ function resolveAccountId(explicit: string | undefined): string | null {
 	return authRouter?.currentAccountId() ?? null;
 }
 
-async function authHeaders(accountId: string | null, withAuth: boolean): Promise<Record<string, string>> {
+interface AuthRequest {
+	accountId: string | null;
+	withAuth: boolean;
+	htm: string;
+	url: string;
+	dpopSlot?: string | null;
+}
+
+interface Credentials {
+	headers: Record<string, string>;
+	token: string | null;
+	slot: string | null;
+}
+
+async function credentials(req: AuthRequest): Promise<Credentials> {
 	const headers: Record<string, string> = { 'X-Device-Id': deviceId(), 'X-Client-Version': version };
-	if (accountId) headers['X-Account-Id'] = accountId;
-	if (withAuth && authRouter) {
-		if (authRouter.isSessionLost?.(accountId)) throw new ApiCallError(401, null, 'HTTP 401');
-		await authRouter.ensureFreshToken?.(accountId);
-		const token = authRouter.getAccessToken(accountId);
-		if (token) headers['Authorization'] = `Bearer ${token}`;
+	if (req.accountId) headers['X-Account-Id'] = req.accountId;
+	let token: string | null = null;
+	if (req.withAuth && authRouter) {
+		if (authRouter.isSessionLost?.(req.accountId)) throw new ApiCallError(401, null, 'HTTP 401');
+		await authRouter.ensureFreshToken?.(req.accountId);
+		token = authRouter.getAccessToken(req.accountId);
+		if (token) headers['Authorization'] = `${schemeFor(authRouter.getTokenType?.(req.accountId))} ${token}`;
+	}
+	const slot = req.dpopSlot ?? (req.withAuth ? req.accountId : null);
+	return { headers, token, slot };
+}
+
+async function authHeaders(req: AuthRequest): Promise<Record<string, string>> {
+	const { headers, token, slot } = await credentials(req);
+	if (slot) {
+		const proof = await dpopProof(slot, req.htm, req.url, token);
+		if (proof) headers['DPoP'] = proof;
 	}
 	return headers;
 }
@@ -182,8 +218,15 @@ export function apiUrl(path: string): string {
 	return PUBLIC_API_BASE_URL.replace(/\/$/, '') + path;
 }
 
-export function blobRequestHeaders(accountId?: string): Promise<Record<string, string>> {
-	return authHeaders(resolveAccountId(accountId), true);
+export interface BlobRequest {
+	headers: Record<string, string>;
+	dpop?: AttachmentDpop;
+}
+
+export async function blobRequest(url: string, accountId?: string): Promise<BlobRequest> {
+	const { headers, token, slot } = await credentials({ accountId: resolveAccountId(accountId), withAuth: true, htm: 'GET', url });
+	const dpop = slot ? await attachmentDpop(slot, url, token) : undefined;
+	return dpop ? { headers, dpop } : { headers };
 }
 
 function noteErrorCode(status: number, code: string | undefined) {
@@ -203,18 +246,22 @@ export interface BlobFetchOptions {
 	signal?: AbortSignal;
 }
 
-export async function apiBlobFetch(path: string, opts: BlobFetchOptions = {}, retried = false): Promise<Response> {
+export async function apiBlobFetch(path: string, opts: BlobFetchOptions = {}, retried = false, nonced = false): Promise<Response> {
 	const accountId = resolveAccountId(opts.accountId);
-	const headers = await authHeaders(accountId, true);
+	const url = apiUrl(path);
+	const headers = await authHeaders({ accountId, withAuth: true, htm: 'GET', url });
 	const resp = await transport(
-		apiUrl(path),
+		url,
 		{ method: 'GET', credentials: 'include', headers, signal: opts.signal },
 		'api'
 	);
-	recordServerDate(resp.headers.get('date'));
+	observeResponse(url, resp.headers);
 	if (resp.ok) return resp;
+	if (!nonced && headers.DPoP && nonceChallenge(resp.status, resp.headers)) {
+		return apiBlobFetch(path, opts, retried, true);
+	}
 	if (resp.status === 401 && !retried && authRouter && (await authRouter.onUnauthorized(accountId))) {
-		return apiBlobFetch(path, opts, true);
+		return apiBlobFetch(path, opts, true, nonced);
 	}
 	throw await errorFrom(resp);
 }
@@ -226,18 +273,32 @@ export interface RawRequest {
 	headers?: Record<string, string>;
 }
 
-export async function apiRawFetch(path: string, request: RawRequest, opts: BlobFetchOptions = {}, retried = false): Promise<Response> {
+export async function apiRawFetch(
+	path: string,
+	request: RawRequest,
+	opts: BlobFetchOptions = {},
+	retried = false,
+	nonced = false
+): Promise<Response> {
 	const accountId = resolveAccountId(opts.accountId);
-	const headers = { ...request.headers, 'Content-Type': request.contentType, ...(await authHeaders(accountId, true)) };
+	const url = apiUrl(path);
+	const headers: Record<string, string> = {
+		...request.headers,
+		'Content-Type': request.contentType,
+		...(await authHeaders({ accountId, withAuth: true, htm: request.method, url }))
+	};
 	const resp = await transport(
-		apiUrl(path),
+		url,
 		{ method: request.method, credentials: 'include', headers, body: request.body, signal: opts.signal },
 		'api'
 	);
-	recordServerDate(resp.headers.get('date'));
+	observeResponse(url, resp.headers);
 	if (resp.ok) return resp;
+	if (!nonced && headers.DPoP && nonceChallenge(resp.status, resp.headers)) {
+		return apiRawFetch(path, request, opts, retried, true);
+	}
 	if (resp.status === 401 && !retried && authRouter && (await authRouter.onUnauthorized(accountId))) {
-		return apiRawFetch(path, request, opts, true);
+		return apiRawFetch(path, request, opts, true, nonced);
 	}
 	throw await errorFrom(resp);
 }
@@ -270,17 +331,22 @@ export async function apiBlobPut(path: string, body: Blob, opts: UploadOptions =
 	const accountId = resolveAccountId(opts.accountId);
 	const url = apiUrl(path);
 	let refreshed = false;
+	let nonced = false;
 	for (let attempt = 0; ; attempt++) {
-		const headers = {
+		const headers: Record<string, string> = {
 			'Content-Type': 'application/octet-stream',
-			...(await authHeaders(accountId, true))
+			...(await authHeaders({ accountId, withAuth: true, htm: 'PUT', url }))
 		};
 		const resp = await platform.blobPut(url, body, headers, {
 			signal: opts.signal,
 			onProgress: opts.onProgress
 		});
-		recordServerDate(resp.headers.get('date'));
+		observeResponse(url, resp.headers);
 		if (resp.ok) return;
+		if (!nonced && headers.DPoP && nonceChallenge(resp.status, resp.headers)) {
+			nonced = true;
+			continue;
+		}
 		if (resp.status === 401 && !refreshed && authRouter && (await authRouter.onUnauthorized(accountId))) {
 			refreshed = true;
 			continue;
@@ -297,7 +363,8 @@ async function doFetch<T>(
 	path: string,
 	opts: FetchOptions,
 	retried: boolean,
-	reauthed: boolean
+	reauthed: boolean,
+	nonced = false
 ): Promise<T> {
 	const base = (opts.baseUrl ?? PUBLIC_API_BASE_URL).replace(/\/$/, '');
 	const url = base + path;
@@ -313,13 +380,22 @@ async function doFetch<T>(
 	}
 	if (opts.keepalive) init.keepalive = true;
 	const accountId = resolveAccountId(opts.accountId);
-	Object.assign(headers, await authHeaders(accountId, !opts.skipAuth));
+	Object.assign(
+		headers,
+		await authHeaders({
+			accountId,
+			withAuth: !opts.skipAuth,
+			htm: init.method as string,
+			url,
+			dpopSlot: opts.dpopSlot ?? (opts.skipAuth ? opts.accountId : undefined)
+		})
+	);
 	const csrf = opts.csrf && accountId ? csrfTokens.get(accountId) : undefined;
 	if (csrf) headers['X-CSRF-Token'] = csrf;
 
 	const kind = base === PUBLIC_SUBMISSION_BASE_URL.replace(/\/$/, '') ? 'submission' : 'api';
 	const resp = await transport(url, init, kind);
-	recordServerDate(resp.headers.get('date'));
+	observeResponse(url, resp.headers);
 	if (resp.status === 204) {
 		return (opts.withStatus ? { status: 204, body: undefined, retryAfterSeconds: null } : undefined) as T;
 	}
@@ -328,6 +404,10 @@ async function doFetch<T>(
 	if (resp.ok) {
 		if (opts.withStatus) return { status: resp.status, body, retryAfterSeconds: retryAfterOf(resp, body) } as T;
 		return body as T;
+	}
+	const code = (body as ErrorEnvelope)?.error?.code;
+	if (!nonced && headers['DPoP'] && nonceChallenge(resp.status, resp.headers, code)) {
+		return doFetch<T>(path, opts, retried, reauthed, true);
 	}
 	if (
 		resp.status === 401 &&
@@ -338,10 +418,9 @@ async function doFetch<T>(
 	) {
 		const refreshed = await authRouter.onUnauthorized(accountId);
 		if (refreshed) {
-			return doFetch<T>(path, opts, true, reauthed);
+			return doFetch<T>(path, opts, true, reauthed, nonced);
 		}
 	}
-	const code = (body as ErrorEnvelope)?.error?.code;
 	if (
 		code === 'reauthentication_required' &&
 		!reauthed &&
@@ -351,7 +430,7 @@ async function doFetch<T>(
 		reauthHandler &&
 		(await reauthHandler(accountId))
 	) {
-		return doFetch<T>(path, opts, retried, true);
+		return doFetch<T>(path, opts, retried, true, nonced);
 	}
 	if (code === 'step_up_grant_required' && !opts.headers?.[STEP_UP_GRANT_HEADER] && accountId) {
 		const { grant } = await doFetch<{ grant: string }>(
@@ -372,7 +451,8 @@ async function doFetch<T>(
 			path,
 			{ ...opts, headers: { ...opts.headers, [STEP_UP_GRANT_HEADER]: grant } },
 			retried,
-			reauthed
+			reauthed,
+			nonced
 		);
 	}
 	noteErrorCode(resp.status, code);
