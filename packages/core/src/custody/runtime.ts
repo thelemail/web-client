@@ -93,7 +93,8 @@ export function custodyDeps(lock: CustodyDeps['lock'] = tryLock): CustodyDeps {
 		session: {
 			enrolled: (accountId) => auth.authOriginEnrolledFor(accountId) && auth.recoveryEnabledFor(accountId) === true,
 			hostBound: (accountId) => accounts.byId(accountId)?.sessionOrigin === 'host',
-			adopt: (accountId, grant) => auth.adoptHostSession(accountId, grant.accessToken, grant.expiresIn, grant.csrfToken),
+			adopt: (accountId, grant) =>
+				auth.adoptHostSession(accountId, grant.accessToken, grant.expiresIn, grant.csrfToken, grant.tokenType),
 			reopen: async (accountId) => {
 				await auth.syncVaultStatus();
 				await auth.ensureVaultUnlocked(accountId);

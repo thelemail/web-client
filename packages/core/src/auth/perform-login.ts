@@ -18,8 +18,10 @@ import {
 	ApiCallError,
 	type LoginInitResponse,
 	type LoginSessionGrant,
+	type TokenType,
 	type TwoFactorMethod
 } from '$core/api/types';
+import { adoptDpopKey, forgetDpopKey, pendingDpopSlot } from '$core/dpop/client';
 import { isRestartableLoginProofError, solveProof } from '$core/auth/proof-of-work';
 import { getAssertion } from '$core/auth/webauthn';
 import { csrfStore } from '$core/api/client';
@@ -54,6 +56,7 @@ export interface PendingTwoFactorLogin {
 	srpSalt?: string;
 	opaqueOperationId?: string;
 	password?: string;
+	dpopSlot?: string;
 }
 
 export type PerformLoginOutcome =
@@ -200,6 +203,7 @@ async function tryOpaqueLogin(
 ): Promise<PerformLoginOutcome | null> {
 	signal?.throwIfAborted();
 	const start = await keystore.opaqueStartAuth({ password, email });
+	const dpopSlot = pendingDpopSlot();
 	try {
 		signal?.throwIfAborted();
 		const init = await loginInit({ email, ke1: start.ke1 });
@@ -219,12 +223,15 @@ async function tryOpaqueLogin(
 		}
 
 		signal?.throwIfAborted();
-		const complete = await loginComplete({
-			challengeId: init.challengeId,
-			ke3: finish.ke3,
-			enrollPersistentSession: rememberMe,
-			proof
-		});
+		const complete = await loginComplete(
+			{
+				challengeId: init.challengeId,
+				ke3: finish.ke3,
+				enrollPersistentSession: rememberMe,
+				proof
+			},
+			dpopSlot
+		);
 		signal?.throwIfAborted();
 
 		if (complete.twoFactor) {
@@ -236,15 +243,17 @@ async function tryOpaqueLogin(
 					email,
 					rememberMe,
 					expiresAt: Date.now() + complete.twoFactor.expiresInSeconds * 1000,
-					opaqueOperationId: start.operationId
+					opaqueOperationId: start.operationId,
+					dpopSlot
 				}
 			};
 		}
 
-		const result = await finishOpaqueLogin(complete, start.operationId, email, rememberMe);
+		const result = await finishOpaqueLogin(complete, start.operationId, email, rememberMe, dpopSlot);
 		return { status: 'complete', result };
 	} catch (err) {
 		await abandonOpaqueOperation(start.operationId);
+		await forgetDpopKey(dpopSlot);
 		throw err;
 	}
 }
@@ -306,19 +315,24 @@ async function attemptLogin(input: PerformLoginInput): Promise<PerformLoginOutco
 		serverPublicEphemeral: init.serverPublicEphemeral as string
 	});
 
+	const dpopSlot = pendingDpopSlot();
 	let complete: Awaited<ReturnType<typeof loginComplete>>;
 	try {
 		input.signal?.throwIfAborted();
-		complete = await loginComplete({
-			challengeId: init.challengeId,
-			clientPublicEphemeral: proofs.clientPublicEphemeral,
-			clientProof: proofs.clientProof,
-			enrollPersistentSession: rememberMe,
-			proof
-		});
+		complete = await loginComplete(
+			{
+				challengeId: init.challengeId,
+				clientPublicEphemeral: proofs.clientPublicEphemeral,
+				clientProof: proofs.clientProof,
+				enrollPersistentSession: rememberMe,
+				proof
+			},
+			dpopSlot
+		);
 		input.signal?.throwIfAborted();
 	} catch (err) {
 		await abandonSrpLogin();
+		await forgetDpopKey(dpopSlot);
 		throw err;
 	}
 
@@ -326,6 +340,7 @@ async function attemptLogin(input: PerformLoginInput): Promise<PerformLoginOutco
 	if (!verified.ok) {
 		password = '';
 		await abandonSrpLogin();
+		await forgetDpopKey(dpopSlot);
 		console.error('login: server proof verification failed', verified.code);
 		throw new Error(
 			verified.code === 'no_pending_login'
@@ -346,13 +361,14 @@ async function attemptLogin(input: PerformLoginInput): Promise<PerformLoginOutco
 				rememberMe,
 				expiresAt: Date.now() + complete.twoFactor.expiresInSeconds * 1000,
 				srpSalt: init.salt,
-				password: pendingPassword
+				password: pendingPassword,
+				dpopSlot
 			}
 		};
 	}
 
 	try {
-		return await finishLogin(complete, email, init.salt as string, rememberMe, password);
+		return await finishLogin(complete, email, init.salt as string, rememberMe, password, dpopSlot);
 	} finally {
 		password = '';
 	}
@@ -362,7 +378,8 @@ async function finishOpaqueLogin(
 	grant: Partial<LoginSessionGrant>,
 	operationId: string,
 	email: string,
-	rememberMe: boolean
+	rememberMe: boolean,
+	dpopSlot: string | undefined
 ): Promise<PerformLoginResult> {
 	if (
 		!grant.accountId ||
@@ -372,9 +389,11 @@ async function finishOpaqueLogin(
 		!grant.wrappedMasterKey ||
 		!grant.masterKeyId
 	) {
+		if (dpopSlot) await forgetDpopKey(dpopSlot);
 		throw new Error(m.auth_login_unexpected_response());
 	}
-	auth.addSession(grant.accessToken, grant.expiresInSeconds, grant.accountId, grant.csrfToken);
+	if (dpopSlot) await adoptDpopKey(dpopSlot, grant.accountId);
+	auth.addSession(grant.accessToken, grant.expiresInSeconds, grant.accountId, grant.csrfToken, grant.tokenType);
 	const unlock = await keystore.opaqueCompleteLoginUnlock({
 		operationId,
 		accountId: grant.accountId,
@@ -412,7 +431,7 @@ async function finishOpaqueLogin(
 		}
 	}
 
-	return finishLoginSession(grant.accountId, grant.accessToken, grant.expiresInSeconds, email);
+	return finishLoginSession(grant.accountId, grant.accessToken, grant.expiresInSeconds, email, grant.tokenType);
 }
 
 function unlockFailure(code: string): Error {
@@ -469,7 +488,8 @@ async function finishLogin(
 	email: string,
 	srpSalt: string,
 	rememberMe: boolean,
-	password: string
+	password: string,
+	dpopSlot: string | undefined
 ): Promise<PerformLoginOutcome> {
 	if (
 		!grant.accountId ||
@@ -478,10 +498,12 @@ async function finishLogin(
 		!grant.encryptedPrivateKey ||
 		!grant.keySalt
 	) {
+		if (dpopSlot) await forgetDpopKey(dpopSlot);
 		throw new Error(m.auth_login_unexpected_response());
 	}
+	if (dpopSlot) await adoptDpopKey(dpopSlot, grant.accountId);
 	if (isAuthOrigin) return upgradeAtAuth(grant, grant.accountId, email, srpSalt, rememberMe, password);
-	auth.addSession(grant.accessToken, grant.expiresInSeconds, grant.accountId, grant.csrfToken);
+	auth.addSession(grant.accessToken, grant.expiresInSeconds, grant.accountId, grant.csrfToken, grant.tokenType);
 	const unlock = await keystore.completeLoginUnlock({
 		accountId: grant.accountId,
 		encryptedPrivateKey: grant.encryptedPrivateKey,
@@ -502,7 +524,7 @@ async function finishLogin(
 	}
 
 	void stageMigrationIfGranted(grant, grant.accountId, password);
-	const result = await finishLoginSession(grant.accountId, grant.accessToken, grant.expiresInSeconds, email);
+	const result = await finishLoginSession(grant.accountId, grant.accessToken, grant.expiresInSeconds, email, grant.tokenType);
 	return { status: 'complete', result };
 }
 
@@ -510,9 +532,10 @@ async function finishLoginSession(
 	accountId: string,
 	accessToken: string,
 	expiresInSeconds: number,
-	email: string
+	email: string,
+	tokenType: TokenType | undefined
 ): Promise<PerformLoginResult> {
-	auth.setSession(accessToken, expiresInSeconds, accountId);
+	auth.setSession(accessToken, expiresInSeconds, accountId, tokenType);
 	await auth.loadProfile();
 	await accounts.load();
 	email = auth.email ?? email;
@@ -531,21 +554,23 @@ async function finishLoginSession(
 	return { accountId, slot };
 }
 
-function classifyTwoFactorError(err: unknown): never {
+async function classifyTwoFactorError(err: unknown, pending: PendingTwoFactorLogin): Promise<never> {
 	if (err instanceof ApiCallError) {
 		if (err.status === 401) {
 			throw new TwoFactorRejectedError();
 		}
 		if (err.status === 404 || err.status === 410) {
+			if (pending.dpopSlot) await forgetDpopKey(pending.dpopSlot);
 			throw new TwoFactorExpiredError();
 		}
 	}
 	throw err;
 }
 
-function assertSessionGrant(res: unknown): Partial<LoginSessionGrant> {
+async function assertSessionGrant(res: unknown, pending: PendingTwoFactorLogin): Promise<Partial<LoginSessionGrant>> {
 	const grant = res as Partial<LoginSessionGrant>;
 	if (!grant.accessToken || !grant.accountId || !grant.encryptedPrivateKey) {
+		if (pending.dpopSlot) await forgetDpopKey(pending.dpopSlot);
 		throw new Error(m.auth_login_unexpected_response());
 	}
 	return grant;
@@ -557,14 +582,27 @@ async function finishPendingLogin(
 ): Promise<PerformLoginOutcome> {
 	if (pending.opaqueOperationId) {
 		try {
-			const result = await finishOpaqueLogin(grant, pending.opaqueOperationId, pending.email, pending.rememberMe);
+			const result = await finishOpaqueLogin(
+				grant,
+				pending.opaqueOperationId,
+				pending.email,
+				pending.rememberMe,
+				pending.dpopSlot
+			);
 			return { status: 'complete', result };
 		} catch (err) {
 			await abandonOpaqueOperation(pending.opaqueOperationId);
 			throw err;
 		}
 	}
-	return finishLogin(grant, pending.email, pending.srpSalt as string, pending.rememberMe, pending.password ?? '');
+	return finishLogin(
+		grant,
+		pending.email,
+		pending.srpSalt as string,
+		pending.rememberMe,
+		pending.password ?? '',
+		pending.dpopSlot
+	);
 }
 
 export async function submitTwoFactorTotp(
@@ -573,15 +611,18 @@ export async function submitTwoFactorTotp(
 ): Promise<PerformLoginOutcome> {
 	let res;
 	try {
-		res = await verify2faTotp({
-			pendingToken: pending.pendingToken,
-			code,
-			enrollPersistentSession: pending.rememberMe
-		});
+		res = await verify2faTotp(
+			{
+				pendingToken: pending.pendingToken,
+				code,
+				enrollPersistentSession: pending.rememberMe
+			},
+			pending.dpopSlot
+		);
 	} catch (err) {
-		classifyTwoFactorError(err);
+		await classifyTwoFactorError(err, pending);
 	}
-	return finishPendingLogin(assertSessionGrant(res), pending);
+	return finishPendingLogin(await assertSessionGrant(res, pending), pending);
 }
 
 export async function submitTwoFactorBackupCode(
@@ -590,15 +631,18 @@ export async function submitTwoFactorBackupCode(
 ): Promise<PerformLoginOutcome> {
 	let res;
 	try {
-		res = await verify2faBackupCode({
-			pendingToken: pending.pendingToken,
-			code,
-			enrollPersistentSession: pending.rememberMe
-		});
+		res = await verify2faBackupCode(
+			{
+				pendingToken: pending.pendingToken,
+				code,
+				enrollPersistentSession: pending.rememberMe
+			},
+			pending.dpopSlot
+		);
 	} catch (err) {
-		classifyTwoFactorError(err);
+		await classifyTwoFactorError(err, pending);
 	}
-	return finishPendingLogin(assertSessionGrant(res), pending);
+	return finishPendingLogin(await assertSessionGrant(res, pending), pending);
 }
 
 export async function submitTwoFactorWebauthn(
@@ -608,23 +652,27 @@ export async function submitTwoFactorWebauthn(
 	try {
 		options = await init2faWebauthn({ pendingToken: pending.pendingToken });
 	} catch (err) {
-		classifyTwoFactorError(err);
+		await classifyTwoFactorError(err, pending);
 	}
 	const credential = await getAssertion(options);
 	let res;
 	try {
-		res = await verify2faWebauthn({
-			pendingToken: pending.pendingToken,
-			credential,
-			enrollPersistentSession: pending.rememberMe
-		});
+		res = await verify2faWebauthn(
+			{
+				pendingToken: pending.pendingToken,
+				credential,
+				enrollPersistentSession: pending.rememberMe
+			},
+			pending.dpopSlot
+		);
 	} catch (err) {
-		classifyTwoFactorError(err);
+		await classifyTwoFactorError(err, pending);
 	}
-	return finishPendingLogin(assertSessionGrant(res), pending);
+	return finishPendingLogin(await assertSessionGrant(res, pending), pending);
 }
 
 export async function abandonTwoFactorLogin(pending: PendingTwoFactorLogin): Promise<void> {
+	if (pending.dpopSlot) await forgetDpopKey(pending.dpopSlot);
 	if (pending.opaqueOperationId) {
 		await abandonOpaqueOperation(pending.opaqueOperationId);
 		return;

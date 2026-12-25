@@ -116,12 +116,13 @@ export function loginInit(req: LoginInitRequest) {
 	});
 }
 
-export function loginComplete(req: LoginCompleteRequest) {
+export function loginComplete(req: LoginCompleteRequest, dpopSlot?: string) {
 	return apiFetch<LoginCompleteResponse>('/v1/auth/login/complete', {
 		method: 'POST',
 		body: req,
 		skipAuth: true,
-		headers: { 'X-Client': 'web' }
+		headers: { 'X-Client': 'web' },
+		dpopSlot
 	});
 }
 

@@ -8,6 +8,8 @@ export type ErrorCode =
 	| 'scanner_unavailable'
 	| 'payload_too_large'
 	| 'invalid_credentials'
+	| 'invalid_dpop_proof'
+	| 'use_dpop_nonce'
 	| 'rate_limited'
 	| 'server_busy'
 	| 'unsupported_parameters'
@@ -1077,9 +1079,11 @@ export interface TwoFactorPending {
 	methods: TwoFactorMethod[];
 }
 
+export type TokenType = 'DPoP' | 'Bearer';
+
 export interface LoginSessionGrant {
 	accessToken: string;
-	tokenType: 'Bearer';
+	tokenType: TokenType;
 	expiresInSeconds: number;
 	accountId: string;
 	csrfToken?: string;
@@ -1293,7 +1297,7 @@ export interface PersistentHalfResponse {
 
 export interface RefreshResponse {
 	accessToken: string;
-	tokenType: 'Bearer';
+	tokenType: TokenType;
 	expiresInSeconds: number;
 	accountId: string;
 	csrfToken?: string;

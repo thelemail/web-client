@@ -33,5 +33,10 @@ export const platform: Platform = {
 			type: 'module',
 			name: 'thelemail-auth-keystore'
 		}),
+	spawnDpop: () =>
+		new Worker(new URL('../../dpop/dpop-worker.ts', import.meta.url), {
+			type: 'module',
+			name: 'thelemail-auth-dpop'
+		}),
 	vaultDeviceKeys: createVaultDeviceKeys()
 };

@@ -11,9 +11,10 @@ import type { StoredBundle } from '$core/keystore/productkeys/read';
 import { currentProduct, productTarget } from '$core/products';
 import { accounts } from '$core/stores/accounts.svelte';
 import { auth } from '$core/stores/auth.svelte';
-import type { AcknowledgementResponse, RedemptionResponse } from './api';
+import { adoptDpopKey, forgetDpopKey } from '$core/dpop/client';
+import type { AcknowledgementResponse, HostToken } from './api';
 import { acknowledge, adoption, bootstrap, cancel, productBundle, productKeys, redeem } from './api';
-import { HANDOFF_TAB_PREFIX, HandoffError, safeRoute } from './begin';
+import { HANDOFF_TAB_PREFIX, HandoffError, handoffDpopSlot, safeRoute } from './begin';
 import { decodeSlots, layoutWith, parseSlot, type SlotMap } from './slots';
 
 export interface CompletedHandoff {
@@ -67,14 +68,14 @@ function parseFragment(fragment: string): CallbackFragment {
 	return { code, state, requestId, iss, slot: parseSlot(p.get('slot')), slots: decodeSlots(p.get('slots')), route: route && safeRoute(route) === route ? route : null };
 }
 
-async function loadKeys(token: string) {
+async function loadKeys(dpopSlot: string, token: HostToken) {
 	const product = currentProduct as 'app' | 'calendar';
-	const view = await productKeys(product, token);
+	const view = await productKeys(product, dpopSlot, token);
 	if (!view.head?.authoritySignature || !view.authorityKey || !view.identityManifest) throw new HandoffError('incomplete');
 	const record = b64decode(view.identityManifest.record);
 	const bundles: StoredBundle[] = [];
 	for (const ref of parseIdentityManifest(record).bundles) {
-		const got = await productBundle(product, ref.bundleId, ref.revision, token);
+		const got = await productBundle(product, ref.bundleId, ref.revision, dpopSlot, token);
 		bundles.push({ bundleId: ref.bundleId, revision: ref.revision, bundle: b64decode(got.bundle) });
 	}
 	return {
@@ -85,14 +86,20 @@ async function loadKeys(token: string) {
 	};
 }
 
-async function acknowledged(rec: HandoffRecord, red: RedemptionResponse, body: { envelopeDigest: string; identityManifestHash: string }, deadline: number): Promise<AcknowledgementResponse> {
+async function acknowledged(
+	rec: HandoffRecord,
+	dpopSlot: string,
+	token: HostToken,
+	body: { envelopeDigest: string; identityManifestHash: string },
+	deadline: number
+): Promise<AcknowledgementResponse> {
 	try {
-		return await withRetry(deadline, () => acknowledge(rec.requestId, red.accessToken, body));
+		return await withRetry(deadline, () => acknowledge(rec.requestId, dpopSlot, token, body));
 	} catch (err) {
 		if (!transient(err)) throw err;
-		const status = await withRetry(deadline, () => adoption(rec.requestId, red.accessToken));
+		const status = await withRetry(deadline, () => adoption(rec.requestId, dpopSlot, token));
 		if (status.status !== 'acknowledged' || !status.active) throw err;
-		return withRetry(deadline, () => acknowledge(rec.requestId, red.accessToken, body));
+		return withRetry(deadline, () => acknowledge(rec.requestId, dpopSlot, token, body));
 	}
 }
 
@@ -107,14 +114,24 @@ export async function completeHandoff(fragment: string): Promise<CompletedHandof
 	const { code, state, requestId, iss, slot: authSlot, slots: authSlots, route: authRoute } = parseFragment(fragment);
 	if (!authTarget || iss !== authTarget.origin) throw new HandoffError('issuer');
 	if (sessionStorage.getItem(HANDOFF_TAB_PREFIX + requestId) !== state) throw new HandoffError('restart');
-	const rec = await getRequest(requestId);
-	if (!rec || rec.state !== state || rec.expiresAt * 1000 + 360_000 < Date.now()) throw new HandoffError('restart');
-
-	const { csrfToken } = await bootstrap();
+	const dpopSlot = handoffDpopSlot(state);
 	const deadline = Date.now() + 300_000;
-	const red = await withRetry(deadline, () =>
-		redeem({ requestId, code, state, verifier: rec.verifier, remember: rec.remember }, csrfToken)
-	);
+	let rec: HandoffRecord;
+	let csrfToken: string;
+	let red: Awaited<ReturnType<typeof redeem>>;
+	try {
+		const stored = await getRequest(requestId);
+		if (!stored || stored.state !== state || stored.expiresAt * 1000 + 360_000 < Date.now()) throw new HandoffError('restart');
+		rec = stored;
+		({ csrfToken } = await bootstrap());
+		red = await withRetry(deadline, () =>
+			redeem(dpopSlot, { requestId, code, state, verifier: stored.verifier, remember: stored.remember }, csrfToken)
+		);
+	} catch (err) {
+		await forgetDpopKey(dpopSlot);
+		throw err;
+	}
+	const token: HostToken = { accessToken: red.accessToken, tokenType: red.tokenType };
 	let adopted = false;
 	try {
 		if (rec.expectedAccountId && red.accountId !== rec.expectedAccountId) throw new HandoffError('account');
@@ -140,7 +157,7 @@ export async function completeHandoff(fragment: string): Promise<CompletedHandof
 				receiverKeyDigest: await sha256(rec.receiverPublicKey),
 				stateHash: await sha256(fromB64url(state))
 			},
-			keys: await loadKeys(red.accessToken),
+			keys: await loadKeys(dpopSlot, token),
 			serverHalf: red.serverHalf
 		});
 		sharedSecret.fill(0);
@@ -148,7 +165,8 @@ export async function completeHandoff(fragment: string): Promise<CompletedHandof
 		adopted = true;
 		const ack = await acknowledged(
 			rec,
-			red,
+			dpopSlot,
+			token,
 			{ envelopeDigest: b64url(result.envelopeDigest), identityManifestHash: b64url(result.manifestHash) },
 			Math.min(adoptBy, deadline)
 		);
@@ -168,7 +186,8 @@ export async function completeHandoff(fragment: string): Promise<CompletedHandof
 		};
 		if (layout) await accounts.alignSlots(layout, record);
 		else await accounts.upsert(record);
-		auth.addSession(red.accessToken, red.expiresIn, red.accountId, ack.csrfToken);
+		await adoptDpopKey(dpopSlot, red.accountId);
+		auth.addSession(red.accessToken, red.expiresIn, red.accountId, ack.csrfToken, red.tokenType);
 		if (currentProduct === 'calendar' && existing?.sessionOrigin !== 'host') await startCalendarFresh(red.accountId);
 		await deleteRequest(requestId).catch(() => undefined);
 		sessionStorage.removeItem(HANDOFF_TAB_PREFIX + requestId);
@@ -176,6 +195,7 @@ export async function completeHandoff(fragment: string): Promise<CompletedHandof
 	} catch (err) {
 		if (adopted) await keystore.discardHandoff({ accountId: red.accountId, requestId }).catch(() => undefined);
 		await cancel(requestId, csrfToken).catch(() => undefined);
+		await forgetDpopKey(dpopSlot);
 		await deleteRequest(requestId).catch(() => undefined);
 		sessionStorage.removeItem(HANDOFF_TAB_PREFIX + requestId);
 		throw err;
