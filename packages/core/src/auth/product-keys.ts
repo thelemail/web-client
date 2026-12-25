@@ -344,9 +344,14 @@ async function succeed(accountId: string, state: CryptoStateResponse, events: Ui
 
 const advancing = new Map<string, Promise<Committed | null>>();
 
-function current(accountId: string, state: CryptoStateResponse, events: Uint8Array[], wait: boolean): Promise<Committed | null> {
+async function current(accountId: string, state: CryptoStateResponse, events: Uint8Array[], wait: boolean): Promise<Committed | null> {
 	const running = advancing.get(accountId);
-	if (running) return running.then(() => null);
+	if (running) {
+		if (!wait) return null;
+		await running;
+		const latest = await loadSettled(accountId);
+		return current(accountId, latest.state, latest.events, wait);
+	}
 	const next = advance(accountId, state, events, wait).finally(() => advancing.delete(accountId));
 	advancing.set(accountId, next);
 	return next;

@@ -28,7 +28,7 @@ import { buildConversion, stripUserIds } from '$core/keystore/productkeys/conver
 import { b64encode, keyId, sha256 } from '$core/keystore/productkeys/encoding';
 import { parseIdentityManifest } from '$core/keystore/productkeys/manifests';
 import { fingerprintBytes } from '$core/keystore/productkeys/pgp';
-import { ensureConverted, headDrift } from './product-keys';
+import { ensureConverted, ensureProductKeys, headDrift } from './product-keys';
 
 const accountId = '5d2a8f3e-1c4b-4e7a-9f60-3b8d2c1e0a47';
 const aliasId = '8b9c0d1e-2f3a-4b4c-9d6e-7f8091a2b3c4';
@@ -174,5 +174,24 @@ describe('ensureConverted with an active head', () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		expect(await ensureConverted(accountId)).toBe(true);
 		expect(api.activateCryptoHead).not.toHaveBeenCalled();
+	});
+
+	it('checks again for a change made while another head was being published', async () => {
+		api.getCryptoState.mockResolvedValue(state({ scope: { authEpoch: 3 } }));
+		const output = { secretBundles: [], productBundles: [], identityManifests: [], dataManifests: [], activation: { head: new Uint8Array([1]), mac: new Uint8Array([2]), authoritySignature: new Uint8Array([3]), delegations: [] } };
+		keystore.prepareSuccessorHead.mockResolvedValue({ ok: true, output });
+		const published = Promise.withResolvers<void>();
+		api.activateCryptoHead.mockReturnValueOnce(published.promise).mockResolvedValue(undefined);
+		const first = ensureProductKeys(accountId).catch(() => undefined);
+		await vi.waitFor(() => expect(api.activateCryptoHead).toHaveBeenCalledTimes(1));
+
+		api.getCryptoState.mockResolvedValue(state({ scope: { authEpoch: 4 } }));
+		const second = ensureProductKeys(accountId).catch(() => undefined);
+		expect(await ensureConverted(accountId)).toBe(true);
+		expect(keystore.prepareSuccessorHead).toHaveBeenCalledTimes(1);
+
+		published.resolve();
+		await Promise.all([first, second]);
+		expect(keystore.prepareSuccessorHead.mock.calls.map(([args]) => args.scope.authEpoch)).toEqual([3, 4]);
 	});
 });
