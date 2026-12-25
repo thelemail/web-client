@@ -4,6 +4,7 @@ import {
 	recoverySetup,
 	recoverySetupOpaque
 } from '$core/api/auth';
+import { requireAccountHead } from '$core/auth/require-account-head';
 import { keystore } from '$core/keystore/keystore-client';
 
 export interface SrpRecoveryMaterial {
@@ -48,6 +49,7 @@ async function prepareSrp(accountId: string): Promise<SrpRecoveryMaterial> {
 }
 
 async function prepareOpaque(accountId: string): Promise<OpaqueRecoveryMaterial> {
+	await requireAccountHead(accountId);
 	const start = await keystore.opaqueRecoverySetupStart({ accountId });
 	if (!start.ok) throw new RecoveryVaultLockedError();
 	const init = await recoveryOpaqueRegistrationInit(

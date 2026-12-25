@@ -9,6 +9,7 @@ import type {
 	SealProductHandoffArgs,
 	SealProductHandoffResponse
 } from '../protocol';
+import { requireNoHeadMark } from '../headmarks/store';
 import { sealHandoff } from '../handoff/envelope';
 import { parseGrant } from '../handoff/wire';
 import type { HistoryKey } from '../productkeys/convert';
@@ -21,6 +22,7 @@ import { openAuthority, openRootDescriptor } from '../productkeys/secretBundle';
 import type { Availability } from '../productkeys/productBundle';
 import { readProductKeys } from '../productkeys/read';
 import { buildSuccessor } from '../productkeys/successor';
+import { acceptHead } from './account-head';
 import type { VaultState } from './state';
 import { vaults } from './state';
 
@@ -55,6 +57,7 @@ export async function handlePrepareProductKeys(args: PrepareProductKeysArgs): Pr
 	const v = vaults.get(args.accountId)!;
 	let adopted: Uint8Array | undefined;
 	try {
+		await requireNoHeadMark(args.accountId);
 		if (args.candidate) {
 			const opened = await openMailCandidate(args.accountId, v.masterKey!, v.keyPassword, args.candidate);
 			adopted = opened.root.slice();
@@ -111,6 +114,7 @@ export async function handlePrepareSuccessorHead(args: PrepareSuccessorHeadArgs)
 			secretBundles: args.secretBundles,
 			products: args.products
 		});
+		await acceptHead(v, args.previous.raw);
 		return { ok: true, output };
 	} catch (err) {
 		if (err instanceof ProductKeysError) return { ok: false, code: 'invalid', message: err.message };
@@ -131,6 +135,7 @@ export async function handleReadProductKeys(args: ReadProductKeysArgs): Promise<
 			keyPassword: v.keyPassword,
 			mailKeys
 		});
+		await acceptHead(v, args.head.raw);
 		return { ok: true, result };
 	} catch (err) {
 		if (err instanceof ProductKeysError) return { ok: false, code: 'invalid', message: err.message };
@@ -141,7 +146,8 @@ export async function handleReadProductKeys(args: ReadProductKeysArgs): Promise<
 export async function handleSealProductHandoff(args: SealProductHandoffArgs): Promise<SealProductHandoffResponse> {
 	const refused = unusable(args.accountId);
 	if (refused) return refused;
-	const amk = vaults.get(args.accountId)!.masterKey!;
+	const v = vaults.get(args.accountId)!;
+	const amk = v.masterKey!;
 	try {
 		await verifyHeadMac(amk, args.accountId, args.head.raw, args.head.mac);
 		const head = parseHeadV2(args.head.raw);
@@ -151,6 +157,7 @@ export async function handleSealProductHandoff(args: SealProductHandoffArgs): Pr
 			fail('context', 'grant names another head');
 		}
 		if (grant.authorityEpoch !== head.authorityEpoch) fail('context', 'authority epoch');
+		await acceptHead(v, args.head.raw);
 		const d = head.productDescriptors.find((x) => x.product === grant.product);
 		if (!d) fail('context', 'product is not committed');
 		const committed = new Set(head.bundleDescriptorHashes.map((h) => h.join(',')));

@@ -81,6 +81,7 @@
   "vectorDigests": {
     "attachments.json": "af2e2edcc6436cb99e6021214eebcfb019c7eb099b44904cf1f509d44c61e7fb",
     "calendar-signatures-v1.json": "25314c59dffc7870efb4cf36ba9eaccfcd981a7760b22a24e20ddd97aecc5e2f",
+    "device-preview-pq.json": "56feb44dbc6bbd3de191be0f913d2dca4080b80f3333f0e21788bf19b6cedca4",
     "fips203-204.json": "53f2d8b0e8028ad9393d2d1d73982e48bc48a2f0344d51d5b8d05dccd14f06c6",
     "jcs.json": "81f5a809f378049c9f5a9598328d8d336be44c04e22ade9a67dfaf8aab4bd9ab",
     "key-labels.json": "953ce8ac694a35cc3c24e270be1c6bdd1f30056b96f8f83c10a97bbc3b3bb14b",
@@ -281,6 +282,78 @@
       "postQuantum": false,
       "attackPath": [
         "device preview private key stays in the device keystore"
+      ]
+    },
+    {
+      "id": "device-preview-pq-v1",
+      "protocolVersion": 1,
+      "status": "admitted",
+      "purpose": "short-lived per-device push notification previews for accounts with a post-quantum key",
+      "construction": "hpke-xwing-sha256-aes256gcm: RFC 9180 base mode single-shot HPKE with MLKEM768-X25519 (0x647a), HKDF-SHA256 and AES-256-GCM, info \"thelemail/device-preview-pq/v1\" 0x00 accountId 0x1f messageId, empty AAD",
+      "primitives": [
+        "ml-kem-768",
+        "x25519",
+        "sha3-256",
+        "hkdf-sha256",
+        "aes-256-gcm"
+      ],
+      "parameters": [
+        {
+          "name": "publicKeyBytes",
+          "value": "1216"
+        },
+        {
+          "name": "privateKeyBytes",
+          "value": "32"
+        },
+        {
+          "name": "encapsulatedKeyBytes",
+          "value": "1120"
+        },
+        {
+          "name": "tagBits",
+          "value": "128"
+        }
+      ],
+      "keyUses": [
+        "encrypt",
+        "decrypt"
+      ],
+      "limits": {
+        "maxPublicKeyBytes": 1216,
+        "maxPrivateKeyBytes": 32,
+        "maxSignatureBytes": 0,
+        "maxPayloadBytes": 2048,
+        "maxRecipients": 1
+      },
+      "packetGrammar": [
+        "encapsulatedKey || ciphertext"
+      ],
+      "permissions": {
+        "create": true,
+        "decrypt": true,
+        "verify": false
+      },
+      "dependencies": [],
+      "conversionEdges": [],
+      "vectorFiles": [
+        "device-preview-pq.json"
+      ],
+      "vectorDigest": "e8cf9d8e0384eb7896d4f3cf0ada80093623dc60b7e461e00e4913f7cccbe257",
+      "dependencyReleases": [
+        {
+          "module": "go",
+          "version": "1.27.5"
+        }
+      ],
+      "admitted": "2026-12-23",
+      "newWriteCutoff": "",
+      "activeReadCutoff": "",
+      "incidentStatus": "none",
+      "securityClaim": "a preview stays confidential to one device while either ML-KEM-768 or X25519 holds; the sender is not authenticated and the push provider sees size and timing",
+      "postQuantum": true,
+      "attackPath": [
+        "device preview private key stays in storage protected by the device keystore"
       ]
     },
     {

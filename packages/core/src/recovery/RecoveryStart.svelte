@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { accountHeadMessage } from '$core/auth/account-head-message';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -107,7 +108,7 @@
 			generateError =
 				err instanceof RecoveryVaultLockedError
 					? m.settings_ceremony_recovery_err_locked()
-					: m.settings_ceremony_recovery_err_generate();
+					: (accountHeadMessage(err) ?? m.settings_ceremony_recovery_err_generate());
 		} finally {
 			generating = false;
 		}

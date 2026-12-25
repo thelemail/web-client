@@ -5261,5 +5261,8 @@
 	"mail_scan_languages_busy": "A iniciar",
 	"mail_scan_languages_started": "A ler novamente. A pesquisa é atualizada quando terminar.",
 	"mail_scan_languages_gone": "Este anexo ainda não está na pesquisa neste dispositivo.",
-	"mail_scan_languages_failed": "Não foi possível iniciar. Tente novamente."
+	"mail_scan_languages_failed": "Não foi possível iniciar. Tente novamente.",
+	"account_head_refused_title": "Não foi possível confirmar as chaves desta conta",
+	"account_head_refused_body": "O registo de chaves enviado pelo nosso servidor é mais antigo do que o último aceite por este navegador, ou não corresponde a ele. Nada foi alterado. Tente novamente e contacte o suporte se isto continuar a acontecer.",
+	"account_head_held": "Não foi possível verificar as chaves desta conta, por isso nada foi alterado. Verifique a sua ligação e tente novamente."
 }

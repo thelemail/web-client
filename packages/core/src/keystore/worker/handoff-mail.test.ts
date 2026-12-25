@@ -10,6 +10,7 @@ import type { ConversionInput, ConversionOutput } from '../productkeys/convert';
 import { buildConversion, deriveSearchLeaf, stripUserIds } from '../productkeys/convert';
 import { b64encode, keyId, sha256 } from '../productkeys/encoding';
 import { headHash, parseHeadV2 } from '../productkeys/head';
+import { headCandidate, type HeadCandidate, type HeadMark } from '../productkeys/headMark';
 import { fingerprintBytes } from '../productkeys/pgp';
 import type { Availability } from '../productkeys/productBundle';
 import { openAuthority, openRootDescriptor } from '../productkeys/secretBundle';
@@ -25,6 +26,19 @@ vi.mock('@protontech/crypto/proxy/endpoint/api.ts', () => ({
 const legacyDb = vi.hoisted(() => ({ records: new Map<string, unknown>() }));
 const custodyDb = vi.hoisted(() => ({ journals: new Map<string, unknown>(), vaults: new Map<string, unknown>() }));
 const handoffDb = vi.hoisted(() => ({ staged: new Map<string, unknown>(), unstorable: false }));
+
+const headDb = vi.hoisted(() => ({ marks: new Map<string, unknown>() }));
+vi.mock('../headmarks/store', async () => {
+	const { checkHeadMark } = await import('../productkeys/headMark');
+	return {
+		getHeadMark: async (id: string) => headDb.marks.get(id) ?? null,
+		advanceHeadMark: async (next: HeadCandidate) => {
+			const accepted = headDb.marks.get(next.mark.accountId) as HeadMark | undefined;
+			if (accepted) checkHeadMark(accepted, next);
+			headDb.marks.set(next.mark.accountId, next.mark);
+		}
+	};
+});
 
 vi.mock('../idb', () => ({
 	getVault: async (id: string) => legacyDb.records.get(id) ?? null,
@@ -138,7 +152,7 @@ async function adoption(serverHalf: string | null): Promise<AdoptHandoffArgs> {
 		sharedSecret: await ecdhSecret(receiver.privateKey, parsed.context.senderPublicKey),
 		expect: { issuer: ISSUER, origin: ORIGIN, clientId: 'web-mail', callback: `${ORIGIN}/auth/callback`, destinationSessionId, receiverKeyDigest: grant.receiverKeyDigest, stateHash },
 		keys: {
-			head: { raw: out.activation.head, authority: out.activation.authoritySignature },
+			head: { raw: out.activation.head, authority: out.activation.authoritySignature, transition: null },
 			authorityKey: out.activation.authorityPublicKey,
 			identityManifest: { record: manifest.record, signature: manifest.signature },
 			bundles: out.productBundles.filter((b) => b.product === 'app').map((b) => ({ bundleId: b.bundleId, revision: b.revision, bundle: b.bundle }))
@@ -180,6 +194,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
 	legacyDb.records.clear();
+	headDb.marks.clear();
 	custodyDb.journals.clear();
 	custodyDb.vaults.clear();
 	handoffDb.staged.clear();
@@ -297,6 +312,30 @@ describe('mail adopts a handoff from the auth origin', () => {
 		expect(kept.wrappedPrivateKey).toBeUndefined();
 		expect(kept.email).toBe(EMAIL);
 		expect(state.vaults.get(ACCOUNT)?.product).toBe('app');
+	});
+
+	it('refuses a handoff that carries an older head than the accepted one', async () => {
+		const args = await adoption(null);
+		const { mark } = await headCandidate(args.keys.head.raw, args.keys.authorityKey);
+		headDb.marks.set(ACCOUNT, { ...mark, stateRevision: mark.stateRevision + 1 });
+		expect(await handleAdoptHandoff(args)).toMatchObject({ ok: false, code: 'head_refused' });
+		expect(state.vaults.has(ACCOUNT)).toBe(false);
+	});
+
+	it('refuses a new authority that the accepted one did not sign for', async () => {
+		const args = await adoption(null);
+		const { mark } = await headCandidate(args.keys.head.raw, args.keys.authorityKey);
+		headDb.marks.set(ACCOUNT, { ...mark, stateRevision: mark.stateRevision - 1, headHash: new Uint8Array(32), authorityEpoch: mark.authorityEpoch - 1, authorityKeyId: 'earlier' });
+		expect(await handleAdoptHandoff(args)).toMatchObject({ ok: false, code: 'head_refused' });
+	});
+
+	it('refuses at commit when a newer head was accepted in the meantime', async () => {
+		const args = await adoption(null);
+		expect(await handleAdoptHandoff(args)).toMatchObject({ ok: true });
+		const { mark } = await headCandidate(args.keys.head.raw, args.keys.authorityKey);
+		headDb.marks.set(ACCOUNT, { ...mark, stateRevision: mark.stateRevision + 1 });
+		expect(await handleCommitHandoff({ accountId: ACCOUNT, requestId: args.requestId })).toEqual({ ok: false, code: 'head_refused' });
+		expect(state.vaults.has(ACCOUNT)).toBe(false);
 	});
 
 	it('falls back to a memory-only vault when the browser cannot store the local key', async () => {

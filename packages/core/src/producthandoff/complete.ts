@@ -79,7 +79,7 @@ async function loadKeys(dpopSlot: string, token: HostToken) {
 		bundles.push({ bundleId: ref.bundleId, revision: ref.revision, bundle: b64decode(got.bundle) });
 	}
 	return {
-		head: { raw: b64decode(view.head.head), authority: b64decode(view.head.authoritySignature) },
+		head: { raw: b64decode(view.head.head), authority: b64decode(view.head.authoritySignature), transition: view.head.transitionSignature ? b64decode(view.head.transitionSignature) : null },
 		authorityKey: b64decode(view.authorityKey.publicKey),
 		identityManifest: { record, signature: b64decode(view.identityManifest.signature) },
 		bundles
@@ -161,7 +161,7 @@ export async function completeHandoff(fragment: string): Promise<CompletedHandof
 			serverHalf: red.serverHalf
 		});
 		sharedSecret.fill(0);
-		if (!result.ok) throw new HandoffError('invalid');
+		if (!result.ok) throw new HandoffError(result.code);
 		adopted = true;
 		const ack = await acknowledged(
 			rec,
@@ -172,7 +172,7 @@ export async function completeHandoff(fragment: string): Promise<CompletedHandof
 		);
 		if (ack.accountId !== red.accountId || ack.sessionId !== red.sessionId) throw new HandoffError('account');
 		const committed = await keystore.commitHandoff({ accountId: red.accountId, requestId });
-		if (!committed.ok) throw new HandoffError('invalid');
+		if (!committed.ok) throw new HandoffError(committed.code === 'head_refused' ? 'head_refused' : 'invalid');
 		const now = Date.now();
 		const layout = layoutWith(red.accountId, authSlot, authSlots);
 		const slot = layout?.get(red.accountId) ?? existing?.slot ?? accounts.allocateSlot();

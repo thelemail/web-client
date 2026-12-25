@@ -9,10 +9,13 @@ import { currentProduct } from '../../products';
 import { openHandoff, verifyHandoff } from '../handoff/envelope';
 import { deleteStaged, getStaged, putStaged } from '../handoff/store';
 import type { Context } from '../handoff/wire';
+import { advanceHeadMark, getHeadMark } from '../headmarks/store';
 import { b64decode, b64encode, bytesEqual, keyId, sha256 } from '../productkeys/encoding';
 import { transcriptHash } from '../productkeys/envelope';
 import { fail, ProductKeysError } from '../productkeys/errors';
 import { HEAD_DOMAIN, headHash, parseHeadV2 } from '../productkeys/head';
+import type { HeadCandidate } from '../productkeys/headMark';
+import { checkHeadMark, headCandidate } from '../productkeys/headMark';
 import { DOMAIN, parseIdentityManifest } from '../productkeys/manifests';
 import { fingerprintBytes, parsePublicKey, validateProfile, verifyTranscript } from '../productkeys/pgp';
 import type { Entry } from '../productkeys/productBundle';
@@ -36,7 +39,10 @@ interface PendingAdoption {
 	staged: VaultRecord | null;
 	wrapKey: CryptoKey | null;
 	manifestHash: Uint8Array;
+	head: HeadCandidate;
 }
+
+const HEAD_REFUSALS: ReadonlySet<string> = new Set(['rollback', 'fork', 'missing', 'authority']);
 
 const pending = new Map<string, PendingAdoption>();
 
@@ -118,6 +124,17 @@ async function stage(args: AdoptHandoffArgs, vault: ProductVault): Promise<{ rec
 	}
 }
 
+async function continuesAcceptedHead(keys: AdoptHandoffArgs['keys'], next: HeadCandidate): Promise<void> {
+	const accepted = await getHeadMark(next.mark.accountId);
+	if (!accepted) return;
+	checkHeadMark(accepted, next);
+	if (next.mark.authorityKeyId === accepted.authorityKeyId) return;
+	if (!accepted.authorityKey || !keys.head.transition || next.mark.stateRevision !== accepted.stateRevision + 1) {
+		fail('authority', 'the accepted authority did not hand over');
+	}
+	await verifyTranscript(HEAD_DOMAIN, keys.head.raw, keys.head.transition, await parsePublicKey(accepted.authorityKey));
+}
+
 export async function handleAdoptHandoff(args: AdoptHandoffArgs): Promise<AdoptHandoffResponse> {
 	let root: Uint8Array | null = null;
 	try {
@@ -145,6 +162,8 @@ export async function handleAdoptHandoff(args: AdoptHandoffArgs): Promise<AdoptH
 		) {
 			fail('context', 'envelope does not match the committed product');
 		}
+		const next = await headCandidate(args.keys.head.raw, args.keys.authorityKey);
+		await continuesAcceptedHead(args.keys, next);
 		if (Date.now() / 1000 > c.adoptBy) fail('context', 'adoption deadline passed');
 		const secret = args.sharedSecret;
 		const plain = await openHandoff(e, async () => secret);
@@ -161,10 +180,10 @@ export async function handleAdoptHandoff(args: AdoptHandoffArgs): Promise<AdoptH
 		const state = await productVaultState(args.accountId, args.email, vault);
 		const staged = await stage(args, vault);
 		for (const x of held) x.material.fill(0);
-		pending.set(args.requestId, { accountId: args.accountId, state, staged: staged?.record ?? null, wrapKey: staged?.wrapKey ?? null, manifestHash: c.manifestHash.slice() });
+		pending.set(args.requestId, { accountId: args.accountId, state, staged: staged?.record ?? null, wrapKey: staged?.wrapKey ?? null, manifestHash: c.manifestHash.slice(), head: next });
 		return { ok: true, envelopeDigest: await sha256(args.envelope), manifestHash: c.manifestHash, durable: staged !== null };
 	} catch (err) {
-		if (err instanceof ProductKeysError) return { ok: false, code: 'invalid', message: err.message };
+		if (err instanceof ProductKeysError) return { ok: false, code: HEAD_REFUSALS.has(err.code) ? 'head_refused' : 'invalid', message: err.message };
 		throw err;
 	} finally {
 		args.sharedSecret.fill(0);
@@ -210,6 +229,12 @@ async function commitMailAdoption(requestId: string, p: PendingAdoption): Promis
 export async function handleCommitHandoff(args: CommitHandoffArgs): Promise<CommitHandoffResponse> {
 	const p = pending.get(args.requestId);
 	if (!p || p.accountId !== args.accountId) return { ok: false, code: 'missing' };
+	try {
+		await advanceHeadMark(p.head);
+	} catch (err) {
+		if (err instanceof ProductKeysError) return { ok: false, code: 'head_refused' };
+		throw err;
+	}
 	if (currentProduct === 'app') {
 		await commitMailAdoption(args.requestId, p);
 	} else if (p.staged) {

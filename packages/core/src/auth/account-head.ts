@@ -1,0 +1,37 @@
+import { getCryptoState } from '$core/api/productKeys';
+import { keystore } from '$core/keystore/keystore-client';
+import type { CheckAccountHeadResponse } from '$core/keystore/protocol';
+import { b64ToBytes } from '$core/keys/encode';
+
+export type AccountHeadStatus = 'verified' | 'held' | 'refused';
+
+export class AccountHeadError extends Error {
+	readonly status: Exclude<AccountHeadStatus, 'verified'>;
+
+	constructor(status: Exclude<AccountHeadStatus, 'verified'>) {
+		super(`account head ${status}`);
+		this.name = 'AccountHeadError';
+		this.status = status;
+	}
+}
+
+async function check(accountId: string): Promise<CheckAccountHeadResponse> {
+	const { head } = await getCryptoState(accountId);
+	return keystore.checkAccountHead({
+		accountId,
+		head: head?.version === 2 ? { raw: b64ToBytes(head.head), mac: b64ToBytes(head.mac) } : null
+	});
+}
+
+export async function checkAccountHead(accountId: string): Promise<AccountHeadStatus> {
+	try {
+		let result = await check(accountId);
+		if (result.status === 'refused' && (result.reason === 'rollback' || result.reason === 'missing')) result = await check(accountId);
+		if (result.status !== 'refused') return result.status;
+		console.warn('account head refused', result.reason);
+		return result.enforced ? 'refused' : 'held';
+	} catch (err) {
+		console.warn('account head could not be checked', err);
+		return 'held';
+	}
+}

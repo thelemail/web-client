@@ -8,6 +8,7 @@ import { deriveSearchLeaf, historyGenesis, historyNext, stripUserIds } from '../
 import { encodeCanonical } from '../productkeys/canonical';
 import { b64encode, keyId, sha256 } from '../productkeys/encoding';
 import { candidateHash } from '../productkeys/candidate';
+import type { HeadCandidate, HeadMark } from '../productkeys/headMark';
 import { fingerprintBytes } from '../productkeys/pgp';
 import type { CustodyPrepareArgs } from '../protocol';
 import type { MailCandidateUpload, StoredCandidate } from '../productkeys/mailCandidate';
@@ -28,6 +29,19 @@ const custodyDb = vi.hoisted(() => ({
 	failCommit: null as (() => unknown) | null,
 	corruptReadBack: false
 }));
+
+const headDb = vi.hoisted(() => ({ marks: new Map<string, unknown>() }));
+vi.mock('../headmarks/store', async () => {
+	const { checkHeadMark } = await import('../productkeys/headMark');
+	return {
+		getHeadMark: async (id: string) => headDb.marks.get(id) ?? null,
+		advanceHeadMark: async (next: HeadCandidate) => {
+			const accepted = headDb.marks.get(next.mark.accountId) as HeadMark | undefined;
+			if (accepted) checkHeadMark(accepted, next);
+			headDb.marks.set(next.mark.accountId, next.mark);
+		}
+	};
+});
 
 vi.mock('../idb', () => ({
 	getVault: async (id: string) => legacyDb.records.get(id) ?? null,

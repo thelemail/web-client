@@ -34,6 +34,8 @@
 		type TwoFactorPending,
 		type TwoFactorVerifyResponse
 	} from '$core/api/types';
+	import { requireAccountHead } from '$core/auth/require-account-head';
+	import { accountHeadMessage } from '$core/auth/account-head-message';
 	import { getAssertion, webauthnFailure, webauthnFailureMessage, webauthnSupported } from '$core/auth/webauthn';
 	import { passwordReqs } from '$core/auth/password-policy';
 	import { keystore } from '$core/keystore/keystore-client';
@@ -339,6 +341,7 @@
 	}
 
 	async function changePasswordOpaque(accountId: string): Promise<boolean> {
+		await requireAccountHead(accountId);
 		const start = await keystore.opaquePasswordChangeStart({ accountId, newPassword: pw });
 		if (!start.ok) {
 			runRetryable = false;
@@ -409,6 +412,12 @@
 			phase = 'done';
 		} catch (err) {
 			console.warn('password change: complete failed', err);
+			const refusal = accountHeadMessage(err);
+			if (refusal) {
+				runError = refusal;
+				runRetryable = true;
+				return;
+			}
 			if (err instanceof ApiCallError) {
 				if (err.status === 401) {
 					runError = m.settings_ceremony_password_err_expired();

@@ -9,7 +9,10 @@ export type ProductKeysErrorCode =
 	| 'transition'
 	| 'point'
 	| 'authority'
-	| 'purpose';
+	| 'purpose'
+	| 'rollback'
+	| 'fork'
+	| 'missing';
 
 export class ProductKeysError extends Error {
 	readonly code: ProductKeysErrorCode;
