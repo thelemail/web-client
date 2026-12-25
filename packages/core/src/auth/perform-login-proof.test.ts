@@ -88,7 +88,10 @@ describe('sign-in proof of work', () => {
 		await login({ onVerifying });
 
 		expect(pow.solveProof).toHaveBeenCalledWith(challenge, expect.any(AbortSignal));
-		expect(api.loginComplete).toHaveBeenCalledWith(expect.objectContaining({ ke3: 'ke3', proof: 'solved' }));
+		expect(api.loginComplete).toHaveBeenCalledWith(
+			expect.objectContaining({ ke3: 'ke3', proof: 'solved' }),
+			expect.stringMatching(/^pending:/)
+		);
 		expect(onVerifying.mock.calls).toEqual([[true], [false]]);
 	});
 
@@ -101,7 +104,8 @@ describe('sign-in proof of work', () => {
 
 		expect(pow.solveProof).toHaveBeenCalledTimes(1);
 		expect(api.loginComplete).toHaveBeenCalledWith(
-			expect.objectContaining({ challengeId: 'ch-srp', clientProof: 'M1', proof: 'solved' })
+			expect.objectContaining({ challengeId: 'ch-srp', clientProof: 'M1', proof: 'solved' }),
+			expect.stringMatching(/^pending:/)
 		);
 	});
 
@@ -118,7 +122,8 @@ describe('sign-in proof of work', () => {
 			expect(outcome.status).toBe('twoFactorRequired');
 			expect(api.loginInit).toHaveBeenCalledTimes(2);
 			expect(api.loginComplete).toHaveBeenLastCalledWith(
-				expect.objectContaining({ challengeId: 'ch-2', proof: 'solved' })
+				expect.objectContaining({ challengeId: 'ch-2', proof: 'solved' }),
+				expect.stringMatching(/^pending:/)
 			);
 			expect(keystore.opaqueStartAuth).toHaveBeenCalledTimes(2);
 		}

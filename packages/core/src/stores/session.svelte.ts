@@ -17,7 +17,8 @@ import {
 	type MeResponse,
 	type PqAdmissionBlocker,
 	type PqOutdatedSession,
-	type RefreshResponse
+	type RefreshResponse,
+	type TokenType
 } from '$core/api/types';
 import { keystore } from '$core/keystore/keystore-client';
 import type { StatusResponse } from '$core/keystore/protocol';
@@ -51,6 +52,15 @@ export function sessionBase(accountId: string): string | undefined {
 interface TokenSlot {
 	accessToken: string;
 	accessTokenExpiresAt: number;
+	tokenType: TokenType;
+}
+
+function proofRejected(err: unknown): boolean {
+	return err instanceof ApiCallError && err.status === 400 && err.envelope?.error?.code === 'invalid_dpop_proof';
+}
+
+function sessionRefused(err: unknown): boolean {
+	return err instanceof ApiCallError && (err.status === 401 || proofRejected(err));
 }
 
 interface ProfileSnapshot {
@@ -178,10 +188,16 @@ class SessionStore {
 		this.#recovery = recover;
 	}
 
-	async adoptHostSession(accountId: string, accessToken: string, expiresInSeconds: number, csrfToken?: string): Promise<void> {
+	async adoptHostSession(
+		accountId: string,
+		accessToken: string,
+		expiresInSeconds: number,
+		csrfToken?: string,
+		tokenType?: TokenType
+	): Promise<void> {
 		const slot = accounts.byId(accountId);
 		if (slot && slot.sessionOrigin !== 'host') await accounts.upsert({ ...slot, sessionOrigin: 'host' });
-		this.addSession(accessToken, expiresInSeconds, accountId, csrfToken);
+		this.addSession(accessToken, expiresInSeconds, accountId, csrfToken, tokenType);
 		this.sessionRotations += 1;
 		const mirror = platform.mirror;
 		if (mirror) await mirror.setToken(accountId, accessToken).catch(() => {});
@@ -344,14 +360,16 @@ class SessionStore {
 		accessToken: string,
 		expiresInSeconds: number,
 		accountId: string,
-		csrfToken?: string
+		csrfToken?: string,
+		tokenType?: TokenType
 	): void {
 		const revived = this.#unmarkLost(accountId);
 		csrfStore.remember(accountId, csrfToken);
 		const m = new Map(this.#tokens);
 		m.set(accountId, {
 			accessToken,
-			accessTokenExpiresAt: Date.now() + expiresInSeconds * 1000
+			accessTokenExpiresAt: Date.now() + expiresInSeconds * 1000,
+			tokenType: tokenType === 'DPoP' ? 'DPoP' : 'Bearer'
 		});
 		this.#tokens = m;
 		this.#getOrCreateProfile(accountId);
@@ -364,8 +382,8 @@ class SessionStore {
 	}
 
 	async adoptRotatedSession(session: RefreshResponse): Promise<void> {
-		const { accessToken, expiresInSeconds, accountId, csrfToken } = session;
-		this.addSession(accessToken, expiresInSeconds, accountId, csrfToken);
+		const { accessToken, expiresInSeconds, accountId, csrfToken, tokenType } = session;
+		this.addSession(accessToken, expiresInSeconds, accountId, csrfToken, tokenType);
 		this.sessionRotations += 1;
 		const mirror = platform.mirror;
 		if (mirror) await mirror.setToken(accountId, accessToken).catch(() => {});
@@ -382,14 +400,18 @@ class SessionStore {
 		this.#dropToken(accountId);
 	}
 
-	setSession(accessToken: string, expiresInSeconds: number, accountId: string): void {
-		this.addSession(accessToken, expiresInSeconds, accountId);
+	setSession(accessToken: string, expiresInSeconds: number, accountId: string, tokenType?: TokenType): void {
+		this.addSession(accessToken, expiresInSeconds, accountId, undefined, tokenType);
 		this.activate(accountId);
 	}
 
 	getAccessToken(accountId: string | null): string | null {
 		if (!accountId) return this.#tokens.get(this.#currentId ?? '')?.accessToken ?? null;
 		return this.#tokens.get(accountId)?.accessToken ?? null;
+	}
+
+	getTokenType(accountId: string | null): TokenType | null {
+		return this.#tokens.get(accountId ?? this.#currentId ?? '')?.tokenType ?? null;
 	}
 
 	async tryRefresh(accountId?: string): Promise<boolean> {
@@ -400,21 +422,14 @@ class SessionStore {
 		if (inflight) return inflight;
 		const p = (async () => {
 			const base = sessionBase(id);
-			try {
-				const res = await refreshSession(id, base);
-				this.addSession(res.accessToken, res.expiresInSeconds, res.accountId, res.csrfToken);
-				return true;
-			} catch (err) {
-				if (!(err instanceof ApiCallError) || err.status !== 401) return false;
-			}
+			let outcome = await this.#refreshOnce(id, base);
+			if (outcome === 'proof') outcome = await this.#refreshOnce(id, base);
+			if (outcome === 'ok') return true;
+			if (outcome === 'failed') return false;
 			if (this.#recovery && (await this.#recovery(id, base).catch(() => false))) {
-				try {
-					const res = await refreshSession(id, sessionBase(id));
-					this.addSession(res.accessToken, res.expiresInSeconds, res.accountId, res.csrfToken);
-					return true;
-				} catch (err) {
-					if (!(err instanceof ApiCallError) || err.status !== 401) return false;
-				}
+				outcome = await this.#refreshOnce(id, sessionBase(id));
+				if (outcome === 'ok') return true;
+				if (outcome === 'failed') return false;
 			}
 			this.#markLost(id);
 			return false;
@@ -424,6 +439,17 @@ class SessionStore {
 			return await p;
 		} finally {
 			this.#refreshing.delete(id);
+		}
+	}
+
+	async #refreshOnce(accountId: string, base: string | undefined): Promise<'ok' | 'failed' | 'refused' | 'proof'> {
+		try {
+			const res = await refreshSession(accountId, base);
+			this.addSession(res.accessToken, res.expiresInSeconds, res.accountId, res.csrfToken, res.tokenType);
+			return 'ok';
+		} catch (err) {
+			if (proofRejected(err)) return 'proof';
+			return sessionRefused(err) ? 'refused' : 'failed';
 		}
 	}
 
@@ -636,6 +662,7 @@ if (browser) {
 	registerAuthRouter({
 		currentAccountId: () => auth.accountId,
 		getAccessToken: (accountId) => auth.getAccessToken(accountId),
+		getTokenType: (accountId) => auth.getTokenType(accountId),
 		ensureFreshToken: (accountId) => auth.ensureFreshToken(accountId),
 		isSessionLost: (accountId) => auth.sessionLost(accountId),
 		onUnauthorized: (accountId) => auth.tryRefresh(accountId ?? undefined)

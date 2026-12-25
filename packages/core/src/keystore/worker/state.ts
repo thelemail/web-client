@@ -11,6 +11,7 @@ import type { Broadcast, ClearArgs, LockArgs, StatusResponse } from '../protocol
 import { isProductCustody, reached } from '$core/custody/journal';
 import { forgetAllCustody, forgetCustody, getAllCustodyVaults, getAllJournals } from '$core/custody/store';
 import { currentProduct } from '../../products';
+import { forgetAllDpopKeys, forgetDpopKey } from '../../dpop/keys';
 
 export const pendingFlows: {
 	login: PendingLogin | null;
@@ -264,6 +265,7 @@ export async function handleClear(args: ClearArgs): Promise<void> {
 	indexKeys.delete(args.accountId);
 	cachedRecords.delete(args.accountId);
 	await deleteVault(args.accountId);
+	await forgetDpopKey({ slot: args.accountId });
 	if (currentProduct === 'app') {
 		productAccounts.delete(args.accountId);
 		await forgetCustody(args.accountId);
@@ -284,6 +286,7 @@ export async function handleClearAll(): Promise<void> {
 	pendingFlows.passwordChange = null;
 	opaqueOps.clear();
 	await clearAllVaults();
+	await forgetAllDpopKeys();
 	if (currentProduct === 'app') {
 		productAccounts.clear();
 		await forgetAllCustody();

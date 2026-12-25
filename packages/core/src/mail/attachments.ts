@@ -110,7 +110,8 @@ async function attachmentSource(
 	accountId: string,
 	pointer: BlobPointer
 ): Promise<{ url: string; headers: Record<string, string> }> {
-	return { url: apiUrl(pointer.path), headers: await blobRequestHeaders(accountId) };
+	const url = apiUrl(pointer.path);
+	return { url, headers: await blobRequestHeaders(url, accountId) };
 }
 
 async function withFreshPointer<T>(
