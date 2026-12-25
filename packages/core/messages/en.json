@@ -5268,5 +5268,5 @@
 	"head_publication_waiting": "Recording your new keys in the public log. This usually takes a few seconds.",
 	"head_publication_delayed": "Recording your keys is taking longer than usual. You can leave this page open or come back later.",
 	"head_publication_account_waiting": "Recording your account’s new keys in the public log.",
-	"head_publication_account_delayed": "Recording your account’s new keys is taking longer than usual. Your account keeps working in the meantime."
+	"head_publication_account_delayed": "Recording your account’s new keys is taking longer than usual. You don’t need to do anything."
 }

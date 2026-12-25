@@ -12,7 +12,6 @@
 	import KeysCeremony from '$core/settings/ceremonies/KeysCeremony.svelte';
 	import { ensureProductKeys } from '$core/auth/product-keys';
 	import { delayed } from '$core/async/delayed.svelte';
-	import Status from '$core/auth/form/Status.svelte';
 	import { unfold } from '$core/auth/form/unfold';
 	import { headPublication } from '$core/stores/headPublication.svelte';
 	import { accountKeys } from '$core/stores/accountKeys.svelte';
@@ -91,9 +90,9 @@
 
 					{#if publishing.visible}
 						<div transition:unfold>
-							<Status tone="busy">
+							<p class="publishing" role="status">
 								{publication === 'delayed' ? m.head_publication_account_delayed() : m.head_publication_account_waiting()}
-							</Status>
+							</p>
 						</div>
 					{/if}
 
@@ -151,6 +150,13 @@
 {/if}
 
 <style>
+	.publishing {
+		margin: 0 0 24px;
+		font-size: 13px;
+		line-height: 1.45;
+		color: var(--fg-muted);
+		text-wrap: pretty;
+	}
 	.set-head-actions {
 		margin-left: auto;
 		display: flex;

@@ -5268,5 +5268,5 @@
   "head_publication_waiting": "Vos nouvelles clés sont en cours d’inscription dans le journal public. Cela prend en général quelques secondes.",
   "head_publication_delayed": "L’inscription de vos clés prend plus de temps que d’habitude. Laissez cette page ouverte ou revenez plus tard.",
   "head_publication_account_waiting": "Les nouvelles clés de votre compte sont en cours d’inscription dans le journal public.",
-  "head_publication_account_delayed": "L’inscription des nouvelles clés de votre compte prend plus de temps que d’habitude. Votre compte reste utilisable en attendant."
+  "head_publication_account_delayed": "L’inscription des nouvelles clés de votre compte prend plus de temps que d’habitude. Vous n’avez rien à faire."
 }

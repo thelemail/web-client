@@ -5268,5 +5268,5 @@
 	"head_publication_waiting": "A registar as suas novas chaves no registo público. Normalmente demora alguns segundos.",
 	"head_publication_delayed": "O registo das suas chaves está a demorar mais do que o normal. Pode deixar esta página aberta ou voltar mais tarde.",
 	"head_publication_account_waiting": "A registar as novas chaves da sua conta no registo público.",
-	"head_publication_account_delayed": "O registo das novas chaves da sua conta está a demorar mais do que o normal. A sua conta continua a funcionar entretanto."
+	"head_publication_account_delayed": "O registo das novas chaves da sua conta está a demorar mais do que o normal. Não precisa de fazer nada."
 }
