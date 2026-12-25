@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { accountHeadMessage } from '$core/auth/account-head';
+	import { accountHeadMessage } from '$core/auth/account-head-message';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { platform } from '$platform';
 	import Icon from '$core/components/Icon.svelte';

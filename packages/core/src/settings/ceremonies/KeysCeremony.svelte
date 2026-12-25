@@ -13,7 +13,8 @@
 	import ProgressRun from '../ProgressRun.svelte';
 	import DoneScreen from '../DoneScreen.svelte';
 	import type { CeremonyKind } from '../data';
-	import { accountHeadMessage, requireAccountHead } from '$core/auth/account-head';
+	import { requireAccountHead } from '$core/auth/account-head';
+	import { accountHeadMessage } from '$core/auth/account-head-message';
 	import { Button } from '$core/components/ui/button';
 	import { m } from '$paraglide/messages.js';
 	import { auth } from '$core/stores/session.svelte';

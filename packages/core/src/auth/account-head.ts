@@ -3,7 +3,6 @@ import { keystore } from '$core/keystore/keystore-client';
 import type { CheckAccountHeadResponse } from '$core/keystore/protocol';
 import { b64decode } from '$core/keystore/productkeys/encoding';
 import { isAuthOrigin } from '$core/products';
-import { m } from '$paraglide/messages.js';
 
 export type AccountHeadStatus = 'verified' | 'held' | 'refused';
 
@@ -42,9 +41,4 @@ export async function requireAccountHead(accountId: string): Promise<void> {
 	if (!isAuthOrigin) return;
 	const status = await checkAccountHead(accountId);
 	if (status !== 'verified') throw new AccountHeadError(status);
-}
-
-export function accountHeadMessage(err: unknown): string | null {
-	if (!(err instanceof AccountHeadError)) return null;
-	return err.status === 'refused' ? m.account_head_refused_body() : m.account_head_held();
 }

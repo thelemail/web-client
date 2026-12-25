@@ -34,7 +34,8 @@
 		type TwoFactorPending,
 		type TwoFactorVerifyResponse
 	} from '$core/api/types';
-	import { accountHeadMessage, requireAccountHead } from '$core/auth/account-head';
+	import { requireAccountHead } from '$core/auth/account-head';
+	import { accountHeadMessage } from '$core/auth/account-head-message';
 	import { getAssertion, webauthnFailure, webauthnFailureMessage, webauthnSupported } from '$core/auth/webauthn';
 	import { passwordReqs } from '$core/auth/password-policy';
 	import { keystore } from '$core/keystore/keystore-client';
