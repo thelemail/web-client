@@ -5264,5 +5264,9 @@
 	"mail_scan_languages_failed": "Não foi possível iniciar. Tente novamente.",
 	"account_head_refused_title": "Não foi possível confirmar as chaves desta conta",
 	"account_head_refused_body": "O registo de chaves enviado pelo nosso servidor é mais antigo do que o último aceite por este navegador, ou não corresponde a ele. Nada foi alterado. Tente novamente e contacte o suporte se isto continuar a acontecer.",
-	"account_head_held": "Não foi possível verificar as chaves desta conta, por isso nada foi alterado. Verifique a sua ligação e tente novamente."
+	"account_head_held": "Não foi possível verificar as chaves desta conta, por isso nada foi alterado. Verifique a sua ligação e tente novamente.",
+	"head_publication_waiting": "A registar as suas novas chaves no registo público. Normalmente demora alguns segundos.",
+	"head_publication_delayed": "O registo das suas chaves está a demorar mais do que o normal. Pode deixar esta página aberta ou voltar mais tarde.",
+	"head_publication_account_waiting": "A registar as novas chaves da sua conta no registo público.",
+	"head_publication_account_delayed": "O registo das novas chaves da sua conta está a demorar mais do que o normal. A sua conta continua a funcionar entretanto."
 }

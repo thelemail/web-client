@@ -14,6 +14,7 @@
 		to,
 		from = typeof window === 'undefined' ? '' : window.location.host,
 		secure = 'to',
+		status,
 		retry
 	}: {
 		title: string;
@@ -21,6 +22,7 @@
 		to: string;
 		from?: string;
 		secure?: 'to' | 'from';
+		status?: string | null;
 		retry?: () => void;
 	} = $props();
 
@@ -41,7 +43,7 @@
 		<h1>{title}</h1>
 		<p><Rich text={lede} tags={{ b: host }} /></p>
 	</div>
-	<Status tone="busy">{m.handoff_redirecting()}</Status>
+	<Status tone="busy" reserve={status !== undefined}>{status ?? m.handoff_redirecting()}</Status>
 	{#if slow && retry}
 		<p class="af-row">
 			<span>{m.handoff_slow()}</span>

@@ -11,6 +11,10 @@
 	import KeysCard from '$core/settings/security/KeysCard.svelte';
 	import KeysCeremony from '$core/settings/ceremonies/KeysCeremony.svelte';
 	import { ensureProductKeys } from '$core/auth/product-keys';
+	import { delayed } from '$core/async/delayed.svelte';
+	import Status from '$core/auth/form/Status.svelte';
+	import { unfold } from '$core/auth/form/unfold';
+	import { headPublication } from '$core/stores/headPublication.svelte';
 	import { accountKeys } from '$core/stores/accountKeys.svelte';
 	import SecurityLog from '$core/settings/security/SecurityLog.svelte';
 	import RecoveryCeremony from '$core/settings/ceremonies/RecoveryCeremony.svelte';
@@ -30,6 +34,10 @@
 	let { data } = $props();
 
 	$effect(() => accountKeys.setAccount(data.accountId));
+
+	const PUBLICATION_NOTICE_MS = 3000;
+	const publication = $derived(headPublication.status(data.accountId));
+	const publishing = delayed(() => publication !== null, { delay: PUBLICATION_NOTICE_MS, key: () => data.accountId });
 
 	let active = $state<CeremonyKind | null>(null);
 	let twoFaMethod = $state<TwoFaSetupMethod | undefined>(undefined);
@@ -80,6 +88,14 @@
 			<div class="set-scroll">
 				<div class="set-content">
 					<SecHead desc={m.settings_security_desc()} />
+
+					{#if publishing.visible}
+						<div transition:unfold>
+							<Status tone="busy">
+								{publication === 'delayed' ? m.head_publication_account_delayed() : m.head_publication_account_waiting()}
+							</Status>
+						</div>
+					{/if}
 
 					<SecGroup id="sec-access" title={m.settings_security_group_access()}>
 						<RecoveryHero {launch} />
