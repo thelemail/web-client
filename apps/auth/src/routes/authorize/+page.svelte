@@ -6,6 +6,7 @@
 	import { productHost } from '$core/products';
 	import ReauthDialog from '$core/auth/ReauthDialog.svelte';
 	import { ApiCallError } from '$core/api/types';
+	import { checkAccountHead } from '$core/auth/account-head';
 	import { ensureConverted } from '$core/auth/product-keys';
 	import { settlePostQuantum } from '$core/keys/pqActivation';
 	import { syncAddressUids } from '$core/keys/uid-sync';
@@ -74,6 +75,11 @@
 			await auth.loadProfile(rec.accountId);
 			if (auth.deletionFor(rec.accountId)) {
 				await goto(`/u/${rec.slot}/deletion-pending`);
+				return;
+			}
+			const head = await checkAccountHead(rec.accountId);
+			if (head !== 'verified') {
+				fail(head === 'refused' ? m.account_head_refused_body() : m.account_head_held());
 				return;
 			}
 			await settlePostQuantum(rec.accountId);

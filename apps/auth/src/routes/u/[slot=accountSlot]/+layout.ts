@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { auth } from '$core/stores/session.svelte';
 import { accounts } from '$core/stores/accounts.svelte';
+import { checkAccountHead } from '$core/auth/account-head';
 import { ensureProductKeys } from '$core/auth/product-keys';
 import type { LayoutLoad } from './$types';
 
@@ -24,6 +25,8 @@ export const load: LayoutLoad = async ({ parent, params, url }) => {
 	const deletion = auth.deletionFor(accountId);
 	if (deletion && url.pathname !== pendingPath) throw redirect(307, pendingPath);
 	if (!deletion && url.pathname === pendingPath) throw redirect(307, `/u/${slot}`);
-	if (!deletion) void ensureProductKeys(accountId).catch((err) => console.warn('product keys: conversion failed', err));
-	return { accountId, slot };
+	if (deletion) return { accountId, slot, headRefused: false };
+	const headRefused = (await checkAccountHead(accountId)) === 'refused';
+	if (!headRefused) void ensureProductKeys(accountId).catch((err) => console.warn('product keys: conversion failed', err));
+	return { accountId, slot, headRefused };
 };

@@ -18,6 +18,8 @@ const productKeys = vi.hoisted(() => ({ ensureProductKeys: vi.fn(async () => ({ 
 
 vi.mock('$core/stores/accounts.svelte', () => ({ accounts }));
 vi.mock('$core/auth/product-keys', () => productKeys);
+const head = vi.hoisted(() => ({ checkAccountHead: vi.fn(async () => 'verified') }));
+vi.mock('$core/auth/account-head', () => head);
 
 import { load } from './+layout';
 
@@ -64,7 +66,7 @@ describe('account guard', () => {
 	it('prepares product keys once the vault is open, without waiting for it', async () => {
 		let release: () => void = () => {};
 		productKeys.ensureProductKeys.mockImplementation(() => new Promise((resolve) => (release = () => resolve({ status: 'disabled' }))));
-		await expect(load(event('1'))).resolves.toEqual({ accountId: 'acct-1', slot: 1 });
+		await expect(load(event('1'))).resolves.toEqual({ accountId: 'acct-1', slot: 1, headRefused: false });
 		expect(productKeys.ensureProductKeys).toHaveBeenCalledWith('acct-1');
 		release();
 	});
@@ -79,9 +81,22 @@ describe('account guard', () => {
 			order.push('restore');
 			return true;
 		});
-		await expect(load(event('1'))).resolves.toEqual({ accountId: 'acct-1', slot: 1 });
+		await expect(load(event('1'))).resolves.toEqual({ accountId: 'acct-1', slot: 1, headRefused: false });
 		expect(order).toEqual(['refresh', 'restore']);
 		expect(session.activate).toHaveBeenCalledWith('acct-1');
+	});
+});
+
+describe('an account whose head is checked', () => {
+	it('stops at a refused head and converts nothing', async () => {
+		head.checkAccountHead.mockResolvedValueOnce('refused');
+		await expect(load(event('1'))).resolves.toEqual({ accountId: 'acct-1', slot: 1, headRefused: true });
+		expect(productKeys.ensureProductKeys).not.toHaveBeenCalled();
+	});
+
+	it('opens the account while the head cannot be checked', async () => {
+		head.checkAccountHead.mockResolvedValueOnce('held');
+		await expect(load(event('1'))).resolves.toEqual({ accountId: 'acct-1', slot: 1, headRefused: false });
 	});
 });
 

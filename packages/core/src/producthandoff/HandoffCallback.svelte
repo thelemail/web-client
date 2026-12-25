@@ -77,7 +77,10 @@
 			await goto(localForkPath(done.route, done.slot), { replace: true });
 		} catch (err) {
 			leaveAuthTab();
-			error = err instanceof HandoffError && err.code === 'account' ? m.handoff_wrong_account() : m.handoff_failed();
+			const code = err instanceof HandoffError ? err.code : '';
+			if (code === 'account') error = m.handoff_wrong_account();
+			else if (code === 'head_refused') error = m.account_head_refused_body();
+			else error = m.handoff_failed();
 		}
 	}
 </script>

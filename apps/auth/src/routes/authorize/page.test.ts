@@ -46,6 +46,8 @@ const flow = vi.hoisted(() => ({
 }));
 vi.mock('$core/producthandoff/authorize', () => flow);
 vi.mock('$core/auth/product-keys', () => ({ ensureConverted: vi.fn(async () => true) }));
+const head = vi.hoisted(() => ({ checkAccountHead: vi.fn(async () => 'verified') }));
+vi.mock('$core/auth/account-head', () => head);
 vi.mock('$core/keys/pqActivation', () => ({ settlePostQuantum: vi.fn(async () => undefined) }));
 vi.mock('$core/keys/uid-sync', () => ({ syncAddressUids: vi.fn(async () => undefined) }));
 
@@ -148,5 +150,12 @@ describe('authorize for a named account', () => {
 		render(Page);
 		await vi.waitFor(() => expect(flow.grantRequest).toHaveBeenCalledWith('acct-named', expect.anything()));
 		expect(nav.goto).not.toHaveBeenCalled();
+	});
+	it.each(['held', 'refused'])('grants nothing while the account head is %s', async (status) => {
+		flow.expected = 'acct-named';
+		head.checkAccountHead.mockResolvedValueOnce(status);
+		render(Page);
+		await vi.waitFor(() => expect(flow.clearPendingAuthorize).toHaveBeenCalled());
+		expect(flow.grantRequest).not.toHaveBeenCalled();
 	});
 });
