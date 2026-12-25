@@ -1,4 +1,5 @@
 import { addInternalPqKey } from '$core/api/me';
+import { requireAccountHead } from '$core/auth/account-head';
 import { keystore } from '$core/keystore/keystore-client';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
 import { bytesToB64 } from './encode';
@@ -12,6 +13,7 @@ export async function addPostQuantumKey(
 	opts: { skipReauth?: boolean } = {}
 ): Promise<{ ok: true; fingerprintHex: string } | { ok: false; code: AddPQKeyFailure }> {
 	return withKeyLock(accountId, async () => {
+		await requireAccountHead(accountId);
 		const prepared = await keystore.prepareKeyRotation({ accountId, emails, expectedKeyVersion: 0, scope: 'internal-pq' });
 		if (!prepared.ok || !prepared.proofOfPossession || prepared.transitions.length !== 1) {
 			return { ok: false, code: 'prepare_failed' } as const;

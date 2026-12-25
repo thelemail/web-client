@@ -5261,5 +5261,8 @@
 	"mail_scan_languages_busy": "Wird gestartet",
 	"mail_scan_languages_started": "Wird erneut gelesen. Die Suche wird danach aktualisiert.",
 	"mail_scan_languages_gone": "Dieser Anhang ist auf diesem Gerät noch nicht in der Suche.",
-	"mail_scan_languages_failed": "Konnte nicht gestartet werden. Versuchen Sie es erneut."
+	"mail_scan_languages_failed": "Konnte nicht gestartet werden. Versuchen Sie es erneut.",
+	"account_head_refused_title": "Die Schlüssel dieses Kontos konnten nicht bestätigt werden",
+	"account_head_refused_body": "Der Schlüsselnachweis von unserem Server ist älter als der zuletzt in diesem Browser akzeptierte oder stimmt nicht damit überein. Es wurde nichts geändert. Versuchen Sie es erneut und wenden Sie sich an den Support, falls das wieder passiert.",
+	"account_head_held": "Die Schlüssel dieses Kontos konnten nicht geprüft werden, daher wurde nichts geändert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
 }

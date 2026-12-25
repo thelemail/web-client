@@ -5261,5 +5261,8 @@
 	"mail_scan_languages_busy": "Starting",
 	"mail_scan_languages_started": "Reading again. Search updates when it finishes.",
 	"mail_scan_languages_gone": "This attachment is not in search on this device yet.",
-	"mail_scan_languages_failed": "Could not start. Try again."
+	"mail_scan_languages_failed": "Could not start. Try again.",
+	"account_head_refused_title": "We couldn’t confirm this account’s keys",
+	"account_head_refused_body": "The key record our server sent is older than the one this browser last accepted, or doesn’t match it. Nothing was changed. Try again, and contact support if this keeps happening.",
+	"account_head_held": "We couldn’t check this account’s keys, so nothing was changed. Check your connection and try again."
 }

@@ -3,6 +3,7 @@ import { updateKeys } from '$core/api/me';
 import { listMyAddresses } from '$core/api/addresses';
 import { ApiCallError } from '$core/api/types';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
+import { requireAccountHead } from '$core/auth/account-head';
 import { loadCryptoState } from '$core/auth/product-keys';
 
 interface Pending {
@@ -53,6 +54,7 @@ async function doSync(accountId: string, emails?: string[]): Promise<void> {
 	try {
 		const status = await keystore.status();
 		if (status.accounts.some((a) => a.accountId === accountId && a.mailOnly)) return;
+		await requireAccountHead(accountId);
 		let addressEmails = emails;
 		if (!addressEmails) {
 			const { addresses } = await listMyAddresses(accountId);

@@ -13,6 +13,7 @@
 	import ProgressRun from '../ProgressRun.svelte';
 	import DoneScreen from '../DoneScreen.svelte';
 	import type { CeremonyKind } from '../data';
+	import { accountHeadMessage, requireAccountHead } from '$core/auth/account-head';
 	import { Button } from '$core/components/ui/button';
 	import { m } from '$paraglide/messages.js';
 	import { auth } from '$core/stores/session.svelte';
@@ -94,6 +95,7 @@
 	}
 
 	async function rotate(accountId: string): Promise<'done' | 'cancelled'> {
+		await requireAccountHead(accountId);
 		await accountKeys.load(accountId);
 		const previous = accountKeys.current?.fingerprintHex ?? '';
 		const [{ currentVersion }, emails] = await Promise.all([
@@ -163,7 +165,7 @@
 			}
 			step = 2;
 		} catch (err) {
-			error = err instanceof Error && err.message ? err.message : m.settings_ceremony_keys_err_failed();
+			error = accountHeadMessage(err) ?? (err instanceof Error && err.message ? err.message : m.settings_ceremony_keys_err_failed());
 		} finally {
 			busy = false;
 		}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { accountHeadMessage } from '$core/auth/account-head';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { platform } from '$platform';
 	import Icon from '$core/components/Icon.svelte';
@@ -100,7 +101,7 @@
 			generateError =
 				err instanceof RecoveryVaultLockedError
 					? m.settings_ceremony_recovery_err_locked()
-					: m.settings_ceremony_recovery_err_generate();
+					: (accountHeadMessage(err) ?? m.settings_ceremony_recovery_err_generate());
 		} finally {
 			generating = false;
 		}
