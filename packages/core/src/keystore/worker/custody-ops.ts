@@ -5,12 +5,14 @@ import type { CustodyJournal } from '$core/custody/journal';
 import type { StagedCustodyVault } from '$core/custody/store';
 import { commitCustody, deleteStagedVault, getStagedVault, putJournal, putStagedVault } from '$core/custody/store';
 import type { VaultRecord } from '../idb';
+import { advanceHeadMark } from '../headmarks/store';
 import { deleteVault } from '../idb';
 import { historyKeys, verifyHistory } from '../productkeys/convert';
 import { b64decode, keyId } from '../productkeys/encoding';
 import { fail, ProductKeysError } from '../productkeys/errors';
 import type { OpenedMailKeys } from '../productkeys/mailCandidate';
 import { buildMailCandidate, openCommittedMailKeys, openMailCandidate, wipeOpenedMailKeys } from '../productkeys/mailCandidate';
+import { headCandidate } from '../productkeys/headMark';
 import { fingerprintBytes } from '../productkeys/pgp';
 import type { Availability } from '../productkeys/productBundle';
 import { ENTRY } from '../productkeys/productBundle';
@@ -102,6 +104,7 @@ export async function handleCustodyAdopt(args: CustodyAdoptArgs): Promise<Custod
 				? await openMailCandidate(args.accountId, v.masterKey!, v.keyPassword, args.source.stored)
 				: await openCommittedMailKeys(args.accountId, v.masterKey!, v.keyPassword, args.source.stored);
 		coversVault(v, opened);
+		if (args.source.kind === 'committed') await advanceHeadMark(await headCandidate(args.source.stored.head.raw));
 		drop(args.migrationId);
 		pending.set(args.migrationId, { accountId: args.accountId, opened, state: null, staged: null, wrapKey: null });
 		return { ok: true, kind: opened.kind, digest: opened.digest.slice(), keyCount: opened.entries.filter((e) => e.material !== null).length };

@@ -1,6 +1,7 @@
 import type { ConversionOutput } from './productkeys/convert';
 import type { Availability } from './productkeys/productBundle';
 import type { ProductReadInput, ReadInput, ReadResult, StoredBundle } from './productkeys/read';
+import type { ProductKeysErrorCode } from './productkeys/errors';
 import type { SuccessorOutput } from './productkeys/successor';
 import type { MailCandidateUpload, StoredCandidate, StoredCommittedMailKeys } from './productkeys/mailCandidate';
 import type { CustodyJournal } from '$core/custody/journal';
@@ -964,6 +965,7 @@ export type KeystoreCommand =
 	| 'sealProductFork'
 	| 'openProductFork'
 	| 'touch'
+	| 'checkAccountHead'
 	| 'prepareProductKeys'
 	| 'prepareSuccessorHead'
 	| 'readProductKeys'
@@ -1066,6 +1068,7 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	sealProductFork: ['account'],
 	openProductFork: ['calendar'],
 	touch: ['auth'],
+	checkAccountHead: ['auth'],
 	prepareProductKeys: ['auth'],
 	prepareSuccessorHead: ['auth'],
 	readProductKeys: ['auth'],
@@ -1163,6 +1166,14 @@ export interface SearchSessionResponse {
 	value: unknown;
 }
 
+export interface CheckAccountHeadArgs extends AccountScopedArgs {
+	head: { raw: Uint8Array; mac: Uint8Array } | null;
+}
+
+export type CheckAccountHeadResponse =
+	| { status: 'verified' | 'held' }
+	| { status: 'refused'; reason: ProductKeysErrorCode; enforced: boolean };
+
 export interface PrepareProductKeysArgs extends AccountScopedArgs {
 	scope: {
 		stateRevision: number;
@@ -1237,7 +1248,7 @@ export interface HandoffExpectation {
 }
 
 export interface HandoffProductKeys {
-	head: { raw: Uint8Array; authority: Uint8Array };
+	head: { raw: Uint8Array; authority: Uint8Array; transition: Uint8Array | null };
 	authorityKey: Uint8Array;
 	identityManifest: { record: Uint8Array; signature: Uint8Array };
 	bundles: StoredBundle[];
@@ -1256,13 +1267,13 @@ export interface AdoptHandoffArgs extends AccountScopedArgs {
 
 export type AdoptHandoffResponse =
 	| { ok: true; envelopeDigest: Uint8Array; manifestHash: Uint8Array; durable: boolean }
-	| { ok: false; code: 'invalid'; message?: string };
+	| { ok: false; code: 'invalid' | 'head_refused'; message?: string };
 
 export interface CommitHandoffArgs extends AccountScopedArgs {
 	requestId: string;
 }
 
-export type CommitHandoffResponse = { ok: true } | { ok: false; code: 'missing' };
+export type CommitHandoffResponse = { ok: true } | { ok: false; code: 'missing' | 'head_refused' };
 
 export interface SealProductForkArgs extends AccountScopedArgs {
 	product: string;

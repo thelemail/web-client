@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
 import type {
+	CheckAccountHeadArgs,
 	ClearArgs,
 	DisablePersistentArgs,
 	EnrollPersistentArgs,
@@ -89,6 +90,7 @@ import {
 	handleInvalidatePersistedVault,
 	handleTryRestoreFromPersistent
 } from './worker/vault-persist';
+import { awaitsHeadCheck, handleCheckAccountHead } from './worker/account-head';
 import { handlePrepareProductKeys, handlePrepareSuccessorHead, handleReadProductKeys, handleSealProductHandoff } from './worker/product-keys';
 import { handleCommitReformattedKey, handleReformatKeyWithUids } from './worker/uid-ops';
 import {
@@ -135,6 +137,10 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 		if (msg.cmd !== 'status') {
 			if (Date.now() - lastActivity >= AUTH_IDLE_MS) idleClear();
 			lastActivity = Date.now();
+		}
+		if (awaitsHeadCheck(msg.cmd, msg.args)) {
+			respondError(port, msg.id, new Error('account head is not verified'));
+			return;
 		}
 		switch (msg.cmd) {
 			case 'status':
@@ -322,6 +328,9 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 					msg.id,
 					await handleDisablePersistent(msg.args as DisablePersistentArgs)
 				);
+				break;
+			case 'checkAccountHead':
+				respond(port, msg.id, await handleCheckAccountHead(msg.args as CheckAccountHeadArgs));
 				break;
 			case 'prepareProductKeys':
 				respond(port, msg.id, await handlePrepareProductKeys(msg.args as PrepareProductKeysArgs));

@@ -43,6 +43,7 @@ export interface VaultState {
 	searchLeaf?: Uint8Array;
 	productRoot?: Uint8Array;
 	productKeyEpoch?: number;
+	headVerified?: boolean;
 }
 
 export interface AccountKeyEntry {
