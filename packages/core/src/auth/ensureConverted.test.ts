@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
 	getCryptoState: vi.fn(),
@@ -65,5 +65,72 @@ describe('ensureConverted', () => {
 		expect(keystore.prepareProductKeys.mock.calls[0][0].accountId).toBe(accountId);
 		expect(api.putSecretBundle).not.toHaveBeenCalled();
 		expect(api.activateCryptoHead).not.toHaveBeenCalled();
+	});
+});
+
+describe('while a head is being published', () => {
+	const bytes = (n: number) => new Uint8Array([n]);
+	const manifest = { product: 'app', kind: 'data', revision: 1, page: 1, record: bytes(8), signature: bytes(9) };
+	const pendingHead = { transitionId: 't', stateRevision: 1, headHash: '', state: 'publishing', reservedAt: '', delayed: false };
+	const stop = { ok: false, code: 'locked' };
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		keystore.prepareProductKeys.mockResolvedValue({
+			ok: true,
+			output: {
+				secretBundles: [],
+				productBundles: [],
+				identityManifests: [],
+				dataManifests: [manifest],
+				activation: { head: bytes(1), mac: bytes(2), authoritySignature: bytes(3), legacySignature: bytes(4), authorityPublicKey: bytes(5), delegations: [] }
+			}
+		});
+		api.activateCryptoHead.mockRejectedValue(new ApiCallError(409, { error: { code: 'crypto_head_pending', message: '' } } as never, 'pending'));
+	});
+	afterEach(() => vi.useRealTimers());
+
+	function publish(head: string) {
+		let polls = 0;
+		api.getCryptoState.mockImplementation(async () => {
+			if (api.activateCryptoHead.mock.calls.length === 0) return state({});
+			return ++polls < 3 ? state({ pendingHead }) : state({ head: { version: 1, head } });
+		});
+	}
+
+	it('uploads the data manifest only once its own head is active', async () => {
+		publish('AQ==');
+		const run = ensureConverted(accountId).catch(() => undefined);
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(api.putProductManifest).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(2000);
+		await run;
+		expect(api.putProductManifest).toHaveBeenCalledTimes(1);
+		expect(api.activateCryptoHead).toHaveBeenCalledTimes(1);
+	});
+
+	it('drops its data manifest when another head won', async () => {
+		publish('Ag==');
+		const run = ensureConverted(accountId).catch(() => undefined);
+		await vi.advanceTimersByTimeAsync(3000);
+		await run;
+		expect(api.putProductManifest).not.toHaveBeenCalled();
+	});
+
+	it('builds nothing until the pending first head has settled', async () => {
+		keystore.prepareProductKeys.mockResolvedValue(stop);
+		api.getCryptoState.mockResolvedValueOnce(state({ pendingHead })).mockResolvedValueOnce(state({ pendingHead })).mockResolvedValueOnce(state({ pendingHead })).mockResolvedValue(state({}));
+		const run = ensureConverted(accountId);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(keystore.prepareProductKeys).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(await run).toBe(false);
+		expect(keystore.prepareProductKeys).toHaveBeenCalledTimes(1);
+	});
+
+	it('opens mail on the active head while its successor is pending', async () => {
+		api.getCryptoState.mockResolvedValue(state({ head: { version: 2 }, pendingHead }));
+		expect(await ensureConverted(accountId)).toBe(true);
+		expect(api.getProductKeys).not.toHaveBeenCalled();
 	});
 });

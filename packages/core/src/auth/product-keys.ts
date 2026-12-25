@@ -1,4 +1,4 @@
-import type { CryptoAccountHead, CryptoStateResponse, ProductKeysProduct } from '$core/api/productKeys';
+import type { ActivateCryptoHeadRequest, CryptoAccountHead, CryptoStateResponse, ProductKeysProduct } from '$core/api/productKeys';
 import {
 	activateCryptoHead,
 	getCryptoState,
@@ -12,6 +12,7 @@ import {
 } from '$core/api/productKeys';
 import { listMyKeys } from '$core/api/me';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
+import { headPublication } from '$core/stores/headPublication.svelte';
 import type { AliasKeyGrant } from '$core/api/aliases';
 import { listMyAliasKeys } from '$core/api/aliases';
 import type { AccountKeyListResponse } from '$core/api/types';
@@ -22,6 +23,7 @@ import { keystore } from '$core/keystore/keystore-client';
 import { b64decode, b64encode } from '$core/keystore/productkeys/encoding';
 import { parseCandidate } from '$core/keystore/productkeys/candidate';
 import { parseHeadV2 } from '$core/keystore/productkeys/head';
+import type { ManifestUpload } from '$core/keystore/productkeys/convert';
 import type { StoredCandidate } from '$core/keystore/productkeys/mailCandidate';
 import { parseIdentityManifest } from '$core/keystore/productkeys/manifests';
 import type { Availability } from '$core/keystore/productkeys/productBundle';
@@ -128,6 +130,32 @@ export async function storedMailCandidate(accountId: string): Promise<StoredCand
 	return { record, rootBundle: b64decode(found.rootBundle), bundles };
 }
 
+type Activation = 'active' | 'pending' | 'superseded';
+
+function isPending(err: unknown): boolean {
+	return err instanceof ApiCallError && err.envelope?.error?.code === 'crypto_head_pending';
+}
+
+async function activate(accountId: string, body: ActivateCryptoHeadRequest, wait: boolean): Promise<Activation> {
+	return headPublication.during(accountId, async () => {
+		try {
+			await activateCryptoHead(accountId, body);
+			return 'active';
+		} catch (err) {
+			if (!isPending(err)) throw err;
+		}
+		if (!wait) return 'pending';
+		const { head } = await headPublication.settled(accountId);
+		return head?.head === body.head ? 'active' : 'superseded';
+	});
+}
+
+async function putDataManifests(accountId: string, manifests: ManifestUpload[]): Promise<void> {
+	for (const m of manifests) {
+		await putProductManifest(accountId, m.product, m.kind, m.revision, m.page, b64encode(m.record), b64encode(m.signature));
+	}
+}
+
 async function convert(accountId: string, state: CryptoStateResponse, events: Uint8Array[]): Promise<ProductKeysOutcome | null> {
 	const [keys, aliases, candidate, pq] = await Promise.all([listMyKeys(accountId), listMyAliasKeys(accountId), storedMailCandidate(accountId), loadPQHistory(accountId)]);
 	if (pq?.events.length) await accountKeys.ready(accountId);
@@ -145,7 +173,7 @@ async function convert(accountId: string, state: CryptoStateResponse, events: Ui
 	for (const m of out.identityManifests) {
 		await putProductManifest(accountId, m.product, m.kind, m.revision, m.page, b64encode(m.record), b64encode(m.signature));
 	}
-	await activateCryptoHead(accountId, {
+	const activation = await activate(accountId, {
 		head: b64encode(out.activation.head),
 		mac: b64encode(out.activation.mac),
 		authoritySignature: b64encode(out.activation.authoritySignature),
@@ -158,10 +186,8 @@ async function convert(accountId: string, state: CryptoStateResponse, events: Ui
 			signingPublicKey: b64encode(d.signingPublicKey),
 			recipientPublicKey: b64encode(d.recipientPublicKey)
 		}))
-	});
-	for (const m of out.dataManifests) {
-		await putProductManifest(accountId, m.product, m.kind, m.revision, m.page, b64encode(m.record), b64encode(m.signature));
-	}
+	}, true);
+	if (activation === 'active') await putDataManifests(accountId, out.dataManifests);
 	return null;
 }
 
@@ -274,7 +300,7 @@ export function headDrift(state: CryptoStateResponse, raw: Uint8Array, appManife
 	return committed.join(',') !== granted.join(',');
 }
 
-async function succeed(accountId: string, state: CryptoStateResponse, events: Uint8Array[], c: Committed): Promise<boolean> {
+async function succeed(accountId: string, state: CryptoStateResponse, events: Uint8Array[], c: Committed, wait: boolean): Promise<boolean> {
 	const app = c.products.find((p) => p.product === 'app')!;
 	const [keys, aliases, pq] = await Promise.all([listMyKeys(accountId), listMyAliasKeys(accountId), loadPQHistory(accountId)]);
 	const mailKeys = events.length > 0 ? mailKeyIds([...events, ...(pq?.events ?? [])]) : undefined;
@@ -298,7 +324,7 @@ async function succeed(accountId: string, state: CryptoStateResponse, events: Ui
 	for (const m of out.identityManifests) {
 		await putProductManifest(accountId, m.product, m.kind, m.revision, m.page, b64encode(m.record), b64encode(m.signature));
 	}
-	await activateCryptoHead(accountId, {
+	const activation = await activate(accountId, {
 		head: b64encode(out.activation.head),
 		mac: b64encode(out.activation.mac),
 		authoritySignature: b64encode(out.activation.authoritySignature),
@@ -311,38 +337,43 @@ async function succeed(accountId: string, state: CryptoStateResponse, events: Ui
 			signingPublicKey: b64encode(d.signingPublicKey),
 			recipientPublicKey: b64encode(d.recipientPublicKey)
 		}))
-	});
-	for (const m of out.dataManifests) {
-		await putProductManifest(accountId, m.product, m.kind, m.revision, m.page, b64encode(m.record), b64encode(m.signature));
-	}
+	}, wait);
+	if (activation === 'active') await putDataManifests(accountId, out.dataManifests);
 	return true;
 }
 
 const advancing = new Map<string, Promise<Committed | null>>();
 
-function current(accountId: string, state: CryptoStateResponse, events: Uint8Array[]): Promise<Committed | null> {
+function current(accountId: string, state: CryptoStateResponse, events: Uint8Array[], wait: boolean): Promise<Committed | null> {
 	const running = advancing.get(accountId);
 	if (running) return running.then(() => null);
-	const next = advance(accountId, state, events).finally(() => advancing.delete(accountId));
+	const next = advance(accountId, state, events, wait).finally(() => advancing.delete(accountId));
 	advancing.set(accountId, next);
 	return next;
 }
 
-async function advance(accountId: string, state: CryptoStateResponse, events: Uint8Array[]): Promise<Committed | null> {
+async function advance(accountId: string, state: CryptoStateResponse, events: Uint8Array[], wait: boolean): Promise<Committed | null> {
 	try {
 		const committed = await loadCommitted(accountId, state);
-		return (await succeed(accountId, state, events, committed)) ? null : committed;
+		return (await succeed(accountId, state, events, committed, wait)) ? null : committed;
 	} catch (err) {
 		console.warn('product keys: successor head failed', err);
 		return null;
 	}
 }
 
+async function loadSettled(accountId: string): Promise<{ state: CryptoStateResponse; events: Uint8Array[] }> {
+	const loaded = await loadCryptoState(accountId);
+	if (!loaded.state.pendingHead) return loaded;
+	await headPublication.settled(accountId);
+	return loadCryptoState(accountId);
+}
+
 export async function ensureProductKeys(accountId: string): Promise<ProductKeysOutcome> {
-	const { state, events } = await loadCryptoState(accountId);
+	const { state, events } = await loadSettled(accountId);
 	if (!state.features.productKeys) return { status: 'disabled' };
 	if (state.head?.version === 2) {
-		const committed = await current(accountId, state, events);
+		const committed = await current(accountId, state, events, true);
 		return committed ? readCommitted(accountId, committed) : readProductKeys(accountId);
 	}
 	const refused = await convert(accountId, state, events);
@@ -352,10 +383,14 @@ export async function ensureProductKeys(accountId: string): Promise<ProductKeysO
 }
 
 export async function ensureConverted(accountId: string): Promise<boolean> {
-	const { state, events } = await loadCryptoState(accountId);
+	let { state, events } = await loadCryptoState(accountId);
 	if (!state.features.productKeys) return false;
+	if (state.pendingHead) {
+		if (state.head?.version === 2) return true;
+		({ state, events } = await loadSettled(accountId));
+	}
 	if (state.head?.version === 2) {
-		await current(accountId, state, events);
+		await current(accountId, state, events, false);
 		return true;
 	}
 	if (await convert(accountId, state, events)) return false;
