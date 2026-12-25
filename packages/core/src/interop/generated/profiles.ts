@@ -220,6 +220,77 @@ export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 			"device preview private key stays in the device keystore"
 		])
 	}),
+	'device-preview-pq-v1': Object.freeze({
+		"id": "device-preview-pq-v1",
+		"protocolVersion": 1,
+		"status": "admitted",
+		"purpose": "short-lived per-device push notification previews for accounts with a post-quantum key",
+		"construction": "hpke-xwing-sha256-aes256gcm: RFC 9180 base mode single-shot HPKE with MLKEM768-X25519 (0x647a), HKDF-SHA256 and AES-256-GCM, info \"thelemail/device-preview-pq/v1\" 0x00 accountId 0x1f messageId, empty AAD",
+		"primitives": Object.freeze([
+			"ml-kem-768",
+			"x25519",
+			"sha3-256",
+			"hkdf-sha256",
+			"aes-256-gcm"
+		]),
+		"parameters": Object.freeze([
+			Object.freeze({
+				"name": "publicKeyBytes",
+				"value": "1216"
+			}),
+			Object.freeze({
+				"name": "privateKeyBytes",
+				"value": "32"
+			}),
+			Object.freeze({
+				"name": "encapsulatedKeyBytes",
+				"value": "1120"
+			}),
+			Object.freeze({
+				"name": "tagBits",
+				"value": "128"
+			})
+		]),
+		"keyUses": Object.freeze([
+			"encrypt",
+			"decrypt"
+		]),
+		"limits": Object.freeze({
+			"maxPublicKeyBytes": 1216,
+			"maxPrivateKeyBytes": 32,
+			"maxSignatureBytes": 0,
+			"maxPayloadBytes": 2048,
+			"maxRecipients": 1
+		}),
+		"packetGrammar": Object.freeze([
+			"encapsulatedKey || ciphertext"
+		]),
+		"permissions": Object.freeze({
+			"create": true,
+			"decrypt": true,
+			"verify": false
+		}),
+		"dependencies": Object.freeze([]),
+		"conversionEdges": Object.freeze([]),
+		"vectorFiles": Object.freeze([
+			"device-preview-pq.json"
+		]),
+		"dependencyReleases": Object.freeze([
+			Object.freeze({
+				"module": "go",
+				"version": "1.27.5"
+			})
+		]),
+		"admitted": "2026-12-23",
+		"newWriteCutoff": "",
+		"activeReadCutoff": "",
+		"incidentStatus": "none",
+		"securityClaim": "a preview stays confidential to one device while either ML-KEM-768 or X25519 holds; the sender is not authenticated and the push provider sees size and timing",
+		"postQuantum": true,
+		"attackPath": Object.freeze([
+			"device preview private key stays in storage protected by the device keystore"
+		])
+	}),
 	'ingress-binding-v1': Object.freeze({
 		"id": "ingress-binding-v1",
 		"protocolVersion": 1,

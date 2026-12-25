@@ -1,0 +1,782 @@
+{
+  "version": 1,
+  "domain": "thelemail/account-head/v2",
+  "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+  "amk": "jXjMueB1aAS1l0l+Z0D5gZMMZHGCRLbC5Oj6kGP9Yk4=",
+  "cases": [
+    {
+      "name": "first head without a mark",
+      "mark": null,
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"Zxn776GJ4aV5rSeO32yS5LTtBtW5/px5eAICpqqEEzc=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":5,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+      "mac": "cMrIHdKDkbEI6obWbtT1JlS3CjTzBAVHMvEyOplqP8o=",
+      "next": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "same head again",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"Zxn776GJ4aV5rSeO32yS5LTtBtW5/px5eAICpqqEEzc=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":5,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+      "mac": "cMrIHdKDkbEI6obWbtT1JlS3CjTzBAVHMvEyOplqP8o=",
+      "next": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "next head in the chain",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":4,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":6,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "rS+cjhf2h/YrU2N0cBj/ypO1tByREOplLIdTIQWaEiA=",
+      "mac": "TshnOT+jRJ4S6LHUQcalcXxdDIimbIif04/xig5S8Ds=",
+      "next": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 6,
+        "headHash": "rS+cjhf2h/YrU2N0cBj/ypO1tByREOplLIdTIQWaEiA=",
+        "authEpoch": 4,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "later head after a gap",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":9,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":3,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "7Fy3WhSUMnzV1WOSWTlqQSLBs1kMwpYGWIIn4+s0VWE=",
+      "mac": "CAxil/EAxpS+dFFQeLUpMoG/BXPqbjhyg8AEm111BWk=",
+      "next": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 9,
+        "headHash": "7Fy3WhSUMnzV1WOSWTlqQSLBs1kMwpYGWIIn4+s0VWE=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 3,
+        "cryptoGeneration": 1,
+        "historyEventCount": 9,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "next head rotates the authority",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":3,\"authorityKeyId\":\"e5f6a7b8-c9d0-4e1f-8a3b-4c5d6e7f8092\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":6,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "9ZJ24FufMM2WzQfXaWF2H72oAX68cqsLctba/PtLlBw=",
+      "mac": "J1abFsoMVbPNXuRdQKxaCMNKVYfTI/1a7fBm6RyIN/o=",
+      "next": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 6,
+        "headHash": "9ZJ24FufMM2WzQfXaWF2H72oAX68cqsLctba/PtLlBw=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 3,
+        "authorityKeyId": "e5f6a7b8-c9d0-4e1f-8a3b-4c5d6e7f8092",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "older head",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":4,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "gRJpwd5FDVYGi4z4NBCzhyM1jJJeDTxidfake/9rVdQ=",
+      "mac": "l54mIUVSBepUPbj+ViIE1qe1VTaR+37u8wok/Y+tSG0=",
+      "error": "rollback"
+    },
+    {
+      "name": "same revision with other bytes",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":4,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":5,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "ezLRbjaKwnVmPL4qNaiUqCO4517E+xiiZExDtlf/4hU=",
+      "mac": "Yfk+2YV18Ish7p7B92PRmQxzOHVIwkmXf3K2zRXN7Os=",
+      "error": "fork"
+    },
+    {
+      "name": "next head names another predecessor",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"z+dV4Wn97E3+hvSNqKpMx1jckkmLw/uopcNldJnL9Zo=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":6,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "KdEYEoEtGFK/c+7/QugbN68CJ9DY7kTztCz/kzIiSkA=",
+      "mac": "tJthbz8k3ZErlNIBt3nON6YvAlLomeTOJlPEw7aWT2w=",
+      "error": "fork"
+    },
+    {
+      "name": "later head lowers the auth epoch",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":2,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "0kMtv79D/jUJQpQFcRAcQDilvnr73MUUUxFT5MeAQTY=",
+      "mac": "uMLnd+CNIKd9OCE9PkO4UrqMfRT2zpHuJJoWoFVXXtk=",
+      "error": "rollback"
+    },
+    {
+      "name": "later head lowers the session epoch",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":3,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "fF7/XW59mUA9Ou4Gw5309kCIzw6Qv4oz/sBA3Eo8pYo=",
+      "mac": "hCVPAqUisaWogYt8SPLSOuops9cl46aVzurpHkpUIxY=",
+      "error": "rollback"
+    },
+    {
+      "name": "later head lowers the recovery epoch",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":1,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "4ONG7DRyHhyF1R0/Tbq0AuTQ3UgoBmGPvi+oakH8kVQ=",
+      "mac": "2NI0I7Rocg4PkMl5KiWios2oZNJauTZfA1iSmroCgDQ=",
+      "error": "rollback"
+    },
+    {
+      "name": "later head lowers the amk epoch",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":0,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "lyyqK8PQ8b2qFO6tkEaY2uKIn+Rf3Pwl0+S+AgEHrXY=",
+      "mac": "rqsjjtkJ09GDBuho4cWUL/Z5nuZRhFyocwiq9OzPtlo=",
+      "error": "rollback"
+    },
+    {
+      "name": "later head lowers the key epoch",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":1,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "WqWfr2HvD7g8YQJInhnIilc9RZKZ2thR3z2UgJNKEc8=",
+      "mac": "iQbw6jW0g4pbYBkdTia6FXCjge95Mu/zhhNL17RC3Nw=",
+      "error": "rollback"
+    },
+    {
+      "name": "later head lowers the crypto generation",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":0,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "kGh8E2EhvTnx9u+yC5YQWIa9b9yYMZRSmwPViUHyLC4=",
+      "mac": "XGXuuzjxFnt8OV52sN6lRGnNgQDDcW/8qgayY0mTkow=",
+      "error": "rollback"
+    },
+    {
+      "name": "later head lowers the history event count",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":5,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "Y+7rUcY8Damok74+IdDiIlTHA9t09hLVjZLzI6+IdGs=",
+      "mac": "KXh+8yTrrfw56P0neEgTsaMF4dUMi8lncEjI1MJtHPQ=",
+      "error": "rollback"
+    },
+    {
+      "name": "later head lowers the authority epoch",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":1,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "pRKO7LJDpIRZWe07YXBIpqi36/TTbvmR8ssZLWGbyS8=",
+      "mac": "apwU6/ZQohi7mFc58Hm1ifiDAV+9/tuDLZt2NhQQSoU=",
+      "error": "rollback"
+    },
+    {
+      "name": "later head lowers the product key epoch",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "7ogfT6TBWx6tluzpYoHTsInVdb18MUfBCFqgt5fydNc=",
+      "mac": "O32Ax+ffN3tTEv4EkD8d6/3c7QZx+US3DaeOUpl8M1c=",
+      "error": "rollback"
+    },
+    {
+      "name": "later head drops a product",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"NYEBTsr+fTzzIlsxzRapM/8qQ0iHRklMA8mqdwO7YWU=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":9,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "0EG07OGbDywl8wk9SKqlFhNypaskDlnAgcmOAMlsPnw=",
+      "mac": "asVx/I7Jopg2dqyUQismyir8XaRVLdJgpaDxppEImbk=",
+      "error": "rollback"
+    },
+    {
+      "name": "authority key changes in the same epoch",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e5f6a7b8-c9d0-4e1f-8a3b-4c5d6e7f8092\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":6,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "EjcPbJvUgdGUUurrDDn9kNu5EtbhhX0XHnfvc9LMzz8=",
+      "mac": "u9gFePEX/mg3sUUxFUvjXeTqKvyt4SwEkg5q4IInvjY=",
+      "error": "authority"
+    },
+    {
+      "name": "authority epoch changes with the same key",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":3,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":6,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "OZe7BM2N/Fi7wYrJ1FjFun1/PTsF4E6rfztFTyoCi/I=",
+      "mac": "qFnsbZ18ALNCC6CX5Dx/a/eyZK5L+PIIx6Y9IFYuQco=",
+      "error": "authority"
+    },
+    {
+      "name": "mark of another account",
+      "mark": {
+        "accountId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5e",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"Zxn776GJ4aV5rSeO32yS5LTtBtW5/px5eAICpqqEEzc=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":5,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+      "mac": "cMrIHdKDkbEI6obWbtT1JlS3CjTzBAVHMvEyOplqP8o=",
+      "error": "context"
+    },
+    {
+      "name": "mark with a short hash",
+      "mark": {
+        "accountId": "9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c",
+        "stateRevision": 5,
+        "headHash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJg==",
+        "authEpoch": 3,
+        "sessionEpoch": 4,
+        "recoveryEpoch": 2,
+        "amkEpoch": 1,
+        "keyEpoch": 2,
+        "cryptoGeneration": 1,
+        "historyEventCount": 6,
+        "authorityEpoch": 2,
+        "authorityKeyId": "e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa",
+        "products": [
+          {
+            "product": "app",
+            "productKeyEpoch": 2
+          },
+          {
+            "product": "calendar",
+            "productKeyEpoch": 1
+          }
+        ]
+      },
+      "head": "{\"accountId\":\"9c1e5a7b-3d2f-4e6a-8b0c-1d2e3f4a5b6c\",\"amkEpoch\":1,\"authEpoch\":3,\"authorityEpoch\":2,\"authorityKeyId\":\"e0cef8de-9a06-5c9c-9f75-9efa8a3ee6fa\",\"authorityProfileId\":\"account-authority-ed25519-v1\",\"authorityPublicKeyDigest\":\"rbjEOBc7v/nCqdYdvQRdTqUxNYXrRrdZ50zN87DagXM=\",\"bundleDescriptorHashes\":[\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"lxEL1ncuxT7cTYKFNW73ovv8X41xBZi2iLXB2BYKGHY=\",\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\"],\"credentialDescriptorHashes\":[\"UEwmRqLMUnbvqYQJ3U3HVs3F46QAdgeEroQZY5aHWIk=\"],\"cryptoGeneration\":1,\"currentEncryptionKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"currentSigningKeyId\":\"6bbc5204-8f80-58f6-894a-72c4ef59d0ba\",\"historyEventCount\":6,\"issuedAt\":\"2026-11-08T12:00:00Z\",\"keyEpoch\":2,\"keyHistoryRoot\":\"C6GcN6V59ifTsfx4KR2v2fz54E2ANDfxmrIjXqy8PQA=\",\"migrationId\":null,\"minimumWriteProfile\":null,\"observedSessionEpoch\":4,\"policyVersion\":0,\"previousHeadHash\":\"Zxn776GJ4aV5rSeO32yS5LTtBtW5/px5eAICpqqEEzc=\",\"productDescriptors\":[{\"delegationHash\":\"L+BvGxD2z+0fdpY2Aa0psB88mC4jKKJED50f5PFKjoE=\",\"identityManifestHash\":\"WSzVZhfVvOQ8Saimg4VsA88WcGHdyvM43lSyUs8qpio=\",\"identityManifestId\":\"f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a3\",\"identityManifestRevision\":1,\"product\":\"app\",\"productKeyEpoch\":2,\"rootBundleCiphertextHash\":\"5ne+nmWfA4V/Em4v2DSyYTCms6ly1qf6EZBprVTmJmQ=\",\"rootBundleId\":\"c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e70\",\"rootBundleRevision\":1},{\"delegationHash\":\"H/J3H3Ok8QUehTG4cMbQgFsxxFaTKnoNifuFMVBlP6w=\",\"identityManifestHash\":\"4iEu0fRpxf1vSDrCxOVGR31FxJfvqFWEPCUD917Nch4=\",\"identityManifestId\":\"07b8c9d0-e1f2-4a3b-8c5d-6e7f8091a2b4\",\"identityManifestRevision\":1,\"product\":\"calendar\",\"productKeyEpoch\":1,\"rootBundleCiphertextHash\":\"gUAiIM0k9eTe+IhuxWXsBYMlO+I1/OOzw1FvoMF6Okk=\",\"rootBundleId\":\"d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f81\",\"rootBundleRevision\":1}],\"recoveryEpoch\":2,\"slotDescriptorHashes\":[\"1pZBgwTTwfq3SbdCaGG5G879wuqi+tXLD7DUcNL/NZ8=\"],\"stateRevision\":5,\"type\":\"thelemail-account-crypto-head/v2\"}",
+      "hash": "L3EGbLo6VX4m/lNEq1XMgjSjmn1pOUQjSTAczbZiJm8=",
+      "mac": "cMrIHdKDkbEI6obWbtT1JlS3CjTzBAVHMvEyOplqP8o=",
+      "error": "malformed"
+    }
+  ]
+}
