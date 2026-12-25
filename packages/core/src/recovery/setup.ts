@@ -4,7 +4,7 @@ import {
 	recoverySetup,
 	recoverySetupOpaque
 } from '$core/api/auth';
-import { requireAccountHead } from '$core/auth/account-head';
+import { requireAccountHead } from '$core/auth/require-account-head';
 import { keystore } from '$core/keystore/keystore-client';
 
 export interface SrpRecoveryMaterial {

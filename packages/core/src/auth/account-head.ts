@@ -1,8 +1,7 @@
 import { getCryptoState } from '$core/api/productKeys';
 import { keystore } from '$core/keystore/keystore-client';
 import type { CheckAccountHeadResponse } from '$core/keystore/protocol';
-import { b64decode } from '$core/keystore/productkeys/encoding';
-import { isAuthOrigin } from '$core/products';
+import { b64ToBytes } from '$core/keys/encode';
 
 export type AccountHeadStatus = 'verified' | 'held' | 'refused';
 
@@ -20,7 +19,7 @@ async function check(accountId: string): Promise<CheckAccountHeadResponse> {
 	const { head } = await getCryptoState(accountId);
 	return keystore.checkAccountHead({
 		accountId,
-		head: head?.version === 2 ? { raw: b64decode(head.head), mac: b64decode(head.mac) } : null
+		head: head?.version === 2 ? { raw: b64ToBytes(head.head), mac: b64ToBytes(head.mac) } : null
 	});
 }
 
@@ -35,10 +34,4 @@ export async function checkAccountHead(accountId: string): Promise<AccountHeadSt
 		console.warn('account head could not be checked', err);
 		return 'held';
 	}
-}
-
-export async function requireAccountHead(accountId: string): Promise<void> {
-	if (!isAuthOrigin) return;
-	const status = await checkAccountHead(accountId);
-	if (status !== 'verified') throw new AccountHeadError(status);
 }

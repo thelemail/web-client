@@ -3,7 +3,7 @@ import { updateKeys } from '$core/api/me';
 import { listMyAddresses } from '$core/api/addresses';
 import { ApiCallError } from '$core/api/types';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
-import { requireAccountHead } from '$core/auth/account-head';
+import { requireAccountHead } from '$core/auth/require-account-head';
 import { loadCryptoState } from '$core/auth/product-keys';
 
 interface Pending {

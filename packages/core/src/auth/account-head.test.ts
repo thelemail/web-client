@@ -7,7 +7,8 @@ vi.mock('$core/api/productKeys', () => api);
 vi.mock('$core/keystore/keystore-client', () => ({ keystore }));
 vi.mock('$core/products', () => ({ isAuthOrigin: true }));
 
-import { checkAccountHead, requireAccountHead } from './account-head';
+import { checkAccountHead } from './account-head';
+import { requireAccountHead } from './require-account-head';
 
 const accountId = '5d2a8f3e-1c4b-4e7a-9f60-3b8d2c1e0a47';
 

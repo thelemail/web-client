@@ -1,5 +1,5 @@
 import { addInternalPqKey } from '$core/api/me';
-import { requireAccountHead } from '$core/auth/account-head';
+import { requireAccountHead } from '$core/auth/require-account-head';
 import { keystore } from '$core/keystore/keystore-client';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
 import { bytesToB64 } from './encode';
