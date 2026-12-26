@@ -14,6 +14,15 @@ export interface CryptoAccountHead {
 	mac: string;
 }
 
+export interface PendingCryptoHead {
+	transitionId: string;
+	stateRevision: number;
+	headHash: string;
+	state: 'reserved' | 'publishing' | 'published';
+	reservedAt: string;
+	delayed: boolean;
+}
+
 export interface CryptoStateResponse {
 	scope: {
 		scopeType: string;
@@ -31,6 +40,7 @@ export interface CryptoStateResponse {
 	sessionEpoch: number;
 	credentialGeneration: number;
 	head: CryptoAccountHead | null;
+	pendingHead?: PendingCryptoHead | null;
 	credentials: { credentialId: string; method: string; state: string; recordHash: string | null }[];
 	slots: { slotId: string; kind: string; state: string; wrapperHash: string }[];
 	bundles: { bundleId: string; bundleRevision: number; amkEpoch: number; profileId: string; kind: string | null; sizeBytes: number; bytesHash: string }[];

@@ -5264,5 +5264,9 @@
   "mail_scan_languages_failed": "Impossible de démarrer. Réessayez.",
   "account_head_refused_title": "Impossible de confirmer les clés de ce compte",
   "account_head_refused_body": "L’état des clés envoyé par notre serveur est plus ancien que le dernier accepté par ce navigateur, ou ne lui correspond pas. Rien n’a été modifié. Réessayez, et contactez l’assistance si cela se reproduit.",
-  "account_head_held": "Nous n’avons pas pu vérifier les clés de ce compte, rien n’a donc été modifié. Vérifiez votre connexion et réessayez."
+  "account_head_held": "Nous n’avons pas pu vérifier les clés de ce compte, rien n’a donc été modifié. Vérifiez votre connexion et réessayez.",
+  "head_publication_waiting": "Vos nouvelles clés sont en cours d’inscription dans le journal public. Cela prend en général quelques secondes.",
+  "head_publication_delayed": "L’inscription de vos clés prend plus de temps que d’habitude. Laissez cette page ouverte ou revenez plus tard.",
+  "head_publication_account_waiting": "Les nouvelles clés de votre compte sont en cours d’inscription dans le journal public.",
+  "head_publication_account_delayed": "L’inscription des nouvelles clés de votre compte prend plus de temps que d’habitude. Vous n’avez rien à faire."
 }

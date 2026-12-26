@@ -5264,5 +5264,9 @@
 	"mail_scan_languages_failed": "Konnte nicht gestartet werden. Versuchen Sie es erneut.",
 	"account_head_refused_title": "Die Schlüssel dieses Kontos konnten nicht bestätigt werden",
 	"account_head_refused_body": "Der Schlüsselnachweis von unserem Server ist älter als der zuletzt in diesem Browser akzeptierte oder stimmt nicht damit überein. Es wurde nichts geändert. Versuchen Sie es erneut und wenden Sie sich an den Support, falls das wieder passiert.",
-	"account_head_held": "Die Schlüssel dieses Kontos konnten nicht geprüft werden, daher wurde nichts geändert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+	"account_head_held": "Die Schlüssel dieses Kontos konnten nicht geprüft werden, daher wurde nichts geändert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+	"head_publication_waiting": "Ihre neuen Schlüssel werden im öffentlichen Protokoll eingetragen. Das dauert meist nur wenige Sekunden.",
+	"head_publication_delayed": "Das Eintragen Ihrer Schlüssel dauert länger als sonst. Lassen Sie diese Seite geöffnet oder kommen Sie später wieder.",
+	"head_publication_account_waiting": "Die neuen Schlüssel Ihres Kontos werden im öffentlichen Protokoll eingetragen.",
+	"head_publication_account_delayed": "Das Eintragen der neuen Schlüssel Ihres Kontos dauert länger als sonst. Sie müssen nichts tun."
 }

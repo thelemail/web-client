@@ -62,6 +62,7 @@ export type ErrorCode =
 	| 'auth_origin_unavailable'
 	| 'handoff_account_mismatch'
 	| 'step_up_grant_required'
+	| 'crypto_head_pending'
 	| 'source_barrier_pending'
 	| 'source_snapshot_expired'
 	| 'source_cursor_expired'

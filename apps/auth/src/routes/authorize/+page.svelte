@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { delayed } from '$core/async/delayed.svelte';
 	import AuthShell from '$core/auth/AuthShell.svelte';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
 	import { productHost } from '$core/products';
@@ -24,12 +25,21 @@
 		markLoginTried,
 		takeAuthorizeFragment
 	} from '$core/producthandoff/authorize';
+	import { headPublication } from '$core/stores/headPublication.svelte';
 	import { slotsOf, withSlots } from '$core/producthandoff/slots';
 	import { m } from '$paraglide/messages.js';
 
 	const UID_SYNC_WAIT_MS = 4000;
 	const fragment = takeAuthorizeFragment();
 	let error = $state<string | null>(null);
+	let converting = $state<string | null>(null);
+
+	const publication = $derived(converting ? headPublication.status(converting) : null);
+	const waiting = delayed(() => publication !== null);
+	const status = $derived.by(() => {
+		if (!waiting.visible) return null;
+		return publication === 'delayed' ? m.head_publication_delayed() : m.head_publication_waiting();
+	});
 
 	onMount(() => {
 		void run();
@@ -83,6 +93,7 @@
 				return;
 			}
 			await settlePostQuantum(rec.accountId);
+			converting = rec.accountId;
 			if (!(await ensureConverted(rec.accountId))) {
 				fail(m.handoff_auth_unavailable());
 				return;
@@ -114,6 +125,7 @@
 				lede={m.handoff_return_lede({ host: productHost('app') })}
 				to={productHost('app')}
 				secure="from"
+				{status}
 			/>
 		{/if}
 	</div>

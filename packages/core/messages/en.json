@@ -5264,5 +5264,9 @@
 	"mail_scan_languages_failed": "Could not start. Try again.",
 	"account_head_refused_title": "We couldn’t confirm this account’s keys",
 	"account_head_refused_body": "The key record our server sent is older than the one this browser last accepted, or doesn’t match it. Nothing was changed. Try again, and contact support if this keeps happening.",
-	"account_head_held": "We couldn’t check this account’s keys, so nothing was changed. Check your connection and try again."
+	"account_head_held": "We couldn’t check this account’s keys, so nothing was changed. Check your connection and try again.",
+	"head_publication_waiting": "Recording your new keys in the public log. This usually takes a few seconds.",
+	"head_publication_delayed": "Recording your keys is taking longer than usual. You can leave this page open or come back later.",
+	"head_publication_account_waiting": "Recording your account’s new keys in the public log.",
+	"head_publication_account_delayed": "Recording your account’s new keys is taking longer than usual. You don’t need to do anything."
 }
