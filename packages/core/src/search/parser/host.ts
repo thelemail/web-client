@@ -103,7 +103,7 @@ export class ParserHost {
 		frame.setAttribute('aria-hidden', 'true');
 		frame.setAttribute('tabindex', '-1');
 		frame.title = 'parser';
-		frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none';
+		frame.className = 'parser-frame';
 		frame.src = `${this.#origin}/#n=${secret}`;
 		this.#frame = frame;
 		return new Promise((resolve) => {

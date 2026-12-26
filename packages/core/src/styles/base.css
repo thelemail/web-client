@@ -2,6 +2,15 @@
 	display: contents;
 }
 
+.parser-frame {
+	position: fixed;
+	width: 0;
+	height: 0;
+	border: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
 .errtext {
 	font-size: 12px;
 	color: var(--danger-700);
