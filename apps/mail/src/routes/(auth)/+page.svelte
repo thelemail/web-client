@@ -47,12 +47,7 @@
 	);
 
 	async function afterRemove() {
-		const remaining = accounts.list;
-		if (remaining.length === 0) {
-			await goto('/login');
-		} else if (remaining.length === 1) {
-			await goto(resolveReturnTo(returnTo, remaining[0].slot));
-		}
+		if (accounts.list.length === 0) await goto('/login');
 	}
 
 	const opening = delayed(() => navigating !== null, { key: () => navigating });
