@@ -5,12 +5,6 @@
 	import { m } from '$paraglide/messages.js';
 	import { page } from '$app/state';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCamera,
-		faCircleInfo,
-		faTrashCan,
-		faUser
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { apiBlobPut } from '$core/api/client';
 	import Avatar from '$core/components/Avatar.svelte';
 	import SecHead from '../SecHead.svelte';
@@ -367,7 +361,7 @@
 				{#if avatarBusy}
 					<Spinner size={14} />
 				{:else}
-					<Icon icon={faCamera} size={14} />
+					<Icon icon="camera" size={14} />
 				{/if}
 			</Button>
 			{#if auth.avatarUrl}
@@ -379,7 +373,7 @@
 					onclick={onAvatarClear}
 					disabled={avatarBusy}
 				>
-					<Icon icon={faTrashCan} size={12} />
+					<Icon icon="trash" size={12} />
 				</Button>
 			{/if}
 			<input
@@ -459,7 +453,7 @@
 			<LoadState kind="loading" label={m.common_loading()} />
 		{:else if sigIdentity}
 			<div class="sig-idnote">
-				<Icon icon={faUser} size={13} /><Rich
+				<Icon icon="profile" size={13} /><Rich
 					text={m.settings_profile_signature_editing({ name: sigIdentity.name || sigIdentity.email })}
 					tags={{ b: bold }}
 				/>
@@ -477,12 +471,12 @@
 			/>
 			<div class="sig-hint">
 				{#if sigIdentity.shared}
-					<Icon icon={faCircleInfo} size={13} /><Rich
+					<Icon icon="info" size={13} /><Rich
 						text={m.settings_profile_signature_hint_shared({ email: sigIdentity.email })}
 						tags={{ b: bold }}
 					/>
 				{:else}
-					<Icon icon={faCircleInfo} size={13} /><Rich
+					<Icon icon="info" size={13} /><Rich
 						text={m.settings_profile_signature_hint({ email: sigIdentity.email })}
 						tags={{ b: bold }}
 					/>

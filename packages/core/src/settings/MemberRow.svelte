@@ -1,17 +1,6 @@
 <script lang="ts">
 	import Avatar from '$core/components/Avatar.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCheck,
-		faCircleExclamation,
-		faCircleInfo,
-		faCopy,
-		faEllipsisVertical,
-		faShieldCheck,
-		faTrashCan,
-		faUser,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import CopyBtn from './CopyBtn.svelte';
 	import { m } from '$paraglide/messages.js';
 	import type { AccountMember } from './types';
@@ -117,34 +106,34 @@
 					<DropdownMenu.Trigger disabled={busy}>
 						{#snippet child({ props })}
 							<Button {...props} variant="ghost" size="icon-sm" aria-label={m.settings_member_actions()}>
-								<Icon icon={faEllipsisVertical} size={16} />
+								<Icon icon="more-vertical" size={16} />
 							</Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content align="end">
 						{#if canResend}
 							<DropdownMenu.Item onSelect={resend}>
-								<Icon icon={faCopy} size={14} />{m.settings_member_resend()}
+								<Icon icon="copy" size={14} />{m.settings_member_resend()}
 							</DropdownMenu.Item>
 						{/if}
 						{#if canPromote}
 							<DropdownMenu.Item onSelect={doPromote}>
-								<Icon icon={faShieldCheck} size={14} />{m.settings_member_make_admin()}
+								<Icon icon="privacy" size={14} />{m.settings_member_make_admin()}
 							</DropdownMenu.Item>
 						{/if}
 						{#if canDemote}
 							<DropdownMenu.Item onSelect={doDemote}>
-								<Icon icon={faUser} size={14} />{m.settings_member_make_member()}
+								<Icon icon="profile" size={14} />{m.settings_member_make_member()}
 							</DropdownMenu.Item>
 						{/if}
 						{#if canRevoke}
 							<DropdownMenu.Item variant="danger" onSelect={startRevoke}>
-								<Icon icon={faTrashCan} size={14} />{m.settings_member_revoke_invite()}
+								<Icon icon="trash" size={14} />{m.settings_member_revoke_invite()}
 							</DropdownMenu.Item>
 						{/if}
 						{#if canRemove}
 							<DropdownMenu.Item variant="danger" onSelect={startRemove}>
-								<Icon icon={faTrashCan} size={14} />{m.settings_member_remove_from_workspace()}
+								<Icon icon="trash" size={14} />{m.settings_member_remove_from_workspace()}
 							</DropdownMenu.Item>
 						{/if}
 					</DropdownMenu.Content>
@@ -163,7 +152,7 @@
 </div>
 {#if feedback}
 	<div class="mbr-feedback" class:err={feedback.kind === 'error'} role={feedback.kind === 'error' ? 'alert' : 'status'}>
-		{#if feedback.kind === 'error'}<Icon icon={faCircleExclamation} size={14} />{:else if feedback.link}<Icon icon={faCircleInfo} size={14} />{:else}<Icon icon={faCheck} size={14} />{/if}
+		{#if feedback.kind === 'error'}<Icon icon="error" size={14} />{:else if feedback.link}<Icon icon="info" size={14} />{:else}<Icon icon="check" size={14} />{/if}
 		<div class="mbr-fb-body">
 			<span>{feedback.text}</span>
 			{#if feedback.link}
@@ -172,7 +161,7 @@
 		</div>
 		{#if onDismiss}
 			<Button variant="ghost" size="icon-xs" aria-label={m.settings_member_dismiss()} onclick={onDismiss}>
-				<Icon icon={faXmark} size={14} />
+				<Icon icon="close" size={14} />
 			</Button>
 		{/if}
 	</div>

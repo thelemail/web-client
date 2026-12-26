@@ -1,18 +1,17 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import Icon from '$core/components/Icon.svelte';
 	import type { Snippet } from 'svelte';
-	import { faCheck } from '@fortawesome/pro-regular-svg-icons';
 	import Heading from './Heading.svelte';
 
 	interface Props {
-		icon?: IconDefinition;
+		icon?: IconName;
 		title: string;
 		desc: string;
 		children?: Snippet;
 	}
 
-	let { icon = faCheck, title, desc, children }: Props = $props();
+	let { icon = 'check', title, desc, children }: Props = $props();
 </script>
 
 <div class="cer-done">

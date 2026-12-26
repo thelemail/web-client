@@ -2,13 +2,6 @@
 	import LoadState from '$core/components/LoadState.svelte';
 	import { i18n } from '$core/i18n/locale.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowUpRightFromSquare,
-		faBuilding,
-		faTrashCan,
-		faUser,
-		faUsers
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { platform } from '$platform';
 	import SecHead from '../SecHead.svelte';
 	import Row from '../Row.svelte';
@@ -56,7 +49,7 @@
 	const store = $derived(storeStep(sub));
 	const slot = $derived(page.params.slot ?? '0');
 	const PlanIcon = $derived(
-		type === 'business' ? faBuilding : type === 'family' ? faUsers : faUser
+		type === 'business' ? 'company' : type === 'family' ? 'team' : 'profile'
 	);
 
 	$effect(() => {
@@ -191,7 +184,7 @@
 							</Button>
 						{/if}
 						<Button variant="ghost" size="sm" disabled={portalBusy} onclick={openPortal}>
-							<Icon icon={faArrowUpRightFromSquare} size={14} />
+							<Icon icon="external" size={14} />
 							{portalBusy
 								? m.settings_account_opening()
 								: store
@@ -235,7 +228,7 @@
 					d={m.settings_account_start_family_desc()}
 				>
 					<Button variant="tonal" size="sm" onclick={() => launch('family')}>
-						<Icon icon={faUsers} size={14} />{m.settings_account_start_family()}
+						<Icon icon="team" size={14} />{m.settings_account_start_family()}
 					</Button>
 				</Row>
 			</Card>
@@ -262,7 +255,7 @@
 <Card title={m.settings_account_export_title()}>
 	<Row t={m.settings_account_export_row()} d={m.settings_account_export_desc()}>
 		<Button variant="neutral" size="sm" href={EXPORT_TOOL_URL} target="_blank" rel="noreferrer noopener">
-			{m.settings_account_export_button()}<Icon icon={faArrowUpRightFromSquare} size={14} />
+			{m.settings_account_export_button()}<Icon icon="external" size={14} />
 		</Button>
 	</Row>
 </Card>
@@ -272,7 +265,7 @@
 		<Row t={m.settings_account_delete_row()} d={m.settings_account_delete_at_account()}>
 			{#if accountSettings}
 				<Button variant="neutral" size="sm" href={accountSettings}>
-					{m.settings_security_account_origin_cta()}<Icon icon={faArrowUpRightFromSquare} size={14} />
+					{m.settings_security_account_origin_cta()}<Icon icon="external" size={14} />
 				</Button>
 			{/if}
 		</Row>
@@ -282,7 +275,7 @@
 			d={m.settings_account_delete_desc()}
 		>
 			<Button variant="danger" size="sm" onclick={() => launch('delete')}>
-				<Icon icon={faTrashCan} size={14} />{m.settings_account_delete_button()}
+				<Icon icon="trash" size={14} />{m.settings_account_delete_button()}
 			</Button>
 		</Row>
 	{/if}

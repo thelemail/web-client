@@ -2,13 +2,6 @@
 	import { m } from '$paraglide/messages.js';
 	import { platform } from '$platform';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCheck,
-		faCircleExclamation,
-		faCopy,
-		faDownload,
-		faShieldCheck
-	} from '@fortawesome/pro-regular-svg-icons';
 	import CeremonyShell from './CeremonyShell.svelte';
 	import SecretLeaveConfirm from './SecretLeaveConfirm.svelte';
 	import { auth } from '$core/stores/session.svelte';
@@ -50,7 +43,7 @@
 </script>
 
 <CeremonyShell
-	icon={faShieldCheck}
+	icon="privacy"
 	eyebrow={m.settings_security_eyebrow()}
 	title={m.settings_security_backup_new_title()}
 	onClose={requestClose}
@@ -69,21 +62,21 @@
 		</div>
 		<div class="phrase-acts">
 			<Button variant="neutral" size="sm" onclick={copyCodes}>
-				<Icon icon={faCopy} size={14} />{m.common_copy()}
+				<Icon icon="copy" size={14} />{m.common_copy()}
 			</Button>
 			<Button variant="neutral" size="sm" onclick={downloadCodes}>
-				<Icon icon={faDownload} size={14} />{m.settings_security_backup_download()}
+				<Icon icon="download" size={14} />{m.settings_security_backup_download()}
 			</Button>
-			{#if saved}<span class="phrase-saved"><Icon icon={faCheck} size={13} />{m.settings_security_backup_saved()}</span>{/if}
+			{#if saved}<span class="phrase-saved"><Icon icon="check" size={13} />{m.settings_security_backup_saved()}</span>{/if}
 		</div>
 		{#if copyFailed}
-			<div class="field-hint bad" role="alert"><Icon icon={faCircleExclamation} size={13} />{m.settings_secret_copy_failed()}</div>
+			<div class="field-hint bad" role="alert"><Icon icon="error" size={13} />{m.settings_secret_copy_failed()}</div>
 		{/if}
 	</div>
 
 	{#snippet footer()}
 		<Button variant="primary" disabled={!saved} onclick={onClose}>
-			{m.settings_security_backup_saved_them()}<Icon icon={faCheck} size={15} />
+			{m.settings_security_backup_saved_them()}<Icon icon="check" size={15} />
 		</Button>
 	{/snippet}
 </CeremonyShell>

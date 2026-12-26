@@ -5,15 +5,6 @@
 	import { tick } from 'svelte';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faEllipsis,
-		faFolder,
-		faFolderPlus,
-		faLock,
-		faStar,
-		faStarExclamation,
-		faTag
-	} from '@fortawesome/pro-regular-svg-icons';
 	import SecHead from '../SecHead.svelte';
 	import Card from '../Card.svelte';
 	import AddRow from '../AddRow.svelte';
@@ -126,7 +117,7 @@
 		{:else if entries.length === 0}
 			<EmptyState
 				compact
-				icon={folder ? faFolder : faTag}
+				icon={folder ? 'folder' : 'label'}
 				title={folder ? m.settings_collections_no_folders() : m.settings_collections_no_labels()}
 			/>
 		{/if}
@@ -135,13 +126,13 @@
 			{#each entries as e (e.id)}
 				<li class="coll-set-row" class:sealed={e.sealed} data-collection={e.id} style:--depth={Math.min(e.depth, 8)}>
 					<span class="coll-set-ico" style:--swatch={e.color ? collectionColor(e.color) : undefined} aria-hidden="true">
-						{#if folder}<Icon icon={faFolder} size={16} />{:else}<Icon icon={faTag} size={16} />{/if}
+						{#if folder}<Icon icon="folder" size={16} />{:else}<Icon icon="label" size={16} />{/if}
 					</span>
 					<div class="coll-set-info">
 						<div class="coll-set-name">
 							<span>{e.name}</span>
 							{#if e.favorite}
-								<Icon icon={faStar} size={12} class="coll-set-fav" aria-label={m.mail_sidebar_favorites()} />
+								<Icon icon="starred" size={12} class="coll-set-fav" aria-label={m.mail_sidebar_favorites()} />
 							{/if}
 						</div>
 						{#if e.depth > 0 && ambiguous.has(foldName(e.name))}
@@ -149,7 +140,7 @@
 						{/if}
 					</div>
 					{#if e.sealed}
-						<span class="coll-set-locked" title={m.settings_collections_locked_row()}><Icon icon={faLock} size={14} /></span>
+						<span class="coll-set-locked" title={m.settings_collections_locked_row()}><Icon icon="secure" size={14} /></span>
 					{:else}
 						<Button
 							variant="ghost"
@@ -160,7 +151,7 @@
 							aria-expanded={menu?.id === e.id}
 							onclick={(ev) => (menu = { id: e.id, anchor: ev.currentTarget })}
 						>
-							<Icon icon={faEllipsis} size={16} />
+							<Icon icon="more" size={16} />
 						</Button>
 					{/if}
 				</li>
@@ -185,7 +176,7 @@
 {/snippet}
 
 {#if mailCollections.locked}
-	<div class="coll-set-note"><Icon icon={faLock} size={13} /><span>{m.settings_collections_locked_note()}</span></div>
+	<div class="coll-set-note"><Icon icon="secure" size={13} /><span>{m.settings_collections_locked_note()}</span></div>
 {/if}
 
 {@render card('folder')}
@@ -222,9 +213,9 @@
 				<DropdownMenu.Label class="coll-menu-title" title={e.path}>{e.path}</DropdownMenu.Label>
 				<DropdownMenu.Item onSelect={() => void run(e, () => mailCollections.setFavorite(e.id, !e.favorite))}>
 					{#if e.favorite}
-						<Icon icon={faStarExclamation} />{m.mail_sidebar_remove_favorite()}
+						<Icon icon="important" />{m.mail_sidebar_remove_favorite()}
 					{:else}
-						<Icon icon={faStar} />{m.mail_sidebar_add_favorite()}
+						<Icon icon="starred" />{m.mail_sidebar_add_favorite()}
 					{/if}
 				</DropdownMenu.Item>
 				{#if e.depth + 1 < MAX_COLLECTION_DEPTH}
@@ -235,9 +226,9 @@
 						}}
 					>
 						{#if e.kind === 'folder'}
-							<Icon icon={faFolderPlus} />{m.mail_sidebar_new_subfolder()}
+							<Icon icon="folder-add" />{m.mail_sidebar_new_subfolder()}
 						{:else}
-							<Icon icon={faTag} />{m.mail_sidebar_new_sublabel()}
+							<Icon icon="label" />{m.mail_sidebar_new_sublabel()}
 						{/if}
 					</DropdownMenu.Item>
 				{/if}

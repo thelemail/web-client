@@ -1,13 +1,6 @@
 <script lang="ts">
 	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faBan,
-		faCircleExclamation,
-		faClock,
-		faShieldSlash,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -55,7 +48,7 @@
 {#snippet bold(t: string)}<b>{t}</b>{/snippet}
 {#snippet mono(t: string)}<span class="mono">{t}</span>{/snippet}
 
-<CeremonyShell icon={faTrashCan} eyebrow={m.settings_delegation_title()} title={m.settings_delegation_revoke_title({ label: target })} tone="danger" {onClose}>
+<CeremonyShell icon="trash" eyebrow={m.settings_delegation_title()} title={m.settings_delegation_revoke_title({ label: target })} tone="danger" {onClose}>
 	<div class="cer-pane">
 		<div class="cer-lede">
 			<p>
@@ -67,15 +60,15 @@
 		</div>
 		<ul class="cer-points">
 			<li>
-				<Icon icon={faShieldSlash} size={16} />
+				<Icon icon="shield-off" size={16} />
 				<span>{m.settings_delegation_revoke_point_stop()}</span>
 			</li>
 			<li>
-				<Icon icon={faClock} size={16} />
+				<Icon icon="snoozed" size={16} />
 				<span>{m.settings_delegation_revoke_point_outside()}</span>
 			</li>
 			<li>
-				<Icon icon={faBan} size={16} />
+				<Icon icon="block" size={16} />
 				<span>{m.settings_delegation_revoke_point_untouched()}</span>
 			</li>
 		</ul>
@@ -105,7 +98,7 @@
 		</div>
 
 		{#if error}
-			<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+			<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 		{/if}
 	</div>
 

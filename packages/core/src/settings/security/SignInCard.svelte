@@ -2,20 +2,6 @@
 	import { Input } from '$core/components/ui/input';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowsRotate,
-		faCircleExclamation,
-		faFingerprint,
-		faLifeRing,
-		faLock,
-		faMobile,
-		faPencil,
-		faPlus,
-		faShieldCheck,
-		faShieldSlash,
-		faTriangleExclamation,
-		faUsbDrive
-	} from '@fortawesome/pro-regular-svg-icons';
 	import Card from '../Card.svelte';
 	import { Badge } from '$core/components/ui/badge';
 	import CeremonyRow from '../CeremonyRow.svelte';
@@ -177,7 +163,7 @@
 	{/snippet}
 	<div class="cer-rows">
 		<CeremonyRow
-			icon={faLock}
+			icon="secure"
 			title={m.settings_security_password_title()}
 			desc={m.settings_security_password_desc()}
 			cta={m.settings_security_password_cta()}
@@ -185,15 +171,15 @@
 		/>
 	</div>
 	<div class="tfa-sub">
-		<Icon icon={faShieldCheck} size={13} />{m.settings_security_2fa_methods()}
+		<Icon icon="privacy" size={13} />{m.settings_security_2fa_methods()}
 		<span class="tfa-sub-note">{m.settings_security_2fa_methods_note()}</span>
 	</div>
 	{#if twofactor.phase === 'error'}
 		<div class="setrow set-loaderr" role="alert">
-			<Icon icon={faCircleExclamation} size={16} />
+			<Icon icon="error" size={16} />
 			<p>{m.settings_security_2fa_load_failed()}</p>
 			<Button variant="neutral" size="sm" onclick={() => void twofactor.load(auth.accountId)}>
-				<Icon icon={faArrowsRotate} />{m.common_retry()}
+				<Icon icon="sync" />{m.common_retry()}
 			</Button>
 		</div>
 	{/if}
@@ -201,7 +187,7 @@
 		{#each tfStatus.webauthnCredentials as cred (cred.id)}
 			<div class="tfa-row">
 				<span class="tfa-ic">
-					{#if cred.kind === 'platform'}<Icon icon={faFingerprint} size={18} />{:else}<Icon icon={faUsbDrive} size={18} />{/if}
+					{#if cred.kind === 'platform'}<Icon icon="fingerprint" size={18} />{:else}<Icon icon="usb" size={18} />{/if}
 				</span>
 				<div class="tfa-info">
 					<div class="tfa-t">{cred.name}<Badge tone="success">{m.settings_security_on()}</Badge></div>
@@ -210,7 +196,7 @@
 					</div>
 					{#if cred.userVerified === false}
 						<div class="tfa-d tfa-warn">
-							<Icon icon={faTriangleExclamation} size={12} />{m.settings_security_key_no_pin()}
+							<Icon icon="warning" size={12} />{m.settings_security_key_no_pin()}
 						</div>
 					{/if}
 				</div>
@@ -226,33 +212,33 @@
 		{/each}
 		{#if webauthnSupported()}
 			<div class="tfa-row off">
-				<span class="tfa-ic"><Icon icon={faFingerprint} size={18} /></span>
+				<span class="tfa-ic"><Icon icon="fingerprint" size={18} /></span>
 				<div class="tfa-info">
 					<div class="tfa-t">{m.settings_security_this_device()}</div>
 					<div class="tfa-d">{m.settings_security_this_device_desc()}</div>
 				</div>
 				<div class="tfa-act">
 					<Button variant="tonal" size="sm" onclick={() => launch('twofa', { method: 'device' })}>
-						<Icon icon={faPlus} size={14} />{m.settings_security_setup()}
+						<Icon icon="add" size={14} />{m.settings_security_setup()}
 					</Button>
 				</div>
 			</div>
 			<div class="tfa-row off">
-				<span class="tfa-ic"><Icon icon={faUsbDrive} size={18} /></span>
+				<span class="tfa-ic"><Icon icon="usb" size={18} /></span>
 				<div class="tfa-info">
 					<div class="tfa-t">{m.settings_security_key()}</div>
 					<div class="tfa-d">{m.settings_security_key_desc()}</div>
 				</div>
 				<div class="tfa-act">
 					<Button variant="tonal" size="sm" onclick={() => launch('twofa', { method: 'key' })}>
-						<Icon icon={faPlus} size={14} />{m.settings_security_setup()}
+						<Icon icon="add" size={14} />{m.settings_security_setup()}
 					</Button>
 				</div>
 			</div>
 		{/if}
 		{#if tfStatus?.totp?.active}
 			<div class="tfa-row">
-				<span class="tfa-ic"><Icon icon={faMobile} size={18} /></span>
+				<span class="tfa-ic"><Icon icon="phone" size={18} /></span>
 				<div class="tfa-info">
 					<div class="tfa-t">{m.settings_security_totp()}<Badge tone="success">{m.settings_security_on()}</Badge></div>
 					<div class="tfa-d">
@@ -267,21 +253,21 @@
 			</div>
 		{:else}
 			<div class="tfa-row off">
-				<span class="tfa-ic"><Icon icon={faMobile} size={18} /></span>
+				<span class="tfa-ic"><Icon icon="phone" size={18} /></span>
 				<div class="tfa-info">
 					<div class="tfa-t">{m.settings_security_totp()}</div>
 					<div class="tfa-d">{m.settings_security_totp_desc()}</div>
 				</div>
 				<div class="tfa-act">
 					<Button variant="tonal" size="sm" onclick={() => launch('twofa', { method: 'totp' })}>
-						<Icon icon={faPlus} size={14} />{m.settings_security_setup()}
+						<Icon icon="add" size={14} />{m.settings_security_setup()}
 					</Button>
 				</div>
 			</div>
 		{/if}
 		{#if tfStatus?.enabled}
 			<div class="tfa-row backup">
-				<span class="tfa-ic"><Icon icon={faLifeRing} size={18} /></span>
+				<span class="tfa-ic"><Icon icon="support" size={18} /></span>
 				<div class="tfa-info">
 					<div class="tfa-t">{m.settings_security_backup_codes()}</div>
 					<div class="tfa-d">
@@ -290,19 +276,19 @@
 				</div>
 				<div class="tfa-act">
 					<Button variant="ghost" size="sm" onclick={() => openFactorAction({ kind: 'regenCodes' })}>
-						<Icon icon={faArrowsRotate} size={14} />{m.settings_security_backup_regen()}
+						<Icon icon="sync" size={14} />{m.settings_security_backup_regen()}
 					</Button>
 				</div>
 			</div>
 			{#if tfStatus.backupCodes?.outdated}
 				<div class="card-note warn">
-					<Icon icon={faTriangleExclamation} size={13} />
+					<Icon icon="warning" size={13} />
 					<span>{m.settings_security_backup_outdated()}</span>
 				</div>
 			{/if}
 		{:else}
 			<div class="card-note warn">
-				<Icon icon={faTriangleExclamation} size={13} />
+				<Icon icon="warning" size={13} />
 				<span>
 					<Rich text={m.settings_security_2fa_off_note()} tags={{ link: turnOnLink }} />
 				</span>
@@ -347,7 +333,7 @@
 
 {#if factorAction}
 	<ConfirmDialog
-		icon={factorCopy.danger ? faShieldSlash : factorAction.kind === 'renameKey' ? faPencil : faArrowsRotate}
+		icon={factorCopy.danger ? 'shield-off' : factorAction.kind === 'renameKey' ? 'edit' : 'sync'}
 		tone={factorCopy.danger ? 'danger' : 'neutral'}
 		title={factorCopy.title}
 		confirmLabel={factorCopy.confirmLabel}

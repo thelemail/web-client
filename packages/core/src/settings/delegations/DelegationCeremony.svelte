@@ -4,12 +4,6 @@
 	import { formatFingerprintHex } from '$core/directory/format';
 	import { platform } from '$platform';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleExclamation,
-		faCopy,
-		faDownload,
-		faKey
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -113,7 +107,7 @@
 {#snippet bold(t: string)}<b>{t}</b>{/snippet}
 
 <CeremonyShell
-	icon={faKey}
+	icon="passkey"
 	eyebrow={m.settings_delegation_title()}
 	title={step === 0
 		? m.settings_delegation_authorize_title({ email: address.email })
@@ -151,7 +145,7 @@
 			</div>
 
 			{#if error}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		{:else}
 			<div class="cer-lede">
@@ -173,17 +167,17 @@
 
 			<div class="key-actions">
 				<Button variant="ghost" onclick={copyKey}>
-					<Icon icon={faCopy} size={15} />
+					<Icon icon="copy" size={15} />
 					{copied ? m.common_copied() : m.common_copy()}
 				</Button>
 				<Button variant="ghost" onclick={downloadKey}>
-					<Icon icon={faDownload} size={15} />
+					<Icon icon="download" size={15} />
 					{m.settings_forwarding_download()}
 				</Button>
 			</div>
 
 			{#if error}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		{/if}
 	</div>
@@ -208,7 +202,6 @@
 		color: var(--fg);
 		word-break: break-all;
 	}
-
 
 	.key-actions {
 		display: flex;

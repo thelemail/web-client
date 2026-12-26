@@ -1,11 +1,5 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleCheck,
-		faCircleExclamation,
-		faCircleInfo,
-		faClock
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { reasonMessage, stageCheckState, type CheckStage } from './steps';
 	import type { CustomDomain } from '$core/api/customDomains';
@@ -49,11 +43,11 @@
 
 {#if checkState === 'verified'}
 	<div class="dw-note ok">
-		<Icon icon={faCircleCheck} size={15} /><span>{OK[stage]()}</span>
+		<Icon icon="selected" size={15} /><span>{OK[stage]()}</span>
 	</div>
 {:else if checkState === 'running' && check}
 	<div class="dw-note">
-		<Icon icon={faClock} size={15} />
+		<Icon icon="snoozed" size={15} />
 		<span>
 			<b>{RUNNING[stage]()}</b>
 			{check.lastCheckedAt
@@ -66,25 +60,25 @@
 		</span>
 	</div>
 	{#if reason}
-		<div class="dw-note warn"><Icon icon={faCircleExclamation} size={15} /><span>{reason}</span></div>
+		<div class="dw-note warn"><Icon icon="error" size={15} /><span>{reason}</span></div>
 	{/if}
 {:else if checkState === 'expired' && check}
 	<div class="dw-note warn">
-		<Icon icon={faCircleExclamation} size={15} />
+		<Icon icon="error" size={15} />
 		<span>
 			{m.settings_domains_check_expired({ deadline: formatMoment(check.deadlineAt) })}
 			{restart}
 		</span>
 	</div>
 	{#if reason}
-		<div class="dw-note warn"><Icon icon={faCircleExclamation} size={15} /><span>{reason}</span></div>
+		<div class="dw-note warn"><Icon icon="error" size={15} /><span>{reason}</span></div>
 	{/if}
 {:else if canStart}
 	<div class="dw-note">
-		<Icon icon={faCircleInfo} size={15} /><span>{m.settings_domains_check_idle()}</span>
+		<Icon icon="info" size={15} /><span>{m.settings_domains_check_idle()}</span>
 	</div>
 {:else if !manage && actionable}
 	<div class="dw-note">
-		<Icon icon={faCircleInfo} size={15} /><span>{m.settings_domains_check_idle_member()}</span>
+		<Icon icon="info" size={15} /><span>{m.settings_domains_check_idle_member()}</span>
 	</div>
 {/if}

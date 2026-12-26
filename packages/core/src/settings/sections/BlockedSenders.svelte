@@ -2,7 +2,6 @@
 	import { Input } from '$core/components/ui/input';
 	import { i18n } from '$core/i18n/locale.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import { faLock, faTrashCan, faUserXmark } from '@fortawesome/pro-regular-svg-icons';
 	import SecHead from '../SecHead.svelte';
 	import Card from '../Card.svelte';
 	import AddRow from '../AddRow.svelte';
@@ -121,7 +120,7 @@
 
 	{#if sealedHidden}
 		<div class="card-note">
-			<Icon icon={faLock} size={13} />
+			<Icon icon="secure" size={13} />
 			<span>
 				{m.settings_blocked_sealed_note()}
 			</span>
@@ -130,7 +129,7 @@
 
 	{#if error}
 		<div class="card-note bs-err" role="alert">
-			<Icon icon={faLock} size={13} /><span>{error}</span>
+			<Icon icon="secure" size={13} /><span>{error}</span>
 		</div>
 	{/if}
 
@@ -158,7 +157,7 @@
 				disabled={removing === e.id}
 				onclick={() => remove(e)}
 			>
-				<Icon icon={faTrashCan} size={15} />
+				<Icon icon="trash" size={15} />
 			</Button>
 		</div>
 	{/each}
@@ -205,7 +204,7 @@
 
 {#if pendingUnblock}
 	<ConfirmDialog
-		icon={faUserXmark}
+		icon="block-person"
 		title={m.settings_blocked_unblock_title()}
 		sub={pendingUnblock.address ?? m.settings_blocked_sealed_address()}
 		confirmLabel={m.settings_blocked_unblock()}

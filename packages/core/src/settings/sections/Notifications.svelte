@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import { faArrowUpRightFromSquare, faArrowsRotate } from '@fortawesome/pro-regular-svg-icons';
 	import SecHead from '../SecHead.svelte';
 	import SettingsGate from '../SettingsGate.svelte';
 	import Card from '../Card.svelte';
@@ -137,11 +136,11 @@
 		<Row t={onWindows ? m.settings_notify_windows() : m.settings_notify_macos()} descSnippet={desc}>
 			<div class="ntf-actions">
 				<Button variant="ghost" size="sm" onclick={check} disabled={checking}>
-					<Icon icon={faArrowsRotate} />{m.settings_notify_check_again()}
+					<Icon icon="sync" />{m.settings_notify_check_again()}
 				</Button>
 				{#if canOpenSystemSettings}
 					<Button variant="neutral" size="sm" onclick={() => platform.openExternal(SYSTEM_SETTINGS_URL)}>
-						<Icon icon={faArrowUpRightFromSquare} />{onWindows ? m.settings_notify_open_windows_settings() : m.settings_notify_open_system_settings()}
+						<Icon icon="external" />{onWindows ? m.settings_notify_open_windows_settings() : m.settings_notify_open_system_settings()}
 					</Button>
 				{/if}
 			</div>

@@ -1,11 +1,5 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleExclamation,
-		faInbox,
-		faPaperPlane,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -46,7 +40,7 @@
 
 {#snippet bold(t: string)}<b>{t}</b>{/snippet}
 
-<CeremonyShell icon={faTrashCan} eyebrow={m.settings_forwarding_title()} title={m.settings_forwarding_revoke_title({ label: delegation.label })} tone="danger" {onClose}>
+<CeremonyShell icon="trash" eyebrow={m.settings_forwarding_title()} title={m.settings_forwarding_revoke_title({ label: delegation.label })} tone="danger" {onClose}>
 	<div class="cer-pane">
 		<div class="cer-lede">
 			<p>
@@ -58,15 +52,15 @@
 		</div>
 		<ul class="cer-points">
 			<li>
-				<Icon icon={faPaperPlane} size={16} />
+				<Icon icon="sent" size={16} />
 				<span>{m.settings_forwarding_revoke_point_new()}</span>
 			</li>
 			<li>
-				<Icon icon={faCircleExclamation} size={16} />
+				<Icon icon="error" size={16} />
 				<span>{m.settings_forwarding_revoke_point_kept({ label: delegation.label })}</span>
 			</li>
 			<li>
-				<Icon icon={faInbox} size={16} />
+				<Icon icon="tray" size={16} />
 				<span>{m.settings_forwarding_revoke_point_mailbox()}</span>
 			</li>
 		</ul>
@@ -77,7 +71,7 @@
 		</Label>
 
 		{#if error}
-			<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+			<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 		{/if}
 	</div>
 

@@ -3,13 +3,6 @@
 	import { Input } from '$core/components/ui/input';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faAt,
-		faCircleExclamation,
-		faGlobe,
-		faInbox,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import CeremonyShell from '../CeremonyShell.svelte';
 	import { customDomains } from '$core/stores/customDomains.svelte';
@@ -67,7 +60,7 @@
 </script>
 
 <CeremonyShell
-	icon={faTrashCan}
+	icon="trash"
 	eyebrow={m.settings_domains_remove_eyebrow()}
 	title={m.settings_domains_remove_title({ domain: target })}
 	tone="danger"
@@ -79,11 +72,11 @@
 		</div>
 		<ul class="cer-points">
 			<li>
-				<Icon icon={faInbox} size={16} />
+				<Icon icon="tray" size={16} />
 				<span>{m.settings_domains_remove_point_mail()}</span>
 			</li>
 			<li>
-				<Icon icon={faAt} size={16} />
+				<Icon icon="at" size={16} />
 				<span>
 					{#if count === 0}
 						{m.settings_domains_remove_point_no_addresses()}
@@ -93,11 +86,11 @@
 				</span>
 			</li>
 			<li>
-				<Icon icon={faAt} size={16} />
+				<Icon icon="at" size={16} />
 				<span>{m.settings_domains_remove_point_shared()}</span>
 			</li>
 			<li>
-				<Icon icon={faGlobe} size={16} />
+				<Icon icon="domain" size={16} />
 				<span>{m.settings_domains_remove_point_registrar()}</span>
 			</li>
 		</ul>
@@ -121,7 +114,7 @@
 		</div>
 
 		{#if error}
-			<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+			<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 		{/if}
 	</div>
 

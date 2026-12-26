@@ -7,7 +7,6 @@
 	import { Segmented } from '$core/components/ui/segmented';
 	import Card from '../Card.svelte';
 	import { m } from '$paraglide/messages.js';
-	import { faDisplay, faMoon, faSun } from '@fortawesome/pro-regular-svg-icons';
 </script>
 
 <SecHead desc={m.settings_appearance_desc()} />
@@ -19,9 +18,9 @@
 				<Segmented
 					bind:value={() => theme.pref, (v) => v && settingsDraft.setTheme(v)}
 					options={[
-						{ value: 'light' as ThemePref, label: THEME_META.light.label(), icon: faSun },
-						{ value: 'dark' as ThemePref, label: THEME_META.dark.label(), icon: faMoon },
-						{ value: 'auto' as ThemePref, label: THEME_META.auto.label(), icon: faDisplay }
+						{ value: 'light' as ThemePref, label: THEME_META.light.label(), icon: 'light' },
+						{ value: 'dark' as ThemePref, label: THEME_META.dark.label(), icon: 'dark' },
+						{ value: 'auto' as ThemePref, label: THEME_META.auto.label(), icon: 'system' }
 					]}
 					aria-labelledby={row.labelId}
 					aria-describedby={row.descId}

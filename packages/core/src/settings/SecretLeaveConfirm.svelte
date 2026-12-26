@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { faTriangleExclamation } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
 	import { m } from '$paraglide/messages.js';
 
@@ -15,7 +14,7 @@
 {#snippet body()}<p class="dialog-p">{desc}</p>{/snippet}
 
 <ConfirmDialog
-	icon={faTriangleExclamation}
+	icon="warning"
 	tone="danger"
 	title={m.settings_secret_leave_title()}
 	cancelLabel={m.settings_secret_leave_stay()}

@@ -4,12 +4,6 @@
 	import '$core/settings/settings.css';
 	import '$core/lifecycle/lifecycle.css';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCheck,
-		faChevronRight,
-		faCircleCheck,
-		faCircleExclamation
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { page } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import SettingsNav from '$core/settings/SettingsNav.svelte';
@@ -64,7 +58,7 @@
 				{#if settingsPageTitle.crumb}
 					<div class="set-crumb">
 						<a href={settingsPageTitle.crumb.href}>{settingsPageTitle.crumb.label}</a>
-						<Icon icon={faChevronRight} size={14} />
+						<Icon icon="next" size={14} />
 						<h1 class:mono={settingsPageTitle.mono}>{sectionLabel}</h1>
 					</div>
 				{:else}
@@ -74,9 +68,9 @@
 					{#if settingsDraft.saveState === 'saving'}
 						<Spinner size={15} /><span class="as-tx">{m.settings_autosave_saving()}</span>
 					{:else if settingsDraft.saveState === 'saved'}
-						<Icon icon={faCheck} size={14} /><span class="as-tx">{m.settings_autosave_saved()}</span>
+						<Icon icon="check" size={14} /><span class="as-tx">{m.settings_autosave_saved()}</span>
 					{:else if settingsDraft.saveState === 'error'}
-						<Icon icon={faCircleExclamation} size={14} /><span class="as-tx">{m.settings_autosave_failed()}</span>
+						<Icon icon="error" size={14} /><span class="as-tx">{m.settings_autosave_failed()}</span>
 						<Button
 							variant="link"
 							class="as-retry"
@@ -95,7 +89,7 @@
 
 {#if settingsDraft.toast}
 	<div class="set-toast" class:err={settingsDraft.toast.kind === 'error'}>
-		{#if settingsDraft.toast.kind === 'error'}<Icon icon={faCircleExclamation} size={16} />{:else}<Icon icon={faCircleCheck} size={16} />{/if}
+		{#if settingsDraft.toast.kind === 'error'}<Icon icon="error" size={16} />{:else}<Icon icon="selected" size={16} />{/if}
 		{settingsDraft.toast.text}
 	</div>
 {/if}

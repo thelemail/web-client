@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
-	import { faCircleExclamation } from '@fortawesome/pro-regular-svg-icons';
 	import Card from '../Card.svelte';
 	import Row from '../Row.svelte';
 	import { Switch } from '$core/components/ui/switch';
@@ -104,7 +103,7 @@
 		{/if}
 	{/if}
 	{#if error}
-		<div class="setrow"><div class="info"><div class="ca-err"><Icon icon={faCircleExclamation} size={14} />{error}</div></div></div>
+		<div class="setrow"><div class="info"><div class="ca-err"><Icon icon="error" size={14} />{error}</div></div></div>
 	{/if}
 </Card>
 

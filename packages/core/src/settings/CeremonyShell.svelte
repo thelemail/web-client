@@ -1,14 +1,13 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import type { Snippet } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import * as Dialog from '$core/components/ui/dialog';
-	import { faCheck } from '@fortawesome/pro-regular-svg-icons';
 	import { m } from '$paraglide/messages.js';
 	import { setHeadingLevel, setRowNames } from './a11y';
 
 	interface Props {
-		icon: IconDefinition;
+		icon: IconName;
 		eyebrow: string;
 		title: string;
 		tone?: 'danger';
@@ -58,7 +57,7 @@
 						aria-current={i === step ? 'step' : undefined}
 					>
 						<span class="cs-dot" aria-hidden="true">
-							{#if i < step}<Icon icon={faCheck} size={12} />{:else}{i + 1}{/if}
+							{#if i < step}<Icon icon="check" size={12} />{:else}{i + 1}{/if}
 						</span>
 						<span class="cs-lbl">{label}</span>
 						{#if i < step}<span class="sr-only">{m.settings_step_completed()}</span>{/if}

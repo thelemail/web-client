@@ -1,3 +1,4 @@
+import type { IconName } from '$core/icons/liaison';
 import { m } from '$paraglide/messages.js';
 import type { MarkReadOption } from '$core/stores/accountSettings.svelte';
 
@@ -20,7 +21,7 @@ export type SectionId =
 
 export interface SectionMeta {
 	id: SectionId;
-	icon: string;
+	icon: IconName;
 	label: () => string;
 }
 
@@ -37,32 +38,32 @@ export const SECTION_GROUPS: SectionGroup[] = [
 		id: 'account',
 		label: m.settings_nav_group_account,
 		sections: [
-			{ id: 'profile', icon: 'user-round', label: m.settings_nav_profile },
-			{ id: 'addresses', icon: 'at-sign', label: m.settings_nav_addresses },
-			{ id: 'domains', icon: 'globe-2', label: m.settings_nav_domains },
-			{ id: 'account', icon: 'credit-card', label: m.settings_nav_account },
-			{ id: 'security', icon: 'shield-check', label: m.settings_nav_security }
+			{ id: 'profile', icon: 'profile', label: m.settings_nav_profile },
+			{ id: 'addresses', icon: 'at', label: m.settings_nav_addresses },
+			{ id: 'domains', icon: 'domain', label: m.settings_nav_domains },
+			{ id: 'account', icon: 'billing', label: m.settings_nav_account },
+			{ id: 'security', icon: 'privacy', label: m.settings_nav_security }
 		]
 	},
 	{
 		id: 'mail',
 		label: m.settings_nav_group_mail,
 		sections: [
-			{ id: 'sending', icon: 'send', label: m.settings_nav_sending },
-			{ id: 'reading', icon: 'mail-open', label: m.settings_nav_reading },
+			{ id: 'sending', icon: 'compose', label: m.settings_nav_sending },
+			{ id: 'reading', icon: 'read', label: m.settings_nav_reading },
 			{ id: 'search', icon: 'search', label: m.settings_nav_search },
-			{ id: 'collections', icon: 'folder-tree', label: m.settings_nav_collections },
-			{ id: 'blocked', icon: 'user-x', label: m.settings_nav_blocked },
-			{ id: 'import', icon: 'upload', label: m.settings_nav_import }
+			{ id: 'collections', icon: 'folder', label: m.settings_nav_collections },
+			{ id: 'blocked', icon: 'block-person', label: m.settings_nav_blocked },
+			{ id: 'import', icon: 'transfer', label: m.settings_nav_import }
 		]
 	},
 	{
 		id: 'app',
 		label: m.settings_nav_group_app,
 		sections: [
-			{ id: 'notify', icon: 'bell', label: m.settings_nav_notify },
-			{ id: 'region', icon: 'globe', label: m.settings_nav_region },
-			{ id: 'appearance', icon: 'palette', label: m.settings_nav_appearance },
+			{ id: 'notify', icon: 'notifications', label: m.settings_nav_notify },
+			{ id: 'region', icon: 'language', label: m.settings_nav_region },
+			{ id: 'appearance', icon: 'appearance', label: m.settings_nav_appearance },
 			{ id: 'about', icon: 'info', label: m.settings_nav_about }
 		]
 	}

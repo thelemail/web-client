@@ -2,19 +2,6 @@
 	import { EmptyState } from '$core/components/ui/empty-state';
 	import { formatKeyId } from '$core/directory/format';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRight,
-		faCheck,
-		faCircleInfo,
-		faEllipsis,
-		faEnvelope,
-		faPause,
-		faPlay,
-		faPlus,
-		faRotateRight,
-		faShareFromSquare,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { m } from '$paraglide/messages.js';
 	import { Badge } from '$core/components/ui/badge';
@@ -62,7 +49,6 @@
 	$effect(() => {
 		if (auth.accountId) void accountKeys.ready(auth.accountId);
 	});
-
 
 	function keyLine(d: ReadDelegation): string {
 		if (d.mode === 'plain') return m.settings_forwarding_key_plain();
@@ -116,7 +102,7 @@
 				disabled={!!blocked}
 				onclick={() => (creating = true)}
 			>
-				<Icon icon={faPlus} size={13} />{m.settings_forwarding_add()}
+				<Icon icon="add" size={13} />{m.settings_forwarding_add()}
 			</Button>
 		{/if}
 	{/snippet}
@@ -126,11 +112,11 @@
 	</div>
 
 	{#if blocked}
-		<div class="card-note"><Icon icon={faCircleInfo} size={14} />{blocked}</div>
+		<div class="card-note"><Icon icon="info" size={14} />{blocked}</div>
 	{/if}
 
 	{#if flash}
-		<div class="card-flash"><Icon icon={faCheck} size={14} />{flash}</div>
+		<div class="card-flash"><Icon icon="check" size={14} />{flash}</div>
 	{/if}
 
 	{#each items as d (d.id)}
@@ -149,7 +135,7 @@
 				{#if classicalCopy(d)}<Badge tone="neutral">{m.settings_forwarding_badge_classical()}</Badge>{/if}
 			{/snippet}
 			<div class="rec-dest">
-				<Icon icon={faArrowRight} size={12} />
+				<Icon icon="right" size={12} />
 				<span class="mono rec-to">{d.destination}</span>
 				{#if keyLine(d)}
 					<span class="rec-dot">·</span>
@@ -177,7 +163,7 @@
 										m.settings_forwarding_resend_done({ destination: d.destination })
 									)}
 							>
-								<Icon icon={faEnvelope} size={13} />{m.settings_forwarding_resend()}
+								<Icon icon="inbox" size={13} />{m.settings_forwarding_resend()}
 							</Button>
 						{/if}
 						{#if d.state === 'active'}
@@ -192,7 +178,7 @@
 										m.settings_forwarding_paused_done({ label: d.label })
 									)}
 							>
-								<Icon icon={faPause} size={13} />{m.settings_forwarding_pause()}
+								<Icon icon="pause" size={13} />{m.settings_forwarding_pause()}
 							</Button>
 						{:else if d.state === 'paused'}
 							<Button
@@ -206,7 +192,7 @@
 										m.settings_forwarding_resumed_done({ label: d.label })
 									)}
 							>
-								<Icon icon={faPlay} size={13} />{m.settings_forwarding_resume()}
+								<Icon icon="play" size={13} />{m.settings_forwarding_resume()}
 							</Button>
 						{/if}
 						<div class="addr-menu-wrap">
@@ -214,18 +200,18 @@
 								<DropdownMenu.Trigger>
 									{#snippet child({ props })}
 										<Button {...props} variant="ghost" size="icon-sm" aria-label={m.settings_forwarding_actions()}>
-											<Icon icon={faEllipsis} size={16} />
+											<Icon icon="more" size={16} />
 										</Button>
 									{/snippet}
 								</DropdownMenu.Trigger>
 								<DropdownMenu.Content align="end">
 									{#if d.mode !== 'plain' && !blocked}
 										<DropdownMenu.Item onSelect={() => (rotating = d)}>
-											<Icon icon={faRotateRight} size={15} />{m.settings_forwarding_replace_key()}
+											<Icon icon="redo" size={15} />{m.settings_forwarding_replace_key()}
 										</DropdownMenu.Item>
 									{/if}
 									<DropdownMenu.Item variant="danger" onSelect={() => (revoking = d)}>
-										<Icon icon={faTrashCan} size={15} />{m.settings_forwarding_turn_off()}
+										<Icon icon="trash" size={15} />{m.settings_forwarding_turn_off()}
 									</DropdownMenu.Item>
 								</DropdownMenu.Content>
 							</DropdownMenu.Root>
@@ -237,7 +223,7 @@
 	{/each}
 
 	{#if items.length === 0 && !readDelegations.loading}
-		<EmptyState compact icon={faShareFromSquare} title={m.settings_forwarding_empty()} />
+		<EmptyState compact icon="share" title={m.settings_forwarding_empty()} />
 	{/if}
 
 	{#if readDelegations.error}

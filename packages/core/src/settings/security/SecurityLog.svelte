@@ -1,19 +1,7 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRightFromBracket,
-		faArrowRightToBracket,
-		faArrowsRotate,
-		faKey,
-		faLifeRing,
-		faScroll,
-		faShieldCheck,
-		faShieldSlash,
-		faTriangleExclamation,
-		faUsbDrive
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { untrack } from 'svelte';
 	import Card from '../Card.svelte';
 	import LoadState from '$core/components/LoadState.svelte';
@@ -104,29 +92,29 @@
 		});
 	});
 
-	const securityActionMeta: Record<SecurityEventAction, { icon: IconDefinition; label: () => string }> = {
-		signed_in: { icon: faArrowRightToBracket, label: () => m.settings_security_log_signed_in() },
-		signed_out: { icon: faArrowRightFromBracket, label: () => m.settings_security_log_signed_out() },
-		session_revoked: { icon: faArrowRightFromBracket, label: () => m.settings_security_log_session_revoked() },
-		other_sessions_revoked: { icon: faArrowRightFromBracket, label: () => m.settings_security_log_other_sessions_revoked() },
-		session_reuse_detected: { icon: faTriangleExclamation, label: () => m.settings_security_log_session_reuse_detected() },
-		password_changed: { icon: faKey, label: () => m.settings_security_log_password_changed() },
-		recovery_phrase_set: { icon: faLifeRing, label: () => m.settings_security_log_recovery_phrase_set() },
-		account_recovered: { icon: faLifeRing, label: () => m.settings_security_log_account_recovered() },
-		totp_enabled: { icon: faShieldCheck, label: () => m.settings_security_log_totp_enabled() },
-		totp_disabled: { icon: faShieldSlash, label: () => m.settings_security_log_totp_disabled() },
-		webauthn_added: { icon: faUsbDrive, label: () => m.settings_security_log_webauthn_added() },
-		webauthn_removed: { icon: faUsbDrive, label: () => m.settings_security_log_webauthn_removed() },
-		backup_codes_regenerated: { icon: faArrowsRotate, label: () => m.settings_security_log_backup_codes_regenerated() },
-		account_deletion_requested: { icon: faTriangleExclamation, label: () => m.settings_security_log_account_deletion_requested() },
-		account_deletion_canceled: { icon: faShieldCheck, label: () => m.settings_security_log_account_deletion_canceled() }
+	const securityActionMeta: Record<SecurityEventAction, { icon: IconName; label: () => string }> = {
+		signed_in: { icon: 'sign-in', label: () => m.settings_security_log_signed_in() },
+		signed_out: { icon: 'sign-out', label: () => m.settings_security_log_signed_out() },
+		session_revoked: { icon: 'sign-out', label: () => m.settings_security_log_session_revoked() },
+		other_sessions_revoked: { icon: 'sign-out', label: () => m.settings_security_log_other_sessions_revoked() },
+		session_reuse_detected: { icon: 'warning', label: () => m.settings_security_log_session_reuse_detected() },
+		password_changed: { icon: 'passkey', label: () => m.settings_security_log_password_changed() },
+		recovery_phrase_set: { icon: 'support', label: () => m.settings_security_log_recovery_phrase_set() },
+		account_recovered: { icon: 'support', label: () => m.settings_security_log_account_recovered() },
+		totp_enabled: { icon: 'privacy', label: () => m.settings_security_log_totp_enabled() },
+		totp_disabled: { icon: 'shield-off', label: () => m.settings_security_log_totp_disabled() },
+		webauthn_added: { icon: 'usb', label: () => m.settings_security_log_webauthn_added() },
+		webauthn_removed: { icon: 'usb', label: () => m.settings_security_log_webauthn_removed() },
+		backup_codes_regenerated: { icon: 'sync', label: () => m.settings_security_log_backup_codes_regenerated() },
+		account_deletion_requested: { icon: 'warning', label: () => m.settings_security_log_account_deletion_requested() },
+		account_deletion_canceled: { icon: 'privacy', label: () => m.settings_security_log_account_deletion_canceled() }
 	};
 
-	function securityEventMeta(action: SecurityEventAction): { icon: IconDefinition; label: string } {
+	function securityEventMeta(action: SecurityEventAction): { icon: IconName; label: string } {
 		const meta = securityActionMeta[action];
 		return meta
 			? { icon: meta.icon, label: meta.label() }
-			: { icon: faScroll, label: action.replaceAll('_', ' ') };
+			: { icon: 'scroll', label: action.replaceAll('_', ' ') };
 	}
 
 	function fmtWhen(iso: string): string {
@@ -161,7 +149,7 @@
 		<div class="log-list">
 			{#if secEvents.length === 0}
 				<div class="log-row">
-					<span class="log-ic"><Icon icon={faScroll} size={15} /></span>
+					<span class="log-ic"><Icon icon="scroll" size={15} /></span>
 					<div class="log-info">
 						<div class="log-t">{m.settings_security_log_empty()}</div>
 						<div class="log-meta">{m.settings_security_log_empty_desc()}</div>

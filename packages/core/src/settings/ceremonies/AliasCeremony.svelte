@@ -2,13 +2,6 @@
 	import { untrack } from 'svelte';
 	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCheck,
-		faCircleExclamation,
-		faPlus,
-		faUser,
-		faUsers
-	} from '@fortawesome/pro-regular-svg-icons';
 	import CeremonyShell from '../CeremonyShell.svelte';
 	import DoneScreen from '../DoneScreen.svelte';
 	import Select from '../Select.svelte';
@@ -264,7 +257,7 @@
 </script>
 
 <CeremonyShell
-	icon={faUsers}
+	icon="team"
 	eyebrow={m.settings_ceremony_alias_eyebrow()}
 	title={mode === 'members'
 		? m.settings_ceremony_alias_title_members()
@@ -288,7 +281,7 @@
 				<div class="field-hint">{m.settings_ceremony_alias_loading_domains()}</div>
 			{:else if presetUnverified}
 				<div class="inline-warn">
-					<Icon icon={faCircleExclamation} size={15} />
+					<Icon icon="error" size={15} />
 					<span
 						>{presetLapsing
 							? m.settings_ceremony_alias_domain_lapsing()
@@ -297,7 +290,7 @@
 				</div>
 			{:else if domainOptions.length === 0}
 				<div class="inline-warn">
-					<Icon icon={faCircleExclamation} size={15} />
+					<Icon icon="error" size={15} />
 					<span
 						><Rich text={m.settings_ceremony_alias_need_domain()} tags={{ b: bold }} /></span
 					>
@@ -336,7 +329,7 @@
 					</div>
 					{#if local.length > 0 && !localOk}
 						<div class="field-hint bad">
-							<Icon icon={faCircleExclamation} size={13} />{m.settings_local_part_invalid()}
+							<Icon icon="error" size={13} />{m.settings_local_part_invalid()}
 						</div>
 					{/if}
 				</div>
@@ -357,13 +350,13 @@
 									value: 'single',
 									title: m.settings_ceremony_alias_kind_single(),
 									description: m.settings_ceremony_alias_kind_single_desc(),
-									icon: faUser
+									icon: 'profile'
 								},
 								{
 									value: 'shared',
 									title: m.settings_ceremony_alias_kind_shared(),
 									description: m.settings_ceremony_alias_kind_shared_desc(),
-									icon: faUsers
+									icon: 'team'
 								}
 							]}
 						/>
@@ -426,7 +419,7 @@
 
 			{#if shared && changed && mode === 'members'}
 				<div class="inline-warn">
-					<Icon icon={faCircleExclamation} size={15} />
+					<Icon icon="error" size={15} />
 					<span>
 						{m.settings_ceremony_alias_rekey_warning()}
 						{#if adding.length}
@@ -440,7 +433,7 @@
 			{/if}
 
 			{#if submitError}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{submitError}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{submitError}</div>
 			{/if}
 			{#if progress}
 				<div class="field-hint">{progress}…</div>
@@ -448,7 +441,7 @@
 		</div>
 	{:else}
 		<DoneScreen
-			icon={faUsers}
+			icon="team"
 			title={mode === 'members'
 				? m.settings_ceremony_alias_done_title_members()
 				: m.settings_ceremony_alias_done_title_create()}
@@ -474,7 +467,7 @@
 		{:else if step === peopleStep}
 			<Button variant="neutral" onclick={onClose}>{m.common_cancel()}</Button>
 			<Button variant="primary" disabled={!canSubmit || submitting} onclick={submit}>
-				{#if mode === 'members'}<Icon icon={faCheck} size={15} />{:else}<Icon icon={faPlus} size={15} />{/if}
+				{#if mode === 'members'}<Icon icon="check" size={15} />{:else}<Icon icon="add" size={15} />{/if}
 				{submitting
 					? m.settings_ceremony_alias_saving()
 					: mode === 'members'

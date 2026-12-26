@@ -3,12 +3,6 @@
 	import { formatKeyId } from '$core/directory/format';
 	import { i18n } from '$core/i18n/locale.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCheck,
-		faCircleInfo,
-		faPlus,
-		faUserPen
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { m } from '$paraglide/messages.js';
 	import { Badge } from '$core/components/ui/badge';
@@ -63,7 +57,7 @@
 				disabled={!!blocked}
 				onclick={() => (creating = true)}
 			>
-				<Icon icon={faPlus} size={13} />{m.settings_delegation_authorize()}
+				<Icon icon="add" size={13} />{m.settings_delegation_authorize()}
 			</Button>
 		{/if}
 	{/snippet}
@@ -73,11 +67,11 @@
 	</div>
 
 	{#if blocked}
-		<div class="card-note"><Icon icon={faCircleInfo} size={14} />{blocked}</div>
+		<div class="card-note"><Icon icon="info" size={14} />{blocked}</div>
 	{/if}
 
 	{#if flash}
-		<div class="card-flash"><Icon icon={faCheck} size={14} />{flash}</div>
+		<div class="card-flash"><Icon icon="check" size={14} />{flash}</div>
 	{/if}
 
 	{#each rows as { d, status } (d.id)}
@@ -112,7 +106,7 @@
 	{/each}
 
 	{#if items.length === 0 && !delegations.loading}
-		<EmptyState compact icon={faUserPen} title={m.settings_delegation_empty()} />
+		<EmptyState compact icon="edit-person" title={m.settings_delegation_empty()} />
 	{/if}
 
 	{#if delegations.error}

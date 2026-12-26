@@ -1,12 +1,11 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import Icon from '$core/components/Icon.svelte';
-	import { faArrowRight } from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import Heading from './Heading.svelte';
 
 	interface Props {
-		icon: IconDefinition;
+		icon: IconName;
 		title: string;
 		desc: string;
 		status?: string;
@@ -38,6 +37,6 @@
 		<div class="cr-desc">{desc}</div>
 	</div>
 	<Button variant={tone === 'danger' ? 'danger' : 'neutral'} size="sm" onclick={onLaunch}>
-		{cta}<Icon icon={faArrowRight} size={14} />
+		{cta}<Icon icon="right" size={14} />
 	</Button>
 </div>

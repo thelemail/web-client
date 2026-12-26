@@ -1,17 +1,5 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowLeft,
-		faArrowRight,
-		faArrowsRotate,
-		faAt,
-		faCheck,
-		faCircleCheck,
-		faCircleExclamation,
-		faCircleInfo,
-		faPlus,
-		faTriangleExclamation
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import Card from '../Card.svelte';
 	import Heading from '../Heading.svelte';
@@ -76,11 +64,11 @@
 
 	const phase = $derived(STEP_PHASE[step]);
 	const stepHead = $derived.by(() => {
-		if (step === 'ownership') return { icon: faCircleInfo, title: m.settings_domains_wizard_ownership_title({ domain: domain.domain }) };
-		if (step === 'sending') return { icon: faCircleInfo, title: m.settings_domains_wizard_sending_title({ domain: domain.domain }) };
-		if (step === 'recipients') return { icon: faAt, title: m.settings_domains_wizard_recipients_title() };
-		if (step === 'routing') return { icon: faTriangleExclamation, title: m.settings_domains_wizard_routing_title() };
-		return { icon: faCircleCheck, title: m.settings_domains_wizard_done_title() };
+		if (step === 'ownership') return { icon: 'info', title: m.settings_domains_wizard_ownership_title({ domain: domain.domain }) };
+		if (step === 'sending') return { icon: 'info', title: m.settings_domains_wizard_sending_title({ domain: domain.domain }) };
+		if (step === 'recipients') return { icon: 'at', title: m.settings_domains_wizard_recipients_title() };
+		if (step === 'routing') return { icon: 'warning', title: m.settings_domains_wizard_routing_title() };
+		return { icon: 'selected', title: m.settings_domains_wizard_done_title() };
 	});
 	const phaseRecords = $derived(phase ? records.filter((r) => r.phase === phase) : []);
 	const manage = $derived(canManageWorkspace());
@@ -157,14 +145,14 @@
 	<div class="dw-pane">
 		{#if lapsing && domain.ownershipMissingSince && domain.releaseAt}
 			<div class="dw-note bad">
-				<Icon icon={faTriangleExclamation} size={15} />
+				<Icon icon="warning" size={15} />
 				<span>
 					<Rich text={lapseNote(domain.ownershipMissingSince, domain.releaseAt)} tags={{ b: bold }} />
 				</span>
 			</div>
 		{:else if paused}
 			<div class="dw-note warn">
-				<Icon icon={faCircleInfo} size={15} /><span>{manage ? m.settings_domains_paused_note() : m.settings_domains_paused_note_member()}</span>
+				<Icon icon="info" size={15} /><span>{manage ? m.settings_domains_paused_note() : m.settings_domains_paused_note_member()}</span>
 			</div>
 		{/if}
 
@@ -188,7 +176,7 @@
 				<div class="dw-addrs">
 					{#each visibleAddresses as a (a.id)}
 						<div class="dw-addr">
-							<Icon icon={faAt} size={14} />
+							<Icon icon="at" size={14} />
 							<span class="mono">{a.email}</span>
 							{#if a.name}<span>{a.name}</span>{/if}
 						</div>
@@ -196,21 +184,21 @@
 				</div>
 			{:else if domain.addressCount > 0}
 				<div class="dw-note">
-					<Icon icon={faAt} size={15} /><span>{m.settings_domains_wizard_address_count({ count: domain.addressCount })}</span>
+					<Icon icon="at" size={15} /><span>{m.settings_domains_wizard_address_count({ count: domain.addressCount })}</span>
 				</div>
 			{/if}
 			{#if domain.addressCount === 0}
 				<div class="dw-note warn">
-					<Icon icon={faTriangleExclamation} size={15} /><span>{m.settings_domains_wizard_no_addresses()}</span>
+					<Icon icon="warning" size={15} /><span>{m.settings_domains_wizard_no_addresses()}</span>
 				</div>
 			{/if}
 			<div class="dw-addr-acts">
 				<Button variant="tonal" disabled={!manage || !usable(domain)} onclick={() => (addingAlias = true)}>
-					<Icon icon={faPlus} size={14} />{m.settings_domains_wizard_add_address()}
+					<Icon icon="add" size={14} />{m.settings_domains_wizard_add_address()}
 				</Button>
 			</div>
 			<div class="dw-note">
-				<Icon icon={faCircleInfo} size={15} />
+				<Icon icon="info" size={15} />
 				<span>
 					{m.settings_domains_wizard_invite_note()}
 				</span>
@@ -223,17 +211,17 @@
 			<CheckStatus {domain} stage="routing" {now} {manage} canStart={mayCheck} />
 		{:else}
 			<div class="dw-done">
-				<span class="dw-done-ic"><Icon icon={faCircleCheck} size={34} /></span>
+				<span class="dw-done-ic"><Icon icon="selected" size={34} /></span>
 				<Heading class="dw-done-title">{m.settings_domains_wizard_live({ domain: domain.domain })}</Heading>
 				<p class="dw-done-desc">
 					{m.settings_domains_wizard_done_desc()}
 				</p>
 				<div class="dw-done-stats">
 					{#each LADDER as s (s)}
-						<span class="dw-done-stat"><Icon icon={faCheck} size={13} />{STEP_LABELS[s]()}</span>
+						<span class="dw-done-stat"><Icon icon="check" size={13} />{STEP_LABELS[s]()}</span>
 					{/each}
 					<span class="dw-done-stat">
-						<Icon icon={faCheck} size={13} />{m.settings_domains_wizard_address_count({
+						<Icon icon="check" size={13} />{m.settings_domains_wizard_address_count({
 							count: domain.addressCount
 						})}
 					</span>
@@ -242,29 +230,29 @@
 		{/if}
 
 		{#if startErrorText}
-			<div class="dw-note bad"><Icon icon={faCircleExclamation} size={15} /><span>{startErrorText}</span></div>
+			<div class="dw-note bad"><Icon icon="error" size={15} /><span>{startErrorText}</span></div>
 		{:else if lastErrorText}
-			<div class="dw-note warn"><Icon icon={faCircleExclamation} size={15} /><span>{lastErrorText}</span></div>
+			<div class="dw-note warn"><Icon icon="error" size={15} /><span>{lastErrorText}</span></div>
 		{/if}
 	</div>
 
 	<div class="dw-foot">
 		{#if step !== 'ownership'}
 			<Button variant="neutral" onclick={() => onStep(previousStep(step))}>
-				<Icon icon={faArrowLeft} size={15} />{m.common_back()}
+				<Icon icon="back" size={15} />{m.common_back()}
 			</Button>
 		{/if}
 		<span class="dw-spacer"></span>
 		{#if mayCheck}
 			<Button variant="neutral" disabled={starting} onclick={() => void startCheck()}>
-				<Icon icon={faArrowsRotate} size={14} />{starting ? m.settings_domains_wizard_checking() : m.settings_domains_wizard_check_dns()}
+				<Icon icon="sync" size={14} />{starting ? m.settings_domains_wizard_checking() : m.settings_domains_wizard_check_dns()}
 			</Button>
 		{/if}
 		{#if step === 'done'}
-			<Button variant="primary" href={listHref}>{m.settings_domains_wizard_all_domains()}<Icon icon={faArrowRight} size={15} /></Button>
+			<Button variant="primary" href={listHref}>{m.settings_domains_wizard_all_domains()}<Icon icon="right" size={15} /></Button>
 		{:else}
 			<Button variant="primary" disabled={!canContinue} onclick={() => onStep(nextStep(step))}>
-				{m.common_continue()}<Icon icon={faArrowRight} size={15} />
+				{m.common_continue()}<Icon icon="right" size={15} />
 			</Button>
 		{/if}
 	</div>

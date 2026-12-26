@@ -2,14 +2,6 @@
 	import { EmptyState } from '$core/components/ui/empty-state';
 	import LoadState from '$core/components/LoadState.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRight,
-		faCircleExclamation,
-		faEllipsisVertical,
-		faGlobe,
-		faPlus,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { page } from '$app/state';
 
 	import Card from '$core/settings/Card.svelte';
@@ -124,7 +116,7 @@
 	{:else if !store.loaded}
 		<LoadState kind="loading" label={m.settings_domains_loading()} />
 	{:else if empty}
-		<EmptyState compact icon={faGlobe} title={m.settings_domains_empty()} />
+		<EmptyState compact icon="domain" title={m.settings_domains_empty()} />
 	{:else}
 		<div class="cd-list">
 			{#each items as d (d.id)}
@@ -152,7 +144,7 @@
 					</div>
 
 					{#if why}
-						<div class="cd-err"><Icon icon={faCircleExclamation} size={14} /><span>{why}</span></div>
+						<div class="cd-err"><Icon icon="error" size={14} /><span>{why}</span></div>
 					{/if}
 
 					<div class="cd-foot-row">
@@ -162,7 +154,7 @@
 								<Button variant="tonal" href={setupHref(d)}>{m.settings_domains_review_setup()}</Button>
 							{:else}
 								<Button variant="primary" href={setupHref(d)}>
-									{m.settings_domains_continue_setup()}<Icon icon={faArrowRight} size={15} />
+									{m.settings_domains_continue_setup()}<Icon icon="right" size={15} />
 								</Button>
 							{/if}
 							{#if manage}
@@ -170,13 +162,13 @@
 									<DropdownMenu.Trigger>
 										{#snippet child({ props })}
 											<Button {...props} variant="ghost" size="icon-sm" aria-label={m.settings_domains_actions_aria()}>
-												<Icon icon={faEllipsisVertical} size={16} />
+												<Icon icon="more-vertical" size={16} />
 											</Button>
 										{/snippet}
 									</DropdownMenu.Trigger>
 									<DropdownMenu.Content align="end">
 										<DropdownMenu.Item variant="danger" onSelect={() => startRemove(d.id)}>
-											<Icon icon={faTrashCan} size={14} />{m.settings_domains_remove()}
+											<Icon icon="trash" size={14} />{m.settings_domains_remove()}
 										</DropdownMenu.Item>
 									</DropdownMenu.Content>
 								</DropdownMenu.Root>
@@ -195,13 +187,13 @@
 				desc={m.settings_domains_nudge_desc()}
 			/>
 		{:else}
-			<Button variant="primary" href={`${base}/new`}><Icon icon={faPlus} size={15} />{m.settings_domains_add()}</Button>
+			<Button variant="primary" href={`${base}/new`}><Icon icon="add" size={15} />{m.settings_domains_add()}</Button>
 		{/if}
 	</div>
 
 	{#if store.loaded && store.error}
 		<div class="cd-err cd-err-card">
-			<Icon icon={faCircleExclamation} size={14} /><span>{store.error}</span>
+			<Icon icon="error" size={14} /><span>{store.error}</span>
 		</div>
 	{/if}
 </Card>

@@ -1,13 +1,6 @@
 <script lang="ts">
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCalendarXmark,
-		faCircleExclamation,
-		faInbox,
-		faUserMinus,
-		faUserPlus
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { m } from '$paraglide/messages.js';
 	import { workspaceErrorText } from './member-errors';
@@ -45,7 +38,7 @@
 </script>
 
 <CeremonyShell
-	icon={faUserMinus}
+	icon="remove-person"
 	eyebrow={m.settings_member_title_family()}
 	title={m.settings_family_remove_title({ name })}
 	tone="danger"
@@ -57,21 +50,21 @@
 		</div>
 		<ul class="cer-points">
 			<li>
-				<Icon icon={faInbox} size={16} />
+				<Icon icon="tray" size={16} />
 				<span>{m.settings_family_remove_point_free({ email })}</span>
 			</li>
 			<li>
-				<Icon icon={faCalendarXmark} size={16} />
+				<Icon icon="calendar-cancel" size={16} />
 				<span>{m.settings_family_remove_point_calendar()}</span>
 			</li>
 			<li>
-				<Icon icon={faUserPlus} size={16} />
+				<Icon icon="add-person" size={16} />
 				<span>{m.settings_family_remove_point_reinvite()}</span>
 			</li>
 		</ul>
 
 		{#if error}
-			<div class="field-hint bad" role="alert"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+			<div class="field-hint bad" role="alert"><Icon icon="error" size={13} />{error}</div>
 		{/if}
 	</div>
 

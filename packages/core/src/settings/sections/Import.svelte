@@ -1,15 +1,7 @@
 <script lang="ts">
 	import { Spinner } from '$core/components/ui/spinner';
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleCheck,
-		faClock,
-		faClone,
-		faFileArrowUp,
-		faLock,
-		faTriangleExclamation
-	} from '@fortawesome/pro-regular-svg-icons';
 	import SecHead from '../SecHead.svelte';
 	import Card from '../Card.svelte';
 	import { auth } from '$core/stores/auth.svelte';
@@ -31,12 +23,12 @@
 		void importBatch.load(id);
 	});
 
-	const statusMeta: Record<ImportItemStatus, { icon: IconDefinition | null; label: () => string; cls: string }> = {
-		pending: { icon: faClock, label: () => m.settings_import_status_queued(), cls: 'pending' },
+	const statusMeta: Record<ImportItemStatus, { icon: IconName | null; label: () => string; cls: string }> = {
+		pending: { icon: 'snoozed', label: () => m.settings_import_status_queued(), cls: 'pending' },
 		processing: { icon: null, label: () => m.settings_import_status_importing(), cls: 'processing' },
-		done: { icon: faCircleCheck, label: () => m.settings_import_status_imported(), cls: 'done' },
-		duplicate: { icon: faClone, label: () => m.settings_import_status_duplicate(), cls: 'dup' },
-		failed: { icon: faTriangleExclamation, label: () => m.settings_import_status_failed(), cls: 'failed' }
+		done: { icon: 'selected', label: () => m.settings_import_status_imported(), cls: 'done' },
+		duplicate: { icon: 'copy', label: () => m.settings_import_status_duplicate(), cls: 'dup' },
+		failed: { icon: 'warning', label: () => m.settings_import_status_failed(), cls: 'failed' }
 	};
 
 	function fmtSize(bytes: number): string {
@@ -97,14 +89,14 @@
 <Card title={m.settings_import_title()}>
 	{#if importBatch.locked}
 		<div class="card-note warn">
-			<Icon icon={faLock} size={13} />
+			<Icon icon="secure" size={13} />
 			<span>{m.settings_import_locked()}</span>
 		</div>
 	{/if}
 
 	{#if !importBatch.running && importBatch.resumable > 0}
 		<div class="card-note">
-			<Icon icon={faClock} size={13} />
+			<Icon icon="snoozed" size={13} />
 			<span>
 				<Rich text={m.settings_import_resumable({ count: importBatch.resumable })} tags={{ link: resumeLink }} />
 			</span>
@@ -122,7 +114,7 @@
 		ondragover={onDragOver}
 		ondragleave={() => (dragging = false)}
 	>
-		<Icon icon={faFileArrowUp} size={26} />
+		<Icon icon="file-upload" size={26} />
 		<div class="dz-t">{m.settings_import_drop()}</div>
 		<div class="dz-d">{m.settings_import_drop_desc()}</div>
 	</div>
@@ -139,16 +131,16 @@
 
 	{#if importBatch.items.length > 0}
 		<div class="imp-summary">
-			<span class="imp-stat"><Icon icon={faCircleCheck} size={14} />{m.settings_import_done({ count: importBatch.done })}</span>
+			<span class="imp-stat"><Icon icon="selected" size={14} />{m.settings_import_done({ count: importBatch.done })}</span>
 			{#if importBatch.duplicate > 0}
-				<span class="imp-stat dup"><Icon icon={faClone} size={14} />{m.settings_import_duplicates({ count: importBatch.duplicate })}</span>
+				<span class="imp-stat dup"><Icon icon="copy" size={14} />{m.settings_import_duplicates({ count: importBatch.duplicate })}</span>
 			{/if}
 			{#if importBatch.failed > 0}
-				<span class="imp-stat failed"><Icon icon={faTriangleExclamation} size={14} />{m.settings_import_failed({ count: importBatch.failed })}</span>
+				<span class="imp-stat failed"><Icon icon="warning" size={14} />{m.settings_import_failed({ count: importBatch.failed })}</span>
 			{/if}
 			{#if importBatch.pending > 0}
 				<span class="imp-stat pending">
-					{#if importBatch.running}<Spinner size={14} />{:else}<Icon icon={faClock} size={14} />{/if}
+					{#if importBatch.running}<Spinner size={14} />{:else}<Icon icon="snoozed" size={14} />{/if}
 					{m.settings_import_pending({ count: importBatch.pending })}
 				</span>
 			{/if}

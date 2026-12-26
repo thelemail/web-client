@@ -1,26 +1,6 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faArrowLeft,
-		faAt,
-		faBell,
-		faCircleInfo,
-		faCreditCard,
-		faEarthEurope,
-		faEnvelopeOpen,
-		faFolderTree,
-		faGear,
-		faGlobe,
-		faMagnifyingGlass,
-		faPalette,
-		faPaperPlane,
-		faShieldCheck,
-		faUpload,
-		faUser,
-		faUserXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { page } from '$app/state';
 	import { visibleGroups, sectionIdFromPath } from './data';
 	import { workspaces } from '$core/stores/workspaces.svelte';
@@ -30,24 +10,6 @@
 	import Rich from '$core/i18n/Rich.svelte';
 
 	const groups = visibleGroups(platform);
-
-	const icons: Record<string, IconDefinition> = {
-		'user-round': faUser,
-		'at-sign': faAt,
-		send: faPaperPlane,
-		'mail-open': faEnvelopeOpen,
-		'shield-check': faShieldCheck,
-		bell: faBell,
-		globe: faGlobe,
-		'globe-2': faEarthEurope,
-		palette: faPalette,
-		'credit-card': faCreditCard,
-		upload: faUpload,
-		'user-x': faUserXmark,
-		'folder-tree': faFolderTree,
-		info: faCircleInfo,
-		search: faMagnifyingGlass
-	};
 
 	const slot = $derived(page.params.slot ?? '0');
 	const current = $derived(sectionIdFromPath(page.url.pathname));
@@ -99,7 +61,7 @@
 
 <nav class="set-nav" aria-label={m.settings_nav_aria()}>
 	<Button variant="ghost" block class="set-back" href={`/u/${slot}/mail/inbox`} aria-label={m.settings_nav_back_to_inbox()}>
-		<Icon icon={faArrowLeft} size={16} /><span class="lbl">{m.settings_nav_back_to_inbox()}</span>
+		<Icon icon="back" size={16} /><span class="lbl">{m.settings_nav_back_to_inbox()}</span>
 	</Button>
 	<div
 		class="nav-groups"
@@ -113,7 +75,6 @@
 				<div class="nav-eyebrow" id="snav-{group.id}">{group.label()}</div>
 				<ul aria-labelledby="snav-{group.id}">
 					{#each group.sections as sec (sec.id)}
-						{@const glyph = icons[sec.icon] ?? faUser}
 						<li>
 							<a
 								class="snav"
@@ -121,7 +82,7 @@
 								href={`/u/${slot}/settings/${sec.id}`}
 								aria-current={current === sec.id ? 'page' : undefined}
 							>
-								<Icon icon={glyph} size={17} /><span class="lbl">{sec.label()}</span>
+								<Icon icon={sec.icon} size={17} /><span class="lbl">{sec.label()}</span>
 							</a>
 						</li>
 					{/each}

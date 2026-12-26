@@ -1,15 +1,14 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import Icon from '$core/components/Icon.svelte';
-	import { faPlus } from '@fortawesome/pro-regular-svg-icons';
 
 	interface Props {
-		icon?: IconDefinition;
+		icon?: IconName;
 		label: string;
 		onClick?: () => void;
 	}
 
-	let { icon = faPlus, label, onClick }: Props = $props();
+	let { icon = 'add', label, onClick }: Props = $props();
 </script>
 
 <button type="button" class="addrow" onclick={onClick}>

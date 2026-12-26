@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { NativeSelect } from '$core/components/ui/native-select';
 	import Icon from '$core/components/Icon.svelte';
-	import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 	import { getRowNames } from './a11y';
 
 	interface Props {
@@ -39,5 +38,5 @@
 			{/if}
 		{/each}
 	</NativeSelect>
-	<span class="chev"><Icon icon={faChevronDown} size={15} /></span>
+	<span class="chev"><Icon icon="expand" size={15} /></span>
 </span>

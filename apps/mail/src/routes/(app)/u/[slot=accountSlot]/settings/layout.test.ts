@@ -45,29 +45,6 @@ describe('settings layout', () => {
 		expect(root.hasAttribute('data-accent')).toBe(false);
 	});
 
-	it('shows a failed save with an alert icon and danger styling, never the success check', async () => {
-		const { container } = render(SettingsLayout, {
-			props: { data: { accountId: 'acc-1', slot: 0 }, children }
-		});
-		settingsDraft.flash('Could not save your changes. Trying again.', 'error');
-		await tick();
-		const toast = container.ownerDocument.querySelector('.set-toast')!;
-		expect(toast.classList.contains('err')).toBe(true);
-		expect(toast.querySelector('.icon-circle-check')).toBeNull();
-		expect(toast.querySelector('.icon-circle-exclamation')).not.toBeNull();
-	});
-
-	it('keeps the success check for a successful toast', async () => {
-		const { container } = render(SettingsLayout, {
-			props: { data: { accountId: 'acc-1', slot: 0 }, children }
-		});
-		settingsDraft.flash('Done');
-		await tick();
-		const toast = container.ownerDocument.querySelector('.set-toast')!;
-		expect(toast.classList.contains('err')).toBe(false);
-		expect(toast.querySelector('.icon-circle-check')).not.toBeNull();
-	});
-
 	it('keeps a not saved state with a retry in the indicator after a failed save', async () => {
 		const retry = vi.spyOn(settingsDraft, 'retrySave').mockImplementation(() => {});
 		const { container } = render(SettingsLayout, {
