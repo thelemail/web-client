@@ -237,7 +237,8 @@
 .lc-gate-seal {
 	width: 58px;
 	height: 58px;
-	border-radius: 50%;
+	border-radius: var(--radius-control);
+	corner-shape: var(--corner-control);
 	margin: 0 auto 22px;
 	display: flex;
 	align-items: center;

@@ -366,7 +366,7 @@
 .cer-panel .qr { width: 148px; height: 148px; flex: 0 0 auto; padding: 10px; background: #fff; border: 1px solid var(--border-strong); border-radius: var(--radius-control); corner-shape: var(--corner-control); }
 .cer-panel .qr-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 13px; }
 .cer-panel .codeblock.sm { padding: 9px 11px; font-size: 12px; }
-.cer-panel .webauthn { width: 84px; height: 84px; border-radius: 50%; background: var(--pine-100); color: var(--pine-600); display: flex; align-items: center; justify-content: center; }
+.cer-panel .webauthn { width: 84px; height: 84px; border-radius: var(--radius-control); corner-shape: var(--corner-control); background: var(--pine-100); color: var(--pine-600); display: flex; align-items: center; justify-content: center; }
 @media (max-width: 560px) { .cer-panel .cer-pane.two-col { flex-direction: column; align-items: center; } }
 
 .cer-panel .backup-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
@@ -385,7 +385,7 @@
 .cer-panel .cpl-ic .pend { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
 
 .cer-panel .cer-done { text-align: center; padding: 14px 0 8px; display: flex; flex-direction: column; align-items: center; }
-.cer-panel .cd-badge { width: 60px; height: 60px; border-radius: 50%; background: var(--success-100); color: var(--success-700); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+.cer-panel .cd-badge { width: 60px; height: 60px; border-radius: var(--radius-control); corner-shape: var(--corner-control); background: var(--success-100); color: var(--success-700); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
 .cer-panel .cd-title { font-family: var(--font-sans); font-feature-settings: normal; font-size: 22px; font-weight: 500; color: var(--fg-strong); margin: 0 0 8px; }
 .cer-panel .cd-desc { font-size: 13.5px; color: var(--fg-muted); line-height: 1.6; margin: 0; max-width: 52ch; }
 .cer-panel .cer-reminder { display: inline-flex; align-items: center; gap: 7px; margin-top: 16px; padding: 8px 14px; background: var(--pine-100); border-radius: var(--radius-control); corner-shape: var(--corner-control); font-size: 12px; font-weight: 500; color: var(--pine-700); }
@@ -615,7 +615,7 @@
 .settings-app .dw-note.ok { background: var(--success-100); color: var(--success-700); }
 
 .settings-app .dw-done { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 0 6px; }
-.settings-app .dw-done-ic { width: 62px; height: 62px; border-radius: 50%; background: var(--success-100); color: var(--success-700); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+.settings-app .dw-done-ic { width: 62px; height: 62px; border-radius: var(--radius-control); corner-shape: var(--corner-control); background: var(--success-100); color: var(--success-700); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
 .settings-app .dw-done-title { font-family: var(--font-sans); font-feature-settings: normal; font-size: 21px; font-weight: 500; color: var(--fg-strong); margin: 0 0 8px; }
 .settings-app .dw-done-desc { font-size: 13.5px; color: var(--fg-muted); line-height: 1.6; margin: 0; max-width: 52ch; }
 .settings-app .dw-done-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
