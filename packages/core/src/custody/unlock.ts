@@ -51,8 +51,8 @@ export function signInMovedToAuthKnown(): boolean {
 	return movedToAuth === true;
 }
 
-export async function signInAtAuth(redirect: string | null): Promise<never> {
-	await startHandoff({ expectedAccountId: null, route: safeRoute(redirect), remember: false });
+export async function signInAtAuth(redirect: string | null, hint: string | null = null): Promise<never> {
+	await startHandoff({ expectedAccountId: null, route: safeRoute(redirect), remember: false, hint });
 	return new Promise<never>(() => {});
 }
 

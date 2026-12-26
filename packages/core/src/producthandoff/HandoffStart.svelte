@@ -11,11 +11,13 @@
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { m } from '$paraglide/messages.js';
 	import { startFor } from './fallback';
+	import { addressHint } from './pending';
 	import { markAuthTab } from './tab';
 
 	const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
 	history.replaceState(null, '', window.location.pathname);
 	let error = $state<string | null>(null);
+	const hint = addressHint(params.get('hint'));
 	const registering = params.get('intent') === 'register';
 
 	async function inTab(accountId: string | null, route: string): Promise<never> {
@@ -27,6 +29,7 @@
 
 	async function open(accountId: string | null, route: string): Promise<void> {
 		if (params.get('tab') === '1') return inTab(accountId, route);
+		if (!accountId && hint) return signInAtAuth(route, hint);
 		if (accountId) {
 			await accounts.load();
 			const known = accounts.byId(accountId);

@@ -5,7 +5,7 @@
 	import AuthShell from '$core/auth/AuthShell.svelte';
 	import AuthStep from '$core/auth/AuthStep.svelte';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
-	import { productHost } from '$core/products';
+	import { accountStartUrl, productHost } from '$core/products';
 	import ReauthDialog from '$core/auth/ReauthDialog.svelte';
 	import { ApiCallError } from '$core/api/types';
 	import { checkAccountHead } from '$core/auth/account-head';
@@ -15,6 +15,7 @@
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { auth } from '$core/stores/session.svelte';
 	import {
+		authorizeAccount,
 		authorizeHint,
 		authorizeIntent,
 		authorizeRegisterQuery,
@@ -24,6 +25,7 @@
 		locateRequest,
 		loginTried,
 		markLoginTried,
+		setAuthorizeTarget,
 		takeAuthorizeFragment
 	} from '$core/producthandoff/authorize';
 	import { headPublication } from '$core/stores/headPublication.svelte';
@@ -76,9 +78,17 @@
 		try {
 			const req = await locateRequest(fragment);
 			const expected = req.descriptor.expectedAccountId;
+			const signedIn = authorizeAccount();
+			if (expected && signedIn && signedIn !== expected) {
+				clearPendingAuthorize();
+				window.location.replace(accountStartUrl(req.descriptor.origin, { account: signedIn }));
+				return;
+			}
 			const chosen = loginTried(req.requestId) && auth.accountId ? accounts.byId(auth.accountId) : null;
 			const rec = expected ? accounts.byId(expected) : chosen;
 			if (!rec || !(await ready(rec.accountId))) {
+				const email = rec?.email ?? authorizeHint(fragment);
+				if (expected && email) setAuthorizeTarget(req.descriptor.origin, email);
 				await signIn(req.requestId, rec?.slot ?? null);
 				return;
 			}
