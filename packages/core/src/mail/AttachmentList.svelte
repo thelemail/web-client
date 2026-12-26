@@ -2,7 +2,6 @@
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faDownload, faPaperclip, faRotateRight } from '@fortawesome/pro-regular-svg-icons';
 	import {
 		AttachmentError,
 		downloadAttachment,
@@ -127,7 +126,7 @@
 {#if chips.length > 0}
 	<div class="att-row">
 		<div class="att-h">
-			<Icon icon={faPaperclip} size={14} />{m.mail_attach_count({ count: chips.length })}
+			<Icon icon="attach" size={14} />{m.mail_attach_count({ count: chips.length })}
 		</div>
 		<div class="att-list">
 			{#each chips as chip (chip.id)}
@@ -144,7 +143,7 @@
 						onclick={canOpen ? () => open(chip) : undefined}
 					>
 						<div class="ic">
-							{#if Ic}<Icon icon={Ic} size={19} />{:else}<Icon icon={faPaperclip} size={19} />{/if}
+							{#if Ic}<Icon icon={Ic} size={19} />{:else}<Icon icon="attach" size={19} />{/if}
 						</div>
 						<div class="info">
 							{#if s.kind === 'ready' || s.kind === 'downloading'}
@@ -167,7 +166,7 @@
 							tooltip={m.common_retry()}
 							onclick={() => hydrate(chip)}
 						>
-							<Icon icon={faRotateRight} size={16} />
+							<Icon icon="redo" size={16} />
 						</Button>
 					{:else}
 						<Button
@@ -179,7 +178,7 @@
 							disabled={s.kind !== 'ready' && s.kind !== 'downloading'}
 							onclick={() => download(chip)}
 						>
-							<Icon icon={faDownload} size={16} />
+							<Icon icon="download" size={16} />
 						</Button>
 					{/if}
 				</div>

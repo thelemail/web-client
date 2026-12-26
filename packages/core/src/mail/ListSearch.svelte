@@ -6,13 +6,6 @@
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Chip } from '$core/components/ui/chip';
-	import {
-		faArrowTurnDownLeft,
-		faClockRotateLeft,
-		faFolder,
-		faTag,
-		faUser
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { mailSearch } from '$core/stores/search.svelte';
@@ -379,7 +372,7 @@
 							>
 								<Icon icon="search" size={14} />
 								<span dir="auto">{m.mail_search_show_all({ query: typed })}</span>
-								<Icon icon={faArrowTurnDownLeft} size={13} />
+								<Icon icon="enter" size={13} />
 							</div>
 						{:else}
 							<div
@@ -394,15 +387,15 @@
 								onkeydown={() => {}}
 							>
 								{#if option.kind === 'history'}
-									<Icon icon={faClockRotateLeft} size={14} aria-hidden="true" />
+									<Icon icon="history" size={14} aria-hidden="true" />
 									<span class="sh-text" dir="auto">{option.text}</span>
 									<span class="sh-kind">{m.mail_search_group_history()}</span>
 								{:else if option.kind === 'person'}
-									<Icon icon={faUser} size={14} aria-hidden="true" />
+									<Icon icon="profile" size={14} aria-hidden="true" />
 									<span class="sh-text" dir="auto">{option.name || option.address}</span>
 									{#if option.name}<span class="sh-sub" dir="auto">{option.address}</span>{/if}
 								{:else if option.kind === 'collection'}
-									{#if option.type === 'label'}<Icon icon={faTag} size={14} aria-hidden="true" />{:else}<Icon icon={faFolder} size={14} aria-hidden="true" />{/if}
+									{#if option.type === 'label'}<Icon icon="label" size={14} aria-hidden="true" />{:else}<Icon icon="folder" size={14} aria-hidden="true" />{/if}
 									<span class="sh-text" dir="auto">{option.path}</span>
 									<span class="sh-kind">{option.type === 'label' ? m.mail_search_group_label() : m.mail_search_group_folder()}</span>
 								{:else}

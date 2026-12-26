@@ -5,13 +5,6 @@
 	import { replyToSummary } from './replyRecipients';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faArrowTurnDownLeft,
-		faEllipsis,
-		faFolderArrowDown,
-		faPaperclip,
-		faTag
-	} from '@fortawesome/pro-regular-svg-icons';
 	import Avatar from '$core/components/Avatar.svelte';
 	import EmailBody from './EmailBody.svelte';
 	import LetterBody from './LetterBody.svelte';
@@ -141,7 +134,7 @@
 			</span>
 			<span class="tc-meta">
 				{#if chips.length > 0}
-					<Icon icon={faPaperclip} size={13} />
+					<Icon icon="attach" size={13} />
 				{/if}
 				<span class="tc-time">{shortWhen}</span>
 			</span>
@@ -221,7 +214,7 @@
 									}}
 									onkeydown={(ev) => ev.stopPropagation()}
 								>
-									<Icon icon={faFolderArrowDown} size={14} />
+									<Icon icon="folder-move" size={14} />
 								</Button>
 							{/if}
 							{#if canLabel}
@@ -238,7 +231,7 @@
 									}}
 									onkeydown={(ev) => ev.stopPropagation()}
 								>
-									<Icon icon={faTag} size={14} />
+									<Icon icon="label" size={14} />
 								</Button>
 							{/if}
 						</span>
@@ -276,7 +269,7 @@
 			</div>
 
 			{#if e.forwarded}
-				<div class="fwd-chip"><Icon icon={faArrowTurnDownLeft} size={13} />{m.mail_forwarded_chip()}</div>
+				<div class="fwd-chip"><Icon icon="enter" size={13} />{m.mail_forwarded_chip()}</div>
 			{/if}
 
 			{#if e.quotedSrcDoc}
@@ -289,7 +282,7 @@
 						aria-expanded={showQuoted}
 						onclick={() => (showQuoted = !showQuoted)}
 					>
-						<Icon icon={faEllipsis} size={16} />
+						<Icon icon="more" size={16} />
 					</Button>
 					{#if showQuoted}
 						<div class="quoted-email">

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import { untrack } from 'svelte';
-	import { faPencil } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
 	import { mailCollections } from '$core/stores/mailCollections.svelte';
 	import ColorSwatches from './ColorSwatches.svelte';
@@ -70,7 +69,7 @@
 {/snippet}
 
 <ConfirmDialog
-	icon={faPencil}
+	icon="edit"
 	title={folder ? m.mail_collection_edit_folder() : m.mail_collection_edit_label()}
 	sub={entry.path}
 	confirmLabel={m.mail_collection_save()}

@@ -15,18 +15,6 @@
 	import RailAccount from './RailAccount.svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faChevronRight,
-		faFolderArrowDown,
-		faFolderPlus,
-		faListDropdown,
-		faListTree,
-		faPlus,
-		faSliders,
-		faStar,
-		faStarExclamation,
-		faTag,
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { FOLDERS, customFolderId, customLabelId, customFolderRoute, customLabelRoute } from './data';
 	import type { CollectionUnread, MailCollectionKind } from '$core/api/types';
 	import { mailCollections } from '$core/stores/mailCollections.svelte';
@@ -333,7 +321,6 @@
 	}
 </script>
 
-
 {#snippet sectionHead(section: MailSidebarSection, title: string, kind?: MailCollectionKind)}
 	<div class="fgroup fgroup-sec">
 		<button
@@ -343,7 +330,7 @@
 			aria-expanded={!collapsed.has(section)}
 			onclick={() => toggleSection(section)}
 		>
-			<Icon icon={faChevronRight} size={12} />
+			<Icon icon="next" size={12} />
 			<span>{title}</span>
 		</button>
 		{#if kind}
@@ -353,7 +340,7 @@
 				tooltip={kind === 'folder' ? m.mail_collection_new_folder() : m.mail_collection_new_label()}
 				onclick={(e) => startCreate(kind, null, e.currentTarget)}
 			>
-				<Icon icon={faPlus} size={14} />
+				<Icon icon="add" size={14} />
 			</Button>
 		{/if}
 	</div>
@@ -514,31 +501,31 @@
 							void goto(`${slotBase}/mail/${routeOf(e)}?scope=direct`);
 						}}
 					>
-						<Icon icon={faFolderArrowDown} />{e.kind === 'folder' ? m.mail_view_only_folder() : m.mail_view_only_label()}
+						<Icon icon="folder-move" />{e.kind === 'folder' ? m.mail_view_only_folder() : m.mail_view_only_label()}
 					</DropdownMenu.Item>
 				{/if}
 				<DropdownMenu.Item onSelect={() => void toggleFavorite(e)}>
 					{#if e.favorite}
-						<Icon icon={faStarExclamation} />{m.mail_sidebar_remove_favorite()}
+						<Icon icon="important" />{m.mail_sidebar_remove_favorite()}
 					{:else}
-						<Icon icon={faStar} />{m.mail_sidebar_add_favorite()}
+						<Icon icon="starred" />{m.mail_sidebar_add_favorite()}
 					{/if}
 				</DropdownMenu.Item>
 				{#if e.depth < MAX_CREATE_DEPTH}
 					<DropdownMenu.Item onSelect={() => startCreate(e.kind, e.id, returnTo)}>
 						{#if e.kind === 'folder'}
-							<Icon icon={faFolderPlus} />{m.mail_sidebar_new_subfolder()}
+							<Icon icon="folder-add" />{m.mail_sidebar_new_subfolder()}
 						{:else}
-							<Icon icon={faTag} />{m.mail_sidebar_new_sublabel()}
+							<Icon icon="label" />{m.mail_sidebar_new_sublabel()}
 						{/if}
 					</DropdownMenu.Item>
 				{/if}
 				{#if menuHasKids}
 					<DropdownMenu.Item onSelect={() => setExpanded(parentIdsIn(e), true)}>
-						<Icon icon={faListTree} />{m.mail_sidebar_expand_all()}
+						<Icon icon="tree" />{m.mail_sidebar_expand_all()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => setExpanded(parentIdsIn(e), false)}>
-						<Icon icon={faListDropdown} />{m.mail_sidebar_collapse_all()}
+						<Icon icon="list-collapse" />{m.mail_sidebar_collapse_all()}
 					</DropdownMenu.Item>
 				{/if}
 				<DropdownMenu.Separator />
@@ -559,7 +546,7 @@
 						void goto(`${slotBase}/settings/collections`);
 					}}
 				>
-					<Icon icon={faSliders} />{m.mail_collection_manage()}
+					<Icon icon="settings" />{m.mail_collection_manage()}
 				</DropdownMenu.Item>
 			</DropdownMenu.Content>
 	{/if}

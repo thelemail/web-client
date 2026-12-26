@@ -2,7 +2,6 @@
 	import { Input } from '$core/components/ui/input';
 	import { OptionTiles } from '$core/components/ui/option-tiles';
 	import { m } from '$paraglide/messages.js';
-	import { faClock } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import { formatWhenLong } from './data';
 	import {
@@ -81,7 +80,7 @@
 {/snippet}
 
 <ConfirmDialog
-	icon={faClock}
+	icon="snoozed"
 	title={m.mail_schedule_title()}
 	confirmLabel={m.mail_schedule_confirm()}
 	{busy}

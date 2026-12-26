@@ -11,14 +11,6 @@
 	import { page } from '$app/state';
 	import { isListShortcut } from './shortcuts';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faBoxArchive,
-		faFolderXmark,
-		faInbox,
-		faPenLine,
-		faShieldExclamation,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 	import SystemAlerts from './SystemAlerts.svelte';
 	import UpdateBanner from './UpdateBanner.svelte';
 	import LifecycleBanners from '$core/lifecycle/LifecycleBanners.svelte';
@@ -212,7 +204,6 @@
 	function withOpenMessage(search: string): string {
 		return `${basePath}${messageId ? `/${messageId}` : ''}${search}`;
 	}
-
 
 	function applyServerState(
 		m: Message,
@@ -1225,11 +1216,11 @@
 		if (!picker || (folders.length === 0 && !picker.query)) return [];
 		const allIn = (route: string) => folders.length > 0 && folders.every((f) => f === route);
 		const out: SystemTarget[] = [];
-		if (!allIn('inbox')) out.push({ id: 'inbox', label: msg.mail_folder_inbox(), icon: faInbox });
-		if (!allIn('archive')) out.push({ id: 'archive', label: msg.mail_folder_archive(), icon: faBoxArchive });
+		if (!allIn('inbox')) out.push({ id: 'inbox', label: msg.mail_folder_inbox(), icon: 'inbox' });
+		if (!allIn('archive')) out.push({ id: 'archive', label: msg.mail_folder_archive(), icon: 'archive' });
 		if (picker.query) return out;
-		if (!allIn('spam')) out.push({ id: 'spam', label: msg.mail_folder_spam(), icon: faShieldExclamation });
-		if (!allIn('trash')) out.push({ id: 'trash', label: msg.mail_folder_trash(), icon: faTrashCan });
+		if (!allIn('spam')) out.push({ id: 'spam', label: msg.mail_folder_spam(), icon: 'spam' });
+		if (!allIn('trash')) out.push({ id: 'trash', label: msg.mail_folder_trash(), icon: 'trash' });
 		return out;
 	});
 
@@ -1765,7 +1756,7 @@
 				</div>
 			</div>
 			<EmptyState
-				icon={faFolderXmark}
+				icon="folder-delete"
 				title={msg.mail_folder_unavailable({ folder: viewName })}
 				description={msg.mail_folder_unavailable_detail()}
 			/>
@@ -1928,7 +1919,7 @@
 
 {#if messageId === null && !composeStore.active}
 	<Button variant="primary" size="icon-lg" class="fab" title={msg.mail_compose()} onclick={() => composeStore.openNew()}>
-		<Icon icon={faPenLine} size={22} />
+		<Icon icon="compose" size={22} />
 	</Button>
 {/if}
 {#snippet deleteBody()}
@@ -1949,7 +1940,7 @@
 {/if}
 {#if pendingDelete}
 	<ConfirmDialog
-		icon={faTrashCan}
+		icon="trash"
 		tone="danger"
 		title={pendingDelete.ids.length > 1
 			? msg.mail_delete_title_many({ count: pendingDelete.ids.length })

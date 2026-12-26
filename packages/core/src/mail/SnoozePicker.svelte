@@ -3,7 +3,6 @@
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faCalendarClock, faClock } from '@fortawesome/pro-regular-svg-icons';
 	import * as Popover from '$core/components/ui/popover';
 	import { formatClock, formatWeekday, formatWhenLong } from './data';
 	import {
@@ -82,7 +81,7 @@
 		<p class="popover-label">{m.mail_snooze_until()}</p>
 		{#each presets as p (p.id)}
 			<button type="button" class="menu-item sp-row" onclick={() => pick(p.when)}>
-				<Icon icon={faClock} size={17} />
+				<Icon icon="snoozed" size={17} />
 				<span class="sp-name">{p.label}</span>
 				<span class="sp-when">{hint(p.when)}</span>
 			</button>
@@ -109,7 +108,7 @@
 			</div>
 		{:else}
 			<button type="button" class="menu-item" onclick={() => (custom = true)}>
-				<Icon icon={faCalendarClock} size={17} />{m.mail_pick_date_time()}
+				<Icon icon="calendar-clock" size={17} />{m.mail_pick_date_time()}
 			</button>
 		{/if}
 	</Popover.Content>

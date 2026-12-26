@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
-	import { faInboxOut } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import Rich from '$core/i18n/Rich.svelte';
 	import { platform } from '$platform';
@@ -98,7 +97,7 @@
 </script>
 
 <ConfirmDialog
-	icon={faInboxOut}
+	icon="unsubscribe"
 	title={m.mail_unsub_title({ name })}
 	{sub}
 	confirmLabel={method.kind === 'page' ? m.mail_unsub_open_page() : m.mail_unsub_confirm()}

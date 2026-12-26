@@ -1,20 +1,8 @@
 <script lang="ts">
+	import type { IconName } from '$core/icons/liaison';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faBadgeCheck,
-		faCheck,
-		faChevronRight,
-		faCircleCheck,
-		faCircleDashed,
-		faKey,
-		faLock,
-		faMinus,
-		faShieldCheck,
-		faShieldExclamation,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { portal } from '$core/actions/portal';
 	import TrustCheckDialog from './TrustCheckDialog.svelte';
 	import { deriveTrust, type MessageTrust, type TrustCheck, type TrustTier } from './trust';
@@ -30,15 +18,15 @@
 	const trust = $derived(source.facts ? deriveTrust(source.facts) : source);
 
 	const MARKS = {
-		official: faBadgeCheck,
-		verified: faShieldCheck,
-		encrypted: faLock,
-		delegated: faBadgeCheck,
-		authenticated: faCircleCheck,
-		none: faCircleDashed,
-		attention: faKey,
-		failed: faShieldExclamation
-	} satisfies Record<TrustTier, unknown>;
+		official: 'verified',
+		verified: 'privacy',
+		encrypted: 'secure',
+		delegated: 'verified',
+		authenticated: 'selected',
+		none: 'pending',
+		attention: 'passkey',
+		failed: 'spam'
+	} satisfies Record<TrustTier, IconName>;
 
 	const Mark = $derived(MARKS[trust.tier]);
 
@@ -142,15 +130,15 @@
 					<button class="tpop-row" onclick={() => (detail = check)}>
 						<span class="tpop-glyph">
 							{#if check.state === 'pass'}
-								<Icon icon={faCheck} size={13} />
+								<Icon icon="check" size={13} />
 							{:else if check.state === 'fail'}
-								<Icon icon={faXmark} size={13} />
+								<Icon icon="close" size={13} />
 							{:else}
-								<Icon icon={faMinus} size={13} />
+								<Icon icon="remove" size={13} />
 							{/if}
 						</span>
 						<span class="tpop-txt">{check.label}</span>
-						<Icon icon={faChevronRight} size={13} class="tpop-chev" />
+						<Icon icon="next" size={13} class="tpop-chev" />
 					</button>
 				</li>
 			{/each}

@@ -2,7 +2,6 @@
 	import { m } from '$paraglide/messages.js';
 	import { Button } from '$core/components/ui/button';
 	import * as Dialog from '$core/components/ui/dialog';
-	import { faCheck, faMinus, faXmark } from '@fortawesome/pro-regular-svg-icons';
 	import type { TrustCheck } from './trust';
 
 	interface Props {
@@ -12,7 +11,7 @@
 
 	let { check, onClose }: Props = $props();
 
-	const glyph = $derived(check.state === 'pass' ? faCheck : check.state === 'fail' ? faXmark : faMinus);
+	const glyph = $derived(check.state === 'pass' ? 'check' : check.state === 'fail' ? 'close' : 'remove');
 	const tone = $derived(check.state === 'pass' ? 'success' : check.state === 'fail' ? 'danger' : 'neutral');
 </script>
 

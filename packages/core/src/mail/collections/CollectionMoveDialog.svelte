@@ -3,7 +3,6 @@
 	import { SearchField } from '$core/components/ui/search-field';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import { faFolderArrowDown } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
 	import { mailCollections } from '$core/stores/mailCollections.svelte';
 	import { ambiguousNames, collectionErrorText, foldName, moveProblem, ruleText } from './rules';
@@ -103,7 +102,7 @@
 {/snippet}
 
 <ConfirmDialog
-	icon={faFolderArrowDown}
+	icon="folder-move"
 	title={folder ? m.mail_collection_move_folder_title() : m.mail_collection_move_label_title()}
 	sub={entry.path}
 	confirmLabel={m.mail_collection_move_confirm()}

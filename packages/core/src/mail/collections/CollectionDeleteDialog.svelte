@@ -2,7 +2,6 @@
 	import * as RadioGroup from '$core/components/ui/radio-group';
 	import { NativeSelect } from '$core/components/ui/native-select';
 	import { m } from '$paraglide/messages.js';
-	import { faTrashCan } from '@fortawesome/pro-regular-svg-icons';
 	import type { FolderDestination } from '$core/api/types';
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
 	import { Button } from '$core/components/ui/button';
@@ -138,7 +137,7 @@
 {/snippet}
 
 <ConfirmDialog
-	icon={faTrashCan}
+	icon="trash"
 	tone="danger"
 	title={folder ? m.mail_collection_delete_folder_title() : m.mail_collection_delete_label_title()}
 	sub={entry.path}

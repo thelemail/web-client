@@ -4,15 +4,6 @@
 	import { Button } from '$core/components/ui/button';
 	import LoadState from '$core/components/LoadState.svelte';
 	import { EmptyState } from '$core/components/ui/empty-state';
-	import {
-		faArrowsRotate,
-		faCircleExclamation,
-		faFileLines,
-		faMagnifyingGlass,
-		faPaperclip,
-		faPenLine,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { onMount } from 'svelte';
 	import SystemAlerts from './SystemAlerts.svelte';
 	import LifecycleBanners from '$core/lifecycle/LifecycleBanners.svelte';
@@ -31,7 +22,6 @@
 
 	let toast = $state<{ text: string; tone: 'success' | 'error' } | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
-
 
 	function flash(text: string, tone: 'success' | 'error' = 'success') {
 		toast = { text, tone };
@@ -95,7 +85,7 @@
 					tooltip={m.mail_refresh()}
 					onclick={() => drafts.refresh()}
 				>
-					<Icon icon={faArrowsRotate} size={16} />
+					<Icon icon="sync" size={16} />
 				</Button>
 			</div>
 		</div>
@@ -103,14 +93,14 @@
 			{#if drafts.loading && list.length === 0}
 				<LoadState kind="loading" label={m.common_loading()} rows={4} />
 			{:else if drafts.loadError && list.length === 0}
-				<EmptyState tone="error" icon={faCircleExclamation} title={m.mail_drafts_load_failed()} description={drafts.loadError}>
+				<EmptyState tone="error" icon="error" title={m.mail_drafts_load_failed()} description={drafts.loadError}>
 					{#snippet action()}
 						<Button variant="neutral" size="sm" onclick={() => drafts.refresh()}>{m.mail_retry()}</Button>
 					{/snippet}
 				</EmptyState>
 			{:else if list.length === 0}
 				<EmptyState
-					icon={mailSearch.text.trim() ? faMagnifyingGlass : faFileLines}
+					icon={mailSearch.text.trim() ? 'search' : 'drafts'}
 					title={mailSearch.text.trim() ? m.mail_no_matches() : m.mail_drafts_empty()}
 					description={mailSearch.text.trim() ? m.mail_drafts_no_matches() : m.mail_drafts_empty_detail()}
 				/>
@@ -143,7 +133,7 @@
 						</div>
 						<div class="dmeta">
 							{#if d.attachmentCount > 0}
-								<span class="datt"><Icon icon={faPaperclip} size={14} />{d.attachmentCount}</span>
+								<span class="datt"><Icon icon="attach" size={14} />{d.attachmentCount}</span>
 							{/if}
 							<Button
 								variant="ghostDanger"
@@ -152,7 +142,7 @@
 								tooltip={m.mail_drafts_discard()}
 								onclick={(e) => discardRow(e, d)}
 							>
-								<Icon icon={faTrashCan} size={16} />
+								<Icon icon="trash" size={16} />
 							</Button>
 						</div>
 					</div>
@@ -174,13 +164,13 @@
 		</div>
 	</section>
 	<div class="drafts-side">
-		<EmptyState icon={faFileLines} title={m.mail_drafts_side()} />
+		<EmptyState icon="drafts" title={m.mail_drafts_side()} />
 	</div>
 </div>
 
 {#if !composeStore.active}
 	<Button variant="primary" size="icon-lg" class="fab" title={m.mail_compose()} onclick={() => composeStore.openNew()}>
-		<Icon icon={faPenLine} size={22} />
+		<Icon icon="compose" size={22} />
 	</Button>
 {/if}
 {#if toast}

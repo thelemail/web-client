@@ -4,7 +4,7 @@
 	import { ColorDot } from '$core/components/ui/color-dot';
 	import { formatNumber } from '$core/i18n/intl';
 	import { canFinishSearchSetup, finishSearchSetup } from '$core/custody/search-setup';
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import { untrack } from 'svelte';
 	import { m as msg } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
@@ -16,34 +16,6 @@
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import * as Popover from '$core/components/ui/popover';
 	import { Segmented } from '$core/components/ui/segmented';
-	import {
-		faAlarmClock,
-		faArrowDown,
-		faArrowDownArrowUp,
-		faArrowRotateLeft,
-		faArrowUp,
-		faArrowsRotate,
-		faBoxArchive,
-		faCircleExclamation,
-		faEnvelope,
-		faEnvelopeOpen,
-		faFilter,
-		faFolder,
-		faFolderArrowDown,
-		faFont,
-		faInbox,
-		faMagnifyingGlass,
-		faPaperclip,
-		faShieldExclamation,
-		faSliders,
-		faSquareCheck,
-		faStar,
-		faTag,
-		faTrashCan,
-		faUser,
-		faWifiSlash,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import MessageRow from './MessageRow.svelte';
 	import { loadSearchStrip, loadedSearchStrip, type SearchStripComponent } from './searchStrip';
 	import type { SearchView } from './searchView';
@@ -238,13 +210,13 @@
 		}
 	}
 
-	const sortIcons: Record<string, IconDefinition> = {
-		'arrow-down': faArrowDown,
-		'arrow-up': faArrowUp,
-		mail: faEnvelope,
-		star: faStar,
-		user: faUser,
-		type: faFont
+	const sortIcons: Record<string, IconName> = {
+		'arrow-down': 'down',
+		'arrow-up': 'up',
+		mail: 'inbox',
+		star: 'starred',
+		user: 'profile',
+		type: 'type'
 	};
 
 	const groups = $derived.by(() => {
@@ -574,7 +546,7 @@
 					tooltip={msg.mail_list_mark_read()}
 					onclick={() => onBulk('read')}
 				>
-					<Icon icon={faEnvelopeOpen} size={16} />
+					<Icon icon="read" size={16} />
 				</Button>
 			{/if}
 			{#if caps.showRestore && !inQuery}
@@ -586,7 +558,7 @@
 					tooltip={msg.mail_action_restore()}
 					onclick={() => onBulk('restore')}
 				>
-					<Icon icon={faArrowRotateLeft} size={16} />
+					<Icon icon="undo" size={16} />
 				</Button>
 			{/if}
 			{#if caps.showArchive}
@@ -598,7 +570,7 @@
 					tooltip={msg.mail_action_archive()}
 					onclick={() => onBulk('archive')}
 				>
-					<Icon icon={faBoxArchive} size={16} />
+					<Icon icon="archive" size={16} />
 				</Button>
 			{/if}
 			{#if caps.showMove && onPicker}
@@ -613,7 +585,7 @@
 					aria-expanded={openPicker === 'bulk-move'}
 					onclick={(e) => onPicker('move', e.currentTarget)}
 				>
-					<Icon icon={faFolderArrowDown} size={16} />
+					<Icon icon="folder-move" size={16} />
 				</Button>
 			{/if}
 			{#if caps.showLabels && onPicker}
@@ -628,7 +600,7 @@
 					aria-expanded={openPicker === 'bulk-labels'}
 					onclick={(e) => onPicker('labels', e.currentTarget)}
 				>
-					<Icon icon={faTag} size={16} />
+					<Icon icon="label" size={16} />
 				</Button>
 			{/if}
 			{#if caps.showSpam && !inQuery}
@@ -639,7 +611,7 @@
 					tooltip={msg.mail_action_report_spam()}
 					onclick={() => onBulk('spam')}
 				>
-					<Icon icon={faShieldExclamation} size={16} />
+					<Icon icon="spam" size={16} />
 				</Button>
 			{/if}
 			{#if caps.showTrash && !inQuery}
@@ -651,7 +623,7 @@
 					tooltip={msg.mail_action_trash()}
 					onclick={() => onBulk('trash')}
 				>
-					<Icon icon={faTrashCan} size={16} />
+					<Icon icon="trash" size={16} />
 				</Button>
 			{/if}
 			{#if caps.showDelete && !inQuery}
@@ -663,7 +635,7 @@
 					tooltip={msg.mail_action_delete_forever()}
 					onclick={() => onBulk('delete')}
 				>
-					<Icon icon={faTrashCan} size={16} />
+					<Icon icon="trash" size={16} />
 				</Button>
 			{/if}
 		</div>
@@ -701,7 +673,7 @@
 						disabled={refreshing}
 						onclick={doRefresh}
 					>
-						<Icon icon={faArrowsRotate} size={16} />
+						<Icon icon="sync" size={16} />
 					</Button>
 				{/if}
 				<Button
@@ -711,13 +683,13 @@
 					tooltip={msg.mail_list_select_all()}
 					onclick={onToggleAll}
 				>
-					<Icon icon={faSquareCheck} size={16} />
+					<Icon icon="task" size={16} />
 				</Button>
 				<DropdownMenu.Root bind:open={sortOpen}>
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
 							<Button {...props} variant="ghost" size="icon-sm" class="lh-btn" tooltip={msg.mail_list_sort()}>
-								<Icon icon={faArrowDownArrowUp} size={16} />
+								<Icon icon="sort" size={16} />
 							</Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
@@ -725,7 +697,7 @@
 						<DropdownMenu.RadioGroup value={sort} onValueChange={(v) => pickSort(v as SortId)}>
 							<DropdownMenu.GroupHeading>{msg.mail_list_sort_by()}</DropdownMenu.GroupHeading>
 							{#each SORT_OPTIONS as o (o.id)}
-								{@const SIcon = sortIcons[o.icon] ?? faArrowDown}
+								{@const SIcon = sortIcons[o.icon] ?? 'down'}
 								<DropdownMenu.RadioItem value={o.id}>
 									<Icon icon={SIcon} size={16} />{o.label}
 								</DropdownMenu.RadioItem>
@@ -737,7 +709,7 @@
 					<Popover.Trigger>
 						{#snippet child({ props })}
 							<Button {...props} variant="ghost" size="icon-sm" class="lh-btn lh-filter" tooltip={msg.mail_list_filter()}>
-								<Icon icon={faSliders} size={16} />
+								<Icon icon="settings" size={16} />
 								{#if activeFilters > 0}
 									<span class="fbadge">{activeFilters}</span>
 								{/if}
@@ -754,20 +726,20 @@
 						<div class="fm-cap">{msg.mail_list_show_only()}</div>
 						<div class="fm-chips">
 							<Chip bind:pressed={() => filters.unread, () => toggleFlag('unread')}>
-								{#snippet leading()}<Icon icon={faEnvelope} size={15} />{/snippet}
+								{#snippet leading()}<Icon icon="inbox" size={15} />{/snippet}
 								{msg.mail_list_filter_unread()}
 							</Chip>
 							<Chip bind:pressed={() => filters.starred, () => toggleFlag('starred')}>
-								{#snippet leading()}<Icon icon={faStar} size={15} />{/snippet}
+								{#snippet leading()}<Icon icon="starred" size={15} />{/snippet}
 								{msg.mail_list_filter_starred()}
 							</Chip>
 							<Chip bind:pressed={() => filters.attach, () => toggleFlag('attach')}>
-								{#snippet leading()}<Icon icon={faPaperclip} size={15} />{/snippet}
+								{#snippet leading()}<Icon icon="attach" size={15} />{/snippet}
 								{msg.mail_list_filter_attach()}
 							</Chip>
 							{#if collectionKind && (showScope || filters.direct)}
 								<Chip bind:pressed={() => !!filters.direct, () => toggleFlag('direct')}>
-									{#snippet leading()}<Icon icon={collectionKind === 'label' ? faTag : faFolder} size={15} />{/snippet}
+									{#snippet leading()}<Icon icon={collectionKind === 'label' ? 'label' : 'folder'} size={15} />{/snippet}
 									{collectionKind === 'label' ? msg.mail_view_only_label() : msg.mail_view_only_folder()}
 								</Chip>
 							{/if}
@@ -848,13 +820,13 @@
 	<div class="scroll" bind:this={scrollEl} aria-busy={listRefreshing || undefined}>
 		{#if pendingCount > 0}
 			<button type="button" class="new-strip" onclick={flushPending}>
-				<Icon icon={faArrowUp} size={14} />
+				<Icon icon="up" size={14} />
 				<span>{msg.mail_list_new_messages({ count: pendingCount })}</span>
 			</button>
 		{/if}
 		{#if returnedCount > 0}
 			<div class="snz-strip">
-				<Icon icon={faAlarmClock} size={15} />
+				<Icon icon="snoozed" size={15} />
 				<span>{msg.mail_list_snooze_returned({ count: returnedCount })}</span>
 				{#if onDismissReturned}
 					<Button
@@ -864,7 +836,7 @@
 						tooltip={msg.mail_list_dismiss()}
 						onclick={onDismissReturned}
 					>
-						<Icon icon={faXmark} size={13} />
+						<Icon icon="close" size={13} />
 					</Button>
 				{/if}
 			</div>
@@ -874,12 +846,12 @@
 		{/if}
 		{#if !searchActive && offline}
 			<div class="state-strip" role="status">
-				<Icon icon={faWifiSlash} size={14} />
+				<Icon icon="wifi-off" size={14} />
 				<span>{msg.mail_list_offline()}</span>
 			</div>
 		{:else if !searchActive && loaded && loadError}
 			<div class="state-strip warn" role="status">
-				<Icon icon={faCircleExclamation} size={14} />
+				<Icon icon="error" size={14} />
 				<span>{msg.mail_list_refresh_failed()}</span>
 				{#if onRetry}
 					<Button variant="link" class="state-retry" onclick={onRetry}>{msg.common_retry()}</Button>
@@ -899,7 +871,7 @@
 		{:else if list.length === 0 && relatedRows.length === 0}
 			<EmptyState
 				class="empty-list"
-				icon={search ? faMagnifyingGlass : activeFilters > 0 ? faFilter : faInbox}
+				icon={search ? 'search' : activeFilters > 0 ? 'filter' : 'inbox'}
 				title={emptyTitle}
 				description={emptyDetail}
 			>
@@ -910,11 +882,11 @@
 					{#if search && searchEmpty?.finish}
 						<Button variant="neutral" size="sm" onclick={finishSearchSetup}>{msg.mail_search_unconverted_action()}</Button>
 					{:else if search && searchEmpty?.retry}
-						<Button variant="neutral" size="sm" onclick={search.onRetry}><Icon icon={faArrowsRotate} size={14} />{msg.common_retry()}</Button>
+						<Button variant="neutral" size="sm" onclick={search.onRetry}><Icon icon="sync" size={14} />{msg.common_retry()}</Button>
 					{:else if search}
-						<Button variant="neutral" size="sm" onclick={search.onClear}><Icon icon={faXmark} size={14} />{msg.mail_list_clear_search()}</Button>
+						<Button variant="neutral" size="sm" onclick={search.onClear}><Icon icon="close" size={14} />{msg.mail_list_clear_search()}</Button>
 					{:else if activeFilters > 0}
-						<Button variant="neutral" size="sm" onclick={clearFilters}><Icon icon={faXmark} size={14} />{msg.mail_list_clear_filters()}</Button>
+						<Button variant="neutral" size="sm" onclick={clearFilters}><Icon icon="close" size={14} />{msg.mail_list_clear_filters()}</Button>
 					{/if}
 				{/snippet}
 			</EmptyState>

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import { platform } from '$platform';
-	import { faHardDrive } from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import * as Dialog from '$core/components/ui/dialog';
 
@@ -48,7 +47,7 @@
 
 <Dialog.Root open={asking}>
 	<Dialog.Content showCloseButton={false} escapeKeydownBehavior="ignore" interactOutsideBehavior="ignore">
-		<Dialog.Header icon={faHardDrive}>
+		<Dialog.Header icon="drive">
 			<Dialog.Title>{m.mail_mirror_scope_title()}</Dialog.Title>
 			<Dialog.Description>{m.mail_mirror_scope_body()}</Dialog.Description>
 		</Dialog.Header>

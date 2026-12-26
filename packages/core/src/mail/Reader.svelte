@@ -4,33 +4,6 @@
 	import { openCalendar as openCalendarProduct } from '$core/handoff';
 	import { productLaunched } from '$core/products';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faAlarmExclamation,
-		faArrowLeft,
-		faArrowRotateLeft,
-		faArrowTurnDownLeft,
-		faBellSlash,
-		faBoxArchive,
-		faCalendarPlus,
-		faChevronLeft,
-		faChevronRight,
-		faClock,
-		faCode,
-		faEllipsis,
-		faEnvelope,
-		faEnvelopeOpen,
-		faFolderArrowDown,
-		faListCheck,
-		faPrint,
-		faReply,
-		faReplyAll,
-		faShare,
-		faShieldExclamation,
-		faTag,
-		faTrashCan,
-		faUserXmark,
-		faUsers
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { MotionIcon } from '$core/components/ui/motion-icon';
 	import { Toggle } from '$core/components/ui/toggle';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
@@ -248,7 +221,6 @@
 		});
 	});
 
-
 	const openedId = $derived(m?.id ?? null);
 	$effect(() => {
 		const id = openedId;
@@ -460,12 +432,11 @@
 	});
 </script>
 
-
 <section class="reader" class:ws={wsOn} class:ws-pane={wsOn && replyWorkspace.pane}>
 	{#if !m}
 		<EmptyState
 			class="reader-empty"
-			icon={faEnvelopeOpen}
+			icon="read"
 			title={msg.mail_reader_empty_title()}
 			description={msg.mail_reader_empty_detail()}
 		>
@@ -484,7 +455,7 @@
 				tooltip={msg.mail_skeleton_back()}
 				onclick={() => onBack?.()}
 			>
-				<Icon icon={faArrowLeft} size={17} />
+				<Icon icon="back" size={17} />
 			</Button>
 			{#if caps.showReply}
 				{#each replyButtons as m (m)}
@@ -500,11 +471,11 @@
 						data-mutates
 						onclick={() => toggleReplyMode(m)}
 					>
-						{#if m === 'all'}<Icon icon={faReplyAll} size={15} />{:else}<Icon icon={faReply} size={15} />{/if}<span class="rb-t">{label}</span>
+						{#if m === 'all'}<Icon icon="reply-all" size={15} />{:else}<Icon icon="reply" size={15} />{/if}<span class="rb-t">{label}</span>
 					</Button>
 				{/each}
 				<Button variant="neutral" size="sm" class="rb-reply" tooltip={msg.mail_reader_forward()} tooltipSide="bottom" disabled={phase !== 'ready'} data-mutates onclick={forward}>
-					<Icon icon={faShare} size={15} /><span class="rb-t">{msg.mail_reader_forward()}</span>
+					<Icon icon="forward" size={15} /><span class="rb-t">{msg.mail_reader_forward()}</span>
 				</Button>
 			{/if}
 			{#if caps.showReply}
@@ -519,7 +490,7 @@
 						aria-label={msg.mail_action_archive()}
 						onclick={() => onArchive(m.id)}
 					>
-						<Icon icon={faBoxArchive} size={16} /><span class="rb-t">{msg.mail_action_archive()}</span>
+						<Icon icon="archive" size={16} /><span class="rb-t">{msg.mail_action_archive()}</span>
 					</Button>
 				{/if}
 				{#if caps.showSnooze && onSnooze}
@@ -533,7 +504,7 @@
 						aria-expanded={snoozePickerOpen}
 						onclick={() => (snoozePickerOpen = !snoozePickerOpen)}
 					>
-						<Icon icon={faClock} size={16} /><span class="rb-t">{msg.mail_reader_snooze()}</span>
+						<Icon icon="snoozed" size={16} /><span class="rb-t">{msg.mail_reader_snooze()}</span>
 					</Button>
 				{/if}
 				{#if caps.showMove && onPicker}
@@ -548,7 +519,7 @@
 						aria-expanded={openPicker === 'reader-move'}
 						onclick={(e) => onPicker('move', m.id, e.currentTarget)}
 					>
-						<Icon icon={faFolderArrowDown} size={16} /><span class="rb-t">{msg.mail_reader_move()}</span>
+						<Icon icon="folder-move" size={16} /><span class="rb-t">{msg.mail_reader_move()}</span>
 					</Button>
 				{/if}
 				{#if caps.showLabels && onPicker}
@@ -563,7 +534,7 @@
 						aria-expanded={openPicker === 'reader-labels'}
 						onclick={(e) => onPicker('labels', m.id, e.currentTarget)}
 					>
-						<Icon icon={faTag} size={16} /><span class="rb-t">{msg.mail_list_labels()}</span>
+						<Icon icon="label" size={16} /><span class="rb-t">{msg.mail_list_labels()}</span>
 					</Button>
 				{/if}
 				{#if caps.showRestore}
@@ -579,43 +550,43 @@
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
 						<Button {...props} variant="ghost" size="icon-sm" tooltip={msg.mail_reader_more()}>
-							<Icon icon={faEllipsis} size={17} />
+							<Icon icon="more" size={17} />
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end" class="more-menu" portalProps={{ to: '.mail-app' }}>
 					{#if caps.showMarkRead && m.unread}
 						<DropdownMenu.Item onSelect={() => onMarkRead?.(m.id)}>
-							<Icon icon={faEnvelopeOpen} size={16} />{msg.mail_action_mark_read()}
+							<Icon icon="read" size={16} />{msg.mail_action_mark_read()}
 						</DropdownMenu.Item>
 					{:else if caps.showMarkRead}
 						<DropdownMenu.Item onSelect={() => onMarkUnread?.(m.id)}>
-							<Icon icon={faEnvelope} size={16} />{msg.mail_action_mark_unread()}
+							<Icon icon="inbox" size={16} />{msg.mail_action_mark_unread()}
 						</DropdownMenu.Item>
 					{/if}
 					{#if caps.showUnsnooze && onUnsnooze}
 						<DropdownMenu.Item onSelect={() => onUnsnooze?.(m.id)}>
-							<Icon icon={faAlarmExclamation} size={16} />{msg.mail_reader_unsnooze()}
+							<Icon icon="alarm-alert" size={16} />{msg.mail_reader_unsnooze()}
 						</DropdownMenu.Item>
 					{/if}
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item>
-						<Icon icon={faBellSlash} size={16} />{msg.mail_reader_mute()}
+						<Icon icon="bell-off" size={16} />{msg.mail_reader_mute()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onSelect={() => (headersOpen = true)}>
-						<Icon icon={faCode} size={16} />{msg.mail_reader_view_headers()}
+						<Icon icon="code" size={16} />{msg.mail_reader_view_headers()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => window.print()}>
-						<Icon icon={faPrint} size={16} />{msg.mail_reader_print()}<DropdownMenu.Shortcut>{printShortcut}</DropdownMenu.Shortcut>
+						<Icon icon="print" size={16} />{msg.mail_reader_print()}<DropdownMenu.Shortcut>{printShortcut}</DropdownMenu.Shortcut>
 					</DropdownMenu.Item>
 					{#if productLaunched('calendar')}
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item onSelect={() => void sendToCalendar('event')}>
-							<Icon icon={faCalendarPlus} size={16} />{msg.mail_reader_create_event()}
+							<Icon icon="calendar-add" size={16} />{msg.mail_reader_create_event()}
 						</DropdownMenu.Item>
 						<DropdownMenu.Item onSelect={() => void sendToCalendar('task')}>
-							<Icon icon={faListCheck} size={16} />{msg.mail_reader_create_task()}
+							<Icon icon="tasks" size={16} />{msg.mail_reader_create_task()}
 						</DropdownMenu.Item>
 					{/if}
 					{#if canBlock || canReport}
@@ -623,12 +594,12 @@
 					{/if}
 					{#if canBlock}
 						<DropdownMenu.Item onSelect={() => (blockOpen = true)}>
-							<Icon icon={faUserXmark} size={16} />{msg.mail_reader_block_sender()}
+							<Icon icon="block-person" size={16} />{msg.mail_reader_block_sender()}
 						</DropdownMenu.Item>
 					{/if}
 					{#if canReport}
 						<DropdownMenu.Item variant="danger" onSelect={() => (reportOpen = true)}>
-							<Icon icon={faShieldExclamation} size={16} />{msg.mail_reader_report()}
+							<Icon icon="spam" size={16} />{msg.mail_reader_report()}
 						</DropdownMenu.Item>
 					{/if}
 				</DropdownMenu.Content>
@@ -690,14 +661,14 @@
 
 				{#if othersReplying}
 					<div class="presence-note" role="status">
-						<Icon icon={faUsers} size={13} />
+						<Icon icon="team" size={13} />
 						<span>{othersReplying}</span>
 					</div>
 				{/if}
 
 				{#if snoozeState}
 					<div class="snz-note" class:back={snoozeState.kind === 'returned'}>
-						<Icon icon={faClock} size={13} />
+						<Icon icon="snoozed" size={13} />
 						<span>
 							{snoozeState.kind === 'pending'
 								? msg.mail_reader_snoozed_until({ when: formatWhenLong(snoozeState.at) })
@@ -815,7 +786,7 @@
 					</div>
 
 					{#if body?.render.forwarded}
-						<div class="fwd-chip"><Icon icon={faArrowTurnDownLeft} size={13} />{msg.mail_forwarded_chip()}</div>
+						<div class="fwd-chip"><Icon icon="enter" size={13} />{msg.mail_forwarded_chip()}</div>
 					{/if}
 
 					{#if quotedSrcDoc}
@@ -828,7 +799,7 @@
 								aria-expanded={showQuoted}
 								onclick={() => (showQuoted = !showQuoted)}
 							>
-								<Icon icon={faEllipsis} size={16} />
+								<Icon icon="more" size={16} />
 							</Button>
 							{#if showQuoted}
 								<div class="quoted-email">
@@ -852,14 +823,14 @@
 						{#each replyButtons as mode (mode)}
 							<Button variant={mode === replyButtons[0] ? 'primary' : 'neutral'} disabled={phase !== 'ready'} onclick={() => toggleReplyMode(mode)}>
 								{#if mode === 'all'}
-									<Icon icon={faReplyAll} size={16} />{msg.mail_reader_reply_all()}
+									<Icon icon="reply-all" size={16} />{msg.mail_reader_reply_all()}
 								{:else}
-									<Icon icon={faReply} size={16} />{msg.mail_reader_reply()}
+									<Icon icon="reply" size={16} />{msg.mail_reader_reply()}
 								{/if}
 							</Button>
 						{/each}
 						<Button variant="neutral" disabled={phase !== 'ready'} onclick={forward}>
-							<Icon icon={faShare} size={16} />{msg.mail_reader_forward()}
+							<Icon icon="forward" size={16} />{msg.mail_reader_forward()}
 						</Button>
 					</div>
 				{/if}
@@ -956,7 +927,7 @@
 	</Button>
 {/snippet}
 
-{#snippet undoIcon()}<Icon icon={faArrowRotateLeft} size={17} />{/snippet}
-{#snippet trashIcon()}<Icon icon={faTrashCan} size={17} />{/snippet}
-{#snippet prevIcon()}<Icon icon={faChevronLeft} size={18} />{/snippet}
-{#snippet nextIcon()}<Icon icon={faChevronRight} size={18} />{/snippet}
+{#snippet undoIcon()}<Icon icon="undo" size={17} />{/snippet}
+{#snippet trashIcon()}<Icon icon="trash" size={17} />{/snippet}
+{#snippet prevIcon()}<Icon icon="previous" size={18} />{/snippet}
+{#snippet nextIcon()}<Icon icon="next" size={18} />{/snippet}

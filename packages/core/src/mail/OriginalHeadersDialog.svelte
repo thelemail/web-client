@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import { faCheck, faCode, faCopy } from '@fortawesome/pro-regular-svg-icons';
 	import { auth } from '$core/stores/auth.svelte';
 	import { DecryptionError } from './decrypt';
 	import { loadOriginalHeaders } from './originalHeaders';
@@ -88,7 +87,7 @@
 	}
 >
 	<Dialog.Content size="lg">
-		<Dialog.Header icon={faCode}>
+		<Dialog.Header icon="code">
 			<Dialog.Title>{m.mail_headers_title()}</Dialog.Title>
 			{#if subject}
 				<Dialog.Description class="dialog-sub" title={subject}>{subject}</Dialog.Description>
@@ -109,9 +108,9 @@
 			<Button variant="neutral" onclick={onClose}>{m.common_close()}</Button>
 			<Button variant="primary" disabled={view.status !== 'ready'} onclick={copy}>
 				{#if copied}
-					<Icon icon={faCheck} size={15} />{m.common_copied()}
+					<Icon icon="check" size={15} />{m.common_copied()}
 				{:else}
-					<Icon icon={faCopy} size={15} />{m.common_copy()}
+					<Icon icon="copy" size={15} />{m.common_copy()}
 				{/if}
 			</Button>
 		</Dialog.Footer>

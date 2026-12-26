@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import { m } from '$paraglide/messages.js';
-	import { faUserXmark } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import Rich from '$core/i18n/Rich.svelte';
 	import { blockSender } from './blockedSenders';
@@ -48,7 +47,7 @@
 </script>
 
 <ConfirmDialog
-	icon={faUserXmark}
+	icon="block-person"
 	title={m.mail_block_title()}
 	sub={displayName && displayName !== address ? `${displayName} · ${address}` : address}
 	confirmLabel={m.mail_block_confirm()}

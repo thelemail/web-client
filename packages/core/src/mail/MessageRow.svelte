@@ -4,17 +4,6 @@
 	import { formatNumber } from '$core/i18n/intl';
 	import { m as msg } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRotateLeft,
-		faBoxArchive,
-		faCalendar,
-		faEnvelope,
-		faEnvelopeOpen,
-		faMessages,
-		faPaperclip,
-		faShieldExclamation,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { MotionIcon } from '$core/components/ui/motion-icon';
 	import type { TipTether } from '$core/components/ui/tooltip/shared';
 	import { whenRowNear } from './rowActions';
@@ -265,11 +254,11 @@
 			aria-hidden="true"
 		>
 			{#if sx < 0}
-				{#if leftAction === 'trash'}<Icon icon={faTrashCan} size={18} />{:else}<Icon icon={faBoxArchive} size={18} />{/if}
+				{#if leftAction === 'trash'}<Icon icon="trash" size={18} />{:else}<Icon icon="archive" size={18} />{/if}
 			{:else if m.unread}
-				<Icon icon={faEnvelopeOpen} size={18} />
+				<Icon icon="read" size={18} />
 			{:else}
-				<Icon icon={faEnvelope} size={18} />
+				<Icon icon="inbox" size={18} />
 			{/if}
 		</div>
 	{/if}
@@ -308,22 +297,22 @@
 			<span class="sr-only" id="{uid}-st">{rowState}</span>
 			<span class="from" id="{uid}-from">{m.from}</span>
 			{#if m.senderMismatch}
-				<span class="tick forged" title={msg.mail_row_sender_mismatch()}><Icon icon={faShieldExclamation} size={12} /></span>
+				<span class="tick forged" title={msg.mail_row_sender_mismatch()}><Icon icon="spam" size={12} /></span>
 			{/if}
 			{#if byName}
 				<span class="by">{msg.mail_sent_by({ name: byName })}</span>
 			{/if}
 			{#if threadCount > 1}
 				<span class="thr-ct" title={msg.mail_row_thread_count({ count: threadCount })}>
-					<Icon icon={faMessages} size={11} />{threadCount}
+					<Icon icon="thread" size={11} />{threadCount}
 				</span>
 			{/if}
 			{#if hasEvent}
-				<span class="tick" title={msg.mail_row_invitation()}><Icon icon={faCalendar} size={12} /></span>
+				<span class="tick" title={msg.mail_row_invitation()}><Icon icon="scheduled" size={12} /></span>
 			{/if}
 			{#if nonIcsAttachments.length > 0}
 				<span class="tick" title={msg.mail_row_attached_count({ count: nonIcsAttachments.length })}>
-					<Icon icon={faPaperclip} size={12} />{nonIcsAttachments.length}
+					<Icon icon="attach" size={12} />{nonIcsAttachments.length}
 				</span>
 			{/if}
 			{#if wakeAt}
@@ -457,9 +446,9 @@
 {/snippet}
 
 {#snippet star()}<MotionIcon name="starred" active={m.starred} />{/snippet}
-{#snippet mailOpen()}<Icon icon={faEnvelopeOpen} size={15} />{/snippet}
-{#snippet mail()}<Icon icon={faEnvelope} size={15} />{/snippet}
-{#snippet undo()}<Icon icon={faArrowRotateLeft} size={15} />{/snippet}
-{#snippet archive()}<Icon icon={faBoxArchive} size={15} />{/snippet}
-{#snippet spam()}<Icon icon={faShieldExclamation} size={15} />{/snippet}
-{#snippet trash()}<Icon icon={faTrashCan} size={15} />{/snippet}
+{#snippet mailOpen()}<Icon icon="read" size={15} />{/snippet}
+{#snippet mail()}<Icon icon="inbox" size={15} />{/snippet}
+{#snippet undo()}<Icon icon="undo" size={15} />{/snippet}
+{#snippet archive()}<Icon icon="archive" size={15} />{/snippet}
+{#snippet spam()}<Icon icon="spam" size={15} />{/snippet}
+{#snippet trash()}<Icon icon="trash" size={15} />{/snippet}

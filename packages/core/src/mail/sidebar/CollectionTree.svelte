@@ -7,7 +7,6 @@
 	import { tick } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faChevronRight, faEllipsis } from '@fortawesome/pro-regular-svg-icons';
 	import { MotionIcon } from '$core/components/ui/motion-icon';
 	import { Badge } from '$core/components/ui/badge';
 	import type { CollectionUnread } from '$core/api/types';
@@ -350,7 +349,7 @@
 						: m.mail_sidebar_expand_item({ name: e.path })}
 					onclick={() => onToggle(e.id, !open)}
 				>
-					<Icon icon={faChevronRight} />
+					<Icon icon="next" />
 				</button>
 			{/if}
 			<a
@@ -399,7 +398,7 @@
 					onMenu(e, ev.currentTarget, link ?? ev.currentTarget);
 				}}
 			>
-				<Icon icon={faEllipsis} />
+				<Icon icon="more" />
 			</Button>
 		</li>
 	{/each}

@@ -4,13 +4,6 @@
 	import { formatNumber } from '$core/i18n/intl';
 	import { m as msg } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowUp,
-		faChevronDown,
-		faMagnifyingGlass,
-		faShieldCheck,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import { Segmented } from '$core/components/ui/segmented';
 	import { canFinishSearchSetup, finishSearchSetup } from '$core/custody/search-setup';
@@ -115,7 +108,7 @@
 
 <div class="srch-strip">
 	<div class="ss-row">
-		<Icon icon={faMagnifyingGlass} size={14} aria-hidden="true" />
+		<Icon icon="search" size={14} aria-hidden="true" />
 		<span class="ss-status">{status}</span>
 		{#if search.phase === 'unconverted' && canFinishSearchSetup()}
 			<Button variant="link" onclick={finishSearchSetup}>{msg.mail_search_unconverted_action()}</Button>
@@ -163,12 +156,12 @@
 	{/if}
 	{#if coverageLine || search.paused}
 		<div class="ss-row ss-cover">
-			<Icon icon={faShieldCheck} size={13} aria-hidden="true" />
+			<Icon icon="privacy" size={13} aria-hidden="true" />
 			<span>{coverageLine ?? msg.mail_search_paused()}</span>
 			{#if coverageLine && search.paused}<span class="ss-note">{msg.mail_search_paused()}</span>{/if}
 			{#if shown.length}
 				<Button variant="link" aria-expanded={details} aria-controls="{uid}-cov" onclick={() => (details = !details)}>
-					{msg.mail_search_coverage_details()}<Icon icon={faChevronDown} size={12} class={details ? 'flip' : ''} />
+					{msg.mail_search_coverage_details()}<Icon icon="expand" size={12} class={details ? 'flip' : ''} />
 				</Button>
 			{/if}
 		</div>
@@ -190,7 +183,7 @@
 	{/if}
 	{#if relatedLine}
 		<div class={['ss-row', 'ss-cover', { 'ss-warn': search.related?.status === 'failed' || search.related?.status === 'tooLong' }]} role={search.related?.status === 'failed' ? 'alert' : undefined}>
-			<Icon icon={faMagnifyingGlass} size={13} aria-hidden="true" />
+			<Icon icon="search" size={13} aria-hidden="true" />
 			<span>{relatedLine}</span>
 			{#if relatedRetry}
 				<Button variant="link" onclick={search.onRetryRelated}>{msg.common_retry()}</Button>
@@ -199,7 +192,7 @@
 	{/if}
 	{#if search.newAvailable}
 		<button type="button" class="new-strip ss-new" onclick={search.onRefresh}>
-			<Icon icon={faArrowUp} size={14} />
+			<Icon icon="up" size={14} />
 			<span>{msg.mail_search_new_mail()}</span>
 		</button>
 	{/if}

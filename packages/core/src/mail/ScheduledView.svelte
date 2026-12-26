@@ -5,14 +5,6 @@
 	import { Button } from '$core/components/ui/button';
 	import LoadState from '$core/components/LoadState.svelte';
 	import { EmptyState } from '$core/components/ui/empty-state';
-	import {
-		faArrowsRotate,
-		faCircleExclamation,
-		faClock,
-		faMagnifyingGlass,
-		faPaperPlaneTop,
-		faPenLine
-	} from '@fortawesome/pro-regular-svg-icons';
 	import SystemAlerts from './SystemAlerts.svelte';
 	import LifecycleBanners from '$core/lifecycle/LifecycleBanners.svelte';
 	import { lifecycle } from '$core/lifecycle/lifecycle.svelte';
@@ -106,7 +98,7 @@
 					tooltip={m.mail_refresh()}
 					onclick={() => scheduled.refresh()}
 				>
-					<Icon icon={faArrowsRotate} size={16} />
+					<Icon icon="sync" size={16} />
 				</Button>
 			</div>
 		</div>
@@ -114,14 +106,14 @@
 			{#if scheduled.loading && list.length === 0}
 				<LoadState kind="loading" label={m.common_loading()} rows={4} />
 			{:else if scheduled.loadError && list.length === 0}
-				<EmptyState tone="error" icon={faCircleExclamation} title={m.mail_scheduled_load_failed()} description={scheduled.loadError}>
+				<EmptyState tone="error" icon="error" title={m.mail_scheduled_load_failed()} description={scheduled.loadError}>
 					{#snippet action()}
 						<Button variant="neutral" size="sm" onclick={() => scheduled.refresh()}>{m.mail_retry()}</Button>
 					{/snippet}
 				</EmptyState>
 			{:else if list.length === 0}
 				<EmptyState
-					icon={mailSearch.text.trim() ? faMagnifyingGlass : faClock}
+					icon={mailSearch.text.trim() ? 'search' : 'snoozed'}
 					title={mailSearch.text.trim() ? m.mail_no_matches() : m.mail_scheduled_empty()}
 					description={mailSearch.text.trim() ? m.mail_scheduled_no_matches() : m.mail_scheduled_empty_detail()}
 				/>
@@ -185,7 +177,7 @@
 		</div>
 	</section>
 	<div class="sch-side">
-		<EmptyState icon={faPaperPlaneTop} title={m.mail_scheduled_side()} />
+		<EmptyState icon="scheduled-send" title={m.mail_scheduled_side()} />
 	</div>
 </div>
 
@@ -195,7 +187,7 @@
 
 {#if pendingCancel}
 	<ConfirmDialog
-		icon={faClock}
+		icon="snoozed"
 		title={m.mail_scheduled_cancel_title()}
 		sub={pendingCancel.subject}
 		tone="danger"
@@ -213,7 +205,7 @@
 
 {#if !composeStore.active}
 	<Button variant="primary" size="icon-lg" class="fab" title={m.mail_compose()} onclick={() => composeStore.openNew()}>
-		<Icon icon={faPenLine} size={22} />
+		<Icon icon="compose" size={22} />
 	</Button>
 {/if}
 {#if toast}

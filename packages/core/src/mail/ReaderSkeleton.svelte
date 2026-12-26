@@ -4,7 +4,6 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import BodyPending from './BodyPending.svelte';
-	import { faArrowLeft } from '@fortawesome/pro-regular-svg-icons';
 
 	interface Props {
 		onBack?: () => void;
@@ -22,7 +21,7 @@
 			tooltip={m.mail_skeleton_back()}
 			onclick={() => onBack?.()}
 		>
-			<Icon icon={faArrowLeft} size={17} />
+			<Icon icon="back" size={17} />
 		</Button>
 		<Skeleton shape="control" width={86} />
 		<Skeleton shape="control" width={94} />

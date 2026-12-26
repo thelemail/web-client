@@ -1,15 +1,6 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowsRotate,
-		faChevronDown,
-		faChevronRight,
-		faChevronUp,
-		faLock,
-		faPencil,
-		faShieldExclamation
-	} from '@fortawesome/pro-regular-svg-icons';
 	import type { DirectoryVerificationCode } from '$core/directory/verify';
 	import {
 		LABEL_CURVE25519_LEGACY,
@@ -188,7 +179,7 @@
 	}
 >
 	<Dialog.Content alert size="wide" showCloseButton={false}>
-		<Dialog.Header icon={faShieldExclamation} tone="danger" eyebrow={m.mail_dirfail_eyebrow()}>
+		<Dialog.Header icon="spam" tone="danger" eyebrow={m.mail_dirfail_eyebrow()}>
 			<Dialog.Title>{m.mail_dirfail_title()}</Dialog.Title>
 			<Dialog.Description>
 				<Rich text={m.mail_dirfail_lede({ name: recipient.name || recipient.email })} tags={{ b: bold }} />
@@ -202,13 +193,13 @@
 			</div>
 
 			<p class="dv-assure">
-				<Icon icon={faLock} size={14} />
+				<Icon icon="secure" size={14} />
 				{m.mail_dirfail_assure()}
 			</p>
 
 			<div>
 				<Button variant="link" class="dv-disclose rot" aria-expanded={tech} onclick={() => (tech = !tech)}>
-					<Icon icon={faChevronRight} size={14} />{m.mail_dirfail_show_details()}
+					<Icon icon="next" size={14} />{m.mail_dirfail_show_details()}
 				</Button>
 				{#if tech}
 					<dl class="dv-tech">
@@ -224,7 +215,7 @@
 
 			<div>
 				<Button variant="link" class="dv-disclose" aria-expanded={what} onclick={() => (what = !what)}>
-					{#if what}<Icon icon={faChevronUp} size={14} />{:else}<Icon icon={faChevronDown} size={14} />{/if}{m.mail_dirfail_what_is_this()}
+					{#if what}<Icon icon="collapse" size={14} />{:else}<Icon icon="expand" size={14} />{/if}{m.mail_dirfail_what_is_this()}
 				</Button>
 				{#if what}
 					<p class="dialog-hint dv-explainer"><Rich text={m.mail_dirfail_explainer()} tags={{ i: italic }} /></p>
@@ -235,10 +226,10 @@
 		<Dialog.Footer>
 			<Button variant="neutral" onclick={onCancel}>{m.mail_dirfail_back_to_draft()}</Button>
 			<Button variant="tonal" tooltip={m.mail_dirfail_retry_title()} onclick={onRetry}>
-				<Icon icon={faArrowsRotate} size={15} />{m.common_retry()}
+				<Icon icon="sync" size={15} />{m.common_retry()}
 			</Button>
 			<Button variant="primary" onclick={onEditRecipient}>
-				<Icon icon={faPencil} size={15} />{m.mail_dirfail_edit_recipient()}
+				<Icon icon="edit" size={15} />{m.mail_dirfail_edit_recipient()}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>

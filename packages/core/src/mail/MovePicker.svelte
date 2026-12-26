@@ -1,19 +1,17 @@
 <script lang="ts" module>
-
 	export type SystemTargetId = 'inbox' | 'archive' | 'spam' | 'trash';
 
 	export interface SystemTarget {
 		id: SystemTargetId;
 		label: string;
-		icon: IconDefinition;
+		icon: IconName;
 	}
 </script>
 
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import type { Snippet } from 'svelte';
 	import { m } from '$paraglide/messages.js';
-	import { faFolder, faInbox } from '@fortawesome/pro-regular-svg-icons';
 	import { mailCollections } from '$core/stores/mailCollections.svelte';
 	import { accountSettings } from '$core/stores/accountSettings.svelte';
 	import CollectionPicker from './collections/CollectionPicker.svelte';
@@ -60,7 +58,7 @@
 			title: e.name,
 			path: tree ? undefined : parentPath(e),
 			depth: tree ? e.depth : 0,
-			icon: faFolder,
+			icon: 'folder',
 			iconColor: e.color ? collectionColor(e.color) : undefined,
 			pick: () => onFolder(e.id)
 		};

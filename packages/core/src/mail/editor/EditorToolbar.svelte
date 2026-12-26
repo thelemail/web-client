@@ -7,13 +7,6 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import { deviceOf } from '$core/settings/keyName';
-	import {
-		faLink,
-		faListOl,
-		faListUl,
-		faPenLine,
-		faQuoteLeft
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	interface SignatureControl {
 		present: boolean;
@@ -92,26 +85,26 @@
 
 <div class="cbar" role="toolbar" aria-label={m.mail_toolbar_aria()}>
 	<Button variant="ghost" size="icon-sm" tooltip={m.mail_toolbar_bold()} shortcut={keys('B')} aria-pressed={active.bold} onclick={bold}>
-		<b>B</b>
+		<Icon icon="bold" size={16} />
 	</Button>
 	<Button variant="ghost" size="icon-sm" tooltip={m.mail_toolbar_italic()} shortcut={keys('I')} aria-pressed={active.italic} onclick={italic}>
-		<i>I</i>
+		<Icon icon="italic" size={16} />
 	</Button>
 	<Button variant="ghost" size="icon-sm" tooltip={m.mail_toolbar_underline()} shortcut={keys('U')} aria-pressed={active.underline} onclick={underline}>
-		<u>U</u>
+		<Icon icon="underline" size={16} />
 	</Button>
 	<span class="cbar-sep"></span>
 	<Button variant="ghost" size="icon-sm" tooltip={m.mail_toolbar_bulleted()} shortcut={keys('8', true)} aria-pressed={active.ul} onclick={ul}>
-		<Icon icon={faListUl} size={16} />
+		<Icon icon="list" size={16} />
 	</Button>
 	<Button variant="ghost" size="icon-sm" tooltip={m.mail_toolbar_numbered()} shortcut={keys('7', true)} aria-pressed={active.ol} onclick={ol}>
-		<Icon icon={faListOl} size={16} />
+		<Icon icon="numbered" size={16} />
 	</Button>
 	<Button variant="ghost" size="icon-sm" tooltip={m.mail_toolbar_link()} aria-pressed={active.link} onclick={link}>
-		<Icon icon={faLink} size={16} />
+		<Icon icon="link" size={16} />
 	</Button>
 	<Button variant="ghost" size="icon-sm" tooltip={m.mail_toolbar_quote()} shortcut={keys('B', true)} aria-pressed={active.quote} onclick={quote}>
-		<Icon icon={faQuoteLeft} size={16} />
+		<Icon icon="quote" size={16} />
 	</Button>
 	{#if signature?.present}
 		<span class="cbar-sep"></span>
@@ -123,7 +116,7 @@
 			disabled={signature.disabled}
 			onclick={() => signature.onToggle(!signature.on)}
 		>
-			<Icon icon={faPenLine} size={16} />
+			<Icon icon="signature" size={16} />
 		</Button>
 	{/if}
 	{#if extra}

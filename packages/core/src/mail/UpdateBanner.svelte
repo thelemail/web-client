@@ -3,7 +3,6 @@
 	import { onMount } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faArrowUpRightFromSquare, faDownload } from '@fortawesome/pro-regular-svg-icons';
 	import { appUpdate } from '$core/stores/appUpdate.svelte';
 
 	onMount(() => appUpdate.start());
@@ -30,7 +29,7 @@
 {#if appUpdate.bannerVisible && appUpdate.available}
 	<div class="sysalerts" role="status" aria-label={m.mail_update_aria()}>
 		<div class="sysalert" class:sa-info={!appUpdate.problem} class:sa-warning={!!appUpdate.problem}>
-			<span class="sa-ic"><Icon icon={faDownload} size={15} /></span>
+			<span class="sa-ic"><Icon icon="download" size={15} /></span>
 			<span class="sa-tx">
 				<span class="sa-h">{m.mail_update_available({ version: appUpdate.available.version })}</span>
 				<span class="sa-d">{detail}</span>
@@ -38,7 +37,7 @@
 			{#if !appUpdate.installing}
 				<span class="sa-acts">
 					<Button variant="neutral" size="sm" class="sa-act" onclick={() => appUpdate.openRelease()}>
-						<Icon icon={faArrowUpRightFromSquare} size={13} />{m.mail_update_release_notes()}
+						<Icon icon="external" size={13} />{m.mail_update_release_notes()}
 					</Button>
 					<Button variant="neutral" size="sm" class="sa-act" onclick={() => appUpdate.later()}>{m.mail_update_later()}</Button>
 					<Button variant="primary" size="sm" class="sa-act" onclick={() => appUpdate.install()}>

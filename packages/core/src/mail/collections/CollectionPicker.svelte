@@ -5,12 +5,6 @@
 	import { onMount, tick, type Snippet } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faArrowLeft,
-		faCheck,
-		faMinus,
-		faPlus
-	} from '@fortawesome/pro-regular-svg-icons';
 	import type { MailCollectionKind } from '$core/api/types';
 	import * as Popover from '$core/components/ui/popover';
 	import CollectionCreate from './CollectionCreate.svelte';
@@ -158,7 +152,6 @@
 
 </script>
 
-
 <Popover.Root
 	bind:open={
 		() => true,
@@ -187,7 +180,7 @@
 			{#if creating}
 				<div class="pk-create-head">
 					<Button variant="ghost" size="icon-sm" aria-label={m.mail_picker_back()} onclick={backToList}>
-						<Icon icon={faArrowLeft} size={15} />
+						<Icon icon="back" size={15} />
 					</Button>
 					<span>{createKind === 'folder' ? m.mail_collection_new_folder() : m.mail_collection_new_label()}</span>
 				</div>
@@ -226,7 +219,7 @@
 								<div class="menu-label" id="{uid}-{g.key}">{g.title}</div>
 							{/if}
 							{#each g.rows as { row, index } (row.key)}
-								{@const glyph = row.key === 'create' ? faPlus : row.icon}
+								{@const glyph = row.key === 'create' ? 'add' : row.icon}
 								<!-- svelte-ignore a11y_click_events_have_key_events -->
 								<div
 									id={optionId(index)}
@@ -243,7 +236,7 @@
 								>
 									{#if multi && row.check}
 										<span class="pk-box" class:checked={row.check !== 'off'} aria-hidden="true">
-											{#if row.check === 'on'}<Icon icon={faCheck} size={12} />{:else if row.check === 'mixed'}<Icon icon={faMinus} size={12} />{/if}
+											{#if row.check === 'on'}<Icon icon="check" size={12} />{:else if row.check === 'mixed'}<Icon icon="remove" size={12} />{/if}
 										</span>
 									{/if}
 									{#if row.depth}

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import { m } from '$paraglide/messages.js';
-	import { faShieldExclamation } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import { Segmented } from '$core/components/ui/segmented';
 	import { submitReport, type ReportOutcome } from './report';
@@ -60,7 +59,7 @@
 </script>
 
 <ConfirmDialog
-	icon={faShieldExclamation}
+	icon="spam"
 	title={m.mail_report_title()}
 	sub={subject}
 	tone="danger"

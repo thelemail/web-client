@@ -1,4 +1,4 @@
-import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+import type { IconName } from '$core/icons/liaison';
 import { MAX_COLLECTION_DEPTH } from './rules';
 import type { CollectionEntry } from './tree';
 
@@ -10,7 +10,7 @@ export interface PickerRow {
 	path?: string;
 	depth?: number;
 	dot?: string;
-	icon?: IconDefinition;
+	icon?: IconName;
 	iconColor?: string;
 	check?: CheckState;
 	pick: () => void;
