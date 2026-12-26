@@ -2,7 +2,9 @@
 	import { page } from '$app/state';
 	import { confirmForwarding } from '$core/api/readDelegations';
 	import { ApiCallError } from '$core/api/types';
-	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import { advance } from '$core/auth/advance';
 	import { m } from '$paraglide/messages.js';
 
 	type Outcome = 'done' | 'already' | 'expired' | 'invalid' | 'unavailable' | 'error';
@@ -32,9 +34,9 @@
 		working = true;
 		try {
 			const res = await confirmForwarding(token);
-			outcome = res.alreadyConfirmed ? 'already' : 'done';
+			advance(() => (outcome = res.alreadyConfirmed ? 'already' : 'done'));
 		} catch (err) {
-			outcome = outcomeFor(err);
+			advance(() => (outcome = outcomeFor(err)));
 		} finally {
 			working = false;
 		}
@@ -65,40 +67,18 @@
 	<title>{m.auth_forwarding_confirm_page_title()}</title>
 </svelte:head>
 
-<div class="card-surface">
-	{#if !token}
-		<div class="card-head">
-			<p class="eyebrow">{m.auth_forwarding_confirm_eyebrow()}</p>
-			<h1>{m.auth_forwarding_confirm_missing_title()}</h1>
-			<p>{m.auth_forwarding_confirm_missing_body()}</p>
-		</div>
-	{:else if terminal}
-		<div class="card-head">
-			<p class="eyebrow">{m.auth_forwarding_confirm_eyebrow()}</p>
-			<h1>{terminal.title}</h1>
-			<p>{terminal.body}</p>
-		</div>
-	{:else}
-		<div class="card-head">
-			<p class="eyebrow">{m.auth_forwarding_confirm_eyebrow()}</p>
-			{#if outcome === 'error'}
-				<h1>{m.auth_forwarding_confirm_error_title()}</h1>
-				<p>{m.auth_forwarding_confirm_error_body()}</p>
-			{:else}
-				<h1>{m.auth_forwarding_confirm_title()}</h1>
-				<p>{m.auth_forwarding_confirm_body()}</p>
-			{/if}
-		</div>
-		<div class="actions" style="margin-top:24px">
-			<Button variant="primary" size="lg" block disabled={working} aria-busy={working} onclick={confirm}>
-				{#if working}
-					{m.auth_forwarding_confirm_working()}
-				{:else if outcome === 'error'}
-					{m.common_retry()}
-				{:else}
-					{m.auth_forwarding_confirm_button()}
-				{/if}
-			</Button>
-		</div>
-	{/if}
-</div>
+{#if !token}
+	<AuthStep title={m.auth_forwarding_confirm_missing_title()} lede={m.auth_forwarding_confirm_missing_body()} gate="closed" />
+{:else if terminal}
+	<AuthStep title={terminal.title} lede={terminal.body} gate={outcome === 'done' || outcome === 'already' ? 'open' : 'closed'} />
+{:else}
+	<AuthStep
+		title={outcome === 'error' ? m.auth_forwarding_confirm_error_title() : m.auth_forwarding_confirm_title()}
+		lede={outcome === 'error' ? m.auth_forwarding_confirm_error_body() : m.auth_forwarding_confirm_body()}
+		gate="ajar"
+	>
+		<AuthPrimary busy={working} busyLabel={m.auth_forwarding_confirm_working()} onclick={confirm}>
+			{outcome === 'error' ? m.common_retry() : m.auth_forwarding_confirm_button()}
+		</AuthPrimary>
+	</AuthStep>
+{/if}

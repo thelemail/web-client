@@ -67,7 +67,7 @@ async function fillPassword(value: string) {
 }
 
 async function acceptTerms() {
-	await fireEvent.click(document.querySelector('.af-tick input')!);
+	await fireEvent.click(document.querySelector('.af-tick [role="checkbox"]')!);
 }
 
 async function submitPassword() {
@@ -276,7 +276,7 @@ describe('register page', () => {
 		await continueToPassword('camille');
 
 		await submitPassword();
-		await vi.waitFor(() => expect(document.querySelector('#register-confirm-msg')?.textContent).toContain('network down'));
+		await vi.waitFor(() => expect(document.querySelector('.af-error')?.textContent).toContain('network down'));
 
 		expect(document.querySelector<HTMLInputElement>('#register-confirm')!.value).toBe('Quiet-harbour-lantern-47');
 		expect(document.querySelector<HTMLInputElement>('#register-password')!.value).toBe('Quiet-harbour-lantern-47');

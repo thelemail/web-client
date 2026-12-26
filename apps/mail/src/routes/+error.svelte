@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import AuthShell from '$core/auth/AuthShell.svelte';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
 	import { Button } from '$core/components/ui/button';
 	import { m } from '$paraglide/messages.js';
 
@@ -10,15 +12,8 @@
 </script>
 
 <AuthShell>
-	<div class="card">
-		<div class="card-surface">
-			<div class="card-head">
-				<p class="eyebrow">{status}</p>
-				<h1>{heading}</h1>
-				<p>{message}</p>
-			</div>
-			<Button variant="primary" size="lg" block href="/">{m.app_error_go_to_mailbox()}</Button>
-			<p class="af-row"><a href="https://thelemail.com">thelemail.com</a></p>
-		</div>
-	</div>
+	<AuthStep title={heading} lede={message} gate="closed">
+		<AuthPrimary href="/">{m.app_error_go_to_mailbox()}</AuthPrimary>
+		<p class="af-row"><Button variant="linkMuted" href="https://thelemail.com">thelemail.com</Button></p>
+	</AuthStep>
 </AuthShell>

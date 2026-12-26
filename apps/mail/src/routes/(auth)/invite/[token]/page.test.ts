@@ -29,7 +29,7 @@ vi.mock('$core/stores/auth.svelte', () => ({ auth: { setSession: vi.fn(), loadPr
 vi.mock('$core/stores/accounts.svelte', () => ({ accounts: { load: vi.fn(), byId: vi.fn(), upsert: vi.fn(), allocateSlot: vi.fn() } }));
 vi.mock('$core/stores/accountData', () => ({ reloadWorkspaceData: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
-vi.mock('$app/state', () => ({ page: { params: { token: 'tok1' } } }));
+vi.mock('$app/state', () => ({ page: { params: { token: 'tok1' }, url: new URL('http://localhost/invite/tok1') } }));
 
 const preview: WorkspaceInvitePreview = {
 	kind: 'provision',
@@ -53,8 +53,14 @@ function text() {
 	return document.body.textContent ?? '';
 }
 
+function shown(el: Element) {
+	const copy = el.cloneNode(true) as Element;
+	copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+	return copy.textContent?.trim();
+}
+
 function button(label: string) {
-	return [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+	return [...document.querySelectorAll('button')].find((b) => shown(b) === label);
 }
 
 beforeEach(() => {
@@ -90,7 +96,7 @@ describe('invite page', () => {
 		const [pw, confirm] = [...document.querySelectorAll('input[type="password"]')];
 		await fireEvent.input(pw, { target: { value: 'Tr1cky-Passw0rd' } });
 		await fireEvent.input(confirm, { target: { value: 'Tr1cky-Passw0rd' } });
-		await fireEvent.click(document.querySelector('input[type="checkbox"]')!);
+		await fireEvent.click(document.querySelector('[role="checkbox"]')!);
 		await fireEvent.click(button('Create account')!);
 
 		await vi.waitFor(() =>
@@ -115,7 +121,7 @@ describe('invite page', () => {
 		const fields = () => [...document.querySelectorAll<HTMLInputElement>('input[type="password"]')];
 		await fireEvent.input(fields()[0], { target: { value: 'Tr1cky-Passw0rd' } });
 		await fireEvent.input(fields()[1], { target: { value: 'Tr1cky-Passw0rd' } });
-		await fireEvent.click(document.querySelector('input[type="checkbox"]')!);
+		await fireEvent.click(document.querySelector('[role="checkbox"]')!);
 		await fireEvent.click(button('Create account')!);
 
 		await vi.waitFor(() => expect(ws.registerAndAcceptInvite).toHaveBeenCalled());
@@ -132,7 +138,7 @@ describe('invite page', () => {
 		await vi.waitFor(() => expect(document.querySelector('#invite-name')).not.toBeNull());
 		await fireEvent.input(document.querySelector('#invite-name')!, { target: { value: 'Bob Builder' } });
 		await fireEvent.click(button('Continue')!);
-		await fireEvent.click(document.querySelector('input[type="checkbox"]')!);
+		await fireEvent.click(document.querySelector('[role="checkbox"]')!);
 		const [pw, confirm] = [...document.querySelectorAll('input[type="password"]')];
 		const fill = async (value: string) => {
 			await fireEvent.input(pw, { target: { value } });

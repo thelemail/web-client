@@ -4,6 +4,9 @@
 	import { replaceState } from '$app/navigation';
 	import { getAssertion, webauthnFailure, webauthnFailureMessage, webauthnSupported } from '$core/auth/webauthn';
 	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import FormError from '$core/auth/form/FormError.svelte';
 	import { m } from '$paraglide/messages.js';
 
 	type Request = { port: number; state: string; account: string; options: unknown };
@@ -124,49 +127,25 @@
 	<title>{m.auth_migrator_passkey_page_title()}</title>
 </svelte:head>
 
-<div class="card-surface">
-	<div class="card-head">
-		<p class="eyebrow">{m.auth_migrator_passkey_eyebrow()}</p>
-		{#if terminal}
-			<h1>{terminal.title}</h1>
-			<p>{terminal.body}</p>
-		{:else if !request}
-			<h1>{m.auth_migrator_passkey_invalid_title()}</h1>
-			<p>{m.auth_migrator_passkey_invalid_body()}</p>
-		{:else}
-			<h1>{m.auth_migrator_passkey_title()}</h1>
-			<p>{supported ? m.auth_migrator_passkey_body() : m.auth_migrator_passkey_unsupported()}</p>
+{#if terminal}
+	<AuthStep title={terminal.title} lede={terminal.body} gate={outcome === 'ok' ? 'open' : 'closed'} />
+{:else if !request}
+	<AuthStep title={m.auth_migrator_passkey_invalid_title()} lede={m.auth_migrator_passkey_invalid_body()} gate="closed" />
+{:else}
+	<AuthStep
+		title={m.auth_migrator_passkey_title()}
+		lede={supported ? m.auth_migrator_passkey_body() : m.auth_migrator_passkey_unsupported()}
+		gate={supported ? 'ajar' : 'closed'}
+	>
+		{#if supported}
+			<p class="af-fine">{m.auth_migrator_passkey_account({ account: request.account })}</p>
+			<p class="af-fine">{m.auth_migrator_passkey_code_hint()}</p>
+			<p class="af-code" aria-live="polite">{code}</p>
+			{#if problem}<FormError>{problem}</FormError>{/if}
+			<AuthPrimary disabled={!code || leaving} busy={working} busyLabel={m.auth_migrator_passkey_working()} onclick={verify}>
+				{problem ? m.common_retry() : m.auth_migrator_passkey_button()}
+			</AuthPrimary>
 		{/if}
-	</div>
-	{#if request && !terminal && supported}
-		<div style="margin-top:20px">
-			<p>{m.auth_migrator_passkey_account({ account: request.account })}</p>
-			<p>{m.auth_migrator_passkey_code_hint()}</p>
-			<p class="migrator-code" aria-live="polite">{code}</p>
-		</div>
-	{/if}
-	{#if request && !terminal}
-		{#if problem}
-			<p class="form-error" role="alert" style="margin-top:16px">{problem}</p>
-		{/if}
-		<div class="actions" style="margin-top:24px">
-			{#if supported}
-				<Button variant="primary" size="lg" block disabled={!code || working || leaving} aria-busy={working} onclick={verify}>
-					{working ? m.auth_migrator_passkey_working() : problem ? m.common_retry() : m.auth_migrator_passkey_button()}
-				</Button>
-			{/if}
-			<Button variant="neutral" size="lg" block disabled={leaving} onclick={cancel}>
-				{m.auth_migrator_passkey_cancel()}
-			</Button>
-		</div>
-	{/if}
-</div>
-
-<style>
-	.migrator-code {
-		font-size: 1.75rem;
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		font-variant-numeric: tabular-nums;
-	}
-</style>
+		<p class="af-row"><Button variant="linkMuted" disabled={leaving} onclick={cancel}>{m.auth_migrator_passkey_cancel()}</Button></p>
+	</AuthStep>
+{/if}

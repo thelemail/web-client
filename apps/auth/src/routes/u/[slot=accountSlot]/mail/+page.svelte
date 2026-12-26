@@ -18,13 +18,11 @@
 </script>
 
 <AuthShell strip={false}>
-	<div class="card">
-		<HandoffCard
-			title={m.handoff_open_mail_title()}
-			lede={m.handoff_open_mail_lede({ host: productHost('app') })}
-			to={productHost('app')}
-			secure="from"
-			retry={go}
-		/>
-	</div>
+	<HandoffCard
+		title={m.handoff_open_mail_title()}
+		lede={m.handoff_open_mail_lede({ host: productHost('app') })}
+		to={productHost('app')}
+		secure="from"
+		retry={go}
+	/>
 </AuthShell>

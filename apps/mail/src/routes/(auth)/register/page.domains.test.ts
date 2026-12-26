@@ -45,7 +45,7 @@ async function continueToPassword(handle: string) {
 async function submitPassword() {
 	await fireEvent.input(document.querySelector('#register-password')!, { target: { value: 'Quiet-harbour-lantern-47' } });
 	await fireEvent.input(document.querySelector('#register-confirm')!, { target: { value: 'Quiet-harbour-lantern-47' } });
-	await fireEvent.click(document.querySelector('.af-tick input')!);
+	await fireEvent.click(document.querySelector('.af-tick [role="checkbox"]')!);
 	await fireEvent.click(button('Create my account')!);
 }
 

@@ -1,11 +1,10 @@
 <script lang="ts">
 	import AuthShell from '$core/auth/AuthShell.svelte';
+	import { advanceOnNavigate } from '$core/auth/advance';
 
 	let { children } = $props();
+
+	advanceOnNavigate();
 </script>
 
-<AuthShell>
-	<div class="card">
-		{@render children()}
-	</div>
-</AuthShell>
+<AuthShell>{@render children()}</AuthShell>

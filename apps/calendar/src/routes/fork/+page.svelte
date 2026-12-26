@@ -7,7 +7,8 @@
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { auth } from '$core/stores/auth.svelte';
 	import AuthShell from '$core/auth/AuthShell.svelte';
-	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
 	import { appOrigin } from '$core/products';
 	import { m } from '$paraglide/messages.js';
 
@@ -53,14 +54,8 @@
 
 {#if error}
 	<AuthShell>
-		<div class="card">
-			<div class="card-surface">
-				<div class="card-head">
-					<h1>{m.cal_fork_title()}</h1>
-					<p>{error}</p>
-				</div>
-				<Button variant="primary" size="lg" block href={appOrigin()}>{m.cal_fork_back()}</Button>
-			</div>
-		</div>
+		<AuthStep title={m.cal_fork_title()} lede={error} gate="closed" alert>
+			<AuthPrimary href={appOrigin()}>{m.cal_fork_back()}</AuthPrimary>
+		</AuthStep>
 	</AuthShell>
 {/if}

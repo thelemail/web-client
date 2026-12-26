@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { delayed } from '$core/async/delayed.svelte';
 	import AuthShell from '$core/auth/AuthShell.svelte';
+	import AuthStep from '$core/auth/AuthStep.svelte';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
 	import { productHost } from '$core/products';
 	import ReauthDialog from '$core/auth/ReauthDialog.svelte';
@@ -110,25 +111,18 @@
 	}
 </script>
 
-<AuthShell>
-	<div class="card" aria-live="polite">
-		{#if error}
-			<div class="card-surface">
-				<div class="card-head">
-					<h1>{m.handoff_title()}</h1>
-					<p>{error}</p>
-				</div>
-			</div>
-		{:else}
-			<HandoffCard
-				title={m.handoff_return_title()}
-				lede={m.handoff_return_lede({ host: productHost('app') })}
-				to={productHost('app')}
-				secure="from"
-				{status}
-			/>
-		{/if}
-	</div>
+<AuthShell strip={false}>
+	{#if error}
+		<AuthStep title={m.handoff_title()} lede={error} gate="closed" alert />
+	{:else}
+		<HandoffCard
+			title={m.handoff_return_title()}
+			lede={m.handoff_return_lede({ host: productHost('app') })}
+			to={productHost('app')}
+			secure="from"
+			{status}
+		/>
+	{/if}
 </AuthShell>
 
 <ReauthDialog />
