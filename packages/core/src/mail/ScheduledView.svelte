@@ -19,7 +19,7 @@
 	import Avatar from '$core/components/Avatar.svelte';
 	import { mailSearch } from '$core/stores/search.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 	import { scheduled, type ScheduledRow } from '$core/stores/scheduled.svelte';
 	import { composeStore } from '$core/stores/compose.svelte';
 	import { mailbox } from '$core/stores/mailbox.svelte';

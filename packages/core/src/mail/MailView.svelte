@@ -28,7 +28,7 @@
 	import { mailSearch } from '$core/stores/search.svelte';
 	import { searchRuntime } from '$core/search/lazy';
 	import type { SearchView } from './searchView';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import MovePicker, { type SystemTarget, type SystemTargetId } from './MovePicker.svelte';
 	import LabelPicker from './LabelPicker.svelte';

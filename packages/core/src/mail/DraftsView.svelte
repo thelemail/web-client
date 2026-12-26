@@ -19,7 +19,7 @@
 	import { lifecycle } from '$core/lifecycle/lifecycle.svelte';
 	import Avatar from '$core/components/Avatar.svelte';
 	import { mailSearch } from '$core/stores/search.svelte';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 	import { drafts, type DraftRow } from '$core/stores/drafts.svelte';
 	import { mailbox } from '$core/stores/mailbox.svelte';
 	import { composeStore } from '$core/stores/compose.svelte';

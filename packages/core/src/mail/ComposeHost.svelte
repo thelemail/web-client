@@ -4,7 +4,7 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Compose from './Compose.svelte';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 	import { composeStore, type ComposeSession } from '$core/stores/compose.svelte';
 	import { drafts } from '$core/stores/drafts.svelte';
 	import { scheduled } from '$core/stores/scheduled.svelte';

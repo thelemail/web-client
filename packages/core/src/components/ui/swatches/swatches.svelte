@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn, type PassThrough } from '$core/utils.js';
+	import { cn, type WithoutChildrenOrChild } from '$core/utils.js';
 	import '$core/styles/patterns.css';
 	import { RadioGroup } from 'bits-ui';
 	import Icon from '$core/components/Icon.svelte';
@@ -11,12 +11,11 @@
 		disabled,
 		class: className,
 		...rest
-	}: PassThrough<{
+	}: WithoutChildrenOrChild<Omit<RadioGroup.RootProps, 'value' | 'orientation'>> & {
 		value?: string;
-		options: { value: string; label: string; color: string; ink: string }[];
+		options: { value: string; label: string; color?: string; ink?: string }[];
 		label: string;
-		disabled?: boolean;
-	}> = $props();
+	} = $props();
 </script>
 
 <RadioGroup.Root orientation="horizontal" bind:value {disabled} aria-label={label} class={cn("ui-swatches", className)} {...rest}>
@@ -26,7 +25,8 @@
 			class="ui-swatch"
 			aria-label={option.label}
 			title={option.label}
-			style={{ '--swatch-bg': option.color, '--swatch-ink': option.ink }}
+			data-empty={option.color ? undefined : ''}
+			style={{ '--swatch-bg': option.color ?? 'var(--surface)', '--swatch-ink': option.ink ?? 'var(--surface)' }}
 		>
 			{#if value === option.value}<Icon icon="check" size={18} />{/if}
 		</RadioGroup.Item>

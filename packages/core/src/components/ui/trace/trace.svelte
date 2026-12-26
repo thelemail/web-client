@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { type PassThrough } from '$core/utils.js';
+	import { Accordion as AccordionPrimitive } from 'bits-ui';
+	import type { WithoutChildrenOrChild } from '$core/utils.js';
 	import '$core/styles/patterns.css';
 	import * as Accordion from '../accordion';
 	import { Spinner } from '../spinner';
@@ -11,11 +12,11 @@
 		open = $bindable(false),
 		class: className,
 		...rest
-	}: PassThrough<{
+	}: WithoutChildrenOrChild<Omit<AccordionPrimitive.RootProps, 'type' | 'value' | 'onValueChange'>> & {
 		label: string;
 		steps: { label: string; state: 'pending' | 'running' | 'done' | 'failed'; detail?: string }[];
 		open?: boolean;
-	}> = $props();
+	} = $props();
 </script>
 
 <Accordion.Root {...rest} class={className} type="single" bind:value={() => (open ? 'steps' : ''), (v) => (open = !!v)}>

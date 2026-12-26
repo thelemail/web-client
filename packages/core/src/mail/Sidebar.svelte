@@ -11,7 +11,7 @@
 	import { NavItem } from '$core/components/ui/nav-item';
 	import { MotionIcon } from '$core/components/ui/motion-icon';
 	import { timings, type MotionIconName } from '$core/icons/motion';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 	import RailAccount from './RailAccount.svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';

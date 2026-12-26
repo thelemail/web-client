@@ -3,7 +3,7 @@
 	import { m } from '$paraglide/messages.js';
 	import { accountTransition } from '$core/stores/accountTransition.svelte';
 	import { delayed } from '$core/async/delayed.svelte';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 
 	const current = $derived(accountTransition.current);
 	const status = delayed(() => current !== null, { minVisible: 0 });
