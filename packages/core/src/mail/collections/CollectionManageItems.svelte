@@ -60,7 +60,7 @@
 			<span
 				class="coll-swatch-dot"
 				class:none={key === NONE}
-				style:background={key === NONE ? undefined : COLLECTION_COLORS[key as keyof typeof COLLECTION_COLORS]}
+				style:--swatch={key === NONE ? undefined : COLLECTION_COLORS[key as keyof typeof COLLECTION_COLORS]}
 			></span>
 		</MenuPrimitive.RadioItem>
 	{/each}

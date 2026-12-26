@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ButtonGroup } from '$core/components/ui/button-group';
 	import { m } from '$paraglide/messages.js';
 	import { goto } from '$app/navigation';
 	import { platform } from '$platform';
@@ -9,7 +10,6 @@
 	import {
 		faArrowLeft,
 		faCheck,
-		faChevronDown,
 		faChevronUp,
 		faCircleExclamation,
 		faClock,
@@ -18,7 +18,6 @@
 		faEnvelope,
 		faLock,
 		faMinus,
-		faPaperPlane,
 		faPaperclip,
 		faPenLine,
 		faSidebar,
@@ -28,6 +27,7 @@
 	} from '@fortawesome/pro-regular-svg-icons';
 	import Avatar from '$core/components/Avatar.svelte';
 	import RecipientField from './RecipientField.svelte';
+	import { personAvatars } from '$core/stores/personAvatars.svelte';
 	import SendingVeil from './SendingVeil.svelte';
 	import InlineSendError, { type InlineErrorCode } from './InlineSendError.svelte';
 	import { DraftSaver, attachmentSig } from './draftSaver.svelte';
@@ -1157,6 +1157,7 @@
 			{/snippet}
 
 			<RecipientField
+				avatarUrl={email => personAvatars.avatarUrl(email)}
 				label="To"
 				chips={to}
 				setChips={(next) => (to = next)}
@@ -1168,6 +1169,7 @@
 
 			{#if showCc}
 				<RecipientField
+					avatarUrl={email => personAvatars.avatarUrl(email)}
 					label="Cc"
 					chips={cc}
 					setChips={(next) => (cc = next)}
@@ -1183,6 +1185,7 @@
 
 			{#if showBcc}
 				<RecipientField
+					avatarUrl={email => personAvatars.avatarUrl(email)}
 					label="Bcc"
 					chips={bcc}
 					setChips={(next) => (bcc = next)}
@@ -1205,9 +1208,9 @@
 					<Icon icon={faLock} size={15} />
 				{/if}
 				<span class="cenc-t">{encSummary.label}</span>
-				<button type="button" class="cenc-d" aria-expanded={encOpen} onclick={() => (encOpen = !encOpen)}>
+				<Button variant="link" aria-expanded={encOpen} onclick={() => (encOpen = !encOpen)}>
 					{m.mail_compose_enc_details()}
-				</button>
+				</Button>
 			</div>
 			{#if encOpen}
 				<p class="cenc-more">{encSummary.title}</p>
@@ -1228,10 +1231,10 @@
 
 			{#if fwdQuote && !quoteRemoved}
 				<div class="rq">
-					<button
-						type="button"
+					<Button
+						variant="neutral"
+						size="xs"
 						class="quoted-toggle"
-						class:on={expanded ? refOpen : showQuote}
 						title={(expanded ? refOpen : showQuote)
 							? m.mail_compose_hide_forwarded()
 							: m.mail_compose_show_forwarded()}
@@ -1242,11 +1245,11 @@
 						}}
 					>
 						<Icon icon={faEllipsis} size={16} />
-					</button>
+					</Button>
 					<span class="rq-lbl">{m.mail_forwarded_chip()}</span>
-					<button
-						type="button"
-						class="rq-rm"
+					<Button
+						variant="ghost"
+						size="icon-xs"
 						title={m.mail_compose_remove_quoted()}
 						onclick={() => {
 							quoteRemoved = true;
@@ -1254,7 +1257,7 @@
 						}}
 					>
 						<Icon icon={faXmark} size={13} />
-					</button>
+					</Button>
 				</div>
 				{#if showQuote && !expanded && quoteSrcDoc}
 					<div class="rq-view">
@@ -1340,7 +1343,7 @@
 		{/if}
 
 		<div class="compose-f" inert={load !== 'ready'}>
-			<div class="btn-split">
+			<ButtonGroup joined aria-label={m.mail_compose_send_options()}>
 				<Button
 					variant="primary"
 					busy={status === 'sending'}
@@ -1348,7 +1351,7 @@
 					aria-disabled={!canSend || status === 'sending'}
 					onclick={runSend}
 				>
-					<Icon icon={faPaperPlane} size={16} />{m.mail_compose_send()}
+					<Icon icon="sent" size={16} />{m.mail_compose_send()}
 				</Button>
 				<DropdownMenu.Root
 					bind:open={
@@ -1369,23 +1372,23 @@
 								variant="primary"
 								size="icon"
 								tooltip={m.mail_compose_send_options()}
-								busy={status === 'sending'}
+								disabled={status === 'sending'}
 								aria-disabled={!canSend || status === 'sending'}
 							>
-								<Icon icon={faChevronDown} size={15} />
+								<Icon icon="chevron-down" size={15} />
 							</Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content align="start" side="top">
 						<DropdownMenu.Item onSelect={runSend}>
-							<Icon icon={faPaperPlane} size={16} />{m.mail_compose_send_now()}
+							<Icon icon="sent" size={16} />{m.mail_compose_send_now()}
 						</DropdownMenu.Item>
 						<DropdownMenu.Item onSelect={openSchedule}>
 							<Icon icon={faClock} size={16} />{m.mail_compose_schedule()}
 						</DropdownMenu.Item>
 					</DropdownMenu.Content>
 				</DropdownMenu.Root>
-			</div>
+			</ButtonGroup>
 
 			<Button
 				variant="neutral"

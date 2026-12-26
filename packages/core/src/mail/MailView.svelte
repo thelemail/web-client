@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '$core/components/ui/button';
 	import { formatNumber } from '$core/i18n/intl';
 	import ReaderSkeleton from './ReaderSkeleton.svelte';
 	import { trackOpenRow, withOpenRow, type StickyRow } from './stickyRow';
@@ -1926,9 +1927,9 @@
 {/if}
 
 {#if messageId === null && !composeStore.active}
-	<button class="fab" title={msg.mail_compose()} onclick={() => composeStore.openNew()}>
+	<Button variant="primary" size="icon-lg" class="fab" title={msg.mail_compose()} onclick={() => composeStore.openNew()}>
 		<Icon icon={faPenLine} size={22} />
-	</button>
+	</Button>
 {/if}
 {#snippet deleteBody()}
 	<p class="dialog-p">

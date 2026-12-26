@@ -207,9 +207,9 @@
 			</p>
 
 			<div>
-				<button type="button" class="dv-disclose rot" aria-expanded={tech} onclick={() => (tech = !tech)}>
+				<Button variant="link" class="dv-disclose rot" aria-expanded={tech} onclick={() => (tech = !tech)}>
 					<Icon icon={faChevronRight} size={14} />{m.mail_dirfail_show_details()}
-				</button>
+				</Button>
 				{#if tech}
 					<dl class="dv-tech">
 						{#each finding.rows as [k, v], i (i)}
@@ -223,9 +223,9 @@
 			</div>
 
 			<div>
-				<button type="button" class="dv-disclose" aria-expanded={what} onclick={() => (what = !what)}>
+				<Button variant="link" class="dv-disclose" aria-expanded={what} onclick={() => (what = !what)}>
 					{#if what}<Icon icon={faChevronUp} size={14} />{:else}<Icon icon={faChevronDown} size={14} />{/if}{m.mail_dirfail_what_is_this()}
-				</button>
+				</Button>
 				{#if what}
 					<p class="dialog-hint dv-explainer"><Rich text={m.mail_dirfail_explainer()} tags={{ i: italic }} /></p>
 				{/if}

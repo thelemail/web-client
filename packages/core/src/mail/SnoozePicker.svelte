@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
@@ -89,8 +90,8 @@
 		<div class="menu-sep"></div>
 		{#if custom}
 			<div class="sp-custom">
-				<input
-					class="field-input field-sm"
+				<Input
+					density="sm"
 					type="datetime-local"
 					bind:value={customValue}
 					min={toLocalInput(bounds.min)}

@@ -283,7 +283,7 @@
 			<span class="evt-ack">
 				<Icon icon={faCircleCheck} size={15} />
 				{ACK[rsvp]()}
-				<button type="button" class="evt-change" onclick={change} disabled={sending}>{m.cal_card_change()}</button>
+				<Button variant="link" class="evt-change" onclick={change} disabled={sending}>{m.cal_card_change()}</Button>
 			</span>
 		{:else}
 			<span class="evt-q">{m.cal_card_going()}</span>
@@ -312,6 +312,7 @@
 		margin-top: 22px;
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-surface);
+		corner-shape: var(--corner-control);
 		background: var(--surface);
 		overflow: hidden;
 	}
@@ -325,7 +326,8 @@
 		width: 54px;
 		flex: 0 0 auto;
 		border: 1px solid var(--border-strong);
-		border-radius: 8px;
+		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 		overflow: hidden;
 		text-align: center;
 		background: var(--surface);
@@ -428,6 +430,7 @@
 		width: 26px;
 		height: 26px;
 		border-radius: var(--radius-avatar);
+		corner-shape: var(--corner-control);
 		background: var(--bg-raised);
 		color: var(--fg-muted);
 		font-size: 11.5px;
@@ -445,6 +448,7 @@
 		width: 26px;
 		height: 26px;
 		border-radius: var(--radius-avatar);
+		corner-shape: var(--corner-control);
 		background: var(--bg-raised);
 		color: var(--fg-muted);
 		font-size: 11px;
@@ -492,19 +496,9 @@
 		height: 15px;
 		flex: 0 0 auto;
 	}
-	.evt-change {
+	:global(.evt-change) {
 		margin-left: 4px;
-		border: none;
-		background: none;
-		color: var(--link);
 		font-size: 12.5px;
-		font-weight: 600;
-		cursor: pointer;
-		padding: 2px 4px;
-		border-radius: var(--radius-control-compact);
-	}
-	.evt-change:hover {
-		background: var(--bg-sunken);
 	}
 
 	.r-yes {

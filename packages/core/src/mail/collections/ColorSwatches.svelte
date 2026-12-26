@@ -42,7 +42,7 @@
 			class="cc-swatch"
 			class:none={key === null}
 			class:on={current === key}
-			style:background={key ? COLLECTION_COLORS[key as keyof typeof COLLECTION_COLORS] : undefined}
+			style:--swatch={key ? COLLECTION_COLORS[key as keyof typeof COLLECTION_COLORS] : undefined}
 			role="radio"
 			aria-checked={current === key}
 			aria-label={key ? COLLECTION_COLOR_NAMES[key as keyof typeof COLLECTION_COLOR_NAMES]() : m.mail_collection_no_color()}

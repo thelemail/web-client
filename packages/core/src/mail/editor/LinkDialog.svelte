@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { m } from '$paraglide/messages.js';
 	import { faLink } from '@fortawesome/pro-regular-svg-icons';
 	import { untrack } from 'svelte';
@@ -39,10 +40,9 @@
 	{#snippet body()}
 		<label class="dialog-field">
 			<span class="dialog-label">{m.mail_link_address()}</span>
-			<input
+			<Input
 				{@attach focusInput}
 				bind:value
-				class="field-input"
 				type="url"
 				inputmode="url"
 				autocomplete="off"

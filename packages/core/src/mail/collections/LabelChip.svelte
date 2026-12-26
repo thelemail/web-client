@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ColorDot } from '$core/components/ui/color-dot';
 	import { m } from '$paraglide/messages.js';
 	import { Chip } from '$core/components/ui/chip';
 	import { collectionColor } from './palette';
@@ -28,7 +29,7 @@
 	onremove={onRemove}
 	onclick={onRemove ? keepRemoveLocal : undefined}
 >
-	{#snippet leading()}<span class="lchip-dot" style:background={collectionColor(color)} aria-hidden="true"></span>{/snippet}
+	{#snippet leading()}<ColorDot class="lchip-dot" color={collectionColor(color)} />{/snippet}
 	<span aria-hidden={partial || undefined}>{name}</span>
 	{#if partial}
 		<span class="sr-only">{described}</span>

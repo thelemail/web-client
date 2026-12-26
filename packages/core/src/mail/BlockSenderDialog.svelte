@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Checkbox } from '$core/components/ui/checkbox';
 	import { m } from '$paraglide/messages.js';
 	import { faUserXmark } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from './ConfirmDialog.svelte';
@@ -64,7 +65,7 @@
 
 		{#if existingCount > 0}
 			<label class="dialog-check">
-				<input type="checkbox" class="check" bind:checked={moveExisting} disabled={busy} />
+				<Checkbox bind:checked={moveExisting} disabled={busy} />
 				<span>
 					<span class="dialog-check-t">
 						{m.mail_block_move_existing({ count: existingCount })}

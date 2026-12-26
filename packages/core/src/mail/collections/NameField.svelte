@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import type { MailCollectionKind } from '$core/api/types';
 	import { ruleText, type NameProblem } from './rules';
 
@@ -33,8 +34,7 @@
 </script>
 
 <div class="cc-field">
-	<input
-		class="field-input"
+	<Input
 		{id}
 		type="text"
 		bind:value

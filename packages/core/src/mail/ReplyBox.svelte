@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ButtonGroup } from '$core/components/ui/button-group';
 	import { m as msg } from '$paraglide/messages.js';
 	import { onMount, untrack } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
@@ -8,13 +9,11 @@
 	import {
 		faBoxArchive,
 		faCheck,
-		faChevronDown,
 		faCircleExclamation,
 		faDownLeftAndUpRightToCenter,
 		faEllipsis,
 		faEnvelope,
 		faLock,
-		faPaperPlane,
 		faPaperclip,
 		faReply,
 		faReplyAll,
@@ -26,6 +25,7 @@
 	} from '@fortawesome/pro-regular-svg-icons';
 	import EmailBody from './EmailBody.svelte';
 	import RecipientField from './RecipientField.svelte';
+	import { personAvatars } from '$core/stores/personAvatars.svelte';
 	import SendingVeil from './SendingVeil.svelte';
 	import InlineSendError, { type InlineErrorCode } from './InlineSendError.svelte';
 	import AttachPreview from './AttachPreview.svelte';
@@ -1190,6 +1190,7 @@
 		{/snippet}
 
 		<RecipientField
+			avatarUrl={email => personAvatars.avatarUrl(email)}
 			label="To"
 			chips={to}
 			setChips={(next) => (to = next)}
@@ -1200,6 +1201,7 @@
 
 		{#if showCc}
 			<RecipientField
+				avatarUrl={email => personAvatars.avatarUrl(email)}
 				label="Cc"
 				chips={cc}
 				setChips={(next) => (cc = next)}
@@ -1216,6 +1218,7 @@
 
 		{#if showBcc}
 			<RecipientField
+				avatarUrl={email => personAvatars.avatarUrl(email)}
 				label="Bcc"
 				chips={bcc}
 				setChips={(next) => (bcc = next)}
@@ -1239,9 +1242,9 @@
 				<Icon icon={faLock} size={15} />
 			{/if}
 			<span class="cenc-t">{encSummary.label}</span>
-			<button type="button" class="cenc-d" aria-expanded={encOpen} onclick={() => (encOpen = !encOpen)}>
+			<Button variant="link" aria-expanded={encOpen} onclick={() => (encOpen = !encOpen)}>
 				{msg.mail_compose_enc_details()}
-			</button>
+			</Button>
 		</div>
 		{#if encOpen}
 			<p class="cenc-more">{encSummary.title}</p>
@@ -1264,20 +1267,20 @@
 
 		{#if quote && !quoteRemoved}
 			<div class="rq">
-				<button
-					type="button"
+				<Button
+					variant="neutral"
+					size="xs"
 					class="quoted-toggle"
-					class:on={showQuote}
 					title={showQuote ? msg.mail_compose_hide_quoted() : msg.mail_compose_show_quoted()}
 					aria-expanded={showQuote}
 					onclick={() => (showQuote = !showQuote)}
 				>
 					<Icon icon={faEllipsis} size={16} />
-				</button>
+				</Button>
 				<span class="rq-lbl">{msg.mail_compose_quoted_text()}</span>
-				<button
-					type="button"
-					class="rq-rm"
+				<Button
+					variant="ghost"
+					size="icon-xs"
 					title={msg.mail_compose_remove_quoted()}
 					onclick={() => {
 						quoteRemoved = true;
@@ -1285,7 +1288,7 @@
 					}}
 				>
 					<Icon icon={faXmark} size={13} />
-				</button>
+				</Button>
 			</div>
 			{#if showQuote && quoteSrcDoc}
 				<div class="rq-view">
@@ -1368,7 +1371,7 @@
 
 	<div class="rf">
 		<div class="rf-send">
-			<div class:btn-split={canArchive}>
+			<ButtonGroup joined={canArchive} aria-label={msg.mail_compose_send_options()}>
 				<Button
 					variant="primary"
 					size="sm"
@@ -1378,7 +1381,7 @@
 					aria-disabled={!canSend || status === 'sending'}
 					onclick={runSend}
 				>
-					<Icon icon={faPaperPlane} size={15} />{msg.mail_compose_send()}
+					<Icon icon="sent" size={15} />{msg.mail_compose_send()}
 				</Button>
 				{#if canArchive}
 					<DropdownMenu.Root
@@ -1401,16 +1404,16 @@
 									size="icon-sm"
 									data-mutates
 									tooltip={msg.mail_compose_send_options()}
-									busy={status === 'sending'}
+									disabled={status === 'sending'}
 									aria-disabled={!canSend || status === 'sending'}
 								>
-									<Icon icon={faChevronDown} size={15} />
+									<Icon icon="chevron-down" size={15} />
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="start" side="top" portalProps={{ to: '.mail-app' }}>
 							<DropdownMenu.Item onSelect={runSend}>
-								<Icon icon={faPaperPlane} size={16} />{msg.mail_compose_send()}
+								<Icon icon="sent" size={16} />{msg.mail_compose_send()}
 							</DropdownMenu.Item>
 							<DropdownMenu.Item onSelect={sendAndArchive}>
 								<Icon icon={faBoxArchive} size={16} />{msg.mail_compose_send_archive()}
@@ -1418,7 +1421,7 @@
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 				{/if}
-			</div>
+			</ButtonGroup>
 		</div>
 		<input
 			bind:this={fileInput}

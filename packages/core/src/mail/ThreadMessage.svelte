@@ -169,8 +169,8 @@
 				<div class="det">
 					<span class="em">{e.fromAddr}</span>
 					{#if canUnsubscribe}
-						<button
-							type="button"
+						<Button
+							variant="linkMuted"
 							class="unsub"
 							onclick={(ev) => {
 								ev.stopPropagation();
@@ -179,7 +179,7 @@
 							onkeydown={(ev) => ev.stopPropagation()}
 						>
 							{m.mail_unsub_action()}
-						</button>
+						</Button>
 					{/if}
 					{#if sentByText}
 						<span class="by">{sentByText}</span>
@@ -284,16 +284,16 @@
 
 			{#if e.quotedSrcDoc}
 				<div class="quoted-wrap">
-					<button
-						type="button"
+					<Button
+						variant="neutral"
+						size="xs"
 						class="quoted-toggle"
-						class:on={showQuoted}
 						title={showQuoted ? m.mail_quoted_hide() : m.mail_quoted_show()}
 						aria-expanded={showQuoted}
 						onclick={() => (showQuoted = !showQuoted)}
 					>
 						<Icon icon={faEllipsis} size={16} />
-					</button>
+					</Button>
 					{#if showQuoted}
 						<div class="quoted-email">
 							<EmailBody srcDoc={e.quotedSrcDoc} />

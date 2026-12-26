@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { SearchField } from '$core/components/ui/search-field';
+	import { ColorDot } from '$core/components/ui/color-dot';
 	import { m } from '$paraglide/messages.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
@@ -6,7 +8,6 @@
 	import {
 		faArrowLeft,
 		faCheck,
-		faMagnifyingGlass,
 		faMinus,
 		faPlus
 	} from '@fortawesome/pro-regular-svg-icons';
@@ -193,12 +194,9 @@
 				<CollectionCreate kind={createKind} name={creating.name} parent={creating.parent} onCreated={created} />
 			{:else}
 				{@render header?.()}
-				<label class="pk-find">
-					<Icon icon={faMagnifyingGlass} size={14} />
-					<input
-						bind:this={input}
+				<SearchField size="sm" class="pk-find"
+						bind:ref={input}
 						bind:value={query}
-						type="text"
 						role="combobox"
 						autocomplete="off"
 						spellcheck="false"
@@ -210,7 +208,6 @@
 						oninput={() => (cursor = 0)}
 						onkeydown={onInputKey}
 					/>
-				</label>
 				<div
 					class="pk-list"
 					id="{uid}-list"
@@ -250,10 +247,10 @@
 										</span>
 									{/if}
 									{#if row.depth}
-										<span class="lp-indent" style:width="{row.depth * 14}px"></span>
+										<span class="lp-indent" style:--depth={row.depth}></span>
 									{/if}
 									{#if row.dot}
-										<span class="lp-dot" style:background={row.dot}></span>
+										<ColorDot class="lp-dot" color={row.dot} />
 									{:else if glyph}
 										<Icon icon={glyph} size={17} color={row.iconColor ?? 'currentColor'} />
 									{/if}

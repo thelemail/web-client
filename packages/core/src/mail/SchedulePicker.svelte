@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { faClock } from '@fortawesome/pro-regular-svg-icons';
@@ -78,8 +79,8 @@
 		</button>
 	</div>
 	{#if selected === CUSTOM}
-		<input
-			class="field-input sch-input"
+		<Input
+			class="sch-input"
 			type="datetime-local"
 			bind:value={customValue}
 			min={toLocalInput(bounds.min)}

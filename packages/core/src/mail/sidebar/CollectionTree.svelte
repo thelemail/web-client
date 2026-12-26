@@ -7,14 +7,9 @@
 	import { tick } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faChevronRight,
-		faEllipsis,
-		faFolder,
-		faFolderOpen
-	} from '@fortawesome/pro-regular-svg-icons';
-	import { faFolderOpen as faFolderOpenSolid } from '@fortawesome/pro-solid-svg-icons';
-	import StateIcon from '$core/components/StateIcon.svelte';
+	import { faChevronRight, faEllipsis } from '@fortawesome/pro-regular-svg-icons';
+	import { MotionIcon } from '$core/components/ui/motion-icon';
+	import { Badge } from '$core/components/ui/badge';
 	import type { CollectionUnread } from '$core/api/types';
 	import { customFolderRoute, customLabelRoute } from '../data';
 	import { collectionColor } from '../collections/palette';
@@ -386,11 +381,11 @@
 					{#if e.kind === 'label'}
 						<span class="ctree-dot"></span>
 					{:else}
-						<StateIcon icon={open ? faFolderOpen : faFolder} activeIcon={faFolderOpenSolid} active={on} gesture="drop" size={16} />
+						<MotionIcon name="folder" active={on || (hasKids && open)} />
 					{/if}
 				</span>
 				<span class="lbl">{e.name}</span>
-				{#if b}<span class="ct" aria-hidden="true">{b.count}</span>{/if}
+				{#if b}<Badge count class="ct" aria-hidden="true">{b.count}</Badge>{/if}
 			</a>
 			<Button
 				variant="ghost"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { UnreadDot } from '$core/components/ui/unread-dot';
 	import { formatNumber } from '$core/i18n/intl';
 	import { m as msg } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
@@ -11,11 +12,9 @@
 		faMessages,
 		faPaperclip,
 		faShieldExclamation,
-		faStar,
 		faTrashCan
 	} from '@fortawesome/pro-regular-svg-icons';
-	import { faStar as faStarSolid } from '@fortawesome/pro-solid-svg-icons';
-	import StateIcon from '$core/components/StateIcon.svelte';
+	import { MotionIcon } from '$core/components/ui/motion-icon';
 	import type { TipTether } from '$core/components/ui/tooltip/shared';
 	import { whenRowNear } from './rowActions';
 	import { on } from 'svelte/events';
@@ -260,7 +259,7 @@
 			class:to-right={sx > 0}
 			class:trash={sx < 0 && leftAction === 'trash'}
 			class:armed
-			style:width="{Math.abs(sx)}px"
+			style:--swipe-width="{Math.abs(sx)}px"
 			aria-hidden="true"
 		>
 			{#if sx < 0}
@@ -328,10 +327,10 @@
 			{/if}
 			{#if wakeAt}
 				<span class="time wake" id="{uid}-time" title={msg.mail_row_comes_back({ when: formatWhenLong(wakeAt) })}>
-					{formatRowTime(wakeAt)}
+					<UnreadDot unread={m.unread} />{formatRowTime(wakeAt)}
 				</span>
 			{:else}
-				<span class="time" id="{uid}-time">{formatRowTime(new Date(m.epoch))}</span>
+				<span class="time" id="{uid}-time"><UnreadDot unread={m.unread} />{formatRowTime(new Date(m.epoch))}</span>
 			{/if}
 			{#if caps.showStar}
 				<button
@@ -346,7 +345,7 @@
 						onToggleStar(m.id);
 					}}
 				>
-					<StateIcon icon={faStar} activeIcon={faStarSolid} active={m.starred} gesture="spin" size={13} />
+					<Icon icon={m.starred ? 'starred-on' : 'starred'} size={13} />
 				</button>
 			{/if}
 		</div>
@@ -456,7 +455,7 @@
 	</Button>
 {/snippet}
 
-{#snippet star()}<StateIcon icon={faStar} activeIcon={faStarSolid} active={m.starred} gesture="spin" size={15} />{/snippet}
+{#snippet star()}<MotionIcon name="starred" active={m.starred} />{/snippet}
 {#snippet mailOpen()}<Icon icon={faEnvelopeOpen} size={15} />{/snippet}
 {#snippet mail()}<Icon icon={faEnvelope} size={15} />{/snippet}
 {#snippet undo()}<Icon icon={faArrowRotateLeft} size={15} />{/snippet}

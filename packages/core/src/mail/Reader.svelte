@@ -27,14 +27,13 @@
 		faReplyAll,
 		faShare,
 		faShieldExclamation,
-		faStar,
 		faTag,
 		faTrashCan,
 		faUserXmark,
 		faUsers
 	} from '@fortawesome/pro-regular-svg-icons';
-	import { faStar as faStarSolid } from '@fortawesome/pro-solid-svg-icons';
-	import StateIcon from '$core/components/StateIcon.svelte';
+	import { MotionIcon } from '$core/components/ui/motion-icon';
+	import { Toggle } from '$core/components/ui/toggle';
 	import { platform } from '$platform';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { EmptyState } from '$core/components/ui/empty-state';
@@ -882,17 +881,16 @@
 							<Badge class="thr-pill">{msg.mail_thread_pill({ count: threadCount })}</Badge>
 						{/if}
 						{#if caps.showStar}
-							<button
-								type="button"
+							<Toggle
+								variant="star"
+								size="sm"
 								class="star-big"
-								class:on={m.starred}
-								aria-pressed={m.starred}
+								bind:pressed={() => m.starred, () => onToggleStar(m.id)}
 								aria-label={msg.mail_action_star()}
 								title={m.starred ? msg.mail_action_unstar() : msg.mail_action_star()}
-								onclick={() => onToggleStar(m.id)}
 							>
-								<StateIcon icon={faStar} activeIcon={faStarSolid} active={m.starred} gesture="spin" size={20} />
-							</button>
+								<MotionIcon name="starred" active={m.starred} />
+							</Toggle>
 						{/if}
 					</h1>
 					{#if readerLocation || conversationLabels.length > 0}
@@ -931,9 +929,9 @@
 								: msg.mail_reader_came_back({ when: formatWhenLong(snoozeState.at).toLowerCase() })}
 						</span>
 						{#if snoozeState.kind === 'pending' && onUnsnooze}
-							<button type="button" class="snz-undo" onclick={() => onUnsnooze?.(m.id)}>
+							<Button variant="link" class="snz-undo" onclick={() => onUnsnooze?.(m.id)}>
 								{msg.mail_reader_unsnooze()}
-							</button>
+							</Button>
 						{/if}
 					</div>
 				{/if}
@@ -980,14 +978,14 @@
 							<div class="det">
 								<span class="em">{m.fromAddr}</span>
 								{#if unsubMethod}
-									<button
-										type="button"
+									<Button
+										variant="linkMuted"
 										class="unsub"
 										onclick={() =>
 											openUnsubscribe({ ...m, deliveredTo: enriched?.deliveredTo ?? m.deliveredTo })}
 									>
 										{msg.mail_unsub_action()}
-									</button>
+									</Button>
 								{/if}
 								{#if sentByText}
 									<span class="by">{sentByText}</span>
@@ -1039,16 +1037,16 @@
 
 					{#if quotedSrcDoc}
 						<div class="quoted-wrap">
-							<button
-								type="button"
+							<Button
+								variant="neutral"
+								size="xs"
 								class="quoted-toggle"
-								class:on={showQuoted}
 								title={showQuoted ? msg.mail_quoted_hide() : msg.mail_quoted_show()}
 								aria-expanded={showQuoted}
 								onclick={() => (showQuoted = !showQuoted)}
 							>
 								<Icon icon={faEllipsis} size={16} />
-							</button>
+							</Button>
 							{#if showQuoted}
 								<div class="quoted-email">
 									<EmailBody srcDoc={quotedSrcDoc} />

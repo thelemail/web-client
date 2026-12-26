@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Checkbox } from '$core/components/ui/checkbox';
 	import { m } from '$paraglide/messages.js';
 	import { faShieldExclamation } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from './ConfirmDialog.svelte';
@@ -83,7 +84,7 @@
 		<p class="dialog-hint">{hint}</p>
 
 		<label class="dialog-check">
-			<input type="checkbox" class="check" bind:checked={includeHeaders} disabled={busy} />
+			<Checkbox bind:checked={includeHeaders} disabled={busy} />
 			<span>
 				<span class="dialog-check-t">{m.mail_report_include_headers()}</span>
 				<span class="dialog-check-d">

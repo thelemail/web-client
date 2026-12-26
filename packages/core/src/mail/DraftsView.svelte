@@ -179,9 +179,9 @@
 </div>
 
 {#if !composeStore.active}
-	<button class="fab" title={m.mail_compose()} onclick={() => composeStore.openNew()}>
+	<Button variant="primary" size="icon-lg" class="fab" title={m.mail_compose()} onclick={() => composeStore.openNew()}>
 		<Icon icon={faPenLine} size={22} />
-	</button>
+	</Button>
 {/if}
 {#if toast}
 	<Toast text={toast.text} tone={toast.tone} shift={131} />

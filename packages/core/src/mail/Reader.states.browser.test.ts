@@ -40,6 +40,7 @@ vi.mock('$app/state', () => ({
 }));
 vi.mock('$platform', () => ({ platform: { openLink: vi.fn() } }));
 
+import MailFixture from './MailFixture.test.svelte';
 import Reader from './Reader.svelte';
 import { mailActionsFor } from './actions';
 import type { Message } from './data';
@@ -94,7 +95,7 @@ afterEach(() => {
 
 describe('Reader while the body decrypts', () => {
 	it('shows the subject and actions from the row at once and keeps them', async () => {
-		const { container, getByRole } = render(Reader, { props: props(message('m1')) });
+		const { container, getByRole } = render(MailFixture, { subject: Reader, inputs: props(message('m1')) });
 		expect(getByRole('heading', { level: 1 }).textContent).toContain('Permission slip');
 		expect(container.querySelector('.reader-bar')).not.toBeNull();
 		await vi.advanceTimersByTimeAsync(INDICATOR_DELAY_MS * 3);
@@ -103,7 +104,7 @@ describe('Reader while the body decrypts', () => {
 	});
 
 	it('shows the decrypting placeholder only in the body and only after the delay', async () => {
-		const { container } = render(Reader, { props: props(message('m1')) });
+		const { container } = render(MailFixture, { subject: Reader, inputs: props(message('m1')) });
 		await vi.advanceTimersByTimeAsync(INDICATOR_DELAY_MS - 1);
 		expect(container.querySelector('.bp')).toBeNull();
 		await vi.advanceTimersByTimeAsync(1);
@@ -111,22 +112,22 @@ describe('Reader while the body decrypts', () => {
 	});
 
 	it('shows no placeholder when the body arrives before the delay', async () => {
-		const { container } = render(Reader, { props: props(message('m1')) });
+		const { container } = render(MailFixture, { subject: Reader, inputs: props(message('m1')) });
 		bodyLoads[0].resolve(ready());
 		await vi.advanceTimersByTimeAsync(INDICATOR_DELAY_MS * 2);
 		expect(container.querySelector('.bp')).toBeNull();
 	});
 
 	it('waits again for the next message instead of jumping straight to the placeholder', async () => {
-		const view = render(Reader, { props: props(message('m1')) });
+		const view = render(MailFixture, { subject: Reader, inputs: props(message('m1')) });
 		await vi.advanceTimersByTimeAsync(INDICATOR_DELAY_MS);
 		expect(view.container.querySelector('.bp')).not.toBeNull();
-		await view.rerender(props(message('m2')));
+		await view.rerender({ inputs: props(message('m2')) });
 		expect(view.container.querySelector('.bp')).toBeNull();
 	});
 
 	it('keeps retrying quietly and offers a retry once every attempt failed', async () => {
-		const { container, getByRole } = render(Reader, { props: props(message('m1')) });
+		const { container, getByRole } = render(MailFixture, { subject: Reader, inputs: props(message('m1')) });
 		bodyLoads[0].reject(new Error('one'));
 		await vi.advanceTimersByTimeAsync(800);
 		expect(container.querySelector('[role="alert"]')).toBeNull();

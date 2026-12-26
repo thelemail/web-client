@@ -318,7 +318,9 @@ describe('mail search box', () => {
 			if (!el) throw new Error('no line');
 			return el;
 		});
-		expect(line.style.width).toBe('64%');
+		expect(line.getAttribute('aria-valuenow')).toBe('0.64');
+		expect(line.getAttribute('aria-valuemax')).toBe('1');
+		expect(line.querySelector<HTMLElement>('[data-slot="progress-indicator"]')?.style.getPropertyValue('--progress')).toBe('0.64');
 		expect(container.querySelector('.srch-progress')?.textContent).toContain('Still reading older mail. Search covers 64 of 100 messages.');
 		const described = (input.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent);
 		expect(described).toContain('Still reading older mail. Search covers 64 of 100 messages.');
@@ -330,7 +332,7 @@ describe('mail search box', () => {
 		stop = mailSearch.start('acc-1');
 		const { getByRole, container } = mount();
 		await userEvent.click(getByRole('combobox'));
-		await vi.waitFor(() => expect(container.querySelector('.srch-line.paused')).not.toBeNull());
+		await vi.waitFor(() => expect(container.querySelector('.srch-line[data-tone="muted"]')).not.toBeNull());
 		expect(container.querySelector('.srch-progress')?.textContent).toContain('Indexing is paused.');
 	});
 

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '$core/components/ui/button';
+	import { Progress } from '$core/components/ui/progress';
+	import { Input } from '$core/components/ui/input';
 	import { formatNumber } from '$core/i18n/intl';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
@@ -7,10 +10,8 @@
 		faArrowTurnDownLeft,
 		faClockRotateLeft,
 		faFolder,
-		faMagnifyingGlass,
 		faTag,
-		faUser,
-		faXmark
+		faUser
 	} from '@fortawesome/pro-regular-svg-icons';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -44,7 +45,7 @@
 		| { kind: 'collection'; key: string; type: 'label' | 'folder'; path: string }
 		| { kind: 'all'; key: string };
 
-	let inputRef: HTMLInputElement | undefined = $state();
+	let inputRef: HTMLInputElement | null = $state(null);
 	let focused = $state(false);
 	let dismissed = $state(false);
 	let highlight = $state(-1);
@@ -275,10 +276,9 @@
 
 <div class="searchwrap">
 	<div class="search-field search">
-		<Icon icon={faMagnifyingGlass} size={15} />
-		<input
-			bind:this={inputRef}
-			class="field-input"
+		<Icon icon="search" size={15} />
+		<Input
+			bind:ref={inputRef}
 			role="combobox"
 			aria-expanded={open && options.length > 0}
 			aria-controls={open && options.length > 0 ? listId : undefined}
@@ -313,11 +313,11 @@
 		{#if indexing}
 			<span id={progressId} class="sr-only">{progressText}</span>
 			<span class="srch-track" aria-hidden="true">
-				<span class="srch-line" class:paused={indexing.state === 'paused'} class:warn={indexing.state === 'attention'} style:width="{indexing.fraction * 100}%"></span>
+				<Progress class="srch-line" aria-hidden="true" value={indexing.fraction} max={1} tone={indexing.state === 'paused' ? 'muted' : indexing.state === 'attention' ? 'warning' : 'primary'} />
 			</span>
 		{/if}
 		{#if mailSearch.draft || mailSearch.active}
-			<button class="clr" onclick={clearAll} title={m.mail_search_clear()} aria-label={m.mail_search_clear()}><Icon icon={faXmark} size={14} /></button>
+			<Button variant="ghost" size="icon-xs" class="clr" onclick={clearAll} title={m.mail_search_clear()} aria-label={m.mail_search_clear()}><Icon icon="close" size={14} /></Button>
 		{:else}
 			<kbd aria-hidden="true">/</kbd>
 		{/if}
@@ -377,7 +377,7 @@
 								onclick={() => choose(option)}
 								onkeydown={() => {}}
 							>
-								<Icon icon={faMagnifyingGlass} size={14} />
+								<Icon icon="search" size={14} />
 								<span dir="auto">{m.mail_search_show_all({ query: typed })}</span>
 								<Icon icon={faArrowTurnDownLeft} size={13} />
 							</div>
@@ -406,7 +406,7 @@
 									<span class="sh-text" dir="auto">{option.path}</span>
 									<span class="sh-kind">{option.type === 'label' ? m.mail_search_group_label() : m.mail_search_group_folder()}</span>
 								{:else}
-									<Icon icon={faMagnifyingGlass} size={14} aria-hidden="true" />
+									<Icon icon="search" size={14} aria-hidden="true" />
 									<span class="sh-text" dir="auto">{option.text}</span>
 								{/if}
 							</div>
@@ -417,7 +417,7 @@
 			{#if indexing}
 				<div class="srch-progress" aria-hidden="true">
 					<span>{progressText}</span>
-					<span class="meter" class:paused={indexing.state === 'paused'} class:warn={indexing.state === 'attention'}><i style:width="{indexing.fraction * 100}%"></i></span>
+					<Progress class="meter" aria-hidden="true" value={indexing.fraction} max={1} tone={indexing.state === 'paused' ? 'muted' : indexing.state === 'attention' ? 'warning' : 'primary'} />
 				</div>
 			{/if}
 		</div>

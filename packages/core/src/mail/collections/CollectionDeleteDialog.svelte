@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as RadioGroup from '$core/components/ui/radio-group';
+	import { NativeSelect } from '$core/components/ui/native-select';
 	import { m } from '$paraglide/messages.js';
 	import { faTrashCan } from '@fortawesome/pro-regular-svg-icons';
 	import type { FolderDestination } from '$core/api/types';
@@ -75,7 +77,7 @@
 
 	function focusFirst(node: HTMLElement) {
 		const el = node.querySelector<HTMLElement>(
-			'input[type="search"], input:checked:not(:disabled), input:not(:disabled), button:not(:disabled)'
+			'input[type="search"], [role="radio"][aria-checked="true"]:not(:disabled), [role="radio"]:not(:disabled), button:not(:disabled)'
 		);
 		(el ?? node.closest('.dialog')?.querySelector<HTMLElement>('.dialog-footer button'))?.focus();
 	}
@@ -101,31 +103,31 @@
 					{folder ? m.mail_collection_delete_blocked_hint_folder() : m.mail_collection_delete_blocked_hint_label()}
 				</p>
 			{:else if folder}
-				<fieldset class="cd-dest" disabled={busy}>
-					<legend class="cc-lbl">{m.mail_collection_delete_where()}</legend>
+				<RadioGroup.Root class="cd-dest" bind:value={destination} disabled={busy} aria-labelledby="{uid}-dest">
+					<span id="{uid}-dest" class="cc-lbl">{m.mail_collection_delete_where()}</span>
 					<label class="cd-opt">
-						<input type="radio" class="radio" name={`${uid}-dest`} value="archive" bind:group={destination} />
+						<RadioGroup.Item value="archive" disabled={busy} />
 						<span>{m.mail_folder_archive()}</span>
 					</label>
 					<label class="cd-opt">
-						<input type="radio" class="radio" name={`${uid}-dest`} value="inbox" bind:group={destination} />
+						<RadioGroup.Item value="inbox" disabled={busy} />
 						<span>{m.mail_folder_inbox()}</span>
 					</label>
 					{#if others.length > 0}
 						<label class="cd-opt">
-							<input type="radio" class="radio" name={`${uid}-dest`} value="folder" bind:group={destination} />
+							<RadioGroup.Item value="folder" disabled={busy} />
 							<span>{m.mail_collection_delete_other_folder()}</span>
 						</label>
 						{#if destination === 'folder'}
-							<select class="field-input field-sm cd-select" bind:value={folderId} aria-label={m.mail_collection_delete_other_folder()}>
+							<NativeSelect density="sm" class="cd-select" disabled={busy} bind:value={folderId} aria-label={m.mail_collection_delete_other_folder()}>
 								<option value="" disabled>{m.mail_collection_delete_pick_folder()}</option>
 								{#each others as f (f.id)}
 									<option value={f.id}>{f.path}</option>
 								{/each}
-							</select>
+							</NativeSelect>
 						{/if}
 					{/if}
-				</fieldset>
+				</RadioGroup.Root>
 				<p class="dialog-p">{m.mail_collection_delete_folder_body({ place: placeName })}</p>
 				<p class="dialog-hint">{m.mail_collection_delete_folder_hint({ place: placeName })}</p>
 			{:else}

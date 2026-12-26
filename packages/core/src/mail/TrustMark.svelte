@@ -128,9 +128,9 @@
 		bind:this={panel}
 		role="dialog"
 		aria-label={trust.headline}
-		style:left="{pos.left}px"
-		style:top="{pos.top}px"
-		style:visibility={pos.ready ? 'visible' : 'hidden'}
+		style:--tip-left="{pos.left}px"
+		style:--tip-top="{pos.top}px"
+		class:positioned={pos.ready}
 	>
 		<div class="tpop-h">
 			<span class="tpop-mark"><Icon icon={Mark} size={15} /></span>
@@ -204,12 +204,12 @@
 	}
 
 	.tmark[data-variant='chip'] {
-		font-size: 11px;
-		font-weight: 560;
-		letter-spacing: 0.01em;
-		white-space: nowrap;
-		padding: 3px 9px 3px 7px;
-		border-radius: var(--radius-pill);
+		font: 560 12.5px/18px var(--font-sans);
+		min-height: var(--status-h);
+		overflow-wrap: anywhere;
+		padding: 4px 8px;
+		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 	}
 
 	.tmark :global(svg) {
@@ -220,6 +220,7 @@
 		@container msghead (max-width: 470px) {
 			.tmark[data-variant='chip'] {
 				width: 18px;
+				min-height: 18px;
 				height: 18px;
 				padding: 0;
 				border-radius: 50%;
@@ -237,9 +238,8 @@
 		border-color: color-mix(in oklab, var(--brass-600) 42%, transparent);
 	}
 	.tmark[data-tier='verified'] {
-		background: var(--success-700);
-		color: var(--primary-fg);
-		border-color: var(--success-700);
+		background: var(--success-100);
+		color: var(--success-700);
 	}
 	.tmark[data-tier='encrypted'] {
 		background: var(--success-100);
@@ -284,7 +284,11 @@
 		z-index: 80;
 	}
 
+	.tpop.positioned { visibility: visible; }
 	.tpop {
+		left: var(--tip-left);
+		top: var(--tip-top);
+		visibility: hidden;
 		position: fixed;
 		z-index: 81;
 		width: 320px;
@@ -295,6 +299,7 @@
 		background: var(--surface);
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-menu);
+		corner-shape: var(--corner-control);
 		box-shadow: var(--shadow-lg);
 		padding: 14px 16px 15px;
 		color: var(--fg);
@@ -381,6 +386,7 @@
 		margin: 0 -6px;
 		border: none;
 		border-radius: var(--radius-control-compact);
+		corner-shape: var(--corner-control);
 		background: none;
 		color: inherit;
 		font: inherit;

@@ -86,10 +86,10 @@
 				</div>
 			</div>
 
-			<button type="button" class="tofu-what" aria-expanded={what} onclick={() => (what = !what)}>
+			<Button variant="link" class="tofu-what" aria-expanded={what} onclick={() => (what = !what)}>
 				{m.mail_tofu_what_changed()}
 				{#if what}<Icon icon={faChevronUp} size={14} />{:else}<Icon icon={faChevronDown} size={14} />{/if}
-			</button>
+			</Button>
 			{#if what}
 				<p class="dialog-hint tofu-explainer">{m.mail_tofu_explainer()}</p>
 			{/if}

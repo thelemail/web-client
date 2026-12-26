@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SearchField } from '$core/components/ui/search-field';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
@@ -6,8 +7,7 @@
 	import {
 		faCheck,
 		faChevronDown,
-		faCircleExclamation,
-		faMagnifyingGlass
+		faCircleExclamation
 	} from '@fortawesome/pro-regular-svg-icons';
 	import Avatar from '$core/components/Avatar.svelte';
 	import { initialsFor } from './initials';
@@ -219,18 +219,14 @@
 		>
 			<div class="fm-h">{m.mail_compose_send_from_account({ account })}</div>
 			{#if filterable}
-				<label class="fm-filter">
-					<Icon icon={faMagnifyingGlass} size={14} />
-					<input
-						bind:this={filter}
+				<SearchField size="sm" class="fm-filter"
+						bind:ref={filter}
 						bind:value={query}
-						type="text"
 						autocomplete="off"
 						spellcheck="false"
 						placeholder={m.mail_compose_from_filter()}
 						aria-label={m.mail_compose_from_filter()}
 					/>
-				</label>
 			{/if}
 			<div class="fm-list" role="menu" aria-label={m.mail_compose_send_from_account({ account })}>
 				{#if revoked && !query}
@@ -283,16 +279,15 @@
 			<div class="fm-foot">
 				<span>{m.mail_compose_from_account_only()}</span>
 				{#if onManage}
-					<button
-						type="button"
-						class="fm-manage"
+					<Button
+						variant="link"
 						onclick={() => {
 							hide(false);
 							onManage?.();
 						}}
 					>
 						{m.mail_compose_manage_addresses()}
-					</button>
+					</Button>
 				{/if}
 			</div>
 		</Popover.Content>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NativeSelect } from '$core/components/ui/native-select';
 	import { m } from '$paraglide/messages.js';
 	import { untrack } from 'svelte';
 	import type { MailCollectionKind } from '$core/api/types';
@@ -58,12 +59,12 @@
 <form class="cc-form" onsubmit={submit} novalidate>
 	<NameField bind:value={name} {kind} {problem} {label} reveal={tried} disabled={saving} autofocus />
 	{#if parents.length > 0}
-		<select class="field-input field-sm" bind:value={parentId} aria-label={m.mail_collection_parent()} disabled={saving}>
+		<NativeSelect density="sm" bind:value={parentId} aria-label={m.mail_collection_parent()} disabled={saving}>
 			<option value="">{m.mail_collection_no_parent()}</option>
 			{#each parents as p (p.id)}
 				<option value={p.id}>{p.path}</option>
 			{/each}
-		</select>
+		</NativeSelect>
 	{/if}
 	<ColorSwatches bind:value={color} allowNone={kind === 'folder'} disabled={saving} />
 	{#if error}

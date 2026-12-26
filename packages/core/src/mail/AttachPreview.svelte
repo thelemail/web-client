@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Progress } from '$core/components/ui/progress';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
@@ -106,9 +107,7 @@
 						{/if}
 					</svelte:element>
 					{#if a.status === 'encrypting' || a.status === 'uploading' || a.status === 'queued'}
-						<div class="apv-bar">
-							<div class="apv-bar-fill" style:width="{Math.round(a.progress * 100)}%"></div>
-						</div>
+						<Progress class="apv-bar" value={Math.round(a.progress * 100)} aria-label={a.file.name} />
 					{/if}
 					<div class="apv-info">
 						<span class="apv-name">{a.file.name}</span>
@@ -135,8 +134,9 @@
 							{/if}
 						</span>
 					{:else if onRemove}
-						<button
-							type="button"
+						<Button
+							variant="ghost"
+							size="icon-xs"
 							class="apv-rm"
 							title={m.common_remove()}
 							onclick={(e) => {
@@ -145,7 +145,7 @@
 							}}
 						>
 							<Icon icon={faXmark} size={13} />
-						</button>
+						</Button>
 					{/if}
 				</div>
 			{/each}

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Checkbox } from '$core/components/ui/checkbox';
+	import { Spinner } from '$core/components/ui/spinner';
+	import { ColorDot } from '$core/components/ui/color-dot';
 	import { formatNumber } from '$core/i18n/intl';
 	import { canFinishSearchSetup, finishSearchSetup } from '$core/custody/search-setup';
 	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
@@ -552,13 +555,11 @@
 <section class="list">
 	{#if anyChecked}
 		<div class="bulk">
-			<button
-				type="button"
-				class="check"
-				data-state={allChecked || inQuery ? 'checked' : 'indeterminate'}
+			<Checkbox
+				bind:checked={() => allChecked || inQuery, () => onToggleAll()}
+				indeterminate={!(allChecked || inQuery)}
 				aria-label={allChecked || inQuery ? msg.mail_list_clear_selection() : msg.mail_list_select_all()}
-				onclick={onToggleAll}
-			></button>
+			/>
 			<span class="cnt">
 				{inQuery
 					? msg.mail_list_selected_all_matching({ count: fmt(querySelected ?? 0), view: viewName })
@@ -747,7 +748,7 @@
 						<div class="fm-head">
 							<p class="popover-label">{msg.mail_list_filter()}</p>
 							{#if activeFilters > 0}
-								<button type="button" class="fm-clear" onclick={clearFilters}>{msg.mail_list_clear_all()}</button>
+								<Button variant="link" onclick={clearFilters}>{msg.mail_list_clear_all()}</Button>
 							{/if}
 						</div>
 						<div class="fm-cap">{msg.mail_list_show_only()}</div>
@@ -778,7 +779,7 @@
 								{#each mailCollections.labels.filter((l) => !l.sealed) as l (l.id)}
 									{@const on = filters.labels.includes(l.id)}
 									<Chip title={l.path} bind:pressed={() => on, () => toggleLabel(l.id)}>
-										{#snippet leading()}<span class="fdot" style:background={collectionColor(l.color)}></span>{/snippet}
+										{#snippet leading()}<ColorDot class="fdot" color={collectionColor(l.color)} />{/snippet}
 										{l.name}
 									</Chip>
 								{:else}
@@ -807,12 +808,12 @@
 	{/if}
 	{#if job}
 		<div class="sel-strip job" role="status">
-			<span class="lf-spin"></span>
+			<Spinner size={15} />
 			<span class="sel-text">{job.text}</span>
 			{#if onStopJob}
-				<button type="button" class="sel-act" disabled={job.stopping} onclick={onStopJob}>
+				<Button variant="link" disabled={job.stopping} onclick={onStopJob}>
 					{msg.mail_job_stop()}
-				</button>
+				</Button>
 			{/if}
 		</div>
 	{:else if inQuery}
@@ -821,23 +822,22 @@
 				{msg.mail_selection_all_matching({ count: fmt(querySelected ?? 0), view: viewName })}
 			</span>
 			{#if onClearSelection}
-				<button type="button" class="sel-act" onclick={onClearSelection}>{msg.mail_list_clear_selection()}</button>
+				<Button variant="link" onclick={onClearSelection}>{msg.mail_list_clear_selection()}</Button>
 			{/if}
 		</div>
 	{:else if allChecked && matchingTotal !== undefined && checked.size > 0}
 		<div class="sel-strip" role="status">
 			<span class="sel-text">{msg.mail_selection_loaded_all({ count: checked.size })}</span>
 			{#if onSelectMatching}
-				<button
-					type="button"
-					class="sel-act"
+				<Button
+					variant="link"
 					disabled={matchingTotal === null}
 					onclick={onSelectMatching}
 				>
 					{matchingTotal === null
 						? msg.mail_selection_counting()
 						: msg.mail_selection_select_matching({ count: fmt(matchingTotal), view: viewName })}
-				</button>
+				</Button>
 			{/if}
 		</div>
 	{:else if searchActive && checked.size > 0}
@@ -882,7 +882,7 @@
 				<Icon icon={faCircleExclamation} size={14} />
 				<span>{msg.mail_list_refresh_failed()}</span>
 				{#if onRetry}
-					<button type="button" class="state-retry" onclick={onRetry}>{msg.common_retry()}</button>
+					<Button variant="link" class="state-retry" onclick={onRetry}>{msg.common_retry()}</Button>
 				{/if}
 			</div>
 		{/if}
@@ -939,7 +939,7 @@
 				{#if loadMoreError}
 					<Button variant="neutral" size="sm" onclick={onLoadMore}>{msg.mail_list_load_more_failed()}</Button>
 				{:else if loadingMore}
-					<span class="lf-spin"></span><span class="lf-text">{msg.mail_list_loading_more()}</span>
+					<Spinner size={15} /><span class="lf-text">{msg.mail_list_loading_more()}</span>
 				{:else if exhausted && (list.length > 0 || relatedRows.length > 0) && !offline}
 					<span class="lf-hair"></span>
 					<span class="lf-text">{msg.mail_list_end()}</span>

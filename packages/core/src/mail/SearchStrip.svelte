@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Chip } from '$core/components/ui/chip';
+	import { Checkbox } from '$core/components/ui/checkbox';
 	import { formatNumber } from '$core/i18n/intl';
 	import { m as msg } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
@@ -116,12 +118,12 @@
 		<Icon icon={faMagnifyingGlass} size={14} aria-hidden="true" />
 		<span class="ss-status">{status}</span>
 		{#if search.phase === 'unconverted' && canFinishSearchSetup()}
-			<button type="button" class="ss-link" onclick={finishSearchSetup}>{msg.mail_search_unconverted_action()}</button>
+			<Button variant="link" onclick={finishSearchSetup}>{msg.mail_search_unconverted_action()}</Button>
 		{/if}
 		{#if search.mode === 'preview'}
 			<span class="ss-mode">{msg.mail_search_preview_only()}</span>
 			{#if search.canEnable && search.consent !== null}
-				<button type="button" class="ss-link" onclick={search.onEnable}>{msg.mail_search_turn_on()}</button>
+				<Button variant="link" onclick={search.onEnable}>{msg.mail_search_turn_on()}</Button>
 			{/if}
 		{/if}
 		{#if search.mode !== 'desktop' && !search.related?.main}
@@ -136,18 +138,15 @@
 	{#if search.chips.length}
 		<div class="ss-row ss-chips">
 			{#each search.chips as chip (chip.key)}
-				<span class="srch-chip" class:neg={chip.negated}>
+				<Chip size="sm" class={['srch-chip', { neg: chip.negated }]} removeLabel={msg.mail_search_chip_remove({ chip: chip.text })} onremove={() => search.onRemoveChip(chip)}>
 					<span dir="auto">{chip.text}</span>
 					{#if chip.kind === 'label' && chip.matches > 1}
 						<span class="ss-note">{msg.mail_search_label_many({ count: chip.matches, shown: fmt(chip.matches) })}</span>
 					{/if}
-					<button type="button" class="ss-x" aria-label={msg.mail_search_chip_remove({ chip: chip.text })} title={msg.mail_search_chip_remove({ chip: chip.text })} onclick={() => search.onRemoveChip(chip)}>
-						<Icon icon={faXmark} size={11} />
-					</button>
-				</span>
+				</Chip>
 				{#if chip.kind === 'folder' && chip.descendants > 0 && !chip.negated}
 					<label class="ss-exact">
-						<input type="checkbox" class="check" checked={search.exactFolders} onchange={(e) => search.onExactFolders(e.currentTarget.checked)} />
+						<Checkbox checked={search.exactFolders} onCheckedChange={(on) => search.onExactFolders(on)} />
 						{msg.mail_search_exact_folder()}
 					</label>
 				{/if}
@@ -158,7 +157,7 @@
 		<div class="ss-row ss-suggest">
 			<span>{msg.mail_search_did_you_mean()}</span>
 			{#each search.suggestions as s (`${s.range.start}:${s.replacement}`)}
-				<button type="button" class="ss-link" onclick={() => search.onSuggestion(s)} dir="auto">{s.replacement}</button>
+				<Button variant="link" onclick={() => search.onSuggestion(s)} dir="auto">{s.replacement}</Button>
 			{/each}
 		</div>
 	{/if}
@@ -168,9 +167,9 @@
 			<span>{coverageLine ?? msg.mail_search_paused()}</span>
 			{#if coverageLine && search.paused}<span class="ss-note">{msg.mail_search_paused()}</span>{/if}
 			{#if shown.length}
-				<button type="button" class="ss-link" aria-expanded={details} aria-controls="{uid}-cov" onclick={() => (details = !details)}>
+				<Button variant="link" aria-expanded={details} aria-controls="{uid}-cov" onclick={() => (details = !details)}>
 					{msg.mail_search_coverage_details()}<Icon icon={faChevronDown} size={12} class={details ? 'flip' : ''} />
-				</button>
+				</Button>
 			{/if}
 		</div>
 		{#if details}
@@ -194,7 +193,7 @@
 			<Icon icon={faMagnifyingGlass} size={13} aria-hidden="true" />
 			<span>{relatedLine}</span>
 			{#if relatedRetry}
-				<button type="button" class="ss-link" onclick={search.onRetryRelated}>{msg.common_retry()}</button>
+				<Button variant="link" onclick={search.onRetryRelated}>{msg.common_retry()}</Button>
 			{/if}
 		</div>
 	{/if}

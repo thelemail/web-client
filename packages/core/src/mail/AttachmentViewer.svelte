@@ -14,6 +14,7 @@
 </script>
 
 <script lang="ts">
+	import { Spinner } from '$core/components/ui/spinner';
 	import { m } from '$paraglide/messages.js';
 	import { Portal } from 'bits-ui';
 	import Icon from '$core/components/Icon.svelte';
@@ -21,7 +22,6 @@
 		faChevronLeft,
 		faChevronRight,
 		faDownload,
-		faSpinnerThird,
 		faXmark
 	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
@@ -287,7 +287,7 @@
 
 			<div class="apx-body" class:on-image={view.status === 'image'}>
 				{#if view.status === 'loading' || (view.status === 'pdf' && !pdfReady)}
-					<div class="apx-note"><Icon icon={faSpinnerThird} size={18} class="apx-spin" />{m.mail_preview_loading()}</div>
+					<div class="apx-note"><Spinner size={18} />{m.mail_preview_loading()}</div>
 				{/if}
 				{#if view.status === 'image'}
 					<button
