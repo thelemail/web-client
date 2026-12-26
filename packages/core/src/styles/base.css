@@ -1,0 +1,71 @@
+[data-app-ready] {
+	display: contents;
+}
+
+.errtext {
+	font-size: 12px;
+	color: var(--danger-700);
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	line-height: 1.45;
+}
+.errtext svg {
+	width: 13px;
+	height: 13px;
+	flex: 0 0 auto;
+	margin-top: 2px;
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		background-color: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+		-webkit-font-smoothing: antialiased;
+		text-rendering: optimizeLegibility;
+	}
+	html {
+		font-family: var(--font-sans);
+	}
+	::selection {
+		background: var(--selection);
+	}
+	:focus-visible {
+		outline: var(--focus-outline);
+		outline-offset: var(--focus-gap);
+	}
+}
+
+@media (pointer: coarse) {
+	input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+	select,
+	textarea,
+	[contenteditable='true'] {
+		font-size: max(16px, 1em) !important;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:is(.btn, .btn-stack > span, .chip, .field-input, .badge, .switch, .check, .radio,
+		.segmented-item, .ui-progress > span, .option-tile, .option-tile-mark, .fld, [data-slot='unread-dot']),
+	.option-tile-mark::before {
+		transition: none !important;
+	}
+}
+@media (forced-colors: active) {
+	:is(.btn, .field-input, .badge, .chip, .switch, .radio, .check, .segmented, .ui-progress) {
+		border: 1px solid ButtonText;
+	}
+	:is(.btn, .check, .radio, .switch, .segmented-item):is(:checked, [aria-checked='true'], [aria-pressed='true']) {
+		outline: 1px solid Highlight;
+	}
+	.switch { padding-inline: 3px; }
+	.check::before, .radio::before, .switch-thumb, .option-tile-mark::before, [data-slot='unread-dot'], [data-slot='progress-indicator'] {
+		forced-color-adjust: none;
+		background: ButtonText;
+	}
+}

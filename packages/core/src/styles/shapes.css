@@ -1,30 +1,34 @@
 :root {
 	--radius-xs: 4px;
-	--radius-sm: 6px;
-	--radius-md: 8px;
-	--radius-lg: 12px;
-	--radius-xl: 16px;
 	--radius-pill: 999px;
-
-	--radius-check: var(--radius-xs);
-	--radius-control-compact: var(--radius-xs);
-	--radius-control: var(--radius-sm);
-	--radius-menu: var(--radius-md);
-	--radius-surface: var(--radius-lg);
-	--radius-panel: var(--radius-xl);
-	--radius-avatar: 22%;
+	--radius-check: var(--radius-control);
+	--corner-control: round;
+	--radius-control: 7px;
+	--radius-tray: calc(var(--radius-control) * 13 / 7);
+	--tray-inset: 6px;
+	--radius-control-compact: var(--radius-control);
+	--radius-menu: var(--radius-control);
+	--radius-surface: var(--radius-control);
+	--radius-panel: var(--radius-control);
+	--radius-avatar: var(--radius-control);
 	--radius: var(--radius-control);
+	--focus-outline: 2px solid var(--focus-ring);
+	--focus-gap: 2px;
+	--action-gap: 8px;
+	--label-h: 22px;
+	--status-h: 28px;
+	--reader-label-h: 24px;
+	--pane-bar-h: 54px;
+	--row-h: 57.42px;
+	--nav-row-h: 34.25px;
+	--nav-width: 248px;
+	--reading-inset: 28px;
 
 	--control-h-xs: 24px;
 	--control-h-sm: 32px;
 	--control-h-md: 40px;
 	--control-h-touch: 44px;
 	--control-h-lg: 48px;
-	--radius-h24: 5px;
-	--radius-h32: 7px;
-	--radius-h40: 9px;
-	--radius-h44: 10px;
-	--radius-h48: 10.5px;
 	--z-dialog: 1100;
 	--z-popover: 1200;
 	--z-toast: 1300;
@@ -37,4 +41,11 @@
 	--radius-menu: var(--radius-menu);
 	--radius-surface: var(--radius-surface);
 	--radius-panel: var(--radius-panel);
+}
+
+@supports (corner-shape: superellipse(1.635)) {
+	:root {
+		--corner-control: superellipse(1.635);
+		--radius-control: 10.25126px;
+	}
 }

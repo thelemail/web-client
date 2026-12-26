@@ -1,0 +1,45 @@
+.ui-surface {
+	min-width: 0;
+	background: var(--surface);
+	border: var(--hairline);
+	border-radius: var(--radius-surface);
+	corner-shape: var(--corner-control);
+	color: var(--fg);
+}
+.ui-surface[data-variant='muted'] { background: var(--bg-sunken); border-color: var(--border-strong); }
+.ui-surface:is([data-variant='floating'], [data-variant='tray']) {
+	padding: var(--tray-inset);
+	border: 0;
+	border-radius: var(--radius-tray);
+	corner-shape: var(--corner-control);
+	background: var(--bg-raised);
+	box-shadow: inset 0 0 0 1px var(--border-soft), var(--shadow-md);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+		.ui-surface[data-variant='floating'] {
+			background: color-mix(in srgb, var(--bg-raised) 86%, transparent);
+			-webkit-backdrop-filter: blur(14px) saturate(115%);
+			backdrop-filter: blur(14px) saturate(115%);
+		}
+	}
+}
+@media (forced-colors: active) {
+	.ui-surface { outline: 1px solid CanvasText; }
+}
+.table-scroll { position: relative; width: 100%; overflow-x: auto; }
+[data-slot='table'] { width: 100%; caption-side: bottom; border-collapse: collapse; }
+[data-slot='table'] :is(th, td) { padding: 11px 12px; color: var(--fg); font: 470 14px/20px var(--font-sans); text-align: start; vertical-align: middle; white-space: nowrap; }
+[data-slot='table'] th { color: var(--fg-muted); font-size: 13px; font-weight: 550; }
+[data-slot='table'] :is(th, td):has([role='checkbox']) { padding-inline-end: 0; }
+[data-slot='table-row'] { border-bottom: 1px solid var(--border-soft); transition: background-color var(--dur) var(--ease); }
+[data-slot='table-body'] > [data-slot='table-row']:last-child { border-bottom: 0; }
+[data-slot='table-row'][data-state='selected'] { background: var(--pine-100); }
+[data-slot='table-footer'] { border-top: 1px solid var(--border-soft); background: var(--bg-raised); }
+[data-slot='table-footer'] :is(th, td) { font-weight: 550; }
+[data-slot='table-caption'] { margin-top: 16px; color: var(--fg-muted); font: 400 13px/20px var(--font-sans); }
+[data-slot='table'] :is(th, td)[data-align='end'] { text-align: end; font-variant-numeric: tabular-nums; }
+[data-slot='table'] th[data-align='end'] > button { margin-inline-start: auto; }
+@media (hover: hover) {
+	[data-slot='table-body'] > [data-slot='table-row']:not([data-state='selected']):hover { background: var(--ghost-hover); }
+}
