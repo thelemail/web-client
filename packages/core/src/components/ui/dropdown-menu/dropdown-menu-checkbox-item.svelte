@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import Icon from '$core/components/Icon.svelte';
-	import { faCheck, faMinus } from '@fortawesome/pro-regular-svg-icons';
 	import { cn, type WithoutChildrenOrChild } from "$core/utils.js";
 	import type { Snippet } from "svelte";
 
@@ -31,9 +30,9 @@
 			data-slot="dropdown-menu-checkbox-item-indicator"
 		>
 			{#if indeterminate}
-				<Icon icon={faMinus}  />
+				<Icon icon="minus" />
 			{:else if checked}
-				<Icon icon={faCheck}  />
+				<Icon icon="check" />
 			{/if}
 		</span>
 		{@render childrenProp?.()}

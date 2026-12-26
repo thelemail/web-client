@@ -1,6 +1,5 @@
 <script lang="ts">
-	import type { IconDefinition } from "@fortawesome/fontawesome-common-types";
-	import Icon from "$core/components/Icon.svelte";
+	import Icon, { type IconSource } from "$core/components/Icon.svelte";
 	import { cn, type WithElementRef } from "$core/utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
@@ -13,7 +12,7 @@
 		children,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
-		icon?: IconDefinition;
+		icon?: IconSource;
 		eyebrow?: string;
 		tone?: "brand" | "danger" | "warning" | "success" | "neutral";
 	} = $props();

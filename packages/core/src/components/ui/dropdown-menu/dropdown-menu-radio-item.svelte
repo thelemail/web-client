@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import Icon from '$core/components/Icon.svelte';
-	import { faCheck } from '@fortawesome/pro-regular-svg-icons';
 	import { cn, type WithoutChild } from "$core/utils.js";
 
 	let {
@@ -24,7 +23,7 @@
 			data-slot="dropdown-menu-radio-item-indicator"
 		>
 			{#if checked}
-				<Icon icon={faCheck}  />
+				<Icon icon="check" />
 			{/if}
 		</span>
 		{@render childrenProp?.({ checked })}

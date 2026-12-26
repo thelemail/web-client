@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import Icon from '$core/components/Icon.svelte';
-	import { faChevronRight } from '@fortawesome/pro-regular-svg-icons';
 	import { cn } from "$core/utils.js";
 
 	let {
@@ -23,5 +22,5 @@
 	{...restProps}
 >
 	{@render children?.()}
-	<Icon icon={faChevronRight} class="ml-auto" />
+	<Icon icon="chevron-right" class="menu-item-more" />
 </DropdownMenuPrimitive.SubTrigger>

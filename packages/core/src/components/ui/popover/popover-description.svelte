@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="popover-description"
-	class={cn("text-muted-foreground", className)}
+	class={cn("popover-description", className)}
 	{...restProps}
 >
 	{@render children?.()}
