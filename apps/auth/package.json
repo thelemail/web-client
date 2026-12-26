@@ -10,8 +10,8 @@
     "prepare": "pnpm i18n:compile && svelte-kit sync || echo ''",
     "check": "pnpm i18n:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "pnpm i18n:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "PUBLIC_THELEMAIL_PRODUCT=auth PUBLIC_API_BASE_URL=http://localhost:5177 PUBLIC_SUBMISSION_BASE_URL=http://localhost:5177 vitest run",
+    "test:watch": "PUBLIC_THELEMAIL_PRODUCT=auth PUBLIC_API_BASE_URL=http://localhost:5177 PUBLIC_SUBMISSION_BASE_URL=http://localhost:5177 vitest",
     "verify:bundle": "node ../../scripts/check-build-origins.mjs && node ../../scripts/check-auth-bundle.mjs",
     "i18n:compile": "node ../../scripts/i18n-compile.ts"
   },
