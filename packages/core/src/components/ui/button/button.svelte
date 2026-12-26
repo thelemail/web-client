@@ -1,49 +1,44 @@
 <script lang="ts" module>
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
-	import { type VariantProps, tv } from "tailwind-variants";
 	import { cn, type WithElementRef } from "$core/utils.js";
 	import type { TipTether } from "$core/components/ui/tooltip/shared";
 
-	export const buttonVariants = tv({
-		base: "btn",
-		variants: {
-			variant: {
-				primary: "btn-primary",
-				secondary: "btn-neutral",
-				outline: "btn-outline",
-				link: "btn-link",
-				linkMuted: "btn-link-muted",
-				tonal: "btn-tonal",
-				neutral: "btn-neutral",
-				ghost: "btn-ghost",
-				ghostDanger: "btn-ghost-danger",
-				danger: "btn-danger",
-				dangerSolid: "btn-danger-solid",
-				caution: "btn-caution"
-			},
-			size: {
-				xs: "btn-xs",
-				sm: "btn-sm",
-				md: "",
-				lg: "btn-lg",
-				"icon-xs": "btn-xs btn-icon",
-				"icon-sm": "btn-sm btn-icon",
-				icon: "btn-icon",
-				"icon-lg": "btn-lg btn-icon"
-			},
-			block: {
-				true: "btn-block"
-			}
-		},
-		defaultVariants: {
-			variant: "neutral",
-			size: "md",
-			block: false
-		}
-	});
+	const variants = {
+		primary: "btn-primary",
+		secondary: "btn-neutral",
+		outline: "btn-outline",
+		link: "btn-link",
+		linkMuted: "btn-link-muted",
+		tonal: "btn-tonal",
+		neutral: "btn-neutral",
+		ghost: "btn-ghost",
+		ghostDanger: "btn-ghost-danger",
+		danger: "btn-danger",
+		dangerSolid: "btn-danger-solid",
+		caution: "btn-caution"
+	} as const;
 
-	export type ButtonVariant = VariantProps<typeof buttonVariants>["variant"];
-	export type ButtonSize = VariantProps<typeof buttonVariants>["size"];
+	const sizes = {
+		xs: "btn-xs",
+		sm: "btn-sm",
+		md: "",
+		lg: "btn-lg",
+		"icon-xs": "btn-xs btn-icon",
+		"icon-sm": "btn-sm btn-icon",
+		icon: "btn-icon",
+		"icon-lg": "btn-lg btn-icon"
+	} as const;
+
+	export type ButtonVariant = keyof typeof variants;
+	export type ButtonSize = keyof typeof sizes;
+
+	export function buttonVariants({
+		variant = "neutral",
+		size = "md",
+		block = false
+	}: { variant?: ButtonVariant; size?: ButtonSize; block?: boolean } = {}) {
+		return cn("btn", variants[variant], sizes[size], block && "btn-block");
+	}
 
 	export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
 		WithElementRef<HTMLAnchorAttributes> & {
