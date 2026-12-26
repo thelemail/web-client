@@ -49,6 +49,8 @@
 :is(.ui-nav-item, .mail-app .fld):hover { background: var(--bg-sunken); color: var(--fg-strong); }
 :is(.ui-nav-item, .mail-app .fld).active { background: var(--pine-100); color: var(--pine-700); font-weight: 620; }
 :is(.ui-nav-item, .mail-app .fld).active .ct { --badge-bg: var(--surface); --badge-fg: var(--pine-700); }
+.ui-nav-item[data-size='lg'] { font-weight: 500; font-size: 14.5px; color: var(--fg); }
+.ui-nav-item[data-size='lg'].active { color: var(--pine-700); font-weight: 610; }
 @media (pointer: coarse) {
 	:is(.ui-nav-item, .mail-app .fld) { min-height: var(--control-h-touch); }
 }

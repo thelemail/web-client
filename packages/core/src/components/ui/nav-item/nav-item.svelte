@@ -4,11 +4,13 @@
 	import { MotionIcon } from '$core/components/ui/motion-icon';
 	import Icon from '$core/components/Icon.svelte';
 	import type { IconName } from '$core/icons/liaison';
-	import { hasMotion, type MotionIconName } from '$core/icons/motion';
+	import { hasMotion, type Gesture, type MotionIconName } from '$core/icons/motion';
 
 	let {
 		icon,
+		gesture,
 		label,
+		size = 'md',
 		active = false,
 		expanded,
 		count,
@@ -18,7 +20,9 @@
 		...rest
 	}: PassThrough<{
 		icon: MotionIconName | IconName;
+		gesture?: Gesture;
 		label: string;
+		size?: 'md' | 'lg';
 		active?: boolean;
 		expanded?: boolean;
 		count?: number;
@@ -28,7 +32,7 @@
 </script>
 
 {#snippet content()}
-	{#if hasMotion(icon)}<MotionIcon name={icon} active={active || expanded} />{:else}<Icon {icon} size={16} />{/if}
+	{#if gesture}<MotionIcon name={gesture} active={active || expanded} />{:else if hasMotion(icon)}<MotionIcon name={icon} active={active || expanded} />{:else}<Icon {icon} size={16} />{/if}
 	<span class="lbl">{label}</span>
 	{#if count}<Badge count tone={icon === 'inbox' ? 'brand' : 'neutral'} class="ct">{count}</Badge>{/if}
 {/snippet}
@@ -40,6 +44,7 @@
 		{href}
 		aria-current={active ? 'page' : undefined}
 		{onclick}
+		data-size={size}
 		{...rest}
 	>
 		{@render content()}
@@ -52,6 +57,7 @@
 		aria-current={active ? 'page' : undefined}
 		aria-expanded={expanded}
 		{onclick}
+		data-size={size}
 		{...rest}
 	>
 		{@render content()}

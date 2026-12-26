@@ -18,18 +18,29 @@ export type MotionIconName = keyof typeof timings;
 export function hasMotion(name: string): name is MotionIconName {
 	return Object.hasOwn(timings, name);
 }
-type Stroke = ReturnType<typeof line>;
+export interface Stroke {
+	d: string;
+	width: number;
+	ink: number;
+	opacity: number;
+	trace?: number;
+}
+
+export interface Gesture {
+	ms: number;
+	draw: (t: number) => Stroke[];
+}
 
 const limit = (x: number) => Math.min(1, Math.max(0, x));
-const ramp = (t: number, a = 0, b = 1) => {
+export const ramp = (t: number, a = 0, b = 1) => {
 	const x = limit((t - a) / (b - a));
 	return x * x * (3 - 2 * x);
 };
-const lift = (t: number, start: number, peak: number, end: number) => ramp(t, start, peak) - ramp(t, peak, end);
+export const lift = (t: number, start: number, peak: number, end: number) => ramp(t, start, peak) - ramp(t, peak, end);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const number = /-?(?:\d*\.)?\d+(?:e[+-]?\d+)?/gi;
-const round = (v: number) => Math.round(v * 10000) / 10000;
-function interpolate(a: string, b: string, t: number) {
+export const number = /-?(?:\d*\.)?\d+(?:e[+-]?\d+)?/gi;
+export const round = (v: number) => Math.round(v * 10000) / 10000;
+export function interpolate(a: string, b: string, t: number) {
 	if (t <= 0 || a === b) return a;
 	if (t >= 1) return b;
 	const nums = b.match(number) ?? [];
@@ -37,15 +48,15 @@ function interpolate(a: string, b: string, t: number) {
 	return a.replace(number, (v) => String(round(lerp(+v, +nums[index++], t))));
 }
 
-function line(d: string, width = 1.85, ink = 0, opacity = 1) {
+export function line(d: string, width = 1.85, ink = 0, opacity = 1): Stroke {
 	return { d, width, ink, opacity };
 }
-function disk(x: number, y: number, r: number, opacity = 1) {
+export function disk(x: number, y: number, r: number, opacity = 1) {
 	const d =
 		'M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 1 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 1 ' + -2 * r + ' 0Z';
 	return line(d, 0, 1, opacity);
 }
-const drawings: Record<MotionIconName, (t: number) => Stroke[]> = {
+export const drawings: Record<MotionIconName, (t: number) => Stroke[]> = {
 	inbox(t) {
 		const open = ramp(t, 0, 0.49),
 			rise = ramp(t, 0.42, 0.9),
@@ -337,21 +348,18 @@ const drawings: Record<MotionIconName, (t: number) => Stroke[]> = {
 		return [line('M4 ' + (12 - h) + 'L12 ' + (12 + h) + 'L20 ' + (12 - h), 1.8)];
 	}
 };
-function pose(name: MotionIconName, progress: number) {
-	if (!Object.hasOwn(timings, name)) throw new Error('Unknown Liaison icon: ' + name);
-	return drawings[name](limit(progress));
-}
 function blend(a: Stroke[], b: Stroke[], t: number) {
-	return a.map((p, i) =>
-		line(
-			interpolate(p.d, b[i].d, t),
-			lerp(p.width, b[i].width, t),
-			lerp(p.ink, b[i].ink, t),
-			lerp(p.opacity, b[i].opacity, t)
-		)
-	);
+	return a.map((p, i) => ({
+		d: interpolate(p.d, b[i].d, t),
+		width: lerp(p.width, b[i].width, t),
+		ink: lerp(p.ink, b[i].ink, t),
+		opacity: lerp(p.opacity, b[i].opacity, t),
+		trace: lerp(p.trace ?? 1, b[i].trace ?? 1, t)
+	}));
 }
-function attributes(p: Stroke) {
+const dash = ['pathLength', 'stroke-dasharray', 'stroke-dashoffset'];
+function attributes(p: Stroke): Record<string, string | number> {
+	const trace = p.trace ?? 1;
 	return {
 		d: p.d.replace(number, (v) => String(round(+v))),
 		fill: p.ink ? 'currentColor' : 'none',
@@ -361,7 +369,8 @@ function attributes(p: Stroke) {
 		'stroke-width': round(p.width),
 		'stroke-linecap': 'round',
 		'stroke-linejoin': 'round',
-		opacity: round(p.opacity)
+		opacity: round(p.opacity),
+		...(trace < 1 && { pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-dashoffset': round(1 - trace) })
 	};
 }
 function draw(svg: SVGSVGElement, paths: Stroke[]) {
@@ -370,13 +379,17 @@ function draw(svg: SVGSVGElement, paths: Stroke[]) {
 	while (svg.children.length > paths.length) svg.lastElementChild?.remove();
 	for (let i = 0; i < paths.length; i++) {
 		const node = svg.children[i] || svg.appendChild(document.createElementNS(ns, 'path'));
-		for (const [key, value] of Object.entries(attributes(paths[i]))) {
+		const next = attributes(paths[i]);
+		for (const key of dash) if (!(key in next)) node.removeAttribute(key);
+		for (const [key, value] of Object.entries(next)) {
 			if (node.getAttribute(key) !== String(value)) node.setAttribute(key, String(value));
 		}
 	}
 }
 
-export function bindIcon(svg: SVGSVGElement, name: MotionIconName, initial = false) {
+export function bindIcon(svg: SVGSVGElement, source: MotionIconName | Gesture, initial = false) {
+	const gesture = typeof source === 'string' ? { ms: timings[source], draw: drawings[source] } : source;
+	const pose = (t: number) => gesture.draw(limit(t));
 	const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 	let id = 0,
 		active = initial,
@@ -393,7 +406,7 @@ export function bindIcon(svg: SVGSVGElement, name: MotionIconName, initial = fal
 	};
 	function seek(t: number) {
 		stop();
-		render(pose(name, t));
+		render(pose(t));
 	}
 	function set(on: boolean, { instant = false, rate = 1, replay = false } = {}) {
 		if (on === active && !replay && !instant) return;
@@ -404,13 +417,13 @@ export function bindIcon(svg: SVGSVGElement, name: MotionIconName, initial = fal
 		if (instant || mq?.matches || !(rate > 0)) return seek(target);
 		const start = performance.now(),
 			from = current,
-			rest = pose(name, 0);
-		const duration = (on ? timings[name] : 150) / rate;
+			rest = pose(0);
+		const duration = (on ? gesture.ms : 150) / rate;
 		const tick = (now: number) => {
 			const t = limit((now - start) / duration);
 			if (!on) render(blend(from, rest, ramp(t)));
 			else {
-				const next = pose(name, t);
+				const next = pose(t);
 				render(wasMoving && t < 0.24 ? blend(from, next, ramp(t, 0, 0.24)) : next);
 			}
 			if (t < 1) id = requestAnimationFrame(tick);

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { type PassThrough } from '$core/utils.js';
-	import { bindIcon, type MotionIconName } from '$core/icons/motion';
+	import { bindIcon, type Gesture, type MotionIconName } from '$core/icons/motion';
 
-	type Pose = { name: MotionIconName; active: boolean; replay: number };
+	type Pose = { name: MotionIconName | Gesture; active: boolean; replay: number };
 
 	let { name, active = false, size = 16, replay = 0, class: className, ...rest }: PassThrough<{
-		name: MotionIconName;
+		name: MotionIconName | Gesture;
 		active?: boolean;
 		size?: number;
 		replay?: number;
