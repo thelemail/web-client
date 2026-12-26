@@ -354,7 +354,8 @@ a.chip {
 	margin: 0;
 	padding: 0;
 	border: 0;
-	border-radius: 50%;
+	border-radius: var(--radius-control);
+	corner-shape: var(--corner-control);
 	background: none;
 	color: inherit;
 	opacity: 0.7;

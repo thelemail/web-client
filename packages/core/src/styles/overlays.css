@@ -90,7 +90,8 @@
 	flex: 0 0 auto;
 	width: 36px;
 	height: 36px;
-	border-radius: 50%;
+	border-radius: var(--radius-control);
+	corner-shape: var(--corner-control);
 	background: var(--pine-100);
 	color: var(--pine-700);
 }

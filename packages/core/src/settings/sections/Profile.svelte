@@ -224,14 +224,14 @@
 		right: -6px;
 		width: 22px;
 		height: 22px;
-		border-radius: 50%;
+		border-radius: var(--radius-control);
 		background: var(--bg-raised);
 		border: 1px solid var(--border-strong);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
-		corner-shape: round;
+		corner-shape: var(--corner-control);
 	}
 	.pf-error {
 		color: var(--warning-700);
