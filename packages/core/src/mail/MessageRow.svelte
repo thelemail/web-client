@@ -346,7 +346,7 @@
 						onToggleStar(m.id);
 					}}
 				>
-					<Icon icon={m.starred ? 'starred-on' : 'starred'} size={13} />
+					<MotionIcon name="starred" active={m.starred} size={13} />
 				</button>
 			{/if}
 		</div>
