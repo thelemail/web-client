@@ -14,6 +14,6 @@
 	bind:ref
 	bind:value
 	data-slot="radio-group"
-	class={cn("grid gap-3 w-full", className)}
+	class={cn("ui-radio-group", className)}
 	{...restProps}
 />

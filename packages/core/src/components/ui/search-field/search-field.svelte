@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from "svelte/elements";
 	import Icon from "$core/components/Icon.svelte";
-	import { faMagnifyingGlass } from "@fortawesome/pro-regular-svg-icons";
+	import { Input } from "$core/components/ui/input";
 	import { cn, type WithElementRef } from "$core/utils.js";
 
 	let {
@@ -11,19 +11,19 @@
 		shortcut,
 		class: className,
 		...restProps
-	}: WithElementRef<Omit<HTMLInputAttributes, "type" | "size">> & {
+	}: WithElementRef<Omit<HTMLInputAttributes, "type" | "size" | "files">, HTMLInputElement> & {
 		size?: "sm" | "md" | "lg";
 		shortcut?: string;
 	} = $props();
 </script>
 
 <label class={cn("search-field", className)} data-slot="search-field">
-	<Icon icon={faMagnifyingGlass} size={15} />
-	<input
-		bind:this={ref}
+	<Icon icon="search" size={15} />
+	<Input
+		bind:ref
 		bind:value
 		type="search"
-		class={cn("field-input", size === "sm" && "field-sm", size === "lg" && "field-lg")}
+		density={size}
 		{...restProps}
 	/>
 	{#if shortcut}<kbd aria-hidden="true">{shortcut}</kbd>{/if}
