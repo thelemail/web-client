@@ -713,31 +713,6 @@
 	box-shadow: none;
 }
 .cal-app .ev.k-prop .ev-w { color: var(--brass-600); opacity: 1; }
-.cal-app .ev-buf {
-	position: absolute;
-	top: var(--top);
-	height: var(--h);
-	left: 2px;
-	right: 3px;
-	z-index: 1;
-	border-radius: 5px;
-	background: repeating-linear-gradient(
-		135deg,
-		color-mix(in oklch, var(--fg-faint) 12%, transparent) 0 3px,
-		transparent 3px 7px
-	);
-	border: 1px dashed color-mix(in oklch, var(--fg-faint) 45%, transparent);
-	font-family: var(--font-mono);
-	font-size: 9px;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--fg-faint);
-	display: flex;
-	align-items: center;
-	padding: 0 6px;
-	overflow: hidden;
-	pointer-events: none;
-}
 
 .cal-app .adev {
 	grid-row: var(--row);
