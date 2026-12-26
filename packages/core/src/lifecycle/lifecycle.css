@@ -115,7 +115,7 @@
 }
 .lc-node .dt {
 	margin-top: 16px;
-	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
 	font-size: 12.5px;
 	font-weight: 500;
 	color: var(--fg-strong);
@@ -188,6 +188,8 @@
 }
 
 .lc-gate {
+	--logo-mark: var(--fg-on-pine);
+	--logo-type: var(--fg-on-pine);
 	position: fixed;
 	inset: 0;
 	z-index: 1;
@@ -364,7 +366,6 @@
 	margin-top: 24px;
 	padding-top: 20px;
 	border-top: 1px solid rgba(255, 255, 255, 0.1);
-	font-family: var(--font-mono);
 	font-size: 11.5px;
 	color: color-mix(in oklab, var(--fg-on-pine) 72%, transparent);
 	line-height: 1.7;
@@ -639,7 +640,7 @@
 	background: var(--warning-500);
 }
 .lc-impact-head.sev-warn .d {
-	background: var(--brass-500);
+	background: var(--warning-500);
 }
 .lc-impact li {
 	padding: 12px 0;

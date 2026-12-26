@@ -3,7 +3,7 @@
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import Wordmark from '$core/components/Wordmark.svelte';
+	import Logo from '$core/components/Logo.svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import { lifecycle } from './lifecycle.svelte';
@@ -57,7 +57,7 @@
 {#snippet mono(text: string)}<span class="mono">{text}</span>{/snippet}
 
 <div class="lc-gate on-inverse">
-	<div class="lc-gate-top"><Wordmark size="large" /></div>
+	<div class="lc-gate-top"><Logo /></div>
 	<div class="lc-gate-body">
 		<div class="lc-gate-card">
 			<div class="lc-gate-seal"><Icon icon="secure" size={26} /></div>

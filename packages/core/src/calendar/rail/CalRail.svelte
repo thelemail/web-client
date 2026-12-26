@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Wordmark from '$core/components/Wordmark.svelte';
+	import Logo from '$core/components/Logo.svelte';
 	import { page } from '$app/state';
 	import { m } from '$paraglide/messages.js';
 	import CalendarGroup from './CalendarGroup.svelte';
@@ -13,7 +13,7 @@
 
 <div class="rail">
 	<a class="brand" href="/u/{slot}/mail/inbox">
-		<Wordmark />
+		<Logo />
 		<span class="wm-sub">{m.cal_rail_subtitle()}</span>
 	</a>
 
