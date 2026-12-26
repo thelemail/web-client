@@ -1,21 +1,27 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import Icon from '$core/components/Icon.svelte';
-	import { faArrowRight } from '@fortawesome/pro-regular-svg-icons';
+	import { Button } from '$core/components/ui/button';
 	import Avatar from '$core/components/Avatar.svelte';
 	import { initialsFor } from '$core/mail/initials';
 	import { auth } from '$core/stores/session.svelte';
 	import { accounts } from '$core/stores/accounts.svelte';
 	import Rich from '$core/i18n/Rich.svelte';
+	import { currentStage } from './stage.svelte';
 	import { m } from '$paraglide/messages.js';
 
-	const known = $derived(
+	const stage = currentStage();
+	const present = $derived(
 		accounts.list.filter(
 			(a) =>
 				(auth.vaultUnlockedFor(a.accountId) || auth.hasPersistentFor(a.accountId)) &&
 				!auth.sessionLost(a.accountId)
 		)
 	);
+	let known = $state.raw<typeof present>([]);
+	$effect.pre(() => {
+		if (!stage?.signingIn) known = present;
+	});
 	const single = $derived(
 		known.length === 1
 			? [...known].sort((a, b) => b.lastActiveAt - a.lastActiveAt)[0]
@@ -41,10 +47,10 @@
 			<span class="si-tx" title={single.email}
 				><Rich text={m.auth_signed_in_as({ email: single.email })} tags={{ b: strong }} /></span
 			>
-			<a class="si-go" href="/">{m.auth_signed_in_open_mailbox()}<Icon icon={faArrowRight} size={15} /></a>
+			<Button variant="link" href="/">{m.auth_signed_in_open_mailbox()}<Icon icon="arrow-right" size={15} /></Button>
 		{:else}
 			<span class="si-tx">{m.auth_signed_in_count({ count: known.length })}</span>
-			<a class="si-go" href="/">{m.auth_signed_in_choose_account()}<Icon icon={faArrowRight} size={15} /></a>
+			<Button variant="link" href="/">{m.auth_signed_in_choose_account()}<Icon icon="arrow-right" size={15} /></Button>
 		{/if}
 	</div>
 {/if}

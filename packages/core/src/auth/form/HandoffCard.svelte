@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { Button } from '$core/components/ui/button';
 	import { onDestroy } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import { faLock } from '@fortawesome/pro-regular-svg-icons';
+	import AuthStep from '$core/auth/AuthStep.svelte';
 	import Rich from '$core/i18n/Rich.svelte';
 	import Status from './Status.svelte';
 	import { m } from '$paraglide/messages.js';
@@ -33,21 +34,22 @@
 
 {#snippet host(t: string)}<b class="mono">{t}</b>{/snippet}
 
-<div class="card-surface" aria-live="polite" aria-busy="true">
+{#snippet sentence()}<Rich text={lede} tags={{ b: host }} />{/snippet}
+{#snippet end(name: string, safe: boolean)}
+	<span class="af-host">{#if safe}<Icon icon="secure" size={13} />{/if}{name}</span>
+{/snippet}
+
+<AuthStep {title} lede={sentence}>
 	<div class="af-route" aria-hidden="true">
-		<span class="af-host" class:secure={secure === 'from'}>{#if secure === 'from'}<Icon icon={faLock} size={12} />{/if}{from}</span>
-		<span class="af-track"><i></i></span>
-		<span class="af-host" class:secure={secure === 'to'}>{#if secure === 'to'}<Icon icon={faLock} size={12} />{/if}{to}</span>
+		{@render end(from, secure === 'from')}<Icon icon="arrow-right" size={15} />{@render end(to, secure === 'to')}
 	</div>
-	<div class="card-head">
-		<h1>{title}</h1>
-		<p><Rich text={lede} tags={{ b: host }} /></p>
+	<div aria-live="polite" aria-busy="true">
+		<Status tone="busy" reserve={status !== undefined && 'tall'}>{status ?? m.handoff_redirecting()}</Status>
 	</div>
-	<Status tone="busy" reserve={status !== undefined}>{status ?? m.handoff_redirecting()}</Status>
 	{#if slow && retry}
-		<p class="af-row">
+		<p class="af-row start">
 			<span>{m.handoff_slow()}</span>
-			<button type="button" class="af-link" onclick={retry}>{m.handoff_retry()}</button>
+			<Button variant="link" onclick={retry}>{m.handoff_retry()}</Button>
 		</p>
 	{/if}
-</div>
+</AuthStep>

@@ -1,7 +1,11 @@
 <script lang="ts">
+	import { Progress } from '$core/components/ui/progress';
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import AuthShell from '$core/auth/AuthShell.svelte';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import { advance } from '$core/auth/advance';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
 	import { productHost } from '$core/products';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -38,18 +42,18 @@
 		stopTicker();
 		window.close();
 		setTimeout(() => {
-			if (!window.closed) phase = 'stayed';
+			if (!window.closed) advance(() => (phase = 'stayed'));
 		}, 300);
 	}
 
 	function stay() {
 		stopTicker();
-		phase = 'stayed';
+		advance(() => (phase = 'stayed'));
 	}
 
 	function countDown() {
 		left = CLOSE_AFTER;
-		phase = 'counting';
+		advance(() => (phase = 'counting'));
 		ticker = setInterval(() => {
 			left -= 1;
 			if (left <= 0) closeTab();
@@ -88,39 +92,32 @@
 {#snippet account(_: string)}<span class="mono">{address}</span>{/snippet}
 {#snippet count(_: string)}<span class="tabnum">{left}</span>{/snippet}
 
+{#snippet doneLede()}
+	<Rich text={address ? m.handoff_tab_done_sentence() : m.handoff_tab_done_plain()} tags={{ account, count }} />
+{/snippet}
+{#snippet stayedLede()}
+	{#if address}<Rich text={m.handoff_tab_stayed_sentence()} tags={{ account }} />{:else}{m.handoff_tab_stayed_plain()}{/if}
+{/snippet}
+
 <AuthShell strip={false}>
-	<div class="card" aria-live="polite">
-		{#if error}
-			<div class="card-surface">
-				<div class="card-head">
-					<h1>{m.handoff_title()}</h1>
-					<p>{error}</p>
-				</div>
-				<Button variant="primary" size="lg" block href="/">{m.handoff_restart()}</Button>
-			</div>
-		{:else if phase === 'counting'}
-			<div class="card-surface">
-				<div class="card-head">
-					<h1>{m.handoff_tab_done_title()}</h1>
-					<p><Rich text={address ? m.handoff_tab_done_sentence() : m.handoff_tab_done_plain()} tags={{ account, count }} /></p>
-				</div>
-				<div class="af-bar" aria-hidden="true"><i style:width="{((CLOSE_AFTER - left + 1) / CLOSE_AFTER) * 100}%"></i></div>
-				<p class="af-fine center">{m.handoff_tab_closes()}</p>
-				<Button variant="primary" size="lg" block onclick={closeTab}>{m.handoff_tab_go_now()}</Button>
-				<p class="af-row"><button type="button" class="af-link muted" onclick={stay}>{m.handoff_tab_stay()}</button></p>
-			</div>
-		{:else if phase === 'stayed'}
-			<div class="card-surface">
-				<div class="card-head">
-					<h1>{m.handoff_tab_done_title()}</h1>
-					<p>{#if address}<Rich text={m.handoff_tab_stayed_sentence()} tags={{ account }} />{:else}{m.handoff_tab_stayed_plain()}{/if}</p>
-				</div>
-				<Button variant="neutral" size="lg" block onclick={closeTab}>{m.handoff_tab_close()}</Button>
-			</div>
-		{:else}
-			<HandoffCard title={m.handoff_finish_title()} lede={m.handoff_finish_lede()} from={productHost('auth')} to={location.host} secure="from" />
-		{/if}
-	</div>
+	{#if error}
+		<AuthStep title={m.handoff_title()} lede={error} gate="closed" alert>
+			<AuthPrimary href="/">{m.handoff_restart()}</AuthPrimary>
+		</AuthStep>
+	{:else if phase === 'counting'}
+		<AuthStep title={m.handoff_tab_done_title()} lede={doneLede}>
+			<Progress aria-hidden="true" value={CLOSE_AFTER - left + 1} max={CLOSE_AFTER} />
+			<p class="af-fine">{m.handoff_tab_closes()}</p>
+			<AuthPrimary onclick={closeTab}>{m.handoff_tab_go_now()}</AuthPrimary>
+			<p class="af-row"><Button variant="linkMuted" onclick={stay}>{m.handoff_tab_stay()}</Button></p>
+		</AuthStep>
+	{:else if phase === 'stayed'}
+		<AuthStep title={m.handoff_tab_done_title()} lede={stayedLede}>
+			<AuthPrimary variant="neutral" onclick={closeTab}>{m.handoff_tab_close()}</AuthPrimary>
+		</AuthStep>
+	{:else}
+		<HandoffCard title={m.handoff_finish_title()} lede={m.handoff_finish_lede()} from={productHost('auth')} to={location.host} secure="from" />
+	{/if}
 </AuthShell>
 
 <style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { onMount } from 'svelte';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
@@ -132,9 +133,8 @@
 	<div class="dialog-field reauth-field">
 		<label class="dialog-label" for="reauth-password">{m.settings_ceremony_twofa_password()}</label>
 		<!-- svelte-ignore a11y_autofocus -->
-		<input
+		<Input
 			id="reauth-password"
-			class="field-input"
 			type="password"
 			autocomplete="current-password"
 			autofocus
@@ -153,9 +153,9 @@
 					? m.settings_ceremony_twofa_authenticator_code()
 					: m.settings_ceremony_twofa_backup_code()}
 			</label>
-			<input
+			<Input
 				id="reauth-code"
-				class="field-input dialog-mono"
+				class="dialog-mono"
 				maxlength={mode === 'totp' ? 6 : BACKUP_CODE_MAX_LENGTH}
 				inputmode={mode === 'totp' ? 'numeric' : 'text'}
 				autocomplete={mode === 'totp' ? 'one-time-code' : 'off'}

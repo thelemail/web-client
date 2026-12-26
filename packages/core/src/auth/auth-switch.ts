@@ -19,6 +19,9 @@ function carry(url: PageUrl, path: string): string {
 }
 
 export function authSwitch(url: PageUrl): AuthSwitch | null {
+	if (url.pathname.startsWith('/invite/')) {
+		return { lead: m.auth_switch_have_lead(), label: m.auth_switch_sign_in(), href: '/login' };
+	}
 	switch (url.pathname) {
 		case '/login':
 			return { lead: m.auth_switch_new_lead(), label: m.auth_switch_create(), href: carry(url, '/register') };

@@ -3,7 +3,8 @@
 	import { goto } from '$app/navigation';
 	import AuthShell from '$core/auth/AuthShell.svelte';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
-	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
 	import { signInAtAuth, unlockAtAuth } from '$core/custody/unlock';
 	import { localForkPath } from '$core/fork';
 	import { appOrigin, productHost } from '$core/products';
@@ -44,24 +45,18 @@
 </script>
 
 <AuthShell>
-	<div class="card" aria-live="polite">
-		{#if error}
-			<div class="card-surface">
-				<div class="card-head">
-					<h1>{m.handoff_title()}</h1>
-					<p>{error}</p>
-				</div>
-				<Button variant="primary" size="lg" block href={appOrigin()}>{m.cal_fork_back()}</Button>
-			</div>
-		{:else}
-			<HandoffCard
-				title={registering ? m.handoff_to_auth_register_title() : m.handoff_start_title()}
-				lede={registering
-					? m.handoff_to_auth_register_lede({ host: productHost('auth') })
-					: m.handoff_start_lede({ host: productHost('auth') })}
-				to={productHost('auth')}
-				retry={() => location.assign(appOrigin())}
-			/>
-		{/if}
-	</div>
+	{#if error}
+		<AuthStep title={m.handoff_title()} lede={error} gate="closed" alert>
+			<AuthPrimary href={appOrigin()}>{m.cal_fork_back()}</AuthPrimary>
+		</AuthStep>
+	{:else}
+		<HandoffCard
+			title={registering ? m.handoff_to_auth_register_title() : m.handoff_start_title()}
+			lede={registering
+				? m.handoff_to_auth_register_lede({ host: productHost('auth') })
+				: m.handoff_start_lede({ host: productHost('auth') })}
+			to={productHost('auth')}
+			retry={() => location.assign(appOrigin())}
+		/>
+	{/if}
 </AuthShell>
