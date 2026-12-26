@@ -68,16 +68,19 @@ export class ReaderSession {
 		const message = this.#options.message();
 		return message?.id === this.id ? message : null;
 	});
-	readonly #rootId = $derived(this.#message?.threadRootId ?? this.id);
+	readonly #rootId = $derived.by(() => this.#message?.threadRootId ?? this.id);
 
 	readonly body = $derived(this.#body.status === 'ready' ? this.#body : null);
 	readonly failure = $derived(this.#body.status === 'failed' ? this.#body.reason : null);
 	readonly thread = $derived(this.#thread.status === 'ready' ? this.#thread : null);
 	readonly conversation = $derived(this.thread && this.thread.entries.length > 1 ? this.thread : null);
-	readonly threadCount = $derived(this.thread?.entries.length ?? mailbox.threadSize(this.id));
+	readonly threadCount = $derived.by(
+		() => this.thread?.entries.length ?? mailbox.threadSize(this.id)
+	);
 
-	readonly #threaded = $derived(
-		!!this.conversation ||
+	readonly #threaded = $derived.by(
+		() =>
+			!!this.conversation ||
 			Math.max(this.#message?.thread?.length ?? 0, mailbox.threadSize(this.id)) > 1
 	);
 	readonly threadPending = $derived(this.#threaded && this.#thread.status === 'loading');

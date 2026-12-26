@@ -2,7 +2,6 @@
 	import { Badge } from '$core/components/ui/badge';
 	import { m as msg } from '$paraglide/messages.js';
 	import { openCalendar as openCalendarProduct } from '$core/handoff';
-	import type { MessagePreviewRecipient } from './preview';
 	import { productLaunched } from '$core/products';
 	import Icon from '$core/components/Icon.svelte';
 	import {
@@ -34,7 +33,6 @@
 	} from '@fortawesome/pro-regular-svg-icons';
 	import { MotionIcon } from '$core/components/ui/motion-icon';
 	import { Toggle } from '$core/components/ui/toggle';
-	import { platform } from '$platform';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { EmptyState } from '$core/components/ui/empty-state';
 	import { Button } from '$core/components/ui/button';
@@ -50,8 +48,6 @@
 	import { fade } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import LoadState from '$core/components/LoadState.svelte';
-	import { delayed } from '$core/async/delayed.svelte';
-	import { SvelteSet } from 'svelte/reactivity';
 	import OriginalHeadersDialog from './OriginalHeadersDialog.svelte';
 	import ReportDialog from './ReportDialog.svelte';
 	import BlockSenderDialog from './BlockSenderDialog.svelte';
@@ -63,20 +59,16 @@
 	import { page } from '$app/state';
 	import { tick, untrack } from 'svelte';
 	import { replyWorkspace } from '$core/stores/replyWorkspace.svelte';
-	import { DecryptionError } from '$core/mail/decrypt';
 	import { auth } from '$core/stores/auth.svelte';
 	import { drafts } from '$core/stores/drafts.svelte';
 	import { composeStore } from '$core/stores/compose.svelte';
 	import { getMessage } from '$core/api/messages';
-	import { initialChips, type AttachmentChip } from '$core/mail/attachments';
 	import AttachmentList from '$core/mail/AttachmentList.svelte';
-	import { hydrateThread, type HydratedThread } from './hydrateThread';
-	import { focusIdOf, initialOpenIds } from './threadFold';
 	import { canTakeFocus } from './readerFocus';
 	import TrustMark from './TrustMark.svelte';
 	import { acceptSenderKeyChange } from './senderVerify';
-	import { loadMessageBody } from './bodySource';
-	import type { RenderResult, CalendarEvent } from '$core/mail/render';
+	import type { CalendarEvent } from '$core/mail/render';
+	import { ReaderSession } from './readerSession.svelte';
 	import {
 		plainSubject,
 		formatWhenLong,
@@ -239,7 +231,6 @@
 			unsubTarget = null;
 			replyMode = null;
 			restoredReplyFor = null;
-			letterShownFor = null;
 		}
 	});
 
@@ -274,58 +265,13 @@
 		return () => clearTimeout(handle);
 	});
 
-	type BodyState =
-		| { id: string; status: 'loading' }
-		| { id: string; status: 'ready'; render: RenderResult; attachments: AttachmentChip[] }
-		| { id: string; status: 'error'; reason: 'load' | 'decrypt'; attempt: number };
+	const session = $derived(
+		openedId ? new ReaderSession(openedId, { message: () => m, onMarkRead: (id) => onMarkRead?.(id) }) : null
+	);
+	$effect(() => session?.start());
 
-	const BODY_MAX_ATTEMPTS = 3;
-	const BODY_RETRY_BASE_MS = 800;
-
-	let bodyState = $state<BodyState | null>(null);
-	let bodyRetryTick = $state(0);
-	let bodyAttempts = 0;
-	let bodyStage = $state<'fetching' | 'retrying' | 'decrypting'>('fetching');
-	let letterShownFor = $state<string | null>(null);
-	const openedMessageId = $derived(m?.id ?? null);
-
-	type ThreadMeta = {
-		id: string;
-		entries: ThreadEntry[];
-		focusId?: string;
-		initialOpen: string[];
-		session: HydratedThread;
-		requested: Set<string>;
-		rsvpStatus?: Message['rsvpStatus'];
-		rsvpEventUid?: string;
-		externalMessageId?: string;
-		references?: string[];
-		deliveredTo?: string;
-		recipients?: MessagePreviewRecipient[];
-	};
-	let threadMeta = $state.raw<ThreadMeta | null>(null);
-	let threadFailedFor = $state<string | null>(null);
-	let threadRefreshTick = $state(0);
-	let threadSeenTick = 0;
-
-	const currentThreadRootId = $derived(m?.threadRootId ?? m?.id ?? null);
-	const seenThreadTicks = new Map<string, number>();
-	const THREAD_REFRESH_SETTLE_MS = 250;
-
-	$effect(() => {
-		const rootId = currentThreadRootId;
-		if (!rootId) return;
-		const tick = mailbox.threadTick(rootId);
-		const seen = seenThreadTicks.get(rootId);
-		if (seen === undefined) {
-			seenThreadTicks.set(rootId, tick);
-			return;
-		}
-		if (seen === tick) return;
-		seenThreadTicks.set(rootId, tick);
-		const timer = setTimeout(() => (threadRefreshTick += 1), THREAD_REFRESH_SETTLE_MS);
-		return () => clearTimeout(timer);
-	});
+	const phase = $derived(session?.phase ?? 'opening');
+	const body = $derived(session?.body ?? null);
 
 	let replyMode = $state<ReplyMode | null>(null);
 	const replyButtons = $derived<ReplyMode[]>(
@@ -400,42 +346,35 @@
 		};
 	}
 
-	const readerTrust = $derived(
-		threadMeta && m && threadMeta.id === m.id
-			? threadMeta.entries.find((e) => e.id === m.id)?.trust
-			: undefined
-	);
-
 	async function confirmKeyChange(address: string) {
 		const accountId = auth.accountId;
 		if (!accountId) return;
 		await acceptSenderKeyChange(accountId, address);
-		threadRefreshTick += 1;
+		session?.refresh();
 	}
 
 	const enriched = $derived.by<Message | null>(() => {
 		if (!m) return null;
-		const meta = threadMeta;
-		if (!meta || meta.id !== m.id) return m;
+		const thread = session?.thread;
+		if (!thread) return m;
+		const { entries, source } = thread;
 		return {
 			...m,
-			thread: meta.entries && meta.entries.length > 1 ? meta.entries : m.thread,
-			threadCount: meta.entries?.length ?? m.threadCount,
-			rsvpStatus: meta.rsvpStatus ?? m.rsvpStatus,
-			rsvpEventUid: meta.rsvpEventUid ?? m.rsvpEventUid,
-			externalMessageId: meta.externalMessageId ?? m.externalMessageId,
-			references: meta.references ?? m.references,
-			deliveredTo: meta.deliveredTo ?? m.deliveredTo,
-			recipients: meta.recipients ?? m.recipients
+			thread: entries.length > 1 ? entries : m.thread,
+			threadCount: entries.length,
+			rsvpStatus: source.rsvpStatus ?? m.rsvpStatus,
+			rsvpEventUid: source.rsvpEventUid ?? m.rsvpEventUid,
+			externalMessageId: source.externalMessageId ?? m.externalMessageId,
+			references: source.references ?? m.references,
+			deliveredTo: thread.deliveredTo ?? m.deliveredTo,
+			recipients: thread.recipients ?? m.recipients
 		};
 	});
 
 	const conversationLabels = $derived.by(() => {
 		if (!m) return [];
 		const entries =
-			threadMeta?.id === m.id
-				? threadMeta.entries.filter((e) => e.id && e.folder !== 'trash' && e.folder !== 'spam')
-				: [];
+			session?.thread?.entries.filter((e) => e.id && e.folder !== 'trash' && e.folder !== 'spam') ?? [];
 		let counts: Record<string, number> = {};
 		let total = 1;
 		if (entries.length > 0) {
@@ -470,183 +409,12 @@
 		return t[t.length - 1];
 	});
 
-	$effect(() => {
-		const current = m;
-		const tick = threadRefreshTick;
-		if (!current) {
-			threadMeta = null;
-			threadSeenTick = tick;
-			return;
-		}
-		if (threadMeta?.id === current.id && threadSeenTick === tick) return;
-		threadSeenTick = tick;
-		const previous = untrack(() => threadMeta);
-		const kept = new Map(
-			previous?.id === current.id
-				? previous.entries.filter((e) => e.loaded && e.id).map((e) => [e.id!, e] as const)
-				: []
-		);
-		void (async () => {
-			try {
-				const session = await hydrateThread(current.id);
-				if (untrack(() => m)?.id !== current.id) return;
-				if (!session) {
-					threadMeta = null;
-					threadFailedFor = current.id;
-					return;
-				}
-				const focusId = focusIdOf(session.entries, current.id);
-				const initialOpen = initialOpenIds(session.entries, focusId);
-				const loaded = new Map(kept);
-				if (kept.size === 0) {
-					const full = await Promise.all(initialOpen.map((id) => session.load(id)));
-					if (untrack(() => m)?.id !== current.id) return;
-					for (const e of full) if (e?.id) loaded.set(e.id, e);
-				}
-				const entries = session.entries.map((e) => (e.id && loaded.get(e.id)) || e);
-				const seedEntry = entries.find((e) => e.id === current.id) ?? entries[entries.length - 1];
-				threadMeta = {
-					id: current.id,
-					entries,
-					focusId,
-					initialOpen,
-					session,
-					requested: new Set(kept.size === 0 ? initialOpen : []),
-					rsvpStatus: session.rsvpStatus,
-					rsvpEventUid: session.rsvpEventUid,
-					externalMessageId: session.externalMessageId,
-					references: session.references,
-					deliveredTo: seedEntry?.deliveredTo,
-					recipients: seedEntry?.recipients
-				};
-				threadFailedFor = null;
-				for (const id of kept.keys()) loadEntry(id);
-				mailbox.noteThreadSize(current.threadRootId ?? current.id, entries.length);
-				cascadeMarkRead(entries);
-			} catch (err) {
-				console.warn('Thread hydration failed', err);
-				if (untrack(() => m)?.id === current.id) threadFailedFor = current.id;
-			}
-		})();
-	});
+	const quotedSrcDoc = $derived(body?.render.quoted?.srcDoc ?? null);
 
-	const entryFailed = new SvelteSet<string>();
-
-	function loadEntry(id: string) {
-		const meta = threadMeta;
-		if (!meta || meta.requested.has(id)) return;
-		meta.requested.add(id);
-		entryFailed.delete(id);
-		void meta.session.load(id).then((full) => {
-			const now = threadMeta;
-			if (!now || now.session !== meta.session) return;
-			if (!full) {
-				meta.requested.delete(id);
-				entryFailed.add(id);
-				return;
-			}
-			threadMeta = { ...now, entries: now.entries.map((e) => (e.id === id ? full : e)) };
-		});
-	}
-
-	function retryThread() {
-		threadFailedFor = null;
-		threadRefreshTick += 1;
-	}
-
-	function retryBody() {
-		bodyAttempts = 0;
-		bodyRetryTick += 1;
-		if (threadFailedFor === m?.id) retryThread();
-	}
-
-	function cascadeMarkRead(entries: NonNullable<Message['thread']>) {
-		const delay = accountSettings.markReadDelayMs;
-		if (delay === null) return;
-		const seedId = m?.id;
-		for (const e of entries) {
-			if (!e.id || e.id === seedId) continue;
-			if (e.me) continue;
-			const row = mailbox.findMessage(e.id);
-			if (!row?.unread) continue;
-			const entryId = e.id;
-			setTimeout(() => {
-				const latest = mailbox.findMessage(entryId);
-				if (latest?.unread) onMarkRead?.(entryId);
-			}, delay);
-		}
-	}
-
-	$effect(() => {
-		const current = m;
-		void bodyRetryTick;
-		if (!current) {
-			bodyState = null;
-			bodyAttempts = 0;
-			return;
-		}
-		const previous = untrack(() => bodyState);
-		if (previous?.id === current.id && previous.status !== 'error') {
-			return;
-		}
-		const attempt = previous?.id === current.id ? bodyAttempts + 1 : 1;
-		bodyAttempts = attempt;
-		bodyState = { id: current.id, status: 'loading' };
-		bodyStage = attempt > 1 ? 'retrying' : 'fetching';
-		let fetched = false;
-		void (async () => {
-			try {
-				const stripTracking = accountSettings.privacy.stripTrackingParams;
-				const accountId = auth.accountId;
-				if (!accountId) throw new DecryptionError('locked');
-				const { detail, render } = await loadMessageBody(accountId, current.id, {
-					stripTracking,
-					onFetched: () => {
-						fetched = true;
-						if (bodyState?.id === current.id) bodyStage = 'decrypting';
-					}
-				});
-				const chips = initialChips(detail.attachments ?? []);
-				if (bodyState?.id !== current.id) return;
-				bodyState = { id: current.id, status: 'ready', render, attachments: chips };
-			} catch (err) {
-				platform.reportError?.('body', err);
-				if (bodyState?.id !== current.id) return;
-				const reason = fetched || err instanceof DecryptionError ? 'decrypt' : 'load';
-				bodyState = { id: current.id, status: 'error', reason, attempt };
-				if (attempt < BODY_MAX_ATTEMPTS) {
-					bodyStage = 'retrying';
-					setTimeout(
-						() => {
-							if (untrack(() => bodyState)?.id !== current.id) return;
-							bodyRetryTick += 1;
-							if (threadFailedFor === current.id) retryThread();
-						},
-						BODY_RETRY_BASE_MS * 2 ** (attempt - 1)
-					);
-				}
-			}
-		})();
-	});
-
-	const bodySrcDoc = $derived(bodyState?.status === 'ready' ? bodyState.render.srcDoc : '');
-	const bodyError = $derived(
-		bodyState?.status === 'error' && bodyState.reason === 'load'
-			? msg.mail_reader_load_failed()
-			: msg.mail_reader_unreadable()
-	);
-
-	const quotedSrcDoc = $derived(
-		bodyState?.status === 'ready' ? bodyState.render.quoted?.srcDoc ?? null : null
-	);
-	const isForwarded = $derived(
-		bodyState?.status === 'ready' ? bodyState.render.forwarded === true : false
-	);
 	async function sendToCalendar(kind: 'event' | 'task') {
 		if (!m) return;
 		const entry = await import('$core/calendar/entry');
-		const snippet =
-			bodyState?.status === 'ready' ? (bodyState.render.contentText ?? '').slice(0, 2000) : '';
+		const snippet = (body?.render.contentText ?? '').slice(0, 2000);
 		entry.stashFromMail({
 			kind,
 			title: m.subj,
@@ -658,49 +426,17 @@
 		await openCalendarProduct(auth.accountId, Number(page.params.slot ?? '0'));
 	}
 
-	const calendarEvents = $derived<CalendarEvent[]>(
-		bodyState?.status === 'ready' ? bodyState.render.calendarEvents : []
-	);
-	const attachmentChips = $derived<AttachmentChip[]>(
-		bodyState?.status === 'ready' ? bodyState.attachments : []
-	);
-	const isThreadView = $derived(
-		Math.max(enriched?.thread?.length ?? 0, m ? mailbox.threadSize(m.id) : 0) > 1
-	);
-	const threadCount = $derived(
-		!m ? 0 : threadMeta?.id === m.id ? threadMeta.entries.length : mailbox.threadSize(m.id)
-	);
-	const threadPending = $derived(
-		!!m && isThreadView && threadMeta?.id !== m.id && threadFailedFor !== m.id
-	);
-	const bodyFailed = $derived(
-		!!m && bodyState?.id === m.id && bodyState.status === 'error' && bodyState.attempt >= BODY_MAX_ATTEMPTS
-	);
-	const bodyPending = $derived(
-		!!m && !bodyFailed && (!bodyState || bodyState.id !== m.id || bodyState.status !== 'ready')
-	);
-	const trustPending = $derived(
-		m?.direction === 'received' &&
-			!bodyFailed &&
-			(bodyPending || (threadMeta?.id !== m.id && threadFailedFor !== m.id))
-	);
-	const threadFailed = $derived(!!m && isThreadView && threadFailedFor === m.id);
-	const letterReady = $derived(
-		!!m &&
-			!threadPending &&
-			(letterShownFor === m.id || (threadMeta?.id === m.id && threadMeta.entries.length > 1))
-	);
-	const letterWait = delayed(() => !!m && !bodyFailed && !letterReady, { key: () => m?.id ?? null });
-	const phase = $derived.by<'opening' | 'waiting' | 'ready' | 'failed'>(() => {
-		if (bodyFailed) return 'failed';
-		if (letterReady) return 'ready';
-		return letterWait.visible ? 'waiting' : 'opening';
-	});
-	const trustWait = delayed(() => trustPending, { key: () => m?.id ?? null });
 	const waitLabel = $derived.by(() => {
-		if (!bodyPending) return msg.mail_reader_checking_sender();
-		if (bodyStage === 'decrypting') return msg.mail_reader_decrypting();
-		return bodyStage === 'retrying' ? msg.mail_reader_retrying() : msg.mail_reader_fetching();
+		switch (session?.step) {
+			case 'fetching':
+				return msg.mail_reader_fetching();
+			case 'retrying':
+				return msg.mail_reader_retrying();
+			case 'decrypting':
+				return msg.mail_reader_decrypting();
+			default:
+				return msg.mail_reader_checking_sender();
+		}
 	});
 	const verdictSwap = $derived(prefersReducedMotion.current ? { duration: 0 } : { duration: 160, delay: 100 });
 
@@ -719,7 +455,7 @@
 	}
 	let showQuoted = $state(false);
 	$effect(() => {
-		void openedMessageId;
+		void openedId;
 		showQuoted = false;
 	});
 </script>
@@ -916,8 +652,8 @@
 				<div class="reader-h">
 					<h1 bind:this={headingEl} tabindex="-1">
 						{plainSubject(m.subj)}
-						{#if threadCount > 1}
-							<Badge class="thr-pill">{msg.mail_thread_pill({ count: threadCount })}</Badge>
+						{#if session && session.threadCount > 1}
+							<Badge class="thr-pill">{msg.mail_thread_pill({ count: session.threadCount })}</Badge>
 						{/if}
 						{#if caps.showStar}
 							<Toggle
@@ -975,31 +711,31 @@
 					</div>
 				{/if}
 
-				{#if threadMeta?.id === m.id && threadMeta.entries.length > 1}
+				{#if session?.conversation}
 					<Thread
-						entries={threadMeta.entries}
-						focusId={threadMeta.focusId}
-						initialOpen={threadMeta.initialOpen}
+						entries={session.conversation.entries}
+						focusId={session.conversation.focusId}
+						initialOpen={session.conversation.initialOpen}
 						baseFolder={m.folder}
 						canMove={caps.showMove && !!onEntryPicker}
 						canLabel={caps.showLabels && !!onEntryPicker}
 						{openPicker}
 						onPicker={(kind, entry, anchor) =>
 							onEntryPicker?.(kind, entry, m.threadRootId ?? m.id, anchor)}
-						onNeed={loadEntry}
-						failed={entryFailed}
+						onNeed={session.loadEntry}
+						failed={session.failedEntries}
 						onConfirmKeyChange={confirmKeyChange}
 						onUnsubscribe={openUnsubscribe}
 					/>
-				{:else if threadPending}
+				{:else if session?.threadPending}
 					<div class="body-hold">
 						{#if phase === 'waiting'}<BodyPending label={msg.mail_reader_decrypting()} />{/if}
 					</div>
 				{:else}
-					{#if threadFailed}
+					{#if session?.threadFailed}
 						<div class="thread-note" role="alert">
 							<span>{msg.mail_reader_thread_failed()}</span>
-							<button type="button" onclick={retryThread}>{msg.common_retry()}</button>
+							<button type="button" onclick={session.retryThread}>{msg.common_retry()}</button>
 						</div>
 					{/if}
 					<div class="letterhead">
@@ -1048,19 +784,19 @@
 							<div class="when">{formatWhenLong(new Date(m.epoch))}</div>
 							{#if m.direction === 'received'}
 								<div class="tmark-slot">
-									{#if readerTrust && !trustPending}
+									{#if session?.sender === 'known' && session.trust}
 										<span class="tmark-result" in:fade={verdictSwap}>
 											<TrustMark
-												trust={readerTrust}
+												trust={session.trust}
 												variant="chip"
 												onConfirmKeyChange={() => confirmKeyChange(m.fromAddr)}
 											/>
 										</span>
-									{:else if threadFailedFor === m.id && !trustPending && !bodyFailed}
+									{:else if session?.sender === 'unchecked'}
 										<span class="tmark-result" in:fade={verdictSwap}>
 											<StatusBadge state="unverified" reserve="sender" label={msg.mail_reader_sender_unverified()} />
 										</span>
-									{:else if trustPending && trustWait.visible}
+									{:else if session?.sender === 'checking' && session.slow}
 										<span class="tmark-wait" in:fade={{ duration: verdictSwap.duration }} out:fade={verdictSwap}>
 											<StatusBadge state="checking" reserve="sender" label={waitLabel} />
 										</span>
@@ -1071,14 +807,14 @@
 					</div>
 
 					<div class="email-sheet">
-						{#if bodyFailed}
-							<LoadState kind="error" label={bodyError} onRetry={retryBody} />
+						{#if session?.failure}
+							<LoadState kind="error" label={session.failure === 'load' ? msg.mail_reader_load_failed() : msg.mail_reader_unreadable()} onRetry={session.retryBody} />
 						{:else}
-							<LetterBody srcDoc={bodySrcDoc} waiting={phase === 'waiting'} onReveal={() => (letterShownFor = m.id)} />
+							<LetterBody srcDoc={body?.render.srcDoc} waiting={phase === 'waiting'} onReveal={session?.letterShown} />
 						{/if}
 					</div>
 
-					{#if isForwarded}
+					{#if body?.render.forwarded}
 						<div class="fwd-chip"><Icon icon={faArrowTurnDownLeft} size={13} />{msg.mail_forwarded_chip()}</div>
 					{/if}
 
@@ -1102,13 +838,11 @@
 						</div>
 					{/if}
 
-					{#each calendarEvents as ev, i (ev.uid ?? i)}
+					{#each body?.render.calendarEvents ?? [] as ev, i (ev.uid ?? i)}
 						<EventCard {ev} message={enriched ?? m} />
 					{/each}
 
-					{#if !isThreadView}
-						<AttachmentList chips={attachmentChips} refresh={refreshPointer} sourceId={m?.id ?? null} />
-					{/if}
+					<AttachmentList chips={body?.attachments ?? []} refresh={refreshPointer} sourceId={m.id} />
 				{/if}
 
 				{/key}
@@ -1140,7 +874,7 @@
 							canArchive={caps.showArchive && !!onReplySentArchive}
 							onSent={() => {
 								const id = m.id;
-								threadRefreshTick += 1;
+								session?.refresh();
 								replyMode = null;
 								onReplySent?.(id);
 							}}
