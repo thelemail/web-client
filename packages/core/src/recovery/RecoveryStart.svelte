@@ -164,7 +164,7 @@
 					<Button variant="tonal" onclick={() => (revealed = true)}><Icon icon="eye" />{m.settings_ceremony_recovery_reveal()}</Button>
 				{:else if generateError}
 					<Status tone="bad">{generateError}</Status>
-					<Button variant="neutral" size="sm" disabled={generating} onclick={generate}><Icon icon="retry" />{m.recovery_start_retry()}</Button>
+					<Button variant="neutral" size="sm" disabled={generating} onclick={generate}><Icon icon="sync" />{m.recovery_start_retry()}</Button>
 				{:else if preparing.visible}
 					<Status tone="busy">{m.settings_ceremony_recovery_generating()}</Status>
 				{/if}

@@ -18,6 +18,6 @@
 
 <p class="af-status" class:reserve={!!reserve} class:tall={reserve === 'tall'} {id} data-tone={tone} role={tone === 'bad' ? 'alert' : 'status'}>
 	{#if children}
-		{#if tone === 'bad'}<Icon icon="warning" size={14} />{:else if tone === 'ok'}<Icon icon="check" size={14} />{:else if tone === 'busy'}<Spinner size={15} />{/if}<span>{@render children()}</span>
+		{#if tone === 'bad'}<Icon icon="error" size={14} />{:else if tone === 'ok'}<Icon icon="check" size={14} />{:else if tone === 'busy'}<Spinner size={15} />{/if}<span>{@render children()}</span>
 	{/if}
 </p>

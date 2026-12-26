@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '$core/components/Icon.svelte';
-	import type { IconSource } from '$core/components/Icon.svelte';
+	import type { IconName } from '$core/icons/liaison';
 
 	let {
 		title,
@@ -13,7 +13,7 @@
 	}: Omit<HTMLButtonAttributes, 'title' | 'children'> & {
 		title: string;
 		detail?: string;
-		icon?: IconSource;
+		icon?: IconName;
 		leading?: Snippet;
 	} = $props();
 </script>
@@ -24,5 +24,5 @@
 		<b title={title}>{title}</b>
 		{#if detail}<small>{detail}</small>{/if}
 	</span>
-	<Icon icon="chevron-right" size={15} class="af-choice-go" />
+	<Icon icon="next" size={15} class="af-choice-go" />
 </button>

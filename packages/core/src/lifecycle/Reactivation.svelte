@@ -211,7 +211,7 @@
 			{/if}
 		</Note>
 		<Note icon="scheduled"><Rich text={m.lc_restore_truth_scheduled()} tags={{ b: bold }} /></Note>
-		<Note icon="bell"><Rich text={m.lc_restore_truth_newsletters()} tags={{ b: bold }} /></Note>
+		<Note icon="notifications"><Rich text={m.lc_restore_truth_newsletters()} tags={{ b: bold }} /></Note>
 		<AuthPrimary onclick={enterMailbox}>{m.lc_restore_enter_mailbox()}</AuthPrimary>
 	</AuthStep>
 {/if}

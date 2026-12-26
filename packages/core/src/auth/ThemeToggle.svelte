@@ -13,5 +13,5 @@
 	aria-label={dark ? m.auth_theme_light() : m.auth_theme_dark()}
 	onclick={() => theme.set(dark ? 'light' : 'dark')}
 >
-	<Icon icon={dark ? 'sun' : 'moon'} />
+	<Icon icon={dark ? 'light' : 'dark'} />
 </Button>

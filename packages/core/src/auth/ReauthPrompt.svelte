@@ -3,7 +3,6 @@
 	import { onMount } from 'svelte';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import { faFingerprint, faShieldCheck } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
 	import { Button } from '$core/components/ui/button';
 	import { getTwoFactorStatus } from '$core/api/twofactor';
@@ -191,7 +190,7 @@
 	{/if}
 	{#if hasWebauthn}
 		<Button variant="tonal" size="sm" disabled={busy || password.length === 0} onclick={submitKey}>
-			<Icon icon={faFingerprint} size={14} />{m.settings_ceremony_twofa_use_security_key()}
+			<Icon icon="fingerprint" size={14} />{m.settings_ceremony_twofa_use_security_key()}
 		</Button>
 	{/if}
 	{#if needsFactor && !needsCode && !hasWebauthn}
@@ -200,7 +199,7 @@
 {/snippet}
 
 <ConfirmDialog
-	icon={faShieldCheck}
+	icon="privacy"
 	title={m.reauth_title()}
 	sub={email}
 	confirmLabel={m.reauth_continue()}

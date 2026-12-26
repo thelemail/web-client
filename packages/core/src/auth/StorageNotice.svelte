@@ -6,7 +6,7 @@
 
 {#if boot.storageUnavailable}
 	<div class="stnotice" role="status">
-		<Icon icon="warning" size={16} />
+		<Icon icon="error" size={16} />
 		<span>{m.auth_storage_blocked()}</span>
 	</div>
 {/if}

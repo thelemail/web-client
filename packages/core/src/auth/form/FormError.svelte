@@ -6,4 +6,4 @@
 	let { id, children }: { id?: string; children: Snippet } = $props();
 </script>
 
-<p class="af-error" {id} role="alert" transition:unfold><Icon icon="warning" size={15} /><span>{@render children()}</span></p>
+<p class="af-error" {id} role="alert" transition:unfold><Icon icon="error" size={15} /><span>{@render children()}</span></p>

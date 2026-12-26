@@ -10,7 +10,7 @@
 		<li class:done={i < at} class:on={i === at && !failed} class:failed={i === at && failed}>
 			<span class="ic">
 				{#if i < at}<Icon icon="check" size={19} />
-				{:else if i === at && failed}<Icon icon="warning" size={19} />
+				{:else if i === at && failed}<Icon icon="error" size={19} />
 				{:else if i === at}<Spinner size={19} />{/if}
 			</span>
 			{line}

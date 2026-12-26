@@ -21,7 +21,7 @@
 <AuthStep title={m.lc_export_title()} lede={m.lc_export_intro()} width="plan">
 	<h2 class="af-head">{m.lc_export_get_heading()}</h2>
 	<Note icon="inbox"><Rich text={m.lc_export_get_mbox()} tags={{ b: bold }} /></Note>
-	<Note icon="key"><Rich text={m.lc_export_get_keys()} tags={{ b: bold }} /></Note>
+	<Note icon="passkey"><Rich text={m.lc_export_get_keys()} tags={{ b: bold }} /></Note>
 	<Note icon="gear"><Rich text={m.lc_export_get_settings({ domain: ctx.domain })} tags={{ b: bold }} /></Note>
 	<ol class="af-numbered">
 		<li>{m.lc_export_step_download()}</li>

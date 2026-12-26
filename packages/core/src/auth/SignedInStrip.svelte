@@ -47,10 +47,10 @@
 			<span class="si-tx" title={single.email}
 				><Rich text={m.auth_signed_in_as({ email: single.email })} tags={{ b: strong }} /></span
 			>
-			<Button variant="link" href="/">{m.auth_signed_in_open_mailbox()}<Icon icon="arrow-right" size={15} /></Button>
+			<Button variant="link" href="/">{m.auth_signed_in_open_mailbox()}<Icon icon="right" size={15} /></Button>
 		{:else}
 			<span class="si-tx">{m.auth_signed_in_count({ count: known.length })}</span>
-			<Button variant="link" href="/">{m.auth_signed_in_choose_account()}<Icon icon="arrow-right" size={15} /></Button>
+			<Button variant="link" href="/">{m.auth_signed_in_choose_account()}<Icon icon="right" size={15} /></Button>
 		{/if}
 	</div>
 {/if}

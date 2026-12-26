@@ -41,7 +41,7 @@
 
 <AuthStep {title} lede={sentence}>
 	<div class="af-route" aria-hidden="true">
-		{@render end(from, secure === 'from')}<Icon icon="arrow-right" size={15} />{@render end(to, secure === 'to')}
+		{@render end(from, secure === 'from')}<Icon icon="right" size={15} />{@render end(to, secure === 'to')}
 	</div>
 	<div aria-live="polite" aria-busy="true">
 		<Status tone="busy" reserve={status !== undefined && 'tall'}>{status ?? m.handoff_redirecting()}</Status>

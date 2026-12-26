@@ -52,8 +52,8 @@
 
 	const META: Record<MethodId, { icon: IconName; label: () => string; pick: () => string }> = {
 		app: { icon: 'phone', label: () => m.auth_2fa_method_app(), pick: () => m.auth_2fa_method_app_pick() },
-		key: { icon: 'key', label: () => m.auth_2fa_method_key(), pick: () => m.auth_2fa_method_key_pick() },
-		backup: { icon: 'keys', label: () => m.auth_2fa_method_backup(), pick: () => m.auth_2fa_method_backup_pick() }
+		key: { icon: 'passkey', label: () => m.auth_2fa_method_key(), pick: () => m.auth_2fa_method_key_pick() },
+		backup: { icon: 'keyboard', label: () => m.auth_2fa_method_backup(), pick: () => m.auth_2fa_method_backup_pick() }
 	};
 
 	const backText = $derived(backLabel ?? m.auth_2fa_back_to_sign_in());

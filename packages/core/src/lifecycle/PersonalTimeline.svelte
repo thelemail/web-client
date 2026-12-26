@@ -67,7 +67,7 @@
 			<Icon icon="inbox" size={15} /><span><Rich text={m.lc_timeline_phase_read_only()} tags={{ b: bold }} /></span>
 		</div>
 		<div class="lc-phase warn">
-			<Icon icon="warning" size={15} /><span><Rich text={m.lc_timeline_phase_inactive()} tags={{ b: bold }} /></span>
+			<Icon icon="error" size={15} /><span><Rich text={m.lc_timeline_phase_inactive()} tags={{ b: bold }} /></span>
 		</div>
 	</div>
 </div>
