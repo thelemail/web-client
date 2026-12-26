@@ -1,12 +1,5 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faClock,
-		faEnvelope,
-		faHourglass,
-		faRepeat,
-		faUser
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import { m } from '$paraglide/messages.js';
 	import { cal, type TaskRowView } from '../state.svelte';
@@ -35,16 +28,16 @@
 			{task.title}
 		</button>
 		<div class="tkr-meta">
-			<span class="mchip" class:late={task.late}><Icon icon={faClock} size={12} />{task.due}</span>
+			<span class="mchip" class:late={task.late}><Icon icon="snoozed" size={12} />{task.due}</span>
 			{#if task.est}
-				<span class="mchip"><Icon icon={faHourglass} size={12} />{task.est}</span>
+				<span class="mchip"><Icon icon="hourglass" size={12} />{task.est}</span>
 			{/if}
-			<span class="mchip"><Icon icon={faUser} size={12} />{task.owner}</span>
+			<span class="mchip"><Icon icon="profile" size={12} />{task.owner}</span>
 			{#if task.roll}
-				<span class="mchip roll"><Icon icon={faRepeat} size={12} />{task.roll}</span>
+				<span class="mchip roll"><Icon icon="repeat" size={12} />{task.roll}</span>
 			{/if}
 			{#if task.fromMail}
-				<span class="mchip"><Icon icon={faEnvelope} size={12} />{m.cal_task_from_mail()}</span>
+				<span class="mchip"><Icon icon="inbox" size={12} />{m.cal_task_from_mail()}</span>
 			{/if}
 		</div>
 	</div>

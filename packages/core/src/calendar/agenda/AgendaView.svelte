@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faCalendarDays, faCheck } from '@fortawesome/pro-regular-svg-icons';
 	import { EmptyState } from '$core/components/ui/empty-state';
 	import Avatar from '$core/components/Avatar.svelte';
 	import * as Popover from '$core/components/ui/popover';
@@ -52,7 +51,7 @@
 		{:else if !calendarStore.loaded}
 			<LoadState kind="loading" label={m.common_loading()} rows={3} />
 		{:else if !cal.agendaDays.length}
-			<EmptyState icon={faCalendarDays} title={m.cal_agenda_empty({ period: cal.title.toLowerCase() })} />
+			<EmptyState icon="calendar-days" title={m.cal_agenda_empty({ period: cal.title.toLowerCase() })} />
 		{/if}
 
 		{#each cal.agendaDays as day (day.date)}
@@ -92,7 +91,7 @@
 									class={['ackbtn', row.seen && 'done']}
 									onclick={() => cal.toggleAck(row.occ.item.id, row.seen)}
 								>
-									<Icon icon={faCheck} size={13} />{row.seenLabel}
+									<Icon icon="check" size={13} />{row.seenLabel}
 								</Button>
 							</div>
 						</div>

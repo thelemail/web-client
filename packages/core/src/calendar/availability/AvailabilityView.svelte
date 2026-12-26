@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { faShieldCheck, faShieldExclamation } from '@fortawesome/pro-regular-svg-icons';
 	import { m } from '$paraglide/messages.js';
 	import DisclosureBoundary from '../DisclosureBoundary.svelte';
 	import AvailabilityGrid from './AvailabilityGrid.svelte';
@@ -64,7 +63,7 @@
 				<div class="limits">
 					<DisclosureBoundary
 						heading={m.cal_boundary_heading_device()}
-						headingIcon={faShieldCheck}
+						headingIcon="privacy"
 						lines={gridBoundary}
 						noIcon="x"
 					/>
@@ -84,7 +83,7 @@
 				<div class="limits">
 					<DisclosureBoundary
 						heading={m.cal_availview_cannot_protect()}
-						headingIcon={faShieldExclamation}
+						headingIcon="spam"
 						lines={limits}
 						noIcon="x"
 					/>

@@ -1,11 +1,6 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faArrowsRotate,
-		faCloudSlash,
-		faTriangleExclamation
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { m } from '$paraglide/messages.js';
 	import { cal } from './state.svelte';
 	import { calendarStore } from './store.svelte';
@@ -15,13 +10,13 @@
 
 <div class="sysbar {cal.systemBarTone}">
 	{#if !calendarStore.online}
-		<Icon icon={faCloudSlash} size={16} />
+		<Icon icon="cloud-off" size={16} />
 		<b>{m.cal_sysbar_offline()}</b>
 	{:else if calendarStore.blockedCount || calendarStore.halted}
-		<Icon icon={faTriangleExclamation} size={16} />
+		<Icon icon="warning" size={16} />
 		<b>{m.cal_sysbar_attention()}</b>
 	{:else}
-		<Icon icon={faArrowsRotate} size={16} />
+		<Icon icon="sync" size={16} />
 		<b>{m.cal_sysbar_syncing()}</b>
 	{/if}
 	<span>{cal.systemBarText}</span>

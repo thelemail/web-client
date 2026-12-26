@@ -5,12 +5,6 @@
 	import { Input } from '$core/components/ui/input';
 	import { NativeSelect } from '$core/components/ui/native-select';
 	import { Textarea } from '$core/components/ui/textarea';
-	import {
-		faCalendarDays,
-		faListCheck,
-		faLock,
-		faShieldCheck
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import { Chip } from '$core/components/ui/chip';
 	import * as Dialog from '$core/components/ui/dialog';
@@ -343,7 +337,7 @@
 </script>
 
 <Dialog.Content size="lg" class="cal-surface">
-	<Dialog.Header icon={kind === 'task' ? faListCheck : kind === 'hold' ? faLock : faCalendarDays}>
+	<Dialog.Header icon={kind === 'task' ? 'tasks' : kind === 'hold' ? 'secure' : 'calendar-days'}>
 		<Dialog.Title>
 			{thisOnly ? m.cal_editor_title_this_only({ title: dialogTitle }) : dialogTitle}
 		</Dialog.Title>
@@ -510,7 +504,7 @@
 			/>
 		</div>
 
-		<DisclosureBoundary heading={m.cal_boundary_heading_device()} headingIcon={faShieldCheck} lines={boundary} />
+		<DisclosureBoundary heading={m.cal_boundary_heading_device()} headingIcon="privacy" lines={boundary} />
 
 		{#if error}<div class="cal-error" role="alert">{error}</div>{/if}
 	</div>

@@ -1,16 +1,6 @@
 <script lang="ts">
 	import { Badge } from '$core/components/ui/badge';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCalendarClock,
-		faCheck,
-		faCircleInfo,
-		faEye,
-		faEyeSlash,
-		faLink,
-		faUserPlus,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import Avatar from '$core/components/Avatar.svelte';
 	import { Button } from '$core/components/ui/button';
 	import * as Dialog from '$core/components/ui/dialog';
@@ -45,15 +35,15 @@
 			text: cal.slotDisclosure,
 			mono: m.cal_offer_disclosure_from({ email: 'bookings@thelema.co' })
 		},
-		{ tone: 'no', icon: faEyeSlash, text: m.cal_offer_disclosure_events() },
-		{ tone: 'no', icon: faUserPlus, text: m.cal_offer_disclosure_account() }
+		{ tone: 'no', icon: 'eye-off', text: m.cal_offer_disclosure_events() },
+		{ tone: 'no', icon: 'add-person', text: m.cal_offer_disclosure_account() }
 	]);
 
 	const pollColumns = $derived(cal.pollColumns.length || 1);
 </script>
 
 <Dialog.Content size="xl" class="cal-surface">
-	<Dialog.Header icon={faCalendarClock}>
+	<Dialog.Header icon="calendar-clock">
 		<Dialog.Title>{m.cal_offer_title({ name: 'R. Panurge' })}</Dialog.Title>
 		<PrivacyChip tone="external" label={m.cal_offer_leaves()} />
 	</Dialog.Header>
@@ -74,7 +64,7 @@
 							aria-label={m.cal_offer_drop_aria({ when: SLOTS[index].when })}
 							onclick={() => cal.dropSlot(index)}
 						>
-							<Icon icon={faXmark} size={15} />
+							<Icon icon="close" size={15} />
 						</Button>
 					</div>
 				{/each}
@@ -83,7 +73,7 @@
 				{m.cal_offer_suggest_more()}
 			</Button>
 			<div class="limits">
-				<DisclosureBoundary heading={cal.whyHeading} headingIcon={faCircleInfo} lines={why} noIcon="x" />
+				<DisclosureBoundary heading={cal.whyHeading} headingIcon="info" lines={why} noIcon="x" />
 			</div>
 		</div>
 
@@ -95,13 +85,13 @@
 				<div class="rblock">
 					<div class="rh">Thelemail · one-use availability link</div>
 					{#each cal.offeredSlots as index (index)}
-						<div class="rl"><Icon icon={faCheck} size={13} />{SLOTS[index].when}</div>
+						<div class="rl"><Icon icon="check" size={13} />{SLOTS[index].when}</div>
 					{/each}
-					<div class="rl link"><Icon icon={faLink} size={13} />thelema.co/t/8kq2 · expires in 7 days</div>
+					<div class="rl link"><Icon icon="link" size={13} />thelema.co/t/8kq2 · expires in 7 days</div>
 				</div>
 			</div>
 
-			<DisclosureBoundary heading={m.cal_offer_disclosure_heading()} headingIcon={faEye} lines={disclosure} />
+			<DisclosureBoundary heading={m.cal_offer_disclosure_heading()} headingIcon="eye" lines={disclosure} />
 
 			<div class="sp-eyebrow">{m.cal_offer_answers()}</div>
 			<div class="poll" style:--poll-cols={pollColumns}>
@@ -120,7 +110,7 @@
 						</div>
 						{#each row.cells as cell (cell.index)}
 							<div class="pc" class:yes={cell.yes} class:no={!cell.yes}>
-								{#if cell.yes}<Icon icon={faCheck} size={15} />{:else}<Icon icon={faXmark} size={15} />{/if}
+								{#if cell.yes}<Icon icon="check" size={15} />{:else}<Icon icon="close" size={15} />{/if}
 							</div>
 						{/each}
 					</div>

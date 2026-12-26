@@ -2,7 +2,6 @@
 	import { Input } from '$core/components/ui/input';
 	import { NativeSelect } from '$core/components/ui/native-select';
 	import Icon from '$core/components/Icon.svelte';
-	import { faCalendarPlus, faKey, faTrashCan, faUsers } from '@fortawesome/pro-regular-svg-icons';
 	import {
 		createCalendar,
 		rotateCalendarMembers,
@@ -243,7 +242,7 @@
 
 <Dialog.Content size="lg" class="cal-surface">
 	<Dialog.Header
-		icon={request.mode === 'delete' ? faTrashCan : request.mode === 'share' ? faKey : faCalendarPlus}
+		icon={request.mode === 'delete' ? 'trash' : request.mode === 'share' ? 'passkey' : 'calendar-add'}
 		tone={request.mode === 'delete' ? 'danger' : 'brand'}
 	>
 		<Dialog.Title>{title}</Dialog.Title>
@@ -320,7 +319,7 @@
 
 			{#if (request.mode === 'create' && kind === 'shared') || request.mode === 'share'}
 				<div class="cal-field">
-					<span><Icon icon={faUsers} size={14} /> {m.cal_caldlg_members()}</span>
+					<span><Icon icon="team" size={14} /> {m.cal_caldlg_members()}</span>
 					<div class="member-list">
 						{#each members as member (member.accountId)}
 							{@const role = roles[member.accountId] ?? null}

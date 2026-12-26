@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Badge } from '$core/components/ui/badge';
 	import Icon from '$core/components/Icon.svelte';
-	import { faAt, faClock, faLock, faVideo } from '@fortawesome/pro-regular-svg-icons';
 	import Avatar from '$core/components/Avatar.svelte';
 	import { Button } from '$core/components/ui/button';
 	import { m } from '$paraglide/messages.js';
@@ -14,7 +13,7 @@
 <div class="chrome">
 	<div class="chrome-bar">
 		<span class="dots"><i></i><i></i><i></i></span>
-		<span class="url"><Icon icon={faLock} size={12} />thelema.co/book/consultation</span>
+		<span class="url"><Icon icon="secure" size={12} />thelema.co/book/consultation</span>
 	</div>
 	<div class="bkpage">
 		<div class="bk-head">
@@ -23,9 +22,9 @@
 				<div class="bk-t">{m.cal_bkprev_title()}</div>
 				<div class="bk-s">{m.cal_bkprev_desc()}</div>
 				<div class="bk-meta">
-					<Badge icon={faClock}>{m.cal_bkprev_duration()}</Badge>
-					<Badge icon={faVideo}>{m.cal_bkprev_link_note()}</Badge>
-					<Badge icon={faAt}>bookings@thelema.co</Badge>
+					<Badge icon="snoozed">{m.cal_bkprev_duration()}</Badge>
+					<Badge icon="video">{m.cal_bkprev_link_note()}</Badge>
+					<Badge icon="at">bookings@thelema.co</Badge>
 				</div>
 			</div>
 		</div>

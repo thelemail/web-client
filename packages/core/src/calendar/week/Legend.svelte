@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faClock } from '@fortawesome/pro-regular-svg-icons';
 	import { accountSettings } from '$core/stores/accountSettings.svelte';
 	import { m } from '$paraglide/messages.js';
 	import PrivacyChip from '../PrivacyChip.svelte';
@@ -28,7 +27,7 @@
 	{/each}
 	<span class="lg-spacer"></span>
 	<Button variant="ghost" size="sm" onclick={() => (cal.fullDay = !cal.fullDay)}>
-		<Icon icon={faClock} size={13} />{cal.fullDay ? m.cal_legend_hide_early() : m.cal_legend_show_midnight()}
+		<Icon icon="snoozed" size={13} />{cal.fullDay ? m.cal_legend_hide_early() : m.cal_legend_show_midnight()}
 	</Button>
 	<PrivacyChip tone={chip.tone} label={chip.label} />
 </div>
