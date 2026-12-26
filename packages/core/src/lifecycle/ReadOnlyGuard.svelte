@@ -69,7 +69,7 @@
 {#snippet mono(text: string)}<span class="mono">{text}</span>{/snippet}
 
 {#if active && tip}
-	<div class="lc-rotip" class:below={tip.below} style="left:{tip.x}px;top:{tip.y}px">
+	<div class="lc-rotip" class:below={tip.below} style:--tip-left="{tip.x}px" style:--tip-top="{tip.y}px">
 		<Rich text={m.lc_readonly_tip({ date: fmt.full(removeAt) })} tags={{ date: mono }} />
 	</div>
 {/if}

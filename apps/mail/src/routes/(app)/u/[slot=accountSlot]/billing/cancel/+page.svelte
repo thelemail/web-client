@@ -13,6 +13,6 @@
 	<title>{m.billing_cancel_page_title()}</title>
 </svelte:head>
 
-<LcShell badge={{ label: m.billing_cancel_badge() }} backHref={`/u/${slot}/mail/inbox`}>
+<LcShell backHref={`/u/${slot}/mail/inbox`}>
 	<Cancellation {ctx} />
 </LcShell>

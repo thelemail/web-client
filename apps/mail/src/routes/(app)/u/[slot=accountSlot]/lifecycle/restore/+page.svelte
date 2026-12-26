@@ -13,6 +13,6 @@
 	<title>{m.lc_page_title_restore()}</title>
 </svelte:head>
 
-<LcShell badge={{ label: m.lc_badge_restore() }} backHref={`/u/${slot}/mail/inbox`}>
+<LcShell backHref={`/u/${slot}/mail/inbox`}>
 	<Reactivation {ctx} />
 </LcShell>

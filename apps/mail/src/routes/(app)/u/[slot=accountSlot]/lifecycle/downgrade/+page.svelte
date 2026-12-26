@@ -18,6 +18,6 @@
 	<title>{m.lc_page_title_downgrade()}</title>
 </svelte:head>
 
-<LcShell badge={{ label: m.lc_badge_change_plan(), sev: 'warn' }} backHref={`/u/${slot}/mail/inbox`}>
+<LcShell backHref={`/u/${slot}/mail/inbox`}>
 	<DowngradeConfirm />
 </LcShell>

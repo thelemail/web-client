@@ -12,13 +12,10 @@
 	import { billing } from '$core/stores/billing.svelte';
 	import { workspaces } from '$core/stores/workspaces.svelte';
 	import { auth } from '$core/stores/auth.svelte';
-	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleCheck,
-		faCircleExclamation,
-		faEnvelope
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import { advance } from '$core/auth/advance';
 	import { entryPointVisible } from '$core/lifecycle/downgrade';
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -104,7 +101,7 @@
 			});
 			await billing.refresh();
 			await workspaces.load(auth.accountId);
-			switched = true;
+			advance(() => (switched = true));
 		} catch (err) {
 			if (isReauthenticationRequired(err)) return;
 			checkoutError =
@@ -159,155 +156,73 @@
 </svelte:head>
 
 {#snippet signOutFoot()}
-	<p class="af-switch">
-		{m.billing_choose_signed_in_as({ email: auth.email ?? m.billing_choose_this_account() })}
-		<button type="button" class="linklike" onclick={signOut}>{m.billing_choose_sign_out()}</button>
+	<p class="account-switch">
+		<span>{m.billing_choose_signed_in_as({ email: auth.email ?? m.billing_choose_this_account() })}</span>
+		<Button variant="link" onclick={signOut}>{m.billing_choose_sign_out()}</Button>
 	</p>
 {/snippet}
-
 {#snippet bold(text: string)}<b>{text}</b>{/snippet}
+{#snippet switchedLede()}
+	{#if sub?.planCode}
+		<Rich text={m.billing_choose_switched_plan({ plan: subscriptionPlanLabel(billing.plan, sub) ?? '' })} tags={{ b: bold }} />
+	{:else}
+		{m.billing_choose_switched_generic()}
+	{/if}
+{/snippet}
 
 <AuthShell>
-	<div class="card">
-		{#if platform.billing === 'handoff'}
-			<div class="card-surface">
-				<div class="welcome">
-					<h1>{m.billing_choose_handoff_title()}</h1>
-					<p>
-						{m.billing_choose_handoff_body()}
-					</p>
-					<Button
-						variant="primary"
-						size="lg"
-						block
-						onclick={() => platform.openExternal(`${platform.returnOrigin()}/u/${slot}/billing/choose`)}
-					>
-						{m.billing_choose_handoff_open()}
-					</Button>
-					<button type="button" class="linklike" onclick={() => billing.refresh()}>
-						{m.billing_choose_handoff_done()}
-					</button>
-				</div>
-			</div>
-		{:else if !ready}
-			<LoadState kind="loading" label={m.common_loading()} rows={3} />
-		{:else if switched}
-			<div class="card-surface">
-				<div class="welcome">
-					<span class="switch-check"><Icon icon={faCircleCheck} size={44} /></span>
-					<h1>{m.billing_choose_switched_title()}</h1>
-					<p>
-						{#if sub?.planCode}
-							<Rich
-								text={m.billing_choose_switched_plan({
-									plan: subscriptionPlanLabel(billing.plan, sub) ?? ''
-								})}
-								tags={{ b: bold }}
-							/>
-						{:else}
-							{m.billing_choose_switched_generic()}
-						{/if}
-					</p>
-					<div class="actions" style="margin-top:24px">
-						<Button variant="primary" size="lg" block href={`/u/${slot}/mail/inbox`}>
-							<Icon icon={faEnvelope} size={17} />{m.billing_open_mailbox()}
-						</Button>
-					</div>
-				</div>
-				{@render signOutFoot()}
-			</div>
-		{:else if alreadyActive && !isOwner}
-			<div class="card-surface">
-				<div class="welcome">
-					<h1>{m.billing_choose_member_active_title()}</h1>
-					<p>{m.billing_choose_member_active_body()}</p>
-					<div class="actions" style="margin-top:24px">
-						<Button variant="primary" size="lg" block href={`/u/${slot}/mail/inbox`}>
-							<Icon icon={faEnvelope} size={17} />{m.billing_open_mailbox()}
-						</Button>
-					</div>
-				</div>
-				{@render signOutFoot()}
-			</div>
-		{:else if alreadyActive}
-			{#if checkoutError}
-				<p class="billing-notice billing-notice-error">
-					<Icon icon={faCircleExclamation} size={15} />
-					<span>{checkoutError}</span>
-				</p>
+	{#if platform.billing === 'handoff'}
+		<AuthStep title={m.billing_choose_handoff_title()} lede={m.billing_choose_handoff_body()} gate="half">
+			<AuthPrimary onclick={() => platform.openExternal(`${platform.returnOrigin()}/u/${slot}/billing/choose`)}>{m.billing_choose_handoff_open()}</AuthPrimary>
+			<p class="af-row"><Button variant="link" onclick={() => billing.refresh()}>{m.billing_choose_handoff_done()}</Button></p>
+		</AuthStep>
+	{:else if !ready}
+		<LoadState kind="loading" label={m.common_loading()} rows={3} />
+	{:else if switched}
+		<AuthStep title={m.billing_choose_switched_title()} lede={switchedLede}>
+			<AuthPrimary href={`/u/${slot}/mail/inbox`}>{m.billing_open_mailbox()}</AuthPrimary>
+			{@render signOutFoot()}
+		</AuthStep>
+	{:else if alreadyActive && !isOwner}
+		<AuthStep title={m.billing_choose_member_active_title()} lede={m.billing_choose_member_active_body()}>
+			<AuthPrimary href={`/u/${slot}/mail/inbox`}>{m.billing_open_mailbox()}</AuthPrimary>
+			{@render signOutFoot()}
+		</AuthStep>
+	{:else if alreadyActive}
+		<PlanStep
+			bind:sel
+			heading={m.billing_choose_change_heading()}
+			ctaVerb={m.billing_choose_change_cta()}
+			busyLabel={m.billing_choose_change_busy()}
+			{busy}
+			error={checkoutError}
+			onNext={switchPlan}
+		>
+			{@render signOutFoot()}
+		</PlanStep>
+	{:else if paymentProblem}
+		<AuthStep title={m.billing_choose_past_due_title()} lede={m.billing_choose_past_due_body()} gate="half">
+			<AuthPrimary href={`/u/${slot}/settings/account`}>{m.billing_choose_past_due_settings()}</AuthPrimary>
+			{#if canMoveToFree}
+				<p class="af-row"><Button variant="link" href={`/u/${slot}/lifecycle/downgrade`}>{m.billing_choose_move_to_free()}</Button></p>
 			{/if}
-			<PlanStep
-				bind:sel
-				showStepper={false}
-				eyebrow={m.billing_choose_change_eyebrow()}
-				heading={m.billing_choose_change_heading()}
-				ctaVerb={m.billing_choose_change_cta()}
-				busyLabel={m.billing_choose_change_busy()}
-				{busy}
-				onNext={switchPlan}
-				footer={signOutFoot}
-			/>
-		{:else if paymentProblem}
-			<div class="card-surface">
-				<div class="welcome">
-					<h1>{m.billing_choose_past_due_title()}</h1>
-					<p>
-						{m.billing_choose_past_due_body()}
-					</p>
-					<div class="actions" style="margin-top:24px">
-						<Button variant="primary" size="lg" block href={`/u/${slot}/settings/account`}>
-							{m.billing_choose_past_due_settings()}
-						</Button>
-						{#if canMoveToFree}
-							<Button variant="ghost" size="lg" block href={`/u/${slot}/lifecycle/downgrade`}>
-								{m.billing_choose_move_to_free()}
-							</Button>
-						{/if}
-					</div>
-				</div>
-				{@render signOutFoot()}
-			</div>
-		{:else if !isOwner && workspaces.workspace}
-			<div class="card-surface">
-				<div class="welcome">
-					<h1>{m.billing_choose_member_pending_title()}</h1>
-					<p>
-						{m.billing_choose_member_pending_body()}
-					</p>
-				</div>
-				{@render signOutFoot()}
-			</div>
-		{:else}
-			{#if canceledNotice}
-				<p class="billing-notice">
-					<Icon icon={faCircleCheck} size={15} />
-					<span>{m.billing_choose_canceled_notice()}</span>
-				</p>
-			{/if}
-			{#if checkoutError}
-				<p class="billing-notice billing-notice-error">
-					<Icon icon={faCircleExclamation} size={15} />
-					<span>{checkoutError}</span>
-				</p>
-			{/if}
-			<PlanStep
-				bind:sel
-				showStepper={false}
-				eyebrow={isFree ? m.billing_choose_upgrade_eyebrow() : m.billing_choose_activate_eyebrow()}
-				heading={isFree ? m.billing_choose_upgrade_heading() : m.billing_choose_activate_heading()}
-				ctaVerb={m.billing_choose_checkout_cta()}
-				{busy}
-				onNext={startCheckout}
-				footer={signOutFoot}
-			/>
-		{/if}
-	</div>
+			{@render signOutFoot()}
+		</AuthStep>
+	{:else if !isOwner && workspaces.workspace}
+		<AuthStep title={m.billing_choose_member_pending_title()} lede={m.billing_choose_member_pending_body()} gate="half">
+			{@render signOutFoot()}
+		</AuthStep>
+	{:else}
+		<PlanStep
+			bind:sel
+			heading={isFree ? m.billing_choose_upgrade_heading() : m.billing_choose_activate_heading()}
+			ctaVerb={m.billing_choose_checkout_cta()}
+			{busy}
+			notice={canceledNotice ? m.billing_choose_canceled_notice() : null}
+			error={checkoutError}
+			onNext={startCheckout}
+		>
+			{@render signOutFoot()}
+		</PlanStep>
+	{/if}
 </AuthShell>
-
-<style>
-	.switch-check {
-		display: inline-flex;
-		margin-bottom: 8px;
-		color: var(--success-500);
-	}
-</style>

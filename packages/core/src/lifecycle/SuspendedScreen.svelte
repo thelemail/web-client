@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -117,7 +118,8 @@
 							{m.lc_suspended_email_intro()}
 						</p>
 						<div class="lc-email-row">
-							<input
+							<Input
+							density="lg"
 								class="lc-email-input"
 								type="email"
 								placeholder="you@example.com"

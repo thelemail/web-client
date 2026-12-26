@@ -1,17 +1,9 @@
 <script lang="ts">
+	import * as RadioGroup from '$core/components/ui/radio-group';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowLeft,
-		faArrowRight,
-		faCheck,
-		faCircleArrowDown,
-		faCircleCheck,
-		faCircleXmark,
-		faEnvelopeCircleCheck
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { billing } from '$core/stores/billing.svelte';
 	import { auth } from '$core/stores/auth.svelte';
 	import { cancelSubscription, resumeSubscription, changePlan } from '$core/api/billing';
@@ -19,6 +11,10 @@
 	import { fmt } from './dates';
 	import type { LifecycleContext, RetentionOffer } from './types';
 	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import Note from '$core/auth/form/Note.svelte';
+	import { advance } from '$core/auth/advance';
 	import { m } from '$paraglide/messages.js';
 	import { announce } from '$core/announce';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -56,9 +52,13 @@
 		toastTimer = setTimeout(() => (toast = null), 2600);
 	}
 
+	function show(next: number) {
+		advance(() => (step = next));
+	}
+
 	function toConfirm() {
 		bump();
-		step = showOffer ? 1 : 2;
+		show(showOffer ? 1 : 2);
 	}
 
 	async function confirmCancel() {
@@ -69,7 +69,7 @@
 			await billing.refresh();
 			if (auth.accountId) await auth.loadProfile(auth.accountId);
 			bump();
-			step = 3;
+			show(3);
 		} catch (err) {
 			if (isReauthenticationRequired(err)) return;
 			flash(m.lc_cancel_failed());
@@ -114,136 +114,49 @@
 {#snippet bold(text: string)}<b>{text}</b>{/snippet}
 {#snippet mono(text: string)}<span class="mono">{text}</span>{/snippet}
 
+{#snippet doneLede()}<Rich text={m.lc_cancel_done_paid({ date: fmt.med(paidThrough) })} tags={{ b: bold }} />{/snippet}
+
 {#if step === 0}
-	<div class="card lc-mid">
-		<div class="card-surface">
-			<div class="card-head">
-				<p class="eyebrow">{m.lc_cancel_eyebrow()}</p>
-				<h1>{m.lc_cancel_survey_title()}</h1>
-				<p>{m.lc_cancel_survey_intro()}</p>
-			</div>
-			<div class="lc-survey">
-				{#each REASONS as r (r.id)}
-					<button
-						type="button"
-						class="lc-survey-opt"
-						class:sel={reason === r.id}
-						onclick={() => (reason = r.id)}
-					>
-						<span class="rd"><i></i></span><span>{r.label()}</span>
-					</button>
-				{/each}
-			</div>
-			<div class="actions">
-				<div class="btnrow">
-					<Button variant="neutral" size="icon-lg" aria-label={m.common_back()} onclick={() => goto(`/u/${slot}/mail/inbox`)}>
-						<Icon icon={faArrowLeft} />
-					</Button>
-					<Button variant="primary" size="lg" onclick={toConfirm}>
-						{m.common_continue()}<Icon icon={faArrowRight} />
-					</Button>
-				</div>
-			</div>
-			<p class="legal">
-				<Rich text={m.lc_cancel_survey_legal()} tags={{ b: bold }} />
-			</p>
-		</div>
-	</div>
+	<AuthStep title={m.lc_cancel_survey_title()} lede={m.lc_cancel_survey_intro()} width="wide" gate="half" onsubmit={toConfirm}>
+		<RadioGroup.Root class="lc-survey" bind:value={() => reason ?? '', (next) => (reason = next || null)} aria-label={m.lc_cancel_survey_title()}>
+			{#each REASONS as r (r.id)}
+				<label class="lc-survey-opt"><RadioGroup.Item value={r.id} /><span>{r.label()}</span></label>
+			{/each}
+		</RadioGroup.Root>
+		<AuthPrimary type="submit">{m.common_continue()}</AuthPrimary>
+		<p class="af-fine"><Rich text={m.lc_cancel_survey_legal()} tags={{ b: bold }} /></p>
+	</AuthStep>
 {:else if step === 1}
-	<div class="card lc-mid">
-		<div class="card-surface">
-			<div class="card-head">
-				<p class="eyebrow">{m.lc_cancel_eyebrow()}</p>
-				<h1>{m.lc_cancel_offer_title()}</h1>
-			</div>
-			<div class="lc-offer">
-				<span class="of-ic"><Icon icon={faCircleArrowDown} size={22} /></span>
-				<span class="of-tx"
-					><b>{m.lc_cancel_offer_heading()}</b><p>
-						{m.lc_cancel_offer_body()}
-					</p></span
-				>
-			</div>
-			<div class="actions" style="margin-top:18px">
-				<Button variant="primary" size="lg" block disabled={busy} onclick={acceptCheaper}>
-					<Icon icon={faCircleArrowDown} size={17} />{m.lc_cancel_offer_accept()}
-				</Button>
-				{#if canMoveToFree}
-					<Button
-						variant="tonal"
-						size="lg"
-						block
-						href={`/u/${slot}/lifecycle/downgrade`}
-					>
-						{m.lc_cancel_offer_free()}
-					</Button>
-				{/if}
-				<Button variant="ghost" size="lg" block onclick={() => (bump(), (step = 2))}>
-					{m.lc_cancel_offer_decline()}
-				</Button>
-			</div>
-		</div>
-	</div>
+	<AuthStep title={m.lc_cancel_offer_title()} width="wide" gate="half">
+		<dl class="af-tips">
+			<div><dt>{m.lc_cancel_offer_heading()}</dt><dd>{m.lc_cancel_offer_body()}</dd></div>
+		</dl>
+		<AuthPrimary {busy} busyLabel={m.lc_cancel_offer_accept()} onclick={acceptCheaper}>{m.lc_cancel_offer_accept()}</AuthPrimary>
+		{#if canMoveToFree}
+			<Button variant="outline" size="lg" block href={`/u/${slot}/lifecycle/downgrade`}>{m.lc_cancel_offer_free()}</Button>
+		{/if}
+		<p class="af-row"><Button variant="linkMuted" onclick={() => (bump(), show(2))}>{m.lc_cancel_offer_decline()}</Button></p>
+	</AuthStep>
 {:else if step === 2}
-	<div class="card lc-mid">
-		<div class="card-surface">
-			<div class="card-head">
-				<p class="eyebrow">{m.lc_cancel_eyebrow()}</p>
-				<h1>{m.lc_cancel_confirm_title()}</h1>
-				<p>{m.lc_cancel_confirm_intro()}</p>
-			</div>
-			<ul class="lc-confirm-dates">
-				<li>
-					<span class="cd-dt">{fmt.med(paidThrough)}</span>
-					<span class="cd-tx"><Rich text={m.lc_cancel_confirm_paid()} tags={{ b: bold }} /></span>
-				</li>
-				<li>
-					<span class="cd-dt">{m.lc_cancel_confirm_then_read_only()}</span>
-					<span class="cd-tx"><Rich text={m.lc_cancel_confirm_read_only()} tags={{ b: bold }} /></span>
-				</li>
-				<li>
-					<span class="cd-dt">{m.lc_cancel_confirm_months_later()}</span>
-					<span class="cd-tx"><Rich text={m.lc_cancel_confirm_kept()} tags={{ b: bold }} /></span>
-				</li>
-			</ul>
-			<div class="actions">
-				<div class="btnrow">
-					<Button variant="neutral" size="icon-lg" aria-label={m.common_back()} onclick={() => (step = showOffer ? 1 : 0)}>
-						<Icon icon={faArrowLeft} />
-					</Button>
-					<Button variant="dangerSolid" size="lg" disabled={busy} onclick={confirmCancel}>
-						<Icon icon={faCircleXmark} />{m.lc_cancel_confirm_submit()}
-					</Button>
-				</div>
-			</div>
-			<p class="legal">{m.lc_cancel_confirm_legal()}</p>
-		</div>
-	</div>
+	<AuthStep title={m.lc_cancel_confirm_title()} lede={m.lc_cancel_confirm_intro()} width="wide" gate="half">
+		<dl class="af-tips">
+			<div><dt>{fmt.med(paidThrough)}</dt><dd><Rich text={m.lc_cancel_confirm_paid()} tags={{ b: bold }} /></dd></div>
+			<div><dt>{m.lc_cancel_confirm_then_read_only()}</dt><dd><Rich text={m.lc_cancel_confirm_read_only()} tags={{ b: bold }} /></dd></div>
+			<div><dt>{m.lc_cancel_confirm_months_later()}</dt><dd><Rich text={m.lc_cancel_confirm_kept()} tags={{ b: bold }} /></dd></div>
+		</dl>
+		<AuthPrimary variant="dangerSolid" disabled={busy} onclick={confirmCancel}>{m.lc_cancel_confirm_submit()}</AuthPrimary>
+		<p class="af-row"><Button variant="linkMuted" disabled={busy} onclick={() => show(showOffer ? 1 : 0)}>{m.common_back()}</Button></p>
+		<p class="af-fine">{m.lc_cancel_confirm_legal()}</p>
+	</AuthStep>
 {:else}
-	<div class="card lc-mid">
-		<div class="card-surface">
-			<div class="welcome">
-				<div class="seal"><Icon icon={faCheck} size={20} /></div>
-				<h1>{m.lc_cancel_done_title()}</h1>
-				<p><Rich text={m.lc_cancel_done_paid({ date: fmt.med(paidThrough) })} tags={{ b: bold }} /></p>
-			</div>
-			<div class="lc-mail-confirm">
-				<Icon icon={faEnvelopeCircleCheck} size={18} />
-				<span><Rich text={m.lc_cancel_done_email({ email: ctx.email })} tags={{ email: mono }} /></span>
-			</div>
-			<div class="actions" style="margin-top:22px">
-				<Button variant="primary" size="lg" block onclick={() => goto(`/u/${slot}/mail/inbox`)}>
-					<Icon icon={faArrowLeft} />{m.lc_back_to_your_mailbox()}
-				</Button>
-				<Button variant="ghost" size="lg" block disabled={busy} onclick={() => keepPlan(m.lc_cancel_plan_kept())}>
-					{m.lc_cancel_done_keep()}
-				</Button>
-			</div>
-			<p class="lc-clickcount">{m.lc_cancel_done_clicks({ count: clicks })}</p>
-		</div>
-	</div>
+	<AuthStep title={m.lc_cancel_done_title()} lede={doneLede} width="wide">
+		<Note icon="inbox"><Rich text={m.lc_cancel_done_email({ email: ctx.email })} tags={{ email: mono }} /></Note>
+		<AuthPrimary onclick={() => goto(`/u/${slot}/mail/inbox`)}>{m.lc_back_to_your_mailbox()}</AuthPrimary>
+		<p class="af-row"><Button variant="link" disabled={busy} onclick={() => keepPlan(m.lc_cancel_plan_kept())}>{m.lc_cancel_done_keep()}</Button></p>
+		<p class="af-fine">{m.lc_cancel_done_clicks({ count: clicks })}</p>
+	</AuthStep>
 {/if}
 
 {#if toast}
-	<div class="lc-toast"><Icon icon={faCircleCheck} size={16} />{toast}</div>
+	<div class="lc-toast"><Icon icon="check" size={16} />{toast}</div>
 {/if}

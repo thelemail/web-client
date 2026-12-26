@@ -3,14 +3,10 @@
 	import AuthShell from '$core/auth/AuthShell.svelte';
 	import { cancelDeletion } from '$core/api/deletion';
 	import { auth } from '$core/stores/session.svelte';
-	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRightFromBracket,
-		faArrowRotateLeft,
-		faCalendarClock,
-		faCircleExclamation
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import FormError from '$core/auth/form/FormError.svelte';
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
 
@@ -56,51 +52,20 @@
 
 {#snippet bold(text: string)}<b>{text}</b>{/snippet}
 
-<AuthShell>
-	<div class="card">
-		<div class="card-surface">
-			<div class="welcome">
-				<span class="pending-icon"><Icon icon={faCalendarClock} size={44} /></span>
-				<h1>{m.lc_deletion_title()}</h1>
-				<p>
-					<Rich
-						text={daysLeft > 0
-							? m.lc_deletion_body_days({
-									count: daysLeft,
-									requested: requestedLabel,
-									purge: purgeLabel
-								})
-							: m.lc_deletion_body({ requested: requestedLabel, purge: purgeLabel })}
-						tags={{ b: bold }}
-					/>
-				</p>
-				<p>
-					{m.lc_deletion_deactivated()}
-				</p>
-				{#if cancelError}
-					<p class="billing-notice billing-notice-error">
-						<Icon icon={faCircleExclamation} size={15} />
-						<span>{cancelError}</span>
-					</p>
-				{/if}
-				<div class="actions" style="margin-top:24px">
-					<Button variant="primary" size="lg" block disabled={busy} onclick={keepAccount}>
-						<Icon icon={faArrowRotateLeft} size={17} />
-						{busy ? m.lc_deletion_restoring() : m.lc_deletion_keep()}
-					</Button>
-					<Button variant="neutral" size="lg" block disabled={busy} onclick={signOut}>
-						<Icon icon={faArrowRightFromBracket} size={17} />{m.lc_deletion_sign_out()}
-					</Button>
-				</div>
-			</div>
-		</div>
-	</div>
-</AuthShell>
+{#snippet lede()}
+	<Rich
+		text={daysLeft > 0
+			? m.lc_deletion_body_days({ count: daysLeft, requested: requestedLabel, purge: purgeLabel })
+			: m.lc_deletion_body({ requested: requestedLabel, purge: purgeLabel })}
+		tags={{ b: bold }}
+	/>
+{/snippet}
 
-<style>
-	.pending-icon {
-		display: inline-flex;
-		color: var(--fg-muted);
-		margin-bottom: 6px;
-	}
-</style>
+<AuthShell>
+	<AuthStep title={m.lc_deletion_title()} {lede} width="wide" gate="ajar">
+		<p class="af-fine">{m.lc_deletion_deactivated()}</p>
+		{#if cancelError}<FormError>{cancelError}</FormError>{/if}
+		<AuthPrimary {busy} busyLabel={m.lc_deletion_restoring()} onclick={keepAccount}>{m.lc_deletion_keep()}</AuthPrimary>
+		<p class="af-row"><Button variant="linkMuted" disabled={busy} onclick={signOut}>{m.lc_deletion_sign_out()}</Button></p>
+	</AuthStep>
+</AuthShell>
