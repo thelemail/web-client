@@ -279,82 +279,6 @@
 .auth .af-work li.done { color: var(--link); }
 .auth .af-work li.failed .ic { color: var(--danger-700); }
 
-.auth .af-words {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 7px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.auth .af-word {
-	display: flex;
-	align-items: center;
-	gap: 7px;
-	min-width: 0;
-	height: 40px;
-	padding-inline-end: 6px;
-	border: 1px solid var(--border-control);
-	border-radius: var(--radius-control);
-	corner-shape: var(--corner-control);
-	background: var(--surface);
-	font: 450 12px/1 var(--font-mono);
-	transition: border-color var(--dur) var(--ease);
-}
-.auth .af-word:focus-within {
-	border-color: var(--primary);
-	outline: var(--focus-outline);
-	outline-offset: var(--focus-gap);
-}
-.auth .af-word.bad {
-	border-color: var(--danger-500);
-	outline-color: var(--danger-500);
-}
-.auth .af-word .n {
-	flex: none;
-	width: 20px;
-	color: var(--fg-muted);
-	font-size: 11px;
-	font-variant-numeric: tabular-nums;
-	text-align: end;
-}
-.auth .af-word input {
-	all: unset;
-	flex: 1;
-	min-width: 0;
-	height: 100%;
-	color: var(--fg-strong);
-	font: inherit;
-}
-.auth .af-word b {
-	overflow: hidden;
-	color: var(--fg-strong);
-	font-weight: 500;
-	text-overflow: ellipsis;
-}
-
-.auth .af-phrase { position: relative; }
-.auth .af-words.masked .af-word b {
-	filter: blur(2px);
-	opacity: 0.46;
-	user-select: none;
-}
-.auth .af-word b { transition: filter var(--dur) var(--ease), opacity var(--dur) var(--ease); }
-.auth .af-cover {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-}
-.auth .af-cover > .af-status {
-	padding: 6px 10px;
-	border-radius: var(--radius-control);
-	corner-shape: var(--corner-control);
-	background: var(--bg);
-}
 .auth .af-ways {
 	display: flex;
 	flex-wrap: wrap;
@@ -613,13 +537,7 @@
 	text-align: end;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.auth .af-word b { transition: none; }
-}
 @media (max-width: 465px) {
 	.auth .field > .af-status { min-height: 2lh; }
 	.auth .af-otp { gap: 6px; }
-}
-@media (max-width: 369px) {
-	.auth .af-words { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

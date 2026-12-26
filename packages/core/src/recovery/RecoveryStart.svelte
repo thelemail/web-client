@@ -21,6 +21,7 @@
 		RecoveryVaultLockedError,
 		type RecoveryMaterial
 	} from './setup';
+	import PhraseWords from './PhraseWords.svelte';
 	import { RECOVERY_KIT_FILENAME, recoveryKitBlob } from './kit';
 	import { m } from '$paraglide/messages.js';
 
@@ -157,25 +158,18 @@
 
 <AuthShell strip={false} action={signOutAction}>
 	<AuthStep title={m.recovery_start_title()} lede={m.auth_s_recovery_sentence()} width="wide" compact>
-		<div class="af-phrase">
-			<ol class="af-words" class:masked={!revealed} aria-label={m.recovery_start_phrase_label()}>
-				{#each words as w, i (i)}
-					<li class="af-word"><span class="n">{i + 1}</span><b>{revealed && w ? w : '••••••'}</b></li>
-				{/each}
-			</ol>
-			{#if !revealed}
-				<div class="af-cover">
-					{#if material}
-						<Button variant="tonal" onclick={() => (revealed = true)}><Icon icon="eye" />{m.settings_ceremony_recovery_reveal()}</Button>
-					{:else if generateError}
-						<Status tone="bad">{generateError}</Status>
-						<Button variant="neutral" size="sm" disabled={generating} onclick={generate}><Icon icon="retry" />{m.recovery_start_retry()}</Button>
-					{:else if preparing.visible}
-						<Status tone="busy">{m.settings_ceremony_recovery_generating()}</Status>
-					{/if}
-				</div>
-			{/if}
-		</div>
+		<PhraseWords {words} {revealed} label={m.recovery_start_phrase_label()}>
+			{#snippet cover()}
+				{#if material}
+					<Button variant="tonal" onclick={() => (revealed = true)}><Icon icon="eye" />{m.settings_ceremony_recovery_reveal()}</Button>
+				{:else if generateError}
+					<Status tone="bad">{generateError}</Status>
+					<Button variant="neutral" size="sm" disabled={generating} onclick={generate}><Icon icon="retry" />{m.recovery_start_retry()}</Button>
+				{:else if preparing.visible}
+					<Status tone="busy">{m.settings_ceremony_recovery_generating()}</Status>
+				{/if}
+			{/snippet}
+		</PhraseWords>
 		<div class="af-ways" role="group" aria-label={m.auth_s_recovery_keep()}>
 			{#each ways as way (way.key)}
 				<Button variant="outline" size="sm" disabled={!revealed} onclick={way.run}>

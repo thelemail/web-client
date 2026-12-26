@@ -1,3 +1,8 @@
+:where(.settings-app) button {
+	font-family: inherit;
+	cursor: pointer;
+	color: inherit;
+}
 .settings-app {
 	display: flex;
 	height: 100vh;
@@ -11,11 +16,6 @@
 
 	* {
 		box-sizing: border-box;
-	}
-	button {
-		font-family: inherit;
-		cursor: pointer;
-		color: inherit;
 	}
 	input,
 	textarea,
@@ -463,16 +463,6 @@
 .cer-panel .field .tin { width: 100%; }
 .cer-panel .otp { letter-spacing: .5em; text-align: center; font-size: 18px; }
 .cer-panel .bcode { letter-spacing: .04em; text-align: center; font-size: 13.5px; }
-
-.cer-panel .phrase-grid { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; padding: 4px; }
-.cer-panel .phrase-grid .pw { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-control); corner-shape: var(--corner-control); }
-.cer-panel .phrase-grid.shown .pw { background: var(--pine-100); border-color: var(--pine-500); }
-.cer-panel .pw-n { font-family: var(--font-mono); font-size: 10px; color: var(--fg-faint); width: 14px; flex: 0 0 auto; }
-.cer-panel .pw-w { font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; color: var(--accent-foreground); filter: blur(5px); transition: filter var(--dur); }
-.cer-panel .phrase-grid.shown .pw-w { filter: none; }
-.cer-panel .phrase-cover { position: absolute; inset: 0; border: none; background: color-mix(in oklch, var(--surface) 70%, transparent); backdrop-filter: blur(2px); border-radius: var(--radius-control); corner-shape: var(--corner-control); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--pine-700); cursor: pointer; }
-.cer-panel .phrase-cover svg { width: 18px; height: 18px; }
-.cer-panel .pc-sub { font-size: 11.5px; font-weight: 400; color: var(--fg-muted); }
 .cer-panel .phrase-acts { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
 .cer-panel .phrase-saved { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--success-700); }
 .cer-panel .phrase-saved svg { width: 13px; height: 13px; }
@@ -773,7 +763,6 @@
 	.settings-app .profile .pf-av { width: 54px; height: 54px; font-size: 21px; }
 	.cer-panel .crypto-pay { flex-direction: column; }
 	.cer-panel .cp-qr { align-self: center; }
-	.cer-panel .phrase-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 420px) {
@@ -976,7 +965,6 @@
 	.settings-app .dom-caret,
 	.settings-app .upgrade-nudge,
 	.settings-app .upgrade-nudge > svg,
-	.cer-panel .pw-w { transition: none; }
 	.settings-app .set-back:hover svg,
 	.settings-app .upgrade-nudge:hover,
 	.settings-app .upgrade-nudge:hover > svg { transform: none; }

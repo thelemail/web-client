@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$core/recovery/phrase.css';
 	import { platform } from '$platform';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -379,10 +380,10 @@
 		/>
 		<div class="field">
 			<div class="lab"><span class="lbl" id="rec-phrase-label">{m.auth_recover_phrase_label()}</span></div>
-			<div class="af-words" role="group" aria-labelledby="rec-phrase-label">
+			<div class="phrase-words" role="group" aria-labelledby="rec-phrase-label">
 				{#each words as w, i (i)}
 					{@const wrong = phraseStatus === 'bad' && badWord(w)}
-					<label class="af-word" class:bad={wrong}>
+					<label class="phrase-word" class:bad={wrong}>
 						<span class="n">{i + 1}</span>
 						<input
 							value={w}

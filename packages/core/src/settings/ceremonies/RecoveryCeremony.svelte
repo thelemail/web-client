@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PhraseWords from '$core/recovery/PhraseWords.svelte';
 	import { Input } from '$core/components/ui/input';
 	import { accountHeadMessage } from '$core/auth/account-head-message';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
@@ -202,20 +203,14 @@
 			<div class="cer-instruct">
 				<Rich text={m.settings_ceremony_recovery_instruct_write()} tags={{ b: bold }} />
 			</div>
-			<div class="phrase-grid" class:shown={revealed}>
-				{#each setup.phrase as w, i (i)}
-					<div class="pw">
-						<span class="pw-n">{i + 1}</span>
-						<span class="pw-w">{w}</span>
-					</div>
-				{/each}
-				{#if !revealed}
-					<button type="button" class="phrase-cover" onclick={() => (revealed = true)}>
-						<Icon icon={faEye} size={18} />{m.settings_ceremony_recovery_reveal()}
-						<span class="pc-sub">{m.settings_ceremony_recovery_reveal_sub()}</span>
-					</button>
-				{/if}
-			</div>
+			<PhraseWords words={setup.phrase} {revealed} label={m.recovery_start_phrase_label()}>
+				{#snippet cover()}
+					<Button variant="tonal" onclick={() => (revealed = true)}>
+						<Icon icon="eye" />{m.settings_ceremony_recovery_reveal()}
+					</Button>
+				{/snippet}
+			</PhraseWords>
+			<p class="phrase-note">{m.settings_ceremony_recovery_reveal_sub()}</p>
 			<div class="phrase-acts">
 				<Button variant="neutral" size="sm" disabled={!revealed} onclick={copyPhrase}>
 					<Icon icon={faCopy} size={14} />{m.common_copy()}
