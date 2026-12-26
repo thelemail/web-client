@@ -314,19 +314,15 @@
 
 .mail-app .reader-scroll { flex: 1; overflow: auto; padding: 0 var(--reading-inset); }
 .mail-app .reader-inner { margin: 26px 0 48px; }
-@keyframes reader-content-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-.mail-app .reader-inner > * { animation: reader-content-in var(--dur) var(--ease-out) backwards; }
-.mail-app .reader-inner > :nth-child(n+2) { animation-delay: 40ms; }
-.mail-app .email-sheet { transition: opacity 160ms var(--ease-out); }
+@keyframes reader-content-in { from { opacity: .2; } }
+.mail-app .reader-inner > :not(.email-sheet, .reply-row) { animation: reader-content-in 165ms var(--ease) backwards; }
 .mail-app .email-sheet iframe { border-radius: var(--radius-control); corner-shape: var(--corner-control); }
-.mail-app .email-sheet.pending { opacity: 0; transition: none; }
 @keyframes mrow-arrive { from { opacity: 0; transform: translateY(-8px); background: var(--pine-100); } }
 .mail-app .mrow.fresh { animation: mrow-arrive var(--dur-slow) var(--ease-out) backwards; }
 @media (prefers-reduced-motion: reduce) {
-	@keyframes reader-content-in { from { opacity: 0; } to { opacity: 1; } }
 	@keyframes mrow-arrive { from { opacity: 0; background: var(--pine-100); } }
-	.mail-app .reader-inner > * { animation-duration: 120ms; }
-	.mail-app .reader-inner > :nth-child(n+2) { animation-delay: 0ms; }
+	.mail-app .reader-inner > :not(.email-sheet, .reply-row) { animation: none; }
+	.mail-app .reply-row, .mail-app .reply-row .btn { transition: none; }
 }
 
 .mail-app .rec-eyebrow { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--fg-faint); letter-spacing: .04em; margin-bottom: 14px; }
@@ -337,7 +333,11 @@
 .mail-app .reader-h h1:focus { outline: none; }
 .mail-app .reader-h h1 .star-big { vertical-align: middle; margin-inline-start: 9px; }
 .mail-app .reader-h .thr-pill { margin-left: 12px; vertical-align: 4px; }
-.mail-app .reply-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 30px; }
+.mail-app .reply-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 30px; transition: opacity 190ms var(--ease); }
+.mail-app .reply-row .btn { transition: background-color 225ms var(--ease), border-color 225ms var(--ease), color 225ms var(--ease); }
+.mail-app .reply-row[data-state='held'] { opacity: 0; }
+.mail-app .reply-row:not([data-state='ready']) .btn { background: color-mix(in srgb, var(--fg-muted) 10%, var(--bg)); border-color: transparent; color: transparent; }
+.mail-app .reply-row:not([data-state='ready']) .btn-primary { background: color-mix(in srgb, var(--primary) 10%, var(--bg)); }
 .mail-app .reader-h .reader-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; }
 .mail-app .reader-h .reader-chips .lchip { --chip-h: var(--reader-label-h); max-width: 220px; padding: 0 8px; font-size: 12px; }
 .mail-app .reader-h .reader-chips .lchip.chip-removable { padding-right: 4px; }
@@ -352,7 +352,18 @@
 .mail-app .letterhead .who .to { flex-basis: 100%; font-family: var(--font-mono); font-size: 12px; color: var(--fg-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mail-app .letterhead .who .to[data-warn] { color: var(--warning-700); font-weight: 600; }
 .mail-app .letterhead .prov { margin-left: auto; flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.mail-app .letterhead .prov .tmark-slot { display: block; width: 1px; height: 25px; }
+.mail-app .letterhead .prov .tmark-slot { display: grid; justify-items: end; align-items: center; min-width: 182px; min-height: var(--status-h); }
+.mail-app .tmark-slot > * { grid-area: 1 / 1; display: inline-flex; }
+.mail-app .tmark-wait .ui-verdict > .badge > * { transition: opacity 100ms var(--ease); }
+.mail-app .tmark-wait[inert] .ui-verdict > .badge > * { opacity: 0; }
+@media (min-width: 641px) {
+	@container msghead (max-width: 470px) {
+		.mail-app .letterhead .prov .tmark-slot { min-width: 18px; }
+		.mail-app .tmark-wait .ui-verdict { width: auto; }
+		.mail-app .tmark-wait .ui-verdict .badge { grid-template-columns: 15px; }
+		.mail-app .tmark-wait .ui-verdict-label { display: none; }
+	}
+}
 .mail-app .letterhead .when { font-family: var(--font-mono); font-size: 11.5px; color: var(--fg-faint); white-space: nowrap; }
 
 .mail-app .sealbar { display: flex; align-items: center; gap: 15px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); corner-shape: var(--corner-control); background: linear-gradient(180deg, var(--surface), var(--bg-raised)); padding: 14px 18px; margin: 0 0 26px; }
@@ -800,8 +811,7 @@
 .mail-app .thr-fold-n { flex: 0 0 auto; color: var(--fg-muted); font-size: 13px; font-weight: 600; letter-spacing: var(--track-snug); transition: color var(--dur-fast) var(--ease); }
 .mail-app .thr-fold:hover .thr-fold-n,
 .mail-app .thr-fold:focus-visible .thr-fold-n { color: var(--link); }
-.mail-app .tmsg-pending { min-height: 60px; padding: 6px 2px; font-size: 13px; color: var(--fg-muted); }
-.mail-app .body-hold { min-height: 220px; }
+.mail-app .body-hold { min-height: 180px; }
 .mail-app .thread-note { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 9px 12px; border-radius: var(--radius-control); corner-shape: var(--corner-control); font-size: 12.5px; color: var(--brass-700); background: color-mix(in oklab, var(--brass-500) 10%, var(--bg-raised)); }
 .mail-app .thread-note button { margin-left: auto; border: none; background: none; padding: 2px 4px; font: inherit; font-weight: 600; color: var(--pine-700); cursor: pointer; }
 .mail-app .tmsg { border-top: 1px solid var(--border); transition: background var(--dur-fast) var(--ease); }
@@ -966,7 +976,9 @@
 	.mail-app .reader-bar .rb-reply .rb-t { display: none; }
 	.mail-app .reader-bar .rb-reply { width: var(--btn-h); padding: 0; }
 	.mail-app .letterhead { flex-wrap: wrap; gap: 10px; }
-	.mail-app .letterhead .prov { margin-left: 46px; align-items: flex-start; flex-direction: row; gap: 10px; flex-wrap: wrap; }
+	.mail-app .letterhead .who { flex: 1 1 0; }
+	.mail-app .letterhead .prov { flex: 1 0 100%; padding-left: 44px; align-items: flex-start; }
+	.mail-app .letterhead .prov .tmark-slot { justify-items: start; }
 	.mail-app .sealbar { flex-wrap: wrap; padding: 12px 14px; gap: 12px; }
 	.mail-app .tmsg-head { padding: 14px 2px 10px; flex-wrap: wrap; row-gap: 8px; }
 	.mail-app .tmsg-head .who { flex: 1 1 0; }

@@ -45,6 +45,10 @@
 	import { replyToSummary } from './replyRecipients';
 	import Thread from './Thread.svelte';
 	import BodyPending from './BodyPending.svelte';
+	import LetterBody from './LetterBody.svelte';
+	import { StatusBadge } from '$core/components/ui/status-badge';
+	import { fade } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import LoadState from '$core/components/LoadState.svelte';
 	import { delayed } from '$core/async/delayed.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -235,6 +239,7 @@
 			unsubTarget = null;
 			replyMode = null;
 			restoredReplyFor = null;
+			letterShownFor = null;
 		}
 	});
 
@@ -272,7 +277,7 @@
 	type BodyState =
 		| { id: string; status: 'loading' }
 		| { id: string; status: 'ready'; render: RenderResult; attachments: AttachmentChip[] }
-		| { id: string; status: 'error'; error: string; attempt: number };
+		| { id: string; status: 'error'; reason: 'load' | 'decrypt'; attempt: number };
 
 	const BODY_MAX_ATTEMPTS = 3;
 	const BODY_RETRY_BASE_MS = 800;
@@ -280,6 +285,8 @@
 	let bodyState = $state<BodyState | null>(null);
 	let bodyRetryTick = $state(0);
 	let bodyAttempts = 0;
+	let bodyStage = $state<'fetching' | 'retrying' | 'decrypting'>('fetching');
+	let letterShownFor = $state<string | null>(null);
 	const openedMessageId = $derived(m?.id ?? null);
 
 	type ThreadMeta = {
@@ -326,6 +333,7 @@
 	);
 
 	function toggleReplyMode(next: ReplyMode) {
+		if (!replyReady && replyMode !== next) return;
 		replyMode = replyMode === next ? null : next;
 	}
 
@@ -372,7 +380,7 @@
 	const replyDraftId = $derived(replyDraft?.reply && replyMode ? replyDraft.id : null);
 
 	function forward() {
-		if (!m) return;
+		if (!m || !replyReady) return;
 		const existing = drafts.forSource(m.id, true);
 		if (existing) composeStore.openDraft(existing.id);
 		else composeStore.openForward({ source: m.id, seed: replySeed?.id ?? m.id });
@@ -392,7 +400,6 @@
 		};
 	}
 
-	const trustPending = $derived(!!m && threadMeta?.id !== m.id && threadFailedFor !== m.id);
 	const readerTrust = $derived(
 		threadMeta && m && threadMeta.id === m.id
 			? threadMeta.entries.find((e) => e.id === m.id)?.trust
@@ -550,6 +557,7 @@
 	function retryBody() {
 		bodyAttempts = 0;
 		bodyRetryTick += 1;
+		if (threadFailedFor === m?.id) retryThread();
 	}
 
 	function cascadeMarkRead(entries: NonNullable<Message['thread']>) {
@@ -584,13 +592,19 @@
 		const attempt = previous?.id === current.id ? bodyAttempts + 1 : 1;
 		bodyAttempts = attempt;
 		bodyState = { id: current.id, status: 'loading' };
+		bodyStage = attempt > 1 ? 'retrying' : 'fetching';
+		let fetched = false;
 		void (async () => {
 			try {
 				const stripTracking = accountSettings.privacy.stripTrackingParams;
 				const accountId = auth.accountId;
 				if (!accountId) throw new DecryptionError('locked');
 				const { detail, render } = await loadMessageBody(accountId, current.id, {
-					stripTracking
+					stripTracking,
+					onFetched: () => {
+						fetched = true;
+						if (bodyState?.id === current.id) bodyStage = 'decrypting';
+					}
 				});
 				const chips = initialChips(detail.attachments ?? []);
 				if (bodyState?.id !== current.id) return;
@@ -598,17 +612,15 @@
 			} catch (err) {
 				platform.reportError?.('body', err);
 				if (bodyState?.id !== current.id) return;
-				const msgText =
-					err instanceof DecryptionError
-						? err.code
-						: err instanceof Error
-							? err.message
-							: 'failed';
-				bodyState = { id: current.id, status: 'error', error: msgText, attempt };
+				const reason = fetched || err instanceof DecryptionError ? 'decrypt' : 'load';
+				bodyState = { id: current.id, status: 'error', reason, attempt };
 				if (attempt < BODY_MAX_ATTEMPTS) {
+					bodyStage = 'retrying';
 					setTimeout(
 						() => {
-							if (untrack(() => bodyState)?.id === current.id) bodyRetryTick += 1;
+							if (untrack(() => bodyState)?.id !== current.id) return;
+							bodyRetryTick += 1;
+							if (threadFailedFor === current.id) retryThread();
 						},
 						BODY_RETRY_BASE_MS * 2 ** (attempt - 1)
 					);
@@ -618,7 +630,11 @@
 	});
 
 	const bodySrcDoc = $derived(bodyState?.status === 'ready' ? bodyState.render.srcDoc : '');
-	const bodyError = $derived(bodyState?.status === 'error' ? bodyState.error : '');
+	const bodyError = $derived(
+		bodyState?.status === 'error' && bodyState.reason === 'load'
+			? msg.mail_reader_load_failed()
+			: msg.mail_reader_unreadable()
+	);
 
 	const quotedSrcDoc = $derived(
 		bodyState?.status === 'ready' ? bodyState.render.quoted?.srcDoc ?? null : null
@@ -663,8 +679,26 @@
 	const bodyPending = $derived(
 		!!m && !bodyFailed && (!bodyState || bodyState.id !== m.id || bodyState.status !== 'ready')
 	);
+	const trustPending = $derived(
+		m?.direction === 'received' &&
+			!bodyFailed &&
+			(bodyPending || (threadMeta?.id !== m.id && threadFailedFor !== m.id))
+	);
 	const threadFailed = $derived(!!m && isThreadView && threadFailedFor === m.id);
-	const bodyWait = delayed(() => bodyPending || threadPending, { key: () => m?.id ?? null });
+	const replyReady = $derived(
+		!!m &&
+			!threadPending &&
+			(letterShownFor === m.id || (threadMeta?.id === m.id && threadMeta.entries.length > 1))
+	);
+	const bodyWait = delayed(() => !!m && !bodyFailed && !replyReady, { key: () => m?.id ?? null });
+	const trustWait = delayed(() => trustPending, { key: () => m?.id ?? null });
+	const replyHeld = $derived(bodyFailed || (!replyReady && bodyWait.visible));
+	const waitLabel = $derived.by(() => {
+		if (!bodyPending) return msg.mail_reader_checking_sender();
+		if (bodyStage === 'decrypting') return msg.mail_reader_decrypting();
+		return bodyStage === 'retrying' ? msg.mail_reader_retrying() : msg.mail_reader_fetching();
+	});
+	const verdictSwap = $derived(prefersReducedMotion.current ? { duration: 0 } : { duration: 160, delay: 100 });
 
 	async function refreshPointer(attachmentId: string) {
 		const id = m?.id;
@@ -722,13 +756,15 @@
 						tooltip={label}
 						tooltipSide="bottom"
 						aria-pressed={replyMode === m}
+						inert={!replyReady}
+						disabled={replyHeld}
 						data-mutates
 						onclick={() => toggleReplyMode(m)}
 					>
 						{#if m === 'all'}<Icon icon={faReplyAll} size={15} />{:else}<Icon icon={faReply} size={15} />{/if}<span class="rb-t">{label}</span>
 					</Button>
 				{/each}
-				<Button variant="neutral" size="sm" class="rb-reply" tooltip={msg.mail_reader_forward()} tooltipSide="bottom" data-mutates onclick={forward}>
+				<Button variant="neutral" size="sm" class="rb-reply" tooltip={msg.mail_reader_forward()} tooltipSide="bottom" inert={!replyReady} disabled={replyHeld} data-mutates onclick={forward}>
 					<Icon icon={faShare} size={15} /><span class="rb-t">{msg.mail_reader_forward()}</span>
 				</Button>
 			{/if}
@@ -954,7 +990,7 @@
 					/>
 				{:else if threadPending}
 					<div class="body-hold">
-						{#if bodyWait.visible}<BodyPending />{/if}
+						{#if bodyWait.visible}<BodyPending label={msg.mail_reader_decrypting()} />{/if}
 					</div>
 				{:else}
 					{#if threadFailed}
@@ -1007,27 +1043,35 @@
 						</div>
 						<div class="prov">
 							<div class="when">{formatWhenLong(new Date(m.epoch))}</div>
-							{#if readerTrust}
-								<TrustMark
-									trust={readerTrust}
-									variant="chip"
-									onConfirmKeyChange={() => confirmKeyChange(m.fromAddr)}
-								/>
-							{:else if trustPending}
-								<span class="tmark-slot" aria-hidden="true"></span>
+							{#if m.direction === 'received'}
+								<div class="tmark-slot">
+									{#if readerTrust && !trustPending}
+										<span class="tmark-result" in:fade={verdictSwap}>
+											<TrustMark
+												trust={readerTrust}
+												variant="chip"
+												onConfirmKeyChange={() => confirmKeyChange(m.fromAddr)}
+											/>
+										</span>
+									{:else if threadFailedFor === m.id && !trustPending && !bodyFailed}
+										<span class="tmark-result" in:fade={verdictSwap}>
+											<StatusBadge state="unverified" reserve="sender" label={msg.mail_reader_sender_unverified()} />
+										</span>
+									{:else if trustPending && trustWait.visible}
+										<span class="tmark-wait" in:fade={{ duration: verdictSwap.duration }} out:fade={verdictSwap}>
+											<StatusBadge state="checking" reserve="sender" label={waitLabel} />
+										</span>
+									{/if}
+								</div>
 							{/if}
 						</div>
 					</div>
 
-					<div class="email-sheet" class:pending={bodyPending}>
+					<div class="email-sheet">
 						{#if bodyFailed}
-							<LoadState kind="error" label={msg.mail_reader_decrypt_failed({ error: bodyError })} onRetry={retryBody} />
-						{:else if bodyPending}
-							<div class="body-hold">
-								{#if bodyWait.visible}<BodyPending />{/if}
-							</div>
+							<LoadState kind="error" label={bodyError} onRetry={retryBody} />
 						{:else}
-							<EmailBody srcDoc={bodySrcDoc} />
+							<LetterBody srcDoc={bodySrcDoc} waiting={bodyWait.visible} onReveal={() => (letterShownFor = m.id)} />
 						{/if}
 					</div>
 
@@ -1064,8 +1108,8 @@
 					{/if}
 				{/if}
 
-				{#if caps.showReply && !replyMode && !threadPending}
-					<div class="reply-row">
+				{#if caps.showReply && !replyMode && !bodyFailed}
+					<div class="reply-row" data-state={replyReady ? 'ready' : bodyWait.visible ? 'waiting' : 'held'} inert={!replyReady}>
 						{#each replyButtons as mode (mode)}
 							<Button variant={mode === replyButtons[0] ? 'primary' : 'neutral'} onclick={() => toggleReplyMode(mode)}>
 								{#if mode === 'all'}

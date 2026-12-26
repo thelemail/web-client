@@ -30,7 +30,7 @@
 		...rest
 	}: PassThrough<{ reserve?: 'sender' | 'delivery' | 'privacy'; state: keyof typeof variants; label: string }> = $props();
 
-	const enter = $derived({ duration: prefersReducedMotion.current ? 0 : 160 });
+	const enter = $derived(prefersReducedMotion.current ? { duration: 0 } : { duration: 160, delay: 100 });
 	const leave = $derived({ duration: prefersReducedMotion.current ? 0 : 100 });
 </script>
 

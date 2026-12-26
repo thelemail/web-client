@@ -2384,7 +2384,6 @@
 	],
 	"settings_import_clear": "Clear finished",
 	"mail_skeleton_back": "Back to list",
-	"mail_skeleton_decrypting": "Decrypting message…",
 	"mail_recip_to": "To",
 	"mail_recip_cc": "Cc",
 	"mail_recip_bcc": "Bcc",
@@ -4134,7 +4133,6 @@
 	"mail_folder_spam": "Spam",
 	"mail_folder_trash": "Trash",
 	"mail_reader_decrypting": "Decrypting…",
-	"mail_reader_decrypt_failed": "Failed to decrypt body: {error}",
 	"mail_reader_thread_failed": "The other messages in this conversation could not be loaded.",
 	"mail_reader_entry_failed": "This message could not be decrypted.",
 	"mail_reader_loading_message": "Opening message",
@@ -5266,5 +5264,11 @@
 	"auth_register_details_sub": "Add your name and choose a password.",
 	"handoff_auth_expected_sentence": "This page was opened for <account></account>. Sign in to that account, or use a different one.",
 	"handoff_auth_sign_in_expected": "Sign in to this account",
-	"handoff_auth_use_other": "Use a different account"
+	"handoff_auth_use_other": "Use a different account",
+	"mail_reader_fetching": "Fetching message…",
+	"mail_reader_retrying": "Trying again…",
+	"mail_reader_checking_sender": "Checking sender…",
+	"mail_reader_load_failed": "Couldn’t load this message. Check your connection.",
+	"mail_reader_unreadable": "Couldn’t decrypt this message. The message arrived. Its contents are still encrypted.",
+	"mail_reader_sender_unverified": "Sender not verified"
 }

@@ -2384,7 +2384,6 @@
 	],
 	"settings_import_clear": "Limpar concluídos",
 	"mail_skeleton_back": "Voltar à lista",
-	"mail_skeleton_decrypting": "A decifrar mensagem…",
 	"mail_recip_to": "Para",
 	"mail_recip_cc": "Cc",
 	"mail_recip_bcc": "Bcc",
@@ -4134,7 +4133,6 @@
 	"mail_folder_spam": "Spam",
 	"mail_folder_trash": "Lixo",
 	"mail_reader_decrypting": "A decifrar…",
-	"mail_reader_decrypt_failed": "Falha ao decifrar o corpo: {error}",
 	"mail_reader_thread_failed": "Não foi possível carregar as outras mensagens desta conversa.",
 	"mail_reader_entry_failed": "Não foi possível desencriptar esta mensagem.",
 	"mail_reader_loading_message": "A abrir a mensagem",
@@ -5266,5 +5264,11 @@
 	"auth_register_details_sub": "Indique o seu nome e escolha uma palavra-passe.",
 	"handoff_auth_expected_sentence": "Esta página foi aberta para <account></account>. Inicie sessão nessa conta ou use outra.",
 	"handoff_auth_sign_in_expected": "Iniciar sessão nesta conta",
-	"handoff_auth_use_other": "Usar outra conta"
+	"handoff_auth_use_other": "Usar outra conta",
+	"mail_reader_fetching": "A obter mensagem…",
+	"mail_reader_retrying": "Nova tentativa…",
+	"mail_reader_checking_sender": "A verificar remetente…",
+	"mail_reader_load_failed": "Não foi possível carregar esta mensagem. Verifique a sua ligação.",
+	"mail_reader_unreadable": "Não foi possível decifrar esta mensagem. A mensagem chegou, mas o conteúdo continua cifrado.",
+	"mail_reader_sender_unverified": "Remetente não verificado"
 }

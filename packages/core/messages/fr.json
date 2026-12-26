@@ -2384,7 +2384,6 @@
   ],
   "settings_import_clear": "Effacer les éléments terminés",
   "mail_skeleton_back": "Retour à la liste",
-  "mail_skeleton_decrypting": "Déchiffrement du message…",
   "mail_recip_to": "À",
   "mail_recip_cc": "Cc",
   "mail_recip_bcc": "Cci",
@@ -4134,7 +4133,6 @@
   "mail_folder_spam": "Indésirables",
   "mail_folder_trash": "Corbeille",
   "mail_reader_decrypting": "Déchiffrement…",
-  "mail_reader_decrypt_failed": "Échec du déchiffrement du corps : {error}",
   "mail_reader_thread_failed": "Impossible de charger les autres messages de cette conversation.",
   "mail_reader_entry_failed": "Impossible de déchiffrer ce message.",
   "mail_reader_loading_message": "Ouverture du message",
@@ -5266,5 +5264,11 @@
   "auth_register_details_sub": "Indiquez votre nom et choisissez un mot de passe.",
   "handoff_auth_expected_sentence": "Cette page a été ouverte pour <account></account>. Connectez-vous à ce compte ou utilisez-en un autre.",
   "handoff_auth_sign_in_expected": "Se connecter à ce compte",
-  "handoff_auth_use_other": "Utiliser un autre compte"
+  "handoff_auth_use_other": "Utiliser un autre compte",
+  "mail_reader_fetching": "Récupération…",
+  "mail_reader_retrying": "Nouvel essai…",
+  "mail_reader_checking_sender": "Vérification…",
+  "mail_reader_load_failed": "Impossible de charger ce message. Vérifiez votre connexion.",
+  "mail_reader_unreadable": "Impossible de déchiffrer ce message. Il est bien arrivé, mais son contenu est encore chiffré.",
+  "mail_reader_sender_unverified": "Expéditeur non vérifié"
 }

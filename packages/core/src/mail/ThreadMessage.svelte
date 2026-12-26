@@ -14,6 +14,7 @@
 	} from '@fortawesome/pro-regular-svg-icons';
 	import Avatar from '$core/components/Avatar.svelte';
 	import EmailBody from './EmailBody.svelte';
+	import LetterBody from './LetterBody.svelte';
 	import TrustMark from './TrustMark.svelte';
 	import { formatWhenLong, formatWhenShort, type ThreadEntry } from './data';
 	import AttachmentList from './AttachmentList.svelte';
@@ -267,14 +268,10 @@
 				</div>
 			{/if}
 			<div class="email-sheet flush">
-				{#if e.srcDoc}
-					<EmailBody srcDoc={e.srcDoc} />
-				{:else if failed}
+				{#if failed && !e.srcDoc}
 					<LoadState kind="error" label={m.mail_reader_entry_failed()} {onRetry} />
 				{:else}
-					<div class="tmsg-pending">
-						{#if pending.visible}{m.mail_reader_decrypting()}{/if}
-					</div>
+					<LetterBody srcDoc={e.srcDoc} waiting={pending.visible} label={m.mail_reader_decrypting()} />
 				{/if}
 			</div>
 

@@ -5,14 +5,16 @@
 
 	interface Props {
 		srcDoc: string;
+		onFit?: () => void;
 	}
 
-	let { srcDoc }: Props = $props();
+	let { srcDoc, onFit }: Props = $props();
 	let frame: HTMLIFrameElement | undefined = $state();
 	let observer: ResizeObserver | null = null;
 	let refit = 0;
 	let paper = $state(false);
 	let fittedWidth = -1;
+	let shownDoc: Document | null = null;
 
 	function fitWidth(d: Document) {
 		if (!frame || !paper) return;
@@ -47,6 +49,7 @@
 			const next = Math.max(60, root.scrollHeight, d.body?.scrollHeight ?? 0, rendered) + 'px';
 			if (frame.style.height !== next) frame.style.height = next;
 			frame.dataset.fitted = '1';
+			onFit?.();
 		} catch {
 		}
 	}
@@ -86,6 +89,11 @@
 	function ready() {
 		const doc = frame?.contentDocument;
 		if (!doc) return;
+		if (doc === shownDoc) {
+			fit();
+			return;
+		}
+		shownDoc = doc;
 		paper = doc.documentElement.classList.contains('designed');
 		fittedWidth = -1;
 		applyTheme();
@@ -101,12 +109,24 @@
 	});
 
 	$effect(() => {
+		if (writeFrameDoc || !frame) return;
+		const el = frame;
+		let poll = requestAnimationFrame(function check() {
+			const doc = el.contentDocument;
+			if (doc?.URL === 'about:srcdoc' && doc.readyState !== 'loading') ready();
+			else poll = requestAnimationFrame(check);
+		});
+		return () => cancelAnimationFrame(poll);
+	});
+
+	$effect(() => {
 		if (!writeFrameDoc || !frame) return;
 		const doc = frame.contentDocument;
 		if (!doc) return;
 		doc.open();
 		doc.write(srcDoc);
 		doc.close();
+		shownDoc = null;
 		ready();
 		const view = doc.defaultView;
 		view?.addEventListener('load', fit);

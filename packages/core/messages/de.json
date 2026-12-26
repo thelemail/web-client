@@ -2384,7 +2384,6 @@
 	],
 	"settings_import_clear": "Abgeschlossene entfernen",
 	"mail_skeleton_back": "Zurück zur Liste",
-	"mail_skeleton_decrypting": "Nachricht wird entschlüsselt…",
 	"mail_recip_to": "An",
 	"mail_recip_cc": "Cc",
 	"mail_recip_bcc": "Bcc",
@@ -4134,7 +4133,6 @@
 	"mail_folder_spam": "Spam",
 	"mail_folder_trash": "Papierkorb",
 	"mail_reader_decrypting": "Wird entschlüsselt…",
-	"mail_reader_decrypt_failed": "Nachrichteninhalt konnte nicht entschlüsselt werden: {error}",
 	"mail_reader_thread_failed": "Die anderen Nachrichten dieser Unterhaltung konnten nicht geladen werden.",
 	"mail_reader_entry_failed": "Diese Nachricht konnte nicht entschlüsselt werden.",
 	"mail_reader_loading_message": "Nachricht wird geöffnet",
@@ -5266,5 +5264,11 @@
 	"auth_register_details_sub": "Geben Sie Ihren Namen an und wählen Sie ein Passwort.",
 	"handoff_auth_expected_sentence": "Diese Seite wurde für <account></account> geöffnet. Melden Sie sich bei diesem Konto an oder verwenden Sie ein anderes.",
 	"handoff_auth_sign_in_expected": "Bei diesem Konto anmelden",
-	"handoff_auth_use_other": "Anderes Konto verwenden"
+	"handoff_auth_use_other": "Anderes Konto verwenden",
+	"mail_reader_fetching": "Wird abgerufen…",
+	"mail_reader_retrying": "Neuer Versuch…",
+	"mail_reader_checking_sender": "Absender wird geprüft…",
+	"mail_reader_load_failed": "Diese Nachricht konnte nicht geladen werden. Prüfen Sie Ihre Verbindung.",
+	"mail_reader_unreadable": "Diese Nachricht konnte nicht entschlüsselt werden. Sie ist angekommen, ihr Inhalt ist noch verschlüsselt.",
+	"mail_reader_sender_unverified": "Absender nicht bestätigt"
 }
