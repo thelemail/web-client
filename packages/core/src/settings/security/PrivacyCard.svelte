@@ -16,7 +16,7 @@
 
 <Card title={m.settings_security_privacy()}>
 	<Row t={m.settings_security_remote_images()} d={m.settings_security_remote_images_desc()}>
-		<span class="t-mono-xs text-success-700">{m.settings_security_always_proxied()}</span>
+		<span class="text-xs text-success-700">{m.settings_security_always_proxied()}</span>
 	</Row>
 	<SettingsGate controls={['toggle', 'toggle']}>
 		<Row t={m.settings_security_strip_tracking()} d={m.settings_security_strip_tracking_desc()}>

@@ -555,7 +555,7 @@
 		font-size: 12.5px;
 	}
 	.muted {
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 	.pf-sending {
 		display: inline-flex;

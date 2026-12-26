@@ -266,7 +266,7 @@
 	}
 	.cd-stage-lbl {
 		font-size: 11.5px;
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 	.cd-stage.done .cd-stage-lbl {
 		color: var(--fg-muted);
@@ -279,7 +279,7 @@
 	}
 	.cd-meta {
 		font-size: 11.5px;
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 	.cd-acts {
 		display: flex;

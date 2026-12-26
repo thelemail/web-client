@@ -95,4 +95,4 @@
 	</div>
 </nav>
 
-{#snippet bold(t: string)}<b>{t}</b>{/snippet}
+{#snippet bold(t: string)}<b class="mono">{t}</b>{/snippet}

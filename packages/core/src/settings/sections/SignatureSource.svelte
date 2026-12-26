@@ -64,7 +64,7 @@
 		font-size: 11.5px;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 	.sig-preview {
 		min-height: 60px;
