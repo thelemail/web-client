@@ -4910,7 +4910,7 @@
 	"handoff_opening": "Du wirst angemeldet",
 	"handoff_auth_invalid": "Diese Anmeldeanfrage ist abgelaufen oder wurde bereits verwendet. Geh zurück und versuch es erneut.",
 	"handoff_auth_unavailable": "Dieses Konto kann dort noch nicht geöffnet werden. Geh zurück und versuch es später erneut.",
-	"handoff_auth_other_account": "Diese Anfrage gilt für ein anderes Konto. Melde dich bei diesem Konto an, um fortzufahren.",
+	"handoff_auth_other_account": "Diese Anfrage gilt für ein anderes Konto. Melden Sie sich bei diesem Konto an, um fortzufahren.",
 	"handoff_tab_open": "Anmelde-Tab öffnen",
 	"handoff_tab_reopen": "Anmelde-Tab erneut öffnen",
 	"handoff_tab_here": "Stattdessen in diesem Tab anmelden",
@@ -5263,5 +5263,8 @@
 	"auth_scene_story": "Thelemail hat diesen Eingang zur Abtei nach den Kapiteln 53 und 54 von François Rabelais’ <i>Gargantua</i> gestaltet.",
 	"auth_scene_prints": "Details nach frühen Drucken aus Pierre-Paul Plan, <i>Bibliographie rabelaisienne</i> (Paris, 1904). Robarts Library, University of Toronto.",
 	"auth_register_free_facts": "<b>Free</b> · 1 GB Speicher für E-Mails. Keine Karte und keine Telefonnummer.",
-	"auth_register_details_sub": "Geben Sie Ihren Namen an und wählen Sie ein Passwort."
+	"auth_register_details_sub": "Geben Sie Ihren Namen an und wählen Sie ein Passwort.",
+	"handoff_auth_expected_sentence": "Diese Seite wurde für <account></account> geöffnet. Melden Sie sich bei diesem Konto an oder verwenden Sie ein anderes.",
+	"handoff_auth_sign_in_expected": "Bei diesem Konto anmelden",
+	"handoff_auth_use_other": "Anderes Konto verwenden"
 }

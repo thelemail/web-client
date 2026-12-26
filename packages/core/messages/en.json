@@ -5263,5 +5263,8 @@
 	"auth_scene_story": "Thelemail imagined this entrance to the abbey from chapters 53 and 54 of François Rabelais’s <i>Gargantua</i>.",
 	"auth_scene_prints": "Details adapted from early prints reproduced in Pierre-Paul Plan, <i>Bibliographie rabelaisienne</i> (Paris, 1904). Robarts Library, University of Toronto.",
 	"auth_register_free_facts": "<b>Free</b> · 1 GB of mail storage. No card and no phone number.",
-	"auth_register_details_sub": "Add your name and choose a password."
+	"auth_register_details_sub": "Add your name and choose a password.",
+	"handoff_auth_expected_sentence": "This page was opened for <account></account>. Sign in to that account, or use a different one.",
+	"handoff_auth_sign_in_expected": "Sign in to this account",
+	"handoff_auth_use_other": "Use a different account"
 }

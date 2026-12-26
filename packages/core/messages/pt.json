@@ -5263,5 +5263,8 @@
 	"auth_scene_story": "A Thelemail imaginou esta entrada da abadia a partir dos capítulos 53 e 54 do <i>Gargantua</i> de François Rabelais.",
 	"auth_scene_prints": "Pormenores adaptados de gravuras antigas reproduzidas em Pierre-Paul Plan, <i>Bibliographie rabelaisienne</i> (Paris, 1904). Biblioteca Robarts, Universidade de Toronto.",
 	"auth_register_free_facts": "<b>Free</b> · 1 GB de armazenamento de correio. Sem cartão e sem número de telefone.",
-	"auth_register_details_sub": "Indique o seu nome e escolha uma palavra-passe."
+	"auth_register_details_sub": "Indique o seu nome e escolha uma palavra-passe.",
+	"handoff_auth_expected_sentence": "Esta página foi aberta para <account></account>. Inicie sessão nessa conta ou use outra.",
+	"handoff_auth_sign_in_expected": "Iniciar sessão nesta conta",
+	"handoff_auth_use_other": "Usar outra conta"
 }

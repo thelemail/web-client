@@ -4,6 +4,9 @@
 	import { delayed } from '$core/async/delayed.svelte';
 	import AuthShell from '$core/auth/AuthShell.svelte';
 	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import { Button } from '$core/components/ui/button';
+	import Rich from '$core/i18n/Rich.svelte';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
 	import { accountStartUrl, productHost } from '$core/products';
 	import ReauthDialog from '$core/auth/ReauthDialog.svelte';
@@ -35,6 +38,8 @@
 	const UID_SYNC_WAIT_MS = 4000;
 	const fragment = takeAuthorizeFragment();
 	let error = $state<string | null>(null);
+	let asked = $state.raw<{ origin: string; accountId: string | null; email: string | null } | null>(null);
+	let mismatch = $state(false);
 	let converting = $state<string | null>(null);
 
 	const publication = $derived(converting ? headPublication.status(converting) : null);
@@ -57,9 +62,14 @@
 		error = message;
 	}
 
+	function failMismatch() {
+		mismatch = true;
+		fail(asked?.accountId ? m.handoff_auth_other_account() : m.handoff_failed());
+	}
+
 	async function signIn(requestId: string, slot: number | null) {
 		if (loginTried(requestId)) {
-			fail(m.handoff_auth_other_account());
+			failMismatch();
 			return;
 		}
 		markLoginTried(requestId);
@@ -86,9 +96,9 @@
 			}
 			const chosen = loginTried(req.requestId) && auth.accountId ? accounts.byId(auth.accountId) : null;
 			const rec = expected ? accounts.byId(expected) : chosen;
+			asked = { origin: req.descriptor.origin, accountId: expected, email: expected ? (rec?.email ?? authorizeHint(fragment)) : null };
 			if (!rec || !(await ready(rec.accountId))) {
-				const email = rec?.email ?? authorizeHint(fragment);
-				if (expected && email) setAuthorizeTarget(req.descriptor.origin, email);
+				if (expected && asked.email) setAuthorizeTarget(req.descriptor.origin, asked.email);
 				await signIn(req.requestId, rec?.slot ?? null);
 				return;
 			}
@@ -116,14 +126,29 @@
 			window.location.replace(withSlots(callback, rec.slot, slotsOf(accounts.list), route));
 		} catch (err) {
 			const code = err instanceof ApiCallError ? err.envelope?.error?.code : undefined;
-			fail(code === 'handoff_account_mismatch' ? m.handoff_auth_other_account() : m.handoff_auth_invalid());
+			if (code === 'handoff_account_mismatch') failMismatch();
+			else fail(m.handoff_auth_invalid());
 		}
 	}
 </script>
 
+{#snippet account(_: string)}<span class="mono">{asked?.email}</span>{/snippet}
+{#snippet expectedLede()}<Rich text={m.handoff_auth_expected_sentence()} tags={{ account }} />{/snippet}
+
 <AuthShell strip={false}>
 	{#if error}
-		<AuthStep title={m.handoff_title()} lede={error} gate="closed" alert />
+		<AuthStep title={m.handoff_title()} lede={mismatch && asked?.email ? expectedLede : error} gate="closed" alert>
+			{#if mismatch && asked}
+				{#if asked.email}
+					<AuthPrimary href={accountStartUrl(asked.origin, { hint: asked.email })}>{m.handoff_auth_sign_in_expected()}</AuthPrimary>
+				{:else}
+					<AuthPrimary href={accountStartUrl(asked.origin, asked.accountId ? { account: asked.accountId } : {})}>{m.handoff_restart()}</AuthPrimary>
+				{/if}
+				{#if asked.accountId}
+					<p class="af-row"><Button variant="link" href={accountStartUrl(asked.origin)}>{m.handoff_auth_use_other()}</Button></p>
+				{/if}
+			{/if}
+		</AuthStep>
 	{:else}
 		<HandoffCard
 			title={m.handoff_return_title()}
