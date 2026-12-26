@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NativeSelect } from '$core/components/ui/native-select';
 	import Icon from '$core/components/Icon.svelte';
 	import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 	import { getRowNames } from './a11y';
@@ -19,15 +20,15 @@
 </script>
 
 <span class="sel">
-	<select
-		class="field-input field-sm"
+	<NativeSelect
+		class={narrow ? 'narrow' : undefined}
+		density="sm"
 		{id}
 		{value}
 		aria-label={ariaLabel}
 		aria-labelledby={ariaLabel || id ? undefined : row?.labelId}
 		aria-describedby={row?.descId}
 		{disabled}
-		style:min-width={narrow ? '0' : undefined}
 		onchange={(e) => onChange((e.currentTarget as HTMLSelectElement).value)}
 	>
 		{#each options as o (typeof o === 'string' ? o : o.v)}
@@ -37,6 +38,6 @@
 				<option value={o.v} lang={o.lang}>{o.l}</option>
 			{/if}
 		{/each}
-	</select>
+	</NativeSelect>
 	<span class="chev"><Icon icon={faChevronDown} size={15} /></span>
 </span>

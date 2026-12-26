@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
 	import {
 		faCheck,
@@ -58,7 +60,7 @@
 	let step = $state(0);
 	let local = $state('');
 	let name = $state('');
-	let sharedPicked = $state(mode === 'members');
+	let sharedPicked = $state(untrack(() => mode === 'members'));
 	let submitting = $state(false);
 	let submitError = $state<string | null>(null);
 	let progress = $state<string | null>(null);
@@ -303,11 +305,11 @@
 			{:else}
 				<div class="field">
 					<label for="alias-name">{m.settings_ceremony_alias_display_name()}</label>
-					<input
+					<Input
 						id="alias-name"
-						class="field-input tin"
+						class="tin"
 						bind:value={name}
-						maxlength="120"
+						maxlength={120}
 						placeholder={m.settings_ceremony_alias_display_name_placeholder()}
 						autocomplete="off"
 					/>
@@ -316,9 +318,9 @@
 				<div class="field">
 					<label for="alias-local">{m.settings_ceremony_alias_address_label()}</label>
 					<div class="alias-compose">
-						<input
+						<Input
 							id="alias-local"
-							class="field-input tin mono"
+							class="tin mono"
 							bind:value={local}
 							placeholder="support"
 							autocomplete="off"
@@ -388,7 +390,7 @@
 				</p>
 			</div>
 			{#if shared}
-				<div class="option-tiles option-tiles-cols" style="--tile-cols: 1" role="group" aria-labelledby="alias-people-lbl">
+				<div class="option-tiles option-tiles-single" role="group" aria-labelledby="alias-people-lbl">
 					{#each members as member (member.accountId)}
 						{@const on = picked.includes(member.accountId)}
 						<Label class="option-tile" for={`am-${member.accountId}`} data-state={on ? 'checked' : 'unchecked'}>

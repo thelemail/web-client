@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { getRowNames } from './a11y';
 
 	interface Props {
@@ -26,10 +27,10 @@
 	}: Props = $props();
 
 	const row = getRowNames();
-	const classes = $derived(['field-input', 'tin', mono && 'mono', w && 'w-' + w].filter(Boolean).join(' '));
+	const classes = $derived(['tin', mono && 'mono', w && 'w-' + w].filter(Boolean).join(' '));
 </script>
 
-<input
+<Input
 	{id}
 	class={classes}
 	{type}

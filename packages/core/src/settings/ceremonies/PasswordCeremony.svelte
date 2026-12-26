@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
 	import {
 		faArrowRight,
@@ -461,11 +462,11 @@
 			</div>
 			<div class="field">
 				<label for="cur-pw">{m.settings_ceremony_password_current()}</label>
-				<input
+				<Input
 					id="cur-pw"
 					aria-invalid={!!verifyError || undefined}
 					aria-describedby={verifyError ? 'cur-pw-err' : undefined}
-					class="field-input tin"
+					class="tin"
 					type="password"
 					bind:value={cur}
 					placeholder={m.settings_ceremony_password_current_placeholder()}
@@ -492,11 +493,9 @@
 							? m.settings_ceremony_password_authenticator_code()
 							: m.settings_ceremony_password_backup_code()}
 					</label>
-					<input
+					<Input
 						id="pwc-2fa-code"
-						class="field-input tin mono"
-						class:otp={twoFaMode === 'totp'}
-						class:bcode={twoFaMode !== 'totp'}
+						class={['tin mono', twoFaMode === 'totp' && 'otp', twoFaMode !== 'totp' && 'bcode']}
 						maxlength={twoFaMode === 'totp' ? 6 : BACKUP_CODE_MAX_LENGTH}
 						inputmode={twoFaMode === 'totp' ? 'numeric' : 'text'}
 						autocomplete={twoFaMode === 'totp' ? 'one-time-code' : 'off'}
@@ -515,9 +514,8 @@
 				</div>
 			{/if}
 			{#if hasTotp && hasBackup}
-				<button
-					type="button"
-					class="linklike"
+				<Button
+					variant="link"
 					disabled={twoFaBusy}
 					onclick={() => {
 						twoFaMode = twoFaMode === 'totp' ? 'backup' : 'totp';
@@ -528,7 +526,7 @@
 					{twoFaMode === 'totp'
 						? m.settings_ceremony_password_use_backup()
 						: m.settings_ceremony_password_use_authenticator()}
-				</button>
+				</Button>
 			{/if}
 			{#if hasWebauthn}
 				<Button variant="tonal" size="sm" disabled={twoFaBusy} onclick={submitTwoFaWebauthn}>
@@ -543,9 +541,9 @@
 		<div class="cer-pane">
 			<div class="field">
 				<label for="new-pw">{m.settings_ceremony_password_new()}</label>
-				<input
+				<Input
 					id="new-pw"
-					class="field-input tin"
+					class="tin"
 					type="password"
 					bind:value={pw}
 					placeholder={m.settings_ceremony_password_new_placeholder()}
@@ -572,11 +570,11 @@
 			{/if}
 			<div class="field">
 				<label for="new-pw2">{m.settings_ceremony_password_confirm()}</label>
-				<input
+				<Input
 					id="new-pw2"
 					aria-invalid={(pw2.length > 0 && !match) || undefined}
 					aria-describedby={pw2.length > 0 && !match ? 'new-pw2-err' : undefined}
-					class="field-input tin"
+					class="tin"
 					type="password"
 					bind:value={pw2}
 					placeholder={m.settings_ceremony_password_confirm_placeholder()}
@@ -666,19 +664,5 @@
 	}
 	.pwc-req.met {
 		color: var(--pine-700);
-	}
-	.linklike {
-		background: none;
-		border: none;
-		padding: 0;
-		font: inherit;
-		font-size: 12.5px;
-		color: var(--link, var(--pine-700));
-		font-weight: 500;
-		cursor: pointer;
-		align-self: flex-start;
-	}
-	.linklike:hover {
-		text-decoration: underline;
 	}
 </style>

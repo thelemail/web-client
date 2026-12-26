@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Spinner } from '$core/components/ui/spinner';
 	import { m } from '$paraglide/messages.js';
 	import { onDestroy, untrack } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
@@ -9,8 +10,7 @@
 		faImage,
 		faItalic,
 		faLink,
-		faLockKeyhole,
-		faSpinnerThird
+		faLockKeyhole
 	} from '@fortawesome/pro-regular-svg-icons';
 	import { Editor } from '@tiptap/core';
 	import LinkDialog from '$core/mail/editor/LinkDialog.svelte';
@@ -336,7 +336,7 @@
 			busy={imageBusy}
 			disabled={locked}
 		>
-			{#if imageBusy}<Icon icon={faSpinnerThird} size={16} class="spin" />{:else}<Icon icon={faImage} size={16} />{/if}
+			{#if imageBusy}<Spinner size={16} />{:else}<Icon icon={faImage} size={16} />{/if}
 		</Button>
 		<Button variant="ghost" size="icon-sm" tooltip={m.settings_signature_inline_code()} onclick={toggleCode} disabled={locked}><Icon icon={faCode} size={16} /></Button>
 	</div>
@@ -351,7 +351,7 @@
 			busy={imageBusy}
 			disabled={locked}
 		>
-			{#if imageBusy}<Icon icon={faSpinnerThird} size={16} class="spin" />{:else}<Icon icon={faImage} size={16} />{/if}
+			{#if imageBusy}<Spinner size={16} />{:else}<Icon icon={faImage} size={16} />{/if}
 		</Button>
 	</div>
 	<SignatureSource
@@ -376,7 +376,7 @@
 {#if pasteUndo !== null}
 	<div class="sig-note">
 		{m.settings_signature_pasted()}
-		<button type="button" class="linky" onclick={undoPaste}>{m.settings_signature_undo()}</button>
+		<Button variant="link" onclick={undoPaste}>{m.settings_signature_undo()}</Button>
 	</div>
 {/if}
 {#if notice}
@@ -397,6 +397,7 @@
 		background: var(--bg-raised);
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 		font-size: 14px;
 		line-height: 1.55;
 	}
@@ -433,14 +434,5 @@
 		margin-top: 8px;
 		font-size: 12.5px;
 		color: var(--fg-muted);
-	}
-	.linky {
-		background: none;
-		border: none;
-		padding: 0 0 0 4px;
-		color: var(--link);
-		text-decoration: underline;
-		cursor: pointer;
-		font: inherit;
 	}
 </style>

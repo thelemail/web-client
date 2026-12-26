@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { accountHeadMessage } from '$core/auth/account-head-message';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { platform } from '$platform';
@@ -238,8 +239,8 @@
 					{@const bad = val.length > 0 && !ok}
 					<div class="quiz-row" class:ok class:bad>
 						<span class="quiz-n" id="quiz-word-{q.i}">{m.settings_ceremony_recovery_word_n({ n: q.i + 1 })}</span>
-						<input
-							class="field-input tin mono"
+						<Input
+							class="tin mono"
 							aria-labelledby="quiz-word-{q.i}"
 							value={val}
 							placeholder="…"
@@ -255,9 +256,9 @@
 					</div>
 				{/each}
 			</div>
-			<button type="button" class="quiz-back" onclick={() => (step = 1)}>
+			<Button variant="link" class="quiz-back" onclick={() => (step = 1)}>
 				<Icon icon={faEye} size={14} />{m.settings_ceremony_recovery_show_again()}
-			</button>
+			</Button>
 			{#if submitError}
 				<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{submitError}</span></span>
 			{/if}

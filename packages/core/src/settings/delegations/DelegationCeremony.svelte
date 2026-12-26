@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
+	import { Textarea } from '$core/components/ui/textarea';
 	import { formatFingerprintHex } from '$core/directory/format';
 	import { platform } from '$platform';
 	import Icon from '$core/components/Icon.svelte';
@@ -130,11 +132,11 @@
 
 			<div class="field">
 				<label for="delegation-label">{m.settings_delegation_name_label()}</label>
-				<input
+				<Input
 					id="delegation-label"
-					class="field-input tin"
+					class="tin"
 					bind:value={label}
-					maxlength="60"
+					maxlength={60}
 					placeholder={m.settings_delegation_name_placeholder()}
 					autocomplete="off"
 					spellcheck="false"
@@ -161,13 +163,13 @@
 				<div class="mono fp">{formatFingerprintHex(fingerprint)}</div>
 			</div>
 
-			<textarea
-				class="field-input tin mono keyblock"
+			<Textarea
+				class="tin mono"
 				aria-label={m.settings_key_block_aria()}
 				readonly
-				rows="8"
+				rows={8}
 				value={privateKeyArmored}
-			></textarea>
+			 />
 
 			<div class="key-actions">
 				<Button variant="ghost" onclick={copyKey}>
@@ -207,10 +209,6 @@
 		word-break: break-all;
 	}
 
-	.keyblock {
-		resize: vertical;
-		line-height: 1.5;
-	}
 
 	.key-actions {
 		display: flex;

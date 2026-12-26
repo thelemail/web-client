@@ -169,7 +169,7 @@
 		{#if hasOthers}
 			<div class="setrow">
 				<div class="info">
-					<div class="t" style:font-weight="600" style:color="var(--danger-700)">
+					<div class="t ui-text-danger">
 						{m.settings_security_sign_out_others()}
 					</div>
 				</div>

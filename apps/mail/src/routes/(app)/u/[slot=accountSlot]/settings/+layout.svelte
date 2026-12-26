@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Button } from '$core/components/ui/button';
+	import { Spinner } from '$core/components/ui/spinner';
 	import '$core/settings/settings.css';
 	import '$core/lifecycle/lifecycle.css';
 	import Icon from '$core/components/Icon.svelte';
@@ -70,17 +72,16 @@
 				{/if}
 				<div class="autosave {settingsDraft.saveState}" aria-live="polite">
 					{#if settingsDraft.saveState === 'saving'}
-						<span class="as-spin"></span><span class="as-tx">{m.settings_autosave_saving()}</span>
+						<Spinner size={15} /><span class="as-tx">{m.settings_autosave_saving()}</span>
 					{:else if settingsDraft.saveState === 'saved'}
 						<Icon icon={faCheck} size={14} /><span class="as-tx">{m.settings_autosave_saved()}</span>
 					{:else if settingsDraft.saveState === 'error'}
 						<Icon icon={faCircleExclamation} size={14} /><span class="as-tx">{m.settings_autosave_failed()}</span>
-						<button
-							type="button"
+						<Button
+							variant="link"
 							class="as-retry"
 							aria-label="{m.settings_autosave_failed()}, {m.common_retry()}"
-							onclick={settingsDraft.retrySave}>{m.common_retry()}</button
-						>
+							onclick={settingsDraft.retrySave}>{m.common_retry()}</Button>
 					{/if}
 				</div>
 			</header>

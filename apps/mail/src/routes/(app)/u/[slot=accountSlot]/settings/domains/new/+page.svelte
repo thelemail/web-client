@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
 	import {
 		faArrowLeft,
@@ -80,7 +81,7 @@
 			<label for="new-domain-name">{m.settings_domains_new_name()}</label>
 			<div class="input-prefix">
 				<span class="ip-ic"><Icon icon={faGlobe} size={16} /></span>
-				<input
+				<Input
 					id="new-domain-name"
 					class="tin mono"
 					bind:value={name}

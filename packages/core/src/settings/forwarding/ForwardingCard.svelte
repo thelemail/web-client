@@ -85,13 +85,9 @@
 		return '';
 	}
 
-	function deliveryColor(d: ReadDelegation): string {
-		const summary = summarise(d);
-		if (!summary.latest) return 'var(--fg-muted)';
-		const tone = deliveryTone(summary.latest.status);
-		if (tone === 'ok') return 'var(--success-700)';
-		if (tone === 'warn') return 'var(--warning-700)';
-		return 'var(--fg-muted)';
+	function deliveryState(d: ReadDelegation) {
+		const { latest } = summarise(d);
+		return latest ? deliveryTone(latest.status) : 'muted';
 	}
 
 	async function run(d: ReadDelegation, action: () => Promise<void>, done: string) {
@@ -161,10 +157,10 @@
 				{/if}
 			</div>
 			{#if deliveryText(d)}
-				<div class="rec-delivery" style:color={deliveryColor(d)}>{deliveryText(d)}</div>
+				<div class="rec-delivery" data-tone={deliveryState(d)}>{deliveryText(d)}</div>
 			{/if}
 			{#if classicalCopy(d)}
-				<div class="rec-delivery" style:color="var(--fg-muted)">{m.settings_forwarding_classical_note()}</div>
+				<div class="rec-delivery">{m.settings_forwarding_classical_note()}</div>
 			{/if}
 			{#snippet actions()}
 				{#if d.state !== 'revoked'}

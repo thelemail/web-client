@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '$core/components/Icon.svelte';
+	import { Badge, type BadgeTone } from '$core/components/ui/badge';
 	import {
 		faCheck,
 		faClock,
@@ -15,11 +15,16 @@
 
 	let { kind, label }: Props = $props();
 
+	const tones = {
+		ok: 'success',
+		warn: 'warning',
+		fail: 'danger',
+		pending: 'neutral'
+	} satisfies Record<DnsState, BadgeTone>;
+
 	const glyph = $derived(
 		kind === 'ok' ? faCheck : kind === 'warn' ? faTriangleExclamation : kind === 'pending' ? faClock : faXmark
 	);
 </script>
 
-<span class={'dns-chip d-' + kind}>
-	<Icon icon={glyph} size={12} />{label}
-</span>
+<Badge class="dns-chip" tone={tones[kind]} icon={glyph}>{label}</Badge>

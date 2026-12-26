@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { i18n } from '$core/i18n/locale.svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { faLock, faTrashCan, faUserXmark } from '@fortawesome/pro-regular-svg-icons';
@@ -165,8 +166,8 @@
 	{#if adding}
 		<div class="alias-row bs-add">
 			<div class="alias-info">
-				<input
-					class="field-input field-sm tin mono"
+				<Input
+					density="sm" class="tin mono"
 					type="email"
 					aria-label={m.settings_blocked_add_aria()}
 					placeholder="name@example.com"

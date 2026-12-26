@@ -134,7 +134,7 @@
 		<ul class="coll-set-list" aria-label={folder ? m.mail_collection_folders() : m.mail_collection_labels()}>
 			{#each entries as e (e.id)}
 				<li class="coll-set-row" class:sealed={e.sealed} data-collection={e.id} style:--depth={Math.min(e.depth, 8)}>
-					<span class="coll-set-ico" style:color={e.color ? collectionColor(e.color) : undefined} aria-hidden="true">
+					<span class="coll-set-ico" style:--swatch={e.color ? collectionColor(e.color) : undefined} aria-hidden="true">
 						{#if folder}<Icon icon={faFolder} size={16} />{:else}<Icon icon={faTag} size={16} />{/if}
 					</span>
 					<div class="coll-set-info">

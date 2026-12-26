@@ -222,7 +222,7 @@
 			title={m.settings_ceremony_keys_done_title()}
 			desc={m.settings_ceremony_keys_done_desc()}
 		>
-			<div class="field" style:margin-top="18px">
+			<div class="field mt-4">
 				<span class="field-lbl">{m.settings_ceremony_keys_new_fingerprint()}</span>
 				<div class="codeblock sm"><span class="v">{formatFingerprintHex(result.current)}</span></div>
 			</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
 	import { faArrowRight, faCircleExclamation, faUsers } from '@fortawesome/pro-regular-svg-icons';
 	import CeremonyShell from '../CeremonyShell.svelte';
@@ -70,11 +71,11 @@
 
 		<div class="field">
 			<label for="fam-start-name">{m.settings_ceremony_family_start_name_label()}</label>
-			<input
+			<Input
 				id="fam-start-name"
-				class="field-input tin"
+				class="tin"
 				bind:value={name}
-				maxlength="120"
+				maxlength={120}
 				autocomplete="off"
 			/>
 			<div class="field-hint">{m.settings_ceremony_family_start_name_hint()}</div>

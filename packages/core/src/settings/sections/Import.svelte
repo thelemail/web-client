@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Spinner } from '$core/components/ui/spinner';
 	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
 	import Icon from '$core/components/Icon.svelte';
 	import {
@@ -7,7 +8,6 @@
 		faClone,
 		faFileArrowUp,
 		faLock,
-		faSpinnerThird,
 		faTriangleExclamation
 	} from '@fortawesome/pro-regular-svg-icons';
 	import SecHead from '../SecHead.svelte';
@@ -31,9 +31,9 @@
 		void importBatch.load(id);
 	});
 
-	const statusMeta: Record<ImportItemStatus, { icon: IconDefinition; label: () => string; cls: string }> = {
+	const statusMeta: Record<ImportItemStatus, { icon: IconDefinition | null; label: () => string; cls: string }> = {
 		pending: { icon: faClock, label: () => m.settings_import_status_queued(), cls: 'pending' },
-		processing: { icon: faSpinnerThird, label: () => m.settings_import_status_importing(), cls: 'processing' },
+		processing: { icon: null, label: () => m.settings_import_status_importing(), cls: 'processing' },
 		done: { icon: faCircleCheck, label: () => m.settings_import_status_imported(), cls: 'done' },
 		duplicate: { icon: faClone, label: () => m.settings_import_status_duplicate(), cls: 'dup' },
 		failed: { icon: faTriangleExclamation, label: () => m.settings_import_status_failed(), cls: 'failed' }
@@ -148,7 +148,7 @@
 			{/if}
 			{#if importBatch.pending > 0}
 				<span class="imp-stat pending">
-					{#if importBatch.running}<Icon icon={faSpinnerThird} size={14} class="spin" />{:else}<Icon icon={faClock} size={14} />{/if}
+					{#if importBatch.running}<Spinner size={14} />{:else}<Icon icon={faClock} size={14} />{/if}
 					{m.settings_import_pending({ count: importBatch.pending })}
 				</span>
 			{/if}
@@ -165,7 +165,7 @@
 				{@const meta = statusMeta[item.status]}
 				{@const Ic = meta.icon}
 				<div class="imp-row {meta.cls}">
-					<span class="imp-ic"><Icon icon={Ic} size={16} class={item.status === 'processing' ? 'spin' : ''} /></span>
+					<span class="imp-ic">{#if Ic}<Icon icon={Ic} size={16} />{:else}<Spinner size={16} />{/if}</span>
 					<div class="imp-info">
 						<div class="imp-name">{item.name}</div>
 						<div class="imp-meta">
@@ -178,7 +178,7 @@
 	{/if}
 </Card>
 
-{#snippet resumeLink(t: string)}<button type="button" class="notelink" onclick={startRun}>{t}</button>{/snippet}
+{#snippet resumeLink(t: string)}<Button variant="link" onclick={startRun}>{t}</Button>{/snippet}
 
 <style>
 	.hidden-input {
@@ -200,6 +200,7 @@
 		padding: 30px 18px;
 		border: 1.5px dashed var(--border);
 		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 		color: var(--fg-muted);
 		background: var(--bg-raised);
 		cursor: pointer;
@@ -257,6 +258,7 @@
 		overflow-y: auto;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-surface);
+		corner-shape: var(--corner-control);
 	}
 	.imp-row {
 		display: flex;
@@ -291,24 +293,5 @@
 	.imp-meta {
 		font-size: 0.8rem;
 		color: var(--fg-muted);
-	}
-	.notelink {
-		background: none;
-		border: none;
-		padding: 0;
-		font: inherit;
-		color: var(--link);
-		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 2px;
-		cursor: pointer;
-	}
-	:global(.spin) {
-		animation: imp-spin 0.9s linear infinite;
-	}
-	@keyframes imp-spin {
-		to {
-			transform: rotate(360deg);
-		}
 	}
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { Badge } from '$core/components/ui/badge';
 	import Icon from '$core/components/Icon.svelte';
 	import {
@@ -166,9 +167,9 @@
 			<div class="field">
 				<label for="add-mem-local">{m.settings_ceremony_member_address_label()}</label>
 				<div class="alias-compose">
-					<input
+					<Input
 						id="add-mem-local"
-						class="field-input tin mono"
+						class="tin mono"
 						bind:value={local}
 						placeholder={fam ? 'jules' : 'camille'}
 						autocomplete="off"
@@ -221,9 +222,9 @@
 					{m.settings_ceremony_member_send_to_label()}
 					<span class="lbl-opt">{m.settings_ceremony_member_optional()}</span>
 				</label>
-				<input
+				<Input
 					id="add-mem-email"
-					class="field-input tin mono"
+					class="tin mono"
 					type="email"
 					bind:value={email}
 					placeholder={m.settings_ceremony_member_email_placeholder()}
@@ -241,7 +242,7 @@
 			</div>
 
 			{#if submitError}
-				<div class="field-hint bad" role="alert" style="margin-top:8px">
+				<div class="field-hint bad mt-2" role="alert">
 					<Icon icon={faCircleExclamation} size={13} />{submitError}
 				</div>
 			{/if}

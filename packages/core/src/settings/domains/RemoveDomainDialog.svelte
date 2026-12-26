@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Checkbox } from '$core/components/ui/checkbox';
+	import { Input } from '$core/components/ui/input';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import {
@@ -101,15 +103,15 @@
 		</ul>
 
 		<label class="cer-ack danger">
-			<input type="checkbox" class="check" bind:checked={ack} />
+			<Checkbox bind:checked={ack} />
 			<span>{m.settings_domains_remove_ack()}</span>
 		</label>
 
 		<div class="field">
 			<label for="rm-domain-confirm"><Rich text={m.settings_domains_remove_type_confirm({ domain: target })} tags={{ mono }} /></label>
-			<input
+			<Input
 				id="rm-domain-confirm"
-				class="field-input tin mono"
+				class="tin mono"
 				bind:value={confirmText}
 				placeholder={target}
 				autocomplete="off"

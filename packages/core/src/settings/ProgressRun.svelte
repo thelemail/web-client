@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Spinner } from '$core/components/ui/spinner';
+	import { Progress } from '$core/components/ui/progress';
 	import Icon from '$core/components/Icon.svelte';
 	import { faCheck } from '@fortawesome/pro-regular-svg-icons';
 
@@ -15,7 +17,7 @@
 </script>
 
 <div class="cer-progress">
-	<div class="cp-bar"><i style:width={pct + '%'}></i></div>
+	<Progress class="cp-bar" value={pct} aria-label={label} />
 	<div class="cp-label">{label}</div>
 	<ul class="cp-lines">
 		{#each lines as line, j (j)}
@@ -24,7 +26,7 @@
 					{#if j < i}
 						<Icon icon={faCheck} size={13} />
 					{:else if j === i}
-						<span class="spin"></span>
+						<Spinner size={15} />
 					{:else}
 						<span class="pend"></span>
 					{/if}

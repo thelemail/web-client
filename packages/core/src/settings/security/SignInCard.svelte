@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import {
@@ -158,7 +159,7 @@
 	}
 </script>
 
-{#snippet turnOnLink(t: string)}<button type="button" class="notelink" onclick={() => launch('twofa')}>{t}</button>{/snippet}
+{#snippet turnOnLink(t: string)}<Button variant="link" onclick={() => launch('twofa')}>{t}</Button>{/snippet}
 
 <Card title={m.settings_security_signin_title()}>
 	{#snippet right()}
@@ -327,10 +328,9 @@
 	{#if factorAction?.kind === 'renameKey'}
 		<label class="dialog-field">
 			<span class="dialog-label">{m.settings_ceremony_twofa_key_name_label()}</span>
-			<input
+			<Input
 				{@attach selectOnMount}
 				bind:value={renameValue}
-				class="field-input"
 				maxlength={KEY_NAME_MAX_LENGTH}
 				autocomplete="off"
 				spellcheck={false}
@@ -365,17 +365,3 @@
 {#if newCodes}
 	<TwoFactorBackupCodesDialog codes={newCodes} onClose={() => (newCodes = null)} />
 {/if}
-
-<style>
-	.notelink {
-		background: none;
-		border: none;
-		padding: 0;
-		font: inherit;
-		color: var(--warning-700);
-		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 2px;
-		cursor: pointer;
-	}
-</style>

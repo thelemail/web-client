@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
 	import {
 		faArrowRight,
@@ -105,9 +106,9 @@
 
 			<div class="field">
 				<label for="fam-inv-email">{m.settings_ceremony_family_invite_email_label()}</label>
-				<input
+				<Input
 					id="fam-inv-email"
-					class="field-input tin mono"
+					class="tin mono"
 					type="email"
 					bind:value={email}
 					placeholder="jules@{platformDomains.default}"
@@ -125,7 +126,7 @@
 			</div>
 
 			{#if submitError}
-				<div class="field-hint bad" style="margin-top:8px">
+				<div class="field-hint bad mt-2">
 					<Icon icon={faCircleExclamation} size={13} />{submitError}
 				</div>
 			{/if}

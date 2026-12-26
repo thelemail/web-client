@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { OptionTiles } from '$core/components/ui/option-tiles';
 	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
 	import { platform } from '$platform';
@@ -441,9 +442,9 @@
 			</div>
 			<div class="field">
 				<label for="twofa-pw">{m.settings_ceremony_twofa_password()}</label>
-				<input
+				<Input
 					id="twofa-pw"
-					class="field-input tin"
+					class="tin"
 					type="password"
 					bind:value={password}
 					placeholder={m.settings_ceremony_twofa_password_placeholder()}
@@ -461,11 +462,9 @@
 							? m.settings_ceremony_twofa_authenticator_code()
 							: m.settings_ceremony_twofa_backup_code()}
 					</label>
-					<input
+					<Input
 						id="twofa-proof-code"
-						class="field-input tin mono"
-						class:otp={twoFaMode === 'totp'}
-						class:bcode={twoFaMode !== 'totp'}
+						class={['tin mono', twoFaMode === 'totp' && 'otp', twoFaMode !== 'totp' && 'bcode']}
 						maxlength={twoFaMode === 'totp' ? 6 : BACKUP_CODE_MAX_LENGTH}
 						inputmode={twoFaMode === 'totp' ? 'numeric' : 'text'}
 						autocomplete={twoFaMode === 'totp' ? 'one-time-code' : 'off'}
@@ -484,9 +483,8 @@
 				</div>
 			{/if}
 			{#if hasTotp && hasBackup}
-				<button
-					type="button"
-					class="linklike"
+				<Button
+					variant="link"
 					disabled={busy}
 					onclick={() => {
 						twoFaMode = twoFaMode === 'totp' ? 'backup' : 'totp';
@@ -497,7 +495,7 @@
 					{twoFaMode === 'totp'
 						? m.settings_ceremony_twofa_use_backup()
 						: m.settings_ceremony_twofa_use_authenticator()}
-				</button>
+				</Button>
 			{/if}
 			{#if hasWebauthn}
 				<Button variant="tonal" size="sm" disabled={busy || password.length === 0} onclick={confirmWithKey}>
@@ -542,9 +540,9 @@
 					{/if}
 					<div class="field">
 						<label for="otp-code">{m.settings_ceremony_twofa_code_label()}</label>
-						<input
+						<Input
 							id="otp-code"
-							class="field-input tin mono otp"
+							class="tin mono otp"
 							maxlength={6}
 							inputmode="numeric"
 							autocomplete="one-time-code"
@@ -580,9 +578,9 @@
 				{/if}
 				<div class="field key-name">
 					<label for="twofa-key-name">{m.settings_ceremony_twofa_key_name_label()}</label>
-					<input
+					<Input
 						id="twofa-key-name"
-						class="field-input tin"
+						class="tin"
 						bind:value={keyName}
 						maxlength={KEY_NAME_MAX_LENGTH}
 						autocomplete="off"
@@ -724,20 +722,6 @@
 		width: 100%;
 		max-width: 340px;
 		text-align: left;
-	}
-	.linklike {
-		background: none;
-		border: none;
-		padding: 0;
-		font: inherit;
-		font-size: 12.5px;
-		color: var(--link, var(--pine-700));
-		font-weight: 500;
-		cursor: pointer;
-		align-self: flex-start;
-	}
-	.linklike:hover {
-		text-decoration: underline;
 	}
 	.qr-img {
 		display: block;

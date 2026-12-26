@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Avatar from '$core/components/Avatar.svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import {
 		faCheck,
@@ -101,7 +102,7 @@
 </script>
 
 <div class="mbr-row" class:pending={member.pending}>
-	<span class="mbr-av" style:background={member.bg} style:color={member.fg}>{member.init}</span>
+	<Avatar size={34} initials={member.init} bg={member.bg} fg={member.fg} />
 	<div class="mbr-info">
 		<div class="mbr-name">
 			{member.name}{#if member.pending}<span class="mbr-flag">{m.settings_member_invited()}</span>{/if}

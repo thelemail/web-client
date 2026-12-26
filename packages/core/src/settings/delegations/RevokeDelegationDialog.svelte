@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
 	import {
 		faBan,
@@ -92,9 +93,9 @@
 			<label for="revoke-delegation-confirm">
 				<Rich text={m.settings_delegation_revoke_confirm({ label: target })} tags={{ code: mono }} />
 			</label>
-			<input
+			<Input
 				id="revoke-delegation-confirm"
-				class="field-input tin"
+				class="tin"
 				bind:value={confirmText}
 				placeholder={target}
 				autocomplete="off"

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Button } from '$core/components/ui/button';
+	import { Spinner } from '$core/components/ui/spinner';
 	import LoadState from '$core/components/LoadState.svelte';
 	import { m } from '$paraglide/messages.js';
 	import { page } from '$app/state';
@@ -6,7 +8,6 @@
 	import {
 		faCamera,
 		faCircleInfo,
-		faSpinnerThird,
 		faTrashCan,
 		faUser
 	} from '@fortawesome/pro-regular-svg-icons';
@@ -355,29 +356,31 @@
 				fg="var(--pine-700)"
 				class="pf-av"
 			/>
-			<button
-				type="button"
+			<Button
+				variant="primary"
+				size="icon-xs"
 				class="pf-avedit"
 				title={m.settings_profile_change_photo()}
 				onclick={triggerPick}
 				disabled={avatarBusy}
 			>
 				{#if avatarBusy}
-					<Icon icon={faSpinnerThird} size={14} class="spin" />
+					<Spinner size={14} />
 				{:else}
 					<Icon icon={faCamera} size={14} />
 				{/if}
-			</button>
+			</Button>
 			{#if auth.avatarUrl}
-				<button
-					type="button"
+				<Button
+					variant="neutral"
+					size="icon-xs"
 					class="pf-avclear"
 					title={m.settings_profile_remove_avatar()}
 					onclick={onAvatarClear}
 					disabled={avatarBusy}
 				>
 					<Icon icon={faTrashCan} size={12} />
-				</button>
+				</Button>
 			{/if}
 			<input
 				bind:this={fileInputRef}
@@ -537,7 +540,7 @@
 		position: relative;
 		display: inline-flex;
 	}
-	.pf-avclear {
+	:global(.pf-avclear) {
 		position: absolute;
 		top: -6px;
 		right: -6px;
@@ -550,22 +553,12 @@
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
+		corner-shape: round;
 	}
 	.pf-error {
 		color: var(--warning-700);
 		margin-top: 6px;
 		font-size: 12.5px;
-	}
-	:global(.spin) {
-		animation: spin 0.9s linear infinite;
-	}
-	@keyframes spin {
-		from {
-			transform: rotate(0deg);
-		}
-		to {
-			transform: rotate(360deg);
-		}
 	}
 	.muted {
 		color: var(--fg-faint);

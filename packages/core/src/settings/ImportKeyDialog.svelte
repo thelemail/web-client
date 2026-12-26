@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Textarea } from '$core/components/ui/textarea';
 	import Icon from '$core/components/Icon.svelte';
 	import {
 		faCircleCheck,
@@ -152,15 +153,15 @@
 			</div>
 			<div class="field">
 				<label class="field-lbl" for="ik-armored">{m.settings_import_key_armored()}</label>
-				<textarea
+				<Textarea
 					id="ik-armored"
-					class="field-input tin mono keyblock"
-					rows="8"
+					class="tin mono"
+					rows={8}
 					placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----"
 					value={armoredKey}
 					disabled={busy}
 					oninput={(e) => (armoredKey = (e.currentTarget as HTMLTextAreaElement).value)}
-				></textarea>
+				 />
 			</div>
 			<div class="key-actions">
 				<input
@@ -218,10 +219,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	.keyblock {
-		resize: vertical;
-		line-height: 1.5;
-	}
 
 	.key-actions {
 		display: flex;

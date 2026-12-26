@@ -228,6 +228,7 @@
 		padding: 15px 16px;
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-surface);
+		corner-shape: var(--corner-control);
 		background: var(--surface);
 	}
 	.cd-row.live {
@@ -303,6 +304,7 @@
 		background: var(--warning-100);
 		color: var(--warning-700);
 		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 		font-size: 12px;
 		line-height: 1.5;
 	}
