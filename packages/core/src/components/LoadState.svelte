@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import { faArrowsRotate, faCircleExclamation } from '@fortawesome/pro-regular-svg-icons';
 	import { Alert } from '$core/components/ui/alert';
 	import { Skeleton } from '$core/components/ui/skeleton';
 	import { Button } from '$core/components/ui/button';
@@ -25,12 +24,12 @@
 
 {#if kind === 'error'}
 	<Alert tone="danger" class={klass}>
-		{#snippet icon()}<Icon icon={faCircleExclamation} size={16} />{/snippet}
+		{#snippet icon()}<Icon icon="error" size={16} />{/snippet}
 		{label}
 		{#snippet action()}
 			{#if onRetry}
 				<Button variant="neutral" size="sm" busy={retrying} onclick={onRetry}>
-					<Icon icon={faArrowsRotate} />{m.common_retry()}
+					<Icon icon="sync" />{m.common_retry()}
 				</Button>
 			{/if}
 		{/snippet}

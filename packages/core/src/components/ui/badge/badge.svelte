@@ -6,7 +6,7 @@
 	import type { HTMLAnchorAttributes } from "svelte/elements";
 	import type { IconName } from "$core/icons/liaison";
 	import { Spinner } from "$core/components/ui/spinner";
-	import Icon, { type IconSource } from "$core/components/Icon.svelte";
+	import Icon from "$core/components/Icon.svelte";
 	import { cn, type WithElementRef } from "$core/utils.js";
 
 	let {
@@ -23,7 +23,7 @@
 		...restProps
 	}: WithElementRef<HTMLAnchorAttributes> & {
 		tone?: BadgeTone;
-		icon?: IconSource | false;
+		icon?: IconName | false;
 		status?: boolean;
 		pending?: boolean;
 		count?: boolean;
@@ -35,7 +35,7 @@
 		warning: "warning",
 		danger: "spam",
 		info: "info",
-		neutral: "minus"
+		neutral: "remove"
 	};
 
 	const shown = $derived(icon ?? (status ? STATUS_ICON[tone] : undefined));

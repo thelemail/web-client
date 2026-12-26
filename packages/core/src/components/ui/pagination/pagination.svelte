@@ -22,10 +22,10 @@
 
 <nav class={cn("ui-pagination", className)} aria-label={label} {...rest}>
 	<Button variant="ghost" size="icon-sm" disabled={page <= 1} aria-label={previous} onclick={() => page--}>
-		<Icon icon="chevron-left" />
+		<Icon icon="previous" />
 	</Button>
 	<output>{page} / {pages}</output>
 	<Button variant="ghost" size="icon-sm" disabled={page >= pages} aria-label={next} onclick={() => page++}>
-		<Icon icon="chevron-right" />
+		<Icon icon="next" />
 	</Button>
 </nav>

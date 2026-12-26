@@ -28,7 +28,7 @@
 					<li data-state={step.state}>
 						{#if step.state === 'running'}<Spinner />
 						{:else}<Icon
-								icon={step.state === 'done' ? 'check' : step.state === 'failed' ? 'warning' : 'minus'}
+								icon={step.state === 'done' ? 'check' : step.state === 'failed' ? 'error' : 'remove'}
 							/>{/if}
 						<div>
 							{step.label}{#if step.detail}<small>{step.detail}</small>{/if}

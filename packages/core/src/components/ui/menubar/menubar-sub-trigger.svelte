@@ -13,5 +13,5 @@
 
 <Menubar.SubTrigger bind:ref class={cn('menu-item', className)} data-slot="menubar-sub-trigger" {...rest}>
 	{@render children?.()}
-	<Icon icon="chevron-right" class="menu-item-more" />
+	<Icon icon="next" class="menu-item-more" />
 </Menubar.SubTrigger>

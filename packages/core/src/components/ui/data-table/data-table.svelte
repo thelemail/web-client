@@ -68,7 +68,7 @@
 						>
 							{col.label}<Icon
 								size={15}
-								icon={active ? (sort?.descending ? 'chevron-down' : 'chevron-up') : 'sort'}
+								icon={active ? (sort?.descending ? 'expand' : 'collapse') : 'sort'}
 							/>
 						</button>
 					{/if}

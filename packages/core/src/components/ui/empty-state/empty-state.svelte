@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	import Icon, { type IconSource } from "$core/components/Icon.svelte";
+	import Icon from "$core/components/Icon.svelte";
+	import type { IconName } from "$core/icons/liaison";
 	import { cn, type PassThrough } from '$core/utils.js';
 
 	let {
@@ -14,7 +15,7 @@
 		class: className,
 		...rest
 	}: PassThrough<{
-		icon?: IconSource;
+		icon?: IconName;
 		title: string;
 		description?: string;
 		tone?: "neutral" | "error";

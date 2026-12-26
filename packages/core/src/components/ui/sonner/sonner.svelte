@@ -29,6 +29,6 @@
 	{#snippet successIcon()}<Icon icon="check" size={18} />{/snippet}
 	{#snippet infoIcon()}<Icon icon="info" size={18} />{/snippet}
 	{#snippet errorIcon()}<Icon icon="spam" size={18} />{/snippet}
-	{#snippet warningIcon()}<Icon icon="warning" size={18} />{/snippet}
+	{#snippet warningIcon()}<Icon icon="error" size={18} />{/snippet}
 	{#snippet loadingIcon()}<Spinner size={18} />{/snippet}
 </Toaster>

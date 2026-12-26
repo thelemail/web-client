@@ -24,7 +24,7 @@
 >
 	{#snippet children({ checked, indeterminate })}
 		<span class="menu-item-indicator">
-			{#if indeterminate}<Icon icon="minus" />{:else if checked}<Icon icon="check" />{/if}
+			{#if indeterminate}<Icon icon="remove" />{:else if checked}<Icon icon="check" />{/if}
 		</span>
 		{@render content?.()}
 	{/snippet}

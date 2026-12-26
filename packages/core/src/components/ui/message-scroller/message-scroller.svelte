@@ -33,6 +33,6 @@
 		<div role="log" bind:this={content}>{@render children()}</div>
 	</div>
 	{#if !anchored}
-		<Button size="sm" onclick={jump}><Icon icon="chevron-down" />{latest}</Button>
+		<Button size="sm" onclick={jump}><Icon icon="expand" />{latest}</Button>
 	{/if}
 </div>

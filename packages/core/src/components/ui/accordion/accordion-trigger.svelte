@@ -15,6 +15,6 @@
 <Accordion.Header>
 	<Accordion.Trigger bind:ref data-slot="accordion-trigger" class={cn('ui-disclosure', className)} {...rest}>
 		{@render children?.()}
-		<Icon icon="chevron-down" size={16} />
+		<Icon icon="expand" size={16} />
 	</Accordion.Trigger>
 </Accordion.Header>

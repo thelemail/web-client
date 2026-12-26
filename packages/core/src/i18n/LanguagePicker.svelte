@@ -11,7 +11,7 @@
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
 			<Button {...props} variant="ghost" size="sm" aria-label={m.language_picker_label({ language: LOCALE_NAMES[i18n.locale] })}>
-				{LOCALE_NAMES[i18n.locale]}<Icon icon="chevron-down" size={14} />
+				{LOCALE_NAMES[i18n.locale]}<Icon icon="expand" size={14} />
 			</Button>
 		{/snippet}
 	</DropdownMenu.Trigger>

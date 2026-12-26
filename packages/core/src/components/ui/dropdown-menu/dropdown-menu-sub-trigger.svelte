@@ -22,5 +22,5 @@
 	{...restProps}
 >
 	{@render children?.()}
-	<Icon icon="chevron-right" class="menu-item-more" />
+	<Icon icon="next" class="menu-item-more" />
 </DropdownMenuPrimitive.SubTrigger>

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Icon, { type IconSource } from "$core/components/Icon.svelte";
+	import Icon from "$core/components/Icon.svelte";
+	import type { IconName } from "$core/icons/liaison";
 	import { cn, type WithElementRef } from "$core/utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
@@ -12,7 +13,7 @@
 		children,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
-		icon?: IconSource;
+		icon?: IconName;
 		eyebrow?: string;
 		tone?: "brand" | "danger" | "warning" | "success" | "neutral";
 	} = $props();

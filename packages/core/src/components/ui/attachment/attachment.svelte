@@ -30,7 +30,7 @@
 </script>
 
 <div class={cn("ui-attachment", className)} data-error={!!error} {...rest}>
-	<Icon icon={error ? 'warning' : 'file'} size={20} />
+	<Icon icon={error ? 'error' : 'file'} size={20} />
 	<div>
 		{#if onopen}<button type="button" class="ui-filename" title={name} onclick={onopen}>{name}</button>
 		{:else}<span class="ui-filename" title={name}>{name}</span>{/if}

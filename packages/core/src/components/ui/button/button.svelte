@@ -113,7 +113,7 @@
 			</span>
 			{#if feedback}
 				<span aria-hidden={result !== "success" || undefined}><Icon icon="check" />{feedback.success}</span>
-				<span aria-hidden={result !== "error" || undefined}><Icon icon="retry" />{feedback.error}</span>
+				<span aria-hidden={result !== "error" || undefined}><Icon icon="sync" />{feedback.error}</span>
 			{/if}
 		</span>
 	{:else}

@@ -1,10 +1,10 @@
 <script lang="ts" module>
-	import type { IconSource } from "$core/components/Icon.svelte";
+	import type { IconName } from "$core/icons/liaison";
 
 	export interface SegmentedOption<T extends string = string> {
 		value: T;
 		label: string;
-		icon?: IconSource;
+		icon?: IconName;
 		disabled?: boolean;
 		hideLabel?: boolean;
 		ariaLabel?: string;

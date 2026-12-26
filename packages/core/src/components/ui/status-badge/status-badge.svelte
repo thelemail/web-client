@@ -15,11 +15,11 @@
 		verified: ['success', 'secure'],
 		sent: ['success', 'check'],
 		unverified: ['warning', 'warning'],
-		failed: ['danger', 'warning'],
+		failed: ['danger', 'error'],
 		unavailable: ['neutral', 'info'],
 		encrypted: ['brand', 'secure'],
 		external: ['warning', 'external'],
-		changed: ['danger', 'key']
+		changed: ['danger', 'passkey']
 	} satisfies Record<string, [BadgeTone, IconName?]>;
 
 	let {

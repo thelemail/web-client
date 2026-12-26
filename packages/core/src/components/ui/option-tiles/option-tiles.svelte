@@ -1,11 +1,11 @@
 <script lang="ts" module>
-	import type { IconSource } from "$core/components/Icon.svelte";
+	import type { IconName } from "$core/icons/liaison";
 
 	export interface OptionTile<T extends string = string> {
 		value: T;
 		title: string;
 		description?: string;
-		icon?: IconSource;
+		icon?: IconName;
 		badge?: string;
 		disabled?: boolean;
 	}

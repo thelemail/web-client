@@ -30,7 +30,7 @@
 			data-slot="dropdown-menu-checkbox-item-indicator"
 		>
 			{#if indeterminate}
-				<Icon icon="minus" />
+				<Icon icon="remove" />
 			{:else if checked}
 				<Icon icon="check" />
 			{/if}

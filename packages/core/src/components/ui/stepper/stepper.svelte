@@ -35,7 +35,7 @@
 		disabled={disabled || value <= min}
 		onclick={() => (value = clamp(value - 1))}
 	>
-		<Icon icon="minus" />
+		<Icon icon="remove" />
 	</Button>
 	<Input
 		type="number"
@@ -56,6 +56,6 @@
 		disabled={disabled || value >= max}
 		onclick={() => (value = clamp(value + 1))}
 	>
-		<Icon icon="plus" />
+		<Icon icon="add" />
 	</Button>
 </div>

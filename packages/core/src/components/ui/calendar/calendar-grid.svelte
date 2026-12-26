@@ -16,14 +16,14 @@
 	<Calendar.PrevButton>
 		{#snippet child({ props })}
 			<Button {...props} variant="ghost" size="icon-sm" aria-label={m.cal_mini_prev_month()}>
-				<Icon icon="chevron-left" />
+				<Icon icon="previous" />
 			</Button>
 		{/snippet}
 	</Calendar.PrevButton>
 	<Calendar.NextButton>
 		{#snippet child({ props })}
 			<Button {...props} variant="ghost" size="icon-sm" aria-label={m.cal_mini_next_month()}>
-				<Icon icon="chevron-right" />
+				<Icon icon="next" />
 			</Button>
 		{/snippet}
 	</Calendar.NextButton>
