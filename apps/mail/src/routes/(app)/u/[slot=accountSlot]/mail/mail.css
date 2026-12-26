@@ -322,7 +322,7 @@
 @media (prefers-reduced-motion: reduce) {
 	@keyframes mrow-arrive { from { opacity: 0; background: var(--pine-100); } }
 	.mail-app .reader-inner > :not(.email-sheet, .reply-row) { animation: none; }
-	.mail-app .reply-row, .mail-app .reply-row .btn { transition: none; }
+	.mail-app .reply-row .btn { transition: none; }
 }
 
 .mail-app .rec-eyebrow { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--fg-faint); letter-spacing: .04em; margin-bottom: 14px; }
@@ -333,11 +333,10 @@
 .mail-app .reader-h h1:focus { outline: none; }
 .mail-app .reader-h h1 .star-big { vertical-align: middle; margin-inline-start: 9px; }
 .mail-app .reader-h .thr-pill { margin-left: 12px; vertical-align: 4px; }
-.mail-app .reply-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 30px; transition: opacity 190ms var(--ease); }
+.mail-app .reply-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 30px; }
 .mail-app .reply-row .btn { transition: background-color 225ms var(--ease), border-color 225ms var(--ease), color 225ms var(--ease); }
-.mail-app .reply-row[data-state='held'] { opacity: 0; }
-.mail-app .reply-row:not([data-state='ready']) .btn { background: color-mix(in srgb, var(--fg-muted) 10%, var(--bg)); border-color: transparent; color: transparent; }
-.mail-app .reply-row:not([data-state='ready']) .btn-primary { background: color-mix(in srgb, var(--primary) 10%, var(--bg)); }
+.mail-app .reply-row .btn:disabled { transition-duration: 157ms; background: color-mix(in srgb, var(--fg-muted) 10%, var(--bg)); border-color: transparent; color: transparent; }
+.mail-app .reply-row .btn-primary:disabled { background: color-mix(in srgb, var(--primary) 10%, var(--bg)); }
 .mail-app .reader-h .reader-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; }
 .mail-app .reader-h .reader-chips .lchip { --chip-h: var(--reader-label-h); max-width: 220px; padding: 0 8px; font-size: 12px; }
 .mail-app .reader-h .reader-chips .lchip.chip-removable { padding-right: 4px; }

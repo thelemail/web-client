@@ -333,7 +333,7 @@
 	);
 
 	function toggleReplyMode(next: ReplyMode) {
-		if (!replyReady && replyMode !== next) return;
+		if (phase !== 'ready' && replyMode !== next) return;
 		replyMode = replyMode === next ? null : next;
 	}
 
@@ -380,7 +380,7 @@
 	const replyDraftId = $derived(replyDraft?.reply && replyMode ? replyDraft.id : null);
 
 	function forward() {
-		if (!m || !replyReady) return;
+		if (!m || phase !== 'ready') return;
 		const existing = drafts.forSource(m.id, true);
 		if (existing) composeStore.openDraft(existing.id);
 		else composeStore.openForward({ source: m.id, seed: replySeed?.id ?? m.id });
@@ -685,14 +685,18 @@
 			(bodyPending || (threadMeta?.id !== m.id && threadFailedFor !== m.id))
 	);
 	const threadFailed = $derived(!!m && isThreadView && threadFailedFor === m.id);
-	const replyReady = $derived(
+	const letterReady = $derived(
 		!!m &&
 			!threadPending &&
 			(letterShownFor === m.id || (threadMeta?.id === m.id && threadMeta.entries.length > 1))
 	);
-	const bodyWait = delayed(() => !!m && !bodyFailed && !replyReady, { key: () => m?.id ?? null });
+	const letterWait = delayed(() => !!m && !bodyFailed && !letterReady, { key: () => m?.id ?? null });
+	const phase = $derived.by<'opening' | 'waiting' | 'ready' | 'failed'>(() => {
+		if (bodyFailed) return 'failed';
+		if (letterReady) return 'ready';
+		return letterWait.visible ? 'waiting' : 'opening';
+	});
 	const trustWait = delayed(() => trustPending, { key: () => m?.id ?? null });
-	const replyHeld = $derived(bodyFailed || (!replyReady && bodyWait.visible));
 	const waitLabel = $derived.by(() => {
 		if (!bodyPending) return msg.mail_reader_checking_sender();
 		if (bodyStage === 'decrypting') return msg.mail_reader_decrypting();
@@ -756,15 +760,14 @@
 						tooltip={label}
 						tooltipSide="bottom"
 						aria-pressed={replyMode === m}
-						inert={!replyReady}
-						disabled={replyHeld}
+						disabled={phase !== 'ready'}
 						data-mutates
 						onclick={() => toggleReplyMode(m)}
 					>
 						{#if m === 'all'}<Icon icon={faReplyAll} size={15} />{:else}<Icon icon={faReply} size={15} />{/if}<span class="rb-t">{label}</span>
 					</Button>
 				{/each}
-				<Button variant="neutral" size="sm" class="rb-reply" tooltip={msg.mail_reader_forward()} tooltipSide="bottom" inert={!replyReady} disabled={replyHeld} data-mutates onclick={forward}>
+				<Button variant="neutral" size="sm" class="rb-reply" tooltip={msg.mail_reader_forward()} tooltipSide="bottom" disabled={phase !== 'ready'} data-mutates onclick={forward}>
 					<Icon icon={faShare} size={15} /><span class="rb-t">{msg.mail_reader_forward()}</span>
 				</Button>
 			{/if}
@@ -908,8 +911,8 @@
 			</div>
 		</div>
 		<div class="reader-scroll">
-			{#key m.id}
 			<div class="reader-inner">
+				{#key m.id}
 				<div class="reader-h">
 					<h1 bind:this={headingEl} tabindex="-1">
 						{plainSubject(m.subj)}
@@ -990,7 +993,7 @@
 					/>
 				{:else if threadPending}
 					<div class="body-hold">
-						{#if bodyWait.visible}<BodyPending label={msg.mail_reader_decrypting()} />{/if}
+						{#if phase === 'waiting'}<BodyPending label={msg.mail_reader_decrypting()} />{/if}
 					</div>
 				{:else}
 					{#if threadFailed}
@@ -1071,7 +1074,7 @@
 						{#if bodyFailed}
 							<LoadState kind="error" label={bodyError} onRetry={retryBody} />
 						{:else}
-							<LetterBody srcDoc={bodySrcDoc} waiting={bodyWait.visible} onReveal={() => (letterShownFor = m.id)} />
+							<LetterBody srcDoc={bodySrcDoc} waiting={phase === 'waiting'} onReveal={() => (letterShownFor = m.id)} />
 						{/if}
 					</div>
 
@@ -1108,10 +1111,12 @@
 					{/if}
 				{/if}
 
-				{#if caps.showReply && !replyMode && !bodyFailed}
-					<div class="reply-row" data-state={replyReady ? 'ready' : bodyWait.visible ? 'waiting' : 'held'} inert={!replyReady}>
+				{/key}
+
+				{#if caps.showReply && !replyMode && phase !== 'failed'}
+					<div class="reply-row">
 						{#each replyButtons as mode (mode)}
-							<Button variant={mode === replyButtons[0] ? 'primary' : 'neutral'} onclick={() => toggleReplyMode(mode)}>
+							<Button variant={mode === replyButtons[0] ? 'primary' : 'neutral'} disabled={phase !== 'ready'} onclick={() => toggleReplyMode(mode)}>
 								{#if mode === 'all'}
 									<Icon icon={faReplyAll} size={16} />{msg.mail_reader_reply_all()}
 								{:else}
@@ -1119,7 +1124,7 @@
 								{/if}
 							</Button>
 						{/each}
-						<Button variant="neutral" onclick={forward}>
+						<Button variant="neutral" disabled={phase !== 'ready'} onclick={forward}>
 							<Icon icon={faShare} size={16} />{msg.mail_reader_forward()}
 						</Button>
 					</div>
@@ -1154,7 +1159,6 @@
 					{/key}
 				{/if}
 			</div>
-			{/key}
 		</div>
 	{/if}
 </section>
