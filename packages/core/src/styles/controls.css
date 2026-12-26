@@ -411,6 +411,28 @@ a.chip {
 .search-field:has(> kbd) > .field-input {
 	padding-inline-end: 40px;
 }
+.search-field > .search-clear {
+	position: absolute;
+	inset-inline-end: 7px;
+}
+.search-field:has(> .search-clear) > .field-input { padding-inline-end: 44px; }
+.search-field:has(> .search-clear) > .field-input::-webkit-search-cancel-button { display: none; }
+.search-field[data-size='lg'] > svg:first-child {
+	inset-inline-start: 16px;
+	width: 19px;
+	height: 19px;
+	color: var(--primary);
+}
+.search-field[data-size='lg'] > .field-input {
+	padding-inline-start: 47px;
+	font-size: 16px;
+}
+.search-field[data-size='lg']:has(> :is(kbd, .search-clear)) > .field-input { padding-inline-end: 72px; }
+.search-field[data-size='lg'] > kbd {
+	inset-inline-end: 14px;
+	font: 500 12px/16px var(--font-sans);
+	padding: 2px 6px;
+}
 
 @media (prefers-reduced-motion: reduce) {
 	.check::before,
