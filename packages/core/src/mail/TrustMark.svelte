@@ -23,7 +23,7 @@
 		encrypted: 'secure',
 		delegated: 'verified',
 		authenticated: 'selected',
-		none: 'pending',
+		none: 'warning',
 		attention: 'passkey',
 		failed: 'spam'
 	} satisfies Record<TrustTier, IconName>;
@@ -241,11 +241,7 @@
 		color: var(--success-700);
 		border-color: color-mix(in oklab, var(--success-500) 38%, transparent);
 	}
-	.tmark[data-tier='none'] {
-		color: var(--fg-muted);
-		border-color: var(--border);
-	}
-	.tmark[data-tier='attention'] {
+	.tmark:is([data-tier='none'], [data-tier='attention']) {
 		background: var(--warning-100);
 		color: var(--warning-700);
 	}
@@ -255,7 +251,7 @@
 	}
 
 	.tmark:is([data-tier='verified'], [data-tier='encrypted'], [data-tier='delegated']) :global(svg) { color: var(--success-500); }
-	.tmark[data-tier='attention'] :global(svg) { color: var(--warning-500); }
+	.tmark:is([data-tier='none'], [data-tier='attention']) :global(svg) { color: var(--warning-500); }
 	.tmark[data-tier='failed'] :global(svg) { color: var(--danger-500); }
 
 	button.tmark:hover {
@@ -325,11 +321,7 @@
 		color: var(--success-700);
 		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--success-500) 38%, transparent);
 	}
-	.tpop[data-tier='none'] .tpop-mark {
-		color: var(--fg-faint);
-		box-shadow: inset 0 0 0 1px var(--border);
-	}
-	.tpop[data-tier='attention'] .tpop-mark {
+	.tpop:is([data-tier='none'], [data-tier='attention']) .tpop-mark {
 		background: var(--warning-100);
 		color: var(--warning-700);
 	}
