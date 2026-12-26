@@ -60,7 +60,7 @@
 		align-items: baseline;
 	}
 	.tcd-rows dt {
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 		font-size: 11.5px;
 	}
 	.tcd-rows dd {

@@ -213,9 +213,9 @@
 	}
 	.dtime {
 		flex: 0 0 auto;
-		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
 		font-size: 11px;
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 	.dsubj {
 		font-size: 13px;
@@ -226,7 +226,6 @@
 		text-overflow: ellipsis;
 	}
 	.draft-tag {
-		font-family: var(--font-mono);
 		font-size: 10.5px;
 		color: var(--danger-700);
 		margin-right: 4px;
@@ -249,9 +248,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 3px;
-		font-family: var(--font-mono);
 		font-size: 11px;
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 	.dmeta :global(.ddel) {
 		opacity: 0;

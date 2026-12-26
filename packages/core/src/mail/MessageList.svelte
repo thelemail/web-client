@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Badge } from '$core/components/ui/badge';
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import { Spinner } from '$core/components/ui/spinner';
 	import { ColorDot } from '$core/components/ui/color-dot';
@@ -648,10 +649,10 @@
 					<span class="ttl-name ttl-wait" aria-hidden="true"></span>
 				{/if}
 				{#if folderUnread > 0}
-					<span class="ttl-ct" title={msg.mail_list_unread_count({ count: fmt(folderUnread) })}>
+					<Badge count tone="brand" class="ttl-ct" title={msg.mail_list_unread_count({ count: fmt(folderUnread) })}>
 						<span aria-hidden="true">{fmt(folderUnread)}</span>
 						<span class="sr-only">{msg.mail_list_unread_count({ count: fmt(folderUnread) })}</span>
-					</span>
+					</Badge>
 				{/if}
 			</h1>
 			<Segmented

@@ -232,31 +232,31 @@
 	.tmark[data-tier='encrypted'] {
 		background: var(--success-100);
 		color: var(--success-700);
-		border-color: color-mix(in oklab, var(--success-500) 22%, transparent);
 	}
 	.tmark[data-tier='delegated'] {
 		background: var(--success-100);
 		color: var(--success-700);
-		border-color: color-mix(in oklab, var(--success-500) 30%, transparent);
 	}
 	.tmark[data-tier='authenticated'] {
 		color: var(--success-700);
 		border-color: color-mix(in oklab, var(--success-500) 38%, transparent);
 	}
 	.tmark[data-tier='none'] {
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 		border-color: var(--border);
 	}
 	.tmark[data-tier='attention'] {
 		background: var(--warning-100);
 		color: var(--warning-700);
-		border-color: color-mix(in oklab, var(--warning-500) 26%, transparent);
 	}
 	.tmark[data-tier='failed'] {
 		background: var(--danger-100);
 		color: var(--danger-700);
-		border-color: color-mix(in oklab, var(--danger-500) 26%, transparent);
 	}
+
+	.tmark:is([data-tier='verified'], [data-tier='encrypted'], [data-tier='delegated']) :global(svg) { color: var(--success-500); }
+	.tmark[data-tier='attention'] :global(svg) { color: var(--warning-500); }
+	.tmark[data-tier='failed'] :global(svg) { color: var(--danger-500); }
 
 	button.tmark:hover {
 		border-color: color-mix(in oklab, currentColor 45%, transparent);
@@ -414,10 +414,9 @@
 
 	.tpop-foot {
 		margin: 11px 0 0;
-		font-family: var(--font-mono);
 		font-size: 11px;
 		line-height: 1.45;
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 
 	.tpop :global(.tpop-act) {

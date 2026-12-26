@@ -1970,7 +1970,7 @@
 		gap: 6px;
 	}
 	.reader-missing .sub {
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 		font-size: 13px;
 	}
 	.reader-missing .back {

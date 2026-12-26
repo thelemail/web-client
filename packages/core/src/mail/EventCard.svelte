@@ -347,7 +347,6 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		font-family: var(--font-mono, ui-monospace, monospace);
 		font-size: 10.5px;
 		font-weight: 600;
 		text-transform: uppercase;

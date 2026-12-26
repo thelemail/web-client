@@ -244,7 +244,7 @@
 	}
 	.sch-time {
 		flex: 0 0 auto;
-		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
 		font-size: 11px;
 		color: var(--brass-600);
 	}
@@ -257,7 +257,6 @@
 		text-overflow: ellipsis;
 	}
 	.sch-tag {
-		font-family: var(--font-mono);
 		font-size: 10.5px;
 		color: var(--pine-700);
 		margin-right: 4px;
