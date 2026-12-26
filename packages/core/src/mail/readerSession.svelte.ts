@@ -87,9 +87,8 @@ export class ReaderSession {
 	readonly threadFailed = $derived(this.#threaded && this.#thread.status === 'failed');
 
 	readonly phase = $derived.by<ReaderPhase>(() => {
-		if (this.conversation) return 'ready';
 		if (!this.threadPending) {
-			if (this.#body.status === 'failed') return 'failed';
+			if (!this.conversation && this.#body.status === 'failed') return 'failed';
 			if (this.#shown) return 'ready';
 		}
 		return this.#slow ? 'waiting' : 'opening';

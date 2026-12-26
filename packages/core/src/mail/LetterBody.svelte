@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
 	import BodyPending from './BodyPending.svelte';
@@ -9,14 +9,16 @@
 		srcDoc: string | null | undefined;
 		waiting: boolean;
 		label?: string;
+		staged?: boolean;
 		onReveal?: () => void;
 	}
 
 	const SETTLE = { duration: 245, easing: 'cubic-bezier(.24, .62, .23, 1)' };
 	const SETTLE_LIMIT_PX = 150;
 
-	let { srcDoc, waiting, label, onReveal }: Props = $props();
+	let { srcDoc, waiting, label, staged = false, onReveal }: Props = $props();
 
+	const steady = untrack(() => staged || !!srcDoc);
 	let box = $state<HTMLDivElement>();
 	let shown = $state(false);
 	let waited = $state(false);
@@ -29,7 +31,7 @@
 		shown = true;
 		onReveal?.();
 		await tick();
-		if (!box || prefersReducedMotion.current) return;
+		if (steady || !box || prefersReducedMotion.current) return;
 		const to = box.offsetHeight;
 		if (from === to || Math.abs(to - from) > SETTLE_LIMIT_PX) return;
 		box.animate(
@@ -43,7 +45,7 @@
 </script>
 
 <div class="letter-size">
-	<div class="letter" class:shown class:waited bind:this={box} aria-busy={!shown}>
+	<div class="letter" class:shown class:waited class:steady={steady && !waiting} bind:this={box} aria-busy={!shown}>
 		{#if srcDoc}
 			<div class="letter-text" inert={!shown}>
 				<EmailBody {srcDoc} onFit={reveal} />
@@ -58,13 +60,13 @@
 <style>
 	.letter-size { container: letter / inline-size; }
 	.letter { position: relative; min-height: 132px; }
-	.letter.shown { min-height: 0; }
+	.letter:is(.shown, .steady) { min-height: 0; }
 	.letter-text { position: absolute; inset: 0 0 auto; opacity: 0; }
 	.shown > .letter-text { position: static; opacity: 1; }
 	.shown > .letter-wait { position: absolute; inset: 0 0 auto; pointer-events: none; }
 
 	@container letter (max-width: 550px) {
-		.letter:not(.shown) { min-height: 158px; }
+		.letter:not(.shown, .steady) { min-height: 158px; }
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.shown > .letter-text { transition: opacity 150ms var(--ease); }

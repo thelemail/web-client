@@ -223,7 +223,9 @@ describe('conversations', () => {
 		expect([session.threadPending, session.phase]).toEqual([true, 'waiting']);
 		mocks.threads[0].done.resolve(conversation(['m0', 'm1']));
 		await settle();
-		expect([session.phase, session.threadCount]).toEqual(['ready', 2]);
+		expect([session.phase, session.threadCount]).toEqual(['waiting', 2]);
+		session.letterShown();
+		expect(session.phase).toBe('ready');
 	});
 
 	it('stays usable when only the single letter fails', async () => {
@@ -233,6 +235,8 @@ describe('conversations', () => {
 			mocks.bodies[n].done.reject(new Error('offline'));
 			await vi.advanceTimersByTimeAsync(pause);
 		}
+		expect(session.phase).not.toBe('failed');
+		session.letterShown();
 		expect([session.failure, session.phase]).toEqual(['load', 'ready']);
 	});
 
@@ -256,6 +260,7 @@ describe('conversations', () => {
 		const { session } = open();
 		mocks.threads[0].done.resolve(conversation(['m0', 'm1']));
 		await settle();
+		session.letterShown();
 		ticks.set('m1', 1);
 		flushSync();
 		ticks.set('m1', 2);

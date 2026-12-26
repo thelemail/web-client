@@ -12,6 +12,7 @@
 		initialOpen: string[];
 		onNeed?: (id: string) => void;
 		failed?: ReadonlySet<string>;
+		onReveal?: () => void;
 		onConfirmKeyChange?: (address: string) => void | Promise<void>;
 		onUnsubscribe?: (e: ThreadEntry) => void;
 		baseFolder?: string;
@@ -27,6 +28,7 @@
 		initialOpen,
 		onNeed,
 		failed = new Set<string>(),
+		onReveal,
 		onConfirmKeyChange,
 		onUnsubscribe,
 		baseFolder,
@@ -52,6 +54,10 @@
 			known.add(e.id);
 			if (e === last || (e.unread && !e.me)) open.add(e.id);
 		}
+	});
+
+	$effect(() => {
+		if (settled) untrack(() => onReveal?.());
 	});
 
 	const rows = $derived(foldRows(entries, open, revealed));

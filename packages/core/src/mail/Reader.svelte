@@ -10,6 +10,7 @@
 	import { EmptyState } from '$core/components/ui/empty-state';
 	import { Button } from '$core/components/ui/button';
 	import type { Snippet } from 'svelte';
+	import ReaderStage from './ReaderStage.svelte';
 	import Avatar from '$core/components/Avatar.svelte';
 	import EmailBody from './EmailBody.svelte';
 	import ReplyBox, { type ReplyMode } from './ReplyBox.svelte';
@@ -243,6 +244,7 @@
 	$effect(() => session?.start());
 
 	const phase = $derived(session?.phase ?? 'opening');
+	let stageHeld = $state(false);
 	const body = $derived(session?.body ?? null);
 
 	let replyMode = $state<ReplyMode | null>(null);
@@ -619,207 +621,209 @@
 		</div>
 		<div class="reader-scroll">
 			<div class="reader-inner">
-				{#key m.id}
-				<div class="reader-h">
-					<h1 bind:this={headingEl} tabindex="-1">
-						{plainSubject(m.subj)}
-						{#if session && session.threadCount > 1}
-							<Badge class="thr-pill">{msg.mail_thread_pill({ count: session.threadCount })}</Badge>
-						{/if}
-						{#if caps.showStar}
-							<Toggle
-								variant="star"
-								size="sm"
-								class="star-big"
-								bind:pressed={() => m.starred, () => onToggleStar(m.id)}
-								aria-label={msg.mail_action_star()}
-								title={m.starred ? msg.mail_action_unstar() : msg.mail_action_star()}
-							>
-								<MotionIcon name="starred" active={m.starred} />
-							</Toggle>
-						{/if}
-					</h1>
-					{#if readerLocation || conversationLabels.length > 0}
-						<div class="reader-chips">
-							{#if readerLocation}
-								<LocationChip location={readerLocation} />
+				<ReaderStage id={m.id} settled={phase === 'ready' || phase === 'failed'} bind:held={stageHeld}>
+					<div class="reader-h">
+						<h1 bind:this={headingEl} tabindex="-1">
+							{plainSubject(m.subj)}
+							{#if session && session.threadCount > 1}
+								<Badge class="thr-pill">{msg.mail_thread_pill({ count: session.threadCount })}</Badge>
 							{/if}
-							{#each conversationLabels as chip (chip.entry.id)}
-								<LabelChip
-									name={chip.entry.name}
-									path={chip.entry.path}
-									color={chip.entry.color}
-									partial={chip.partial}
-									onRemove={caps.showLabels && onRemoveLabel
-										? () => onRemoveLabel(m.id, chip.entry.id)
-										: undefined}
-								/>
-							{/each}
-						</div>
-					{/if}
-				</div>
-
-				{#if othersReplying}
-					<div class="presence-note" role="status">
-						<Icon icon="team" size={13} />
-						<span>{othersReplying}</span>
-					</div>
-				{/if}
-
-				{#if snoozeState}
-					<div class="snz-note" class:back={snoozeState.kind === 'returned'}>
-						<Icon icon="snoozed" size={13} />
-						<span>
-							{snoozeState.kind === 'pending'
-								? msg.mail_reader_snoozed_until({ when: formatWhenLong(snoozeState.at) })
-								: msg.mail_reader_came_back({ when: formatWhenLong(snoozeState.at).toLowerCase() })}
-						</span>
-						{#if snoozeState.kind === 'pending' && onUnsnooze}
-							<Button variant="link" class="snz-undo" onclick={() => onUnsnooze?.(m.id)}>
-								{msg.mail_reader_unsnooze()}
-							</Button>
+							{#if caps.showStar}
+								<Toggle
+									variant="star"
+									size="sm"
+									class="star-big"
+									bind:pressed={() => m.starred, () => onToggleStar(m.id)}
+									aria-label={msg.mail_action_star()}
+									title={m.starred ? msg.mail_action_unstar() : msg.mail_action_star()}
+								>
+									<MotionIcon name="starred" active={m.starred} />
+								</Toggle>
+							{/if}
+						</h1>
+						{#if readerLocation || conversationLabels.length > 0}
+							<div class="reader-chips">
+								{#if readerLocation}
+									<LocationChip location={readerLocation} />
+								{/if}
+								{#each conversationLabels as chip (chip.entry.id)}
+									<LabelChip
+										name={chip.entry.name}
+										path={chip.entry.path}
+										color={chip.entry.color}
+										partial={chip.partial}
+										onRemove={caps.showLabels && onRemoveLabel
+											? () => onRemoveLabel(m.id, chip.entry.id)
+											: undefined}
+									/>
+								{/each}
+							</div>
 						{/if}
 					</div>
-				{/if}
 
-				{#if session?.conversation}
-					<Thread
-						entries={session.conversation.entries}
-						focusId={session.conversation.focusId}
-						initialOpen={session.conversation.initialOpen}
-						baseFolder={m.folder}
-						canMove={caps.showMove && !!onEntryPicker}
-						canLabel={caps.showLabels && !!onEntryPicker}
-						{openPicker}
-						onPicker={(kind, entry, anchor) =>
-							onEntryPicker?.(kind, entry, m.threadRootId ?? m.id, anchor)}
-						onNeed={session.loadEntry}
-						failed={session.failedEntries}
-						onConfirmKeyChange={confirmKeyChange}
-						onUnsubscribe={openUnsubscribe}
-					/>
-				{:else if session?.threadPending}
-					<div class="body-hold">
-						{#if phase === 'waiting'}<BodyPending label={msg.mail_reader_decrypting()} />{/if}
-					</div>
-				{:else}
-					{#if session?.threadFailed}
-						<div class="thread-note" role="alert">
-							<span>{msg.mail_reader_thread_failed()}</span>
-							<button type="button" onclick={session.retryThread}>{msg.common_retry()}</button>
+					{#if othersReplying}
+						<div class="presence-note" role="status">
+							<Icon icon="team" size={13} />
+							<span>{othersReplying}</span>
 						</div>
 					{/if}
-					<div class="letterhead">
-						<Avatar
-							initials={m.init}
-							bg={m.bg}
-							fg={m.fg}
-							size={34}
-							src={img.src}
-							fit={img.fit}
-							imgBg={img.imgBg}
-						/>
-						<div class="who">
-							<div class="nm">{m.from}</div>
-							<div class="det">
-								<span class="em">{m.fromAddr}</span>
-								{#if unsubMethod}
-									<Button
-										variant="linkMuted"
-										class="unsub"
-										onclick={() =>
-											openUnsubscribe({ ...m, deliveredTo: enriched?.deliveredTo ?? m.deliveredTo })}
-									>
-										{msg.mail_unsub_action()}
-									</Button>
-								{/if}
-								{#if sentByText}
-									<span class="by">{sentByText}</span>
-								{/if}
-								<span class="to">{msg.mail_thread_to({ list: m.to || '—' })}</span>
-								{#if deliveredLine}
-									<span class="to">{msg.mail_thread_delivered_to({ address: deliveredLine })}</span>
-								{/if}
-								{#if replyToLine}
-									<span
-										class="to"
-										data-warn={replyToLine.offsite || undefined}
-										title={replyToLine.offsite ? msg.mail_thread_reply_to_offsite() : undefined}
-									>
-										{msg.mail_thread_reply_to({ list: replyToLine.list })}
-									</span>
-								{/if}
-							</div>
+
+					{#if snoozeState}
+						<div class="snz-note" class:back={snoozeState.kind === 'returned'}>
+							<Icon icon="snoozed" size={13} />
+							<span>
+								{snoozeState.kind === 'pending'
+									? msg.mail_reader_snoozed_until({ when: formatWhenLong(snoozeState.at) })
+									: msg.mail_reader_came_back({ when: formatWhenLong(snoozeState.at).toLowerCase() })}
+							</span>
+							{#if snoozeState.kind === 'pending' && onUnsnooze}
+								<Button variant="link" class="snz-undo" onclick={() => onUnsnooze?.(m.id)}>
+									{msg.mail_reader_unsnooze()}
+								</Button>
+							{/if}
 						</div>
-						<div class="prov">
-							<div class="when">{formatWhenLong(new Date(m.epoch))}</div>
-							{#if m.direction === 'received'}
-								<div class="tmark-slot">
-									{#if session?.sender === 'known' && session.trust}
-										<span class="tmark-result" in:fade={verdictSwap}>
-											<TrustMark
-												trust={session.trust}
-												variant="chip"
-												onConfirmKeyChange={() => confirmKeyChange(m.fromAddr)}
-											/>
-										</span>
-									{:else if session?.sender === 'unchecked'}
-										<span class="tmark-result" in:fade={verdictSwap}>
-											<StatusBadge state="unverified" reserve="sender" label={msg.mail_reader_sender_unverified()} />
-										</span>
-									{:else if session?.sender === 'checking' && session.slow}
-										<span class="tmark-wait" in:fade={{ duration: verdictSwap.duration }} out:fade={verdictSwap}>
-											<StatusBadge state="checking" reserve="sender" label={waitLabel} />
+					{/if}
+
+					{#if session?.conversation}
+						<Thread
+							entries={session.conversation.entries}
+							focusId={session.conversation.focusId}
+							initialOpen={session.conversation.initialOpen}
+							baseFolder={m.folder}
+							canMove={caps.showMove && !!onEntryPicker}
+							canLabel={caps.showLabels && !!onEntryPicker}
+							{openPicker}
+							onPicker={(kind, entry, anchor) =>
+								onEntryPicker?.(kind, entry, m.threadRootId ?? m.id, anchor)}
+							onNeed={session.loadEntry}
+							failed={session.failedEntries}
+							onReveal={session.letterShown}
+							onConfirmKeyChange={confirmKeyChange}
+							onUnsubscribe={openUnsubscribe}
+						/>
+					{:else if session?.threadPending}
+						<div>
+							{#if phase === 'waiting'}<BodyPending label={msg.mail_reader_decrypting()} />{/if}
+						</div>
+					{:else}
+						{#if session?.threadFailed}
+							<div class="thread-note" role="alert">
+								<span>{msg.mail_reader_thread_failed()}</span>
+								<Button variant="link" onclick={session.retryThread}>{msg.common_retry()}</Button>
+							</div>
+						{/if}
+						<div class="letterhead">
+							<Avatar
+								initials={m.init}
+								bg={m.bg}
+								fg={m.fg}
+								size={34}
+								src={img.src}
+								fit={img.fit}
+								imgBg={img.imgBg}
+							/>
+							<div class="who">
+								<div class="nm">{m.from}</div>
+								<div class="det">
+									<span class="em">{m.fromAddr}</span>
+									{#if unsubMethod}
+										<Button
+											variant="linkMuted"
+											class="unsub"
+											onclick={() =>
+												openUnsubscribe({ ...m, deliveredTo: enriched?.deliveredTo ?? m.deliveredTo })}
+										>
+											{msg.mail_unsub_action()}
+										</Button>
+									{/if}
+									{#if sentByText}
+										<span class="by">{sentByText}</span>
+									{/if}
+									<span class="to">{msg.mail_thread_to({ list: m.to || '—' })}</span>
+									{#if deliveredLine}
+										<span class="to">{msg.mail_thread_delivered_to({ address: deliveredLine })}</span>
+									{/if}
+									{#if replyToLine}
+										<span
+											class="to"
+											data-warn={replyToLine.offsite || undefined}
+											title={replyToLine.offsite ? msg.mail_thread_reply_to_offsite() : undefined}
+										>
+											{msg.mail_thread_reply_to({ list: replyToLine.list })}
 										</span>
 									{/if}
 								</div>
+							</div>
+							<div class="prov">
+								<div class="when">{formatWhenLong(new Date(m.epoch))}</div>
+								{#if m.direction === 'received'}
+									<div class="tmark-slot">
+										{#if session?.sender === 'known' && session.trust}
+											<span class="tmark-result" in:fade={verdictSwap}>
+												<TrustMark
+													trust={session.trust}
+													variant="chip"
+													onConfirmKeyChange={() => confirmKeyChange(m.fromAddr)}
+												/>
+											</span>
+										{:else if session?.sender === 'unchecked'}
+											<span class="tmark-result" in:fade={verdictSwap}>
+												<StatusBadge state="unverified" reserve="sender" label={msg.mail_reader_sender_unverified()} />
+											</span>
+										{:else if session?.sender === 'checking' && session.slow}
+											<span class="tmark-wait" in:fade={{ duration: verdictSwap.duration }} out:fade={verdictSwap}>
+												<StatusBadge state="checking" reserve="sender" label={waitLabel} />
+											</span>
+										{/if}
+									</div>
+								{/if}
+							</div>
+						</div>
+
+						<div class="email-sheet">
+							{#if session?.failure}
+								<LoadState kind="error" label={session.failure === 'load' ? msg.mail_reader_load_failed() : msg.mail_reader_unreadable()} onRetry={session.retryBody} />
+							{:else}
+								<LetterBody srcDoc={body?.render.srcDoc} waiting={phase === 'waiting'} staged onReveal={session?.letterShown} />
 							{/if}
 						</div>
-					</div>
 
-					<div class="email-sheet">
-						{#if session?.failure}
-							<LoadState kind="error" label={session.failure === 'load' ? msg.mail_reader_load_failed() : msg.mail_reader_unreadable()} onRetry={session.retryBody} />
-						{:else}
-							<LetterBody srcDoc={body?.render.srcDoc} waiting={phase === 'waiting'} onReveal={session?.letterShown} />
-						{/if}
-					</div>
+						{#if phase === 'ready'}
+							{#if body?.render.forwarded}
+								<div class="fwd-chip"><Icon icon="enter" size={13} />{msg.mail_forwarded_chip()}</div>
+							{/if}
 
-					{#if body?.render.forwarded}
-						<div class="fwd-chip"><Icon icon="enter" size={13} />{msg.mail_forwarded_chip()}</div>
-					{/if}
-
-					{#if quotedSrcDoc}
-						<div class="quoted-wrap">
-							<Button
-								variant="neutral"
-								size="xs"
-								class="quoted-toggle"
-								title={showQuoted ? msg.mail_quoted_hide() : msg.mail_quoted_show()}
-								aria-expanded={showQuoted}
-								onclick={() => (showQuoted = !showQuoted)}
-							>
-								<Icon icon="more" size={16} />
-							</Button>
-							{#if showQuoted}
-								<div class="quoted-email">
-									<EmailBody srcDoc={quotedSrcDoc} />
+							{#if quotedSrcDoc}
+								<div class="quoted-wrap">
+									<Button
+										variant="neutral"
+										size="xs"
+										class="quoted-toggle"
+										title={showQuoted ? msg.mail_quoted_hide() : msg.mail_quoted_show()}
+										aria-expanded={showQuoted}
+										onclick={() => (showQuoted = !showQuoted)}
+									>
+										<Icon icon="more" size={16} />
+									</Button>
+									{#if showQuoted}
+										<div class="quoted-email">
+											<EmailBody srcDoc={quotedSrcDoc} />
+										</div>
+									{/if}
 								</div>
 							{/if}
-						</div>
+
+							{#each body?.render.calendarEvents ?? [] as ev, i (ev.uid ?? i)}
+								<EventCard {ev} message={enriched ?? m} />
+							{/each}
+
+							<AttachmentList chips={body?.attachments ?? []} refresh={refreshPointer} sourceId={m.id} />
+						{/if}
 					{/if}
-
-					{#each body?.render.calendarEvents ?? [] as ev, i (ev.uid ?? i)}
-						<EventCard {ev} message={enriched ?? m} />
-					{/each}
-
-					<AttachmentList chips={body?.attachments ?? []} refresh={refreshPointer} sourceId={m.id} />
-				{/if}
-
-				{/key}
+				</ReaderStage>
 
 				{#if caps.showReply && !replyMode && phase !== 'failed'}
-					<div class="reply-row">
+					<div class="reply-row" class:unplaced={phase === 'opening' && !stageHeld}>
 						{#each replyButtons as mode (mode)}
 							<Button variant={mode === replyButtons[0] ? 'primary' : 'neutral'} disabled={phase !== 'ready'} onclick={() => toggleReplyMode(mode)}>
 								{#if mode === 'all'}
