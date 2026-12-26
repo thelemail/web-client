@@ -44,12 +44,10 @@
 	cursor: pointer;
 	transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-:is(.ui-nav-item, .mail-app .fld) svg { width: 16px; height: 16px; color: var(--fg-faint); flex: none; }
+:is(.ui-nav-item, .mail-app .fld) svg { width: 16px; height: 16px; flex: none; }
 :is(.ui-nav-item, .mail-app .fld) .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.ui-nav-item, .mail-app .fld):hover { background: var(--bg-sunken); color: var(--fg-strong); }
-:is(.ui-nav-item, .mail-app .fld):hover svg { color: var(--fg-muted); }
-:is(.ui-nav-item, .mail-app .fld).active { background: var(--pine-100); color: var(--fg-strong); font-weight: 560; }
-:is(.ui-nav-item, .mail-app .fld).active svg { color: var(--pine-600); }
+:is(.ui-nav-item, .mail-app .fld).active { background: var(--pine-100); color: var(--pine-700); font-weight: 620; }
 :is(.ui-nav-item, .mail-app .fld).active .ct { --badge-bg: var(--surface); --badge-fg: var(--pine-700); }
 @media (pointer: coarse) {
 	:is(.ui-nav-item, .mail-app .fld) { min-height: var(--control-h-touch); }

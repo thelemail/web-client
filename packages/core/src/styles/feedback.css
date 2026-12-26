@@ -38,7 +38,7 @@
 	flex: 0 0 auto;
 }
 .toast-bar[data-tone='error'] > svg {
-	color: var(--brass-on-inverse);
+	color: var(--danger-on-inverse);
 }
 .toast-text {
 	min-width: 0;

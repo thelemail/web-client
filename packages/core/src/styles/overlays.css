@@ -65,7 +65,7 @@
 .dialog-eyebrow {
 	margin: 0 0 -2px;
 	color: var(--brass-700);
-	font: 600 10.5px/1.2 var(--font-mono);
+	font: 600 10.5px/1.2 var(--font-sans);
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
 }

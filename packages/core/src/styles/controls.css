@@ -391,6 +391,7 @@ a.chip {
 	pointer-events: none;
 }
 .search-field > .field-input {
+	background: var(--bg-raised);
 	padding-inline-start: 36px;
 }
 .search-field > .field-input:focus {

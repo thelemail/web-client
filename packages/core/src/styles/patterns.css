@@ -153,7 +153,7 @@
 .ui-message-lines > span:last-child { font: 460 13.5px/1.4 var(--font-sans); }
 .ui-message-row[data-unread='true'] .ui-message-lines { color: var(--fg-strong); font-weight: 705; }
 .ui-message-row[data-unread='true'] .ui-message-lines > span:last-child { font-weight: 670; }
-.ui-message-time { font: 500 11px/18px var(--font-mono); color: var(--fg-muted); gap: 0; }
+.ui-message-time { font: 500 11px/18px var(--font-sans); color: var(--fg-muted); gap: 0; }
 @media (prefers-reduced-motion: no-preference) {
 	.ui-message-lines { transition: font-weight 200ms var(--ease), color 160ms var(--ease); }
 	.ui-message-lines > span:last-child { transition: font-weight 200ms var(--ease); }

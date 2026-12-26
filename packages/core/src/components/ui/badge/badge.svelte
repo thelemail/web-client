@@ -33,7 +33,7 @@
 	const STATUS_ICON: Partial<Record<BadgeTone, IconName>> = {
 		success: "check",
 		warning: "warning",
-		danger: "spam",
+		danger: "error",
 		info: "info",
 		neutral: "remove"
 	};
