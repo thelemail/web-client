@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { NativeSelect } from '$core/components/ui/native-select';
+	import { Input } from '$core/components/ui/input';
+	import { Button } from '$core/components/ui/button';
 	import ICAL from 'ical.js';
 	import { Chip } from '$core/components/ui/chip';
 	import { Segmented } from '$core/components/ui/segmented';
@@ -96,9 +99,9 @@
 		block
 	/>
 	{#if freq !== 'NONE'}
-		<button type="button" class="rec-more" onclick={() => (custom = !custom)}>
+		<Button variant="link" class="rec-more" onclick={() => (custom = !custom)}>
 			{custom ? m.cal_rec_fewer() : m.cal_rec_more()}
-		</button>
+		</Button>
 		{#if freq === 'WEEKLY'}
 			<div class="rec-days">
 				{#each DAYS as d (d)}
@@ -116,7 +119,7 @@
 			<div class="rec-row">
 				<label>
 					{m.cal_rec_every()}
-					<input type="number" min="1" max="99" bind:value={interval} onchange={emit} />
+					<Input density="sm" type="number" min="1" max="99" bind:value={interval} onchange={emit} />
 					{freq === 'DAILY'
 						? m.cal_rec_unit_days()
 						: freq === 'WEEKLY'
@@ -129,16 +132,16 @@
 			<div class="rec-row">
 				<label>
 					{m.cal_rec_ends()}
-					<select bind:value={ends} onchange={emit}>
+					<NativeSelect density="sm" bind:value={ends} onchange={emit}>
 						<option value="never">{m.cal_rec_ends_never()}</option>
 						<option value="on">{m.cal_rec_ends_on()}</option>
 						<option value="after">{m.cal_rec_ends_after()}</option>
-					</select>
+					</NativeSelect>
 				</label>
 				{#if ends === 'on'}
-					<input type="date" bind:value={until} onchange={emit} />
+					<Input density="sm" type="date" bind:value={until} onchange={emit} />
 				{:else if ends === 'after'}
-					<label><input type="number" min="1" max="999" bind:value={count} onchange={emit} /> {m.cal_rec_times()}</label>
+					<label><Input density="sm" type="number" min="1" max="999" bind:value={count} onchange={emit} /> {m.cal_rec_times()}</label>
 				{/if}
 			</div>
 		{/if}

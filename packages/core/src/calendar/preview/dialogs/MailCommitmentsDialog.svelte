@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Chip } from '$core/components/ui/chip';
 	import Icon from '$core/components/Icon.svelte';
 	import {
 		faArrowRotateLeft,
@@ -157,15 +158,10 @@
 							<div class="own">
 								{#each OWNERS as key (key)}
 									{@const person = PEOPLE[key]}
-									<button
-										type="button"
-										class="own-b"
-										class:on={cal.mailOwner === key}
-										onclick={() => (cal.mailOwner = key)}
-									>
-										<Avatar initials={person.init} size={21} bg={person.bg} fg={person.fg} />
+									<Chip pressed={cal.mailOwner === key} onPressedChange={() => (cal.mailOwner = key)}>
+										{#snippet leading()}<Avatar initials={person.init} size={21} bg={person.bg} fg={person.fg} />{/snippet}
 										{person.name}
-									</button>
+									</Chip>
 								{/each}
 							</div>
 							{#if cal.mailOwnerMissing}

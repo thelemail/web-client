@@ -1,14 +1,13 @@
 <script lang="ts">
+	import { ButtonGroup } from '$core/components/ui/button-group';
 	import Icon from '$core/components/Icon.svelte';
 	import {
 		faCalendarClock,
 		faCalendarDays,
 		faCalendarPlus,
-		faChevronDown,
 		faGlobe,
 		faListCheck,
-		faLock,
-		faPlus
+		faLock
 	} from '@fortawesome/pro-regular-svg-icons';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { Button } from '$core/components/ui/button';
@@ -18,15 +17,15 @@
 	let open = $state(false);
 </script>
 
-<div class="btn-split create">
+<ButtonGroup joined class="create" aria-label={m.cal_create_more()}>
 	<Button variant="primary" class="cr-main" onclick={() => cal.openEditor({ mode: 'create', kind: 'event' })}>
-		<Icon icon={faPlus} size={18} />{m.cal_create()}
+		<Icon icon="plus" size={18} />{m.cal_create()}
 	</Button>
 	<DropdownMenu.Root bind:open>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
 				<Button {...props} variant="primary" size="icon" aria-label={m.cal_create_more()}>
-					<Icon icon={faChevronDown} size={15} />
+					<Icon icon="chevron-down" size={15} />
 				</Button>
 			{/snippet}
 		</DropdownMenu.Trigger>
@@ -55,4 +54,4 @@
 			{/if}
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
-</div>
+</ButtonGroup>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
+	import { NativeSelect } from '$core/components/ui/native-select';
 	import Icon from '$core/components/Icon.svelte';
 	import { faCalendarPlus, faKey, faTrashCan, faUsers } from '@fortawesome/pro-regular-svg-icons';
 	import {
@@ -253,7 +255,7 @@
 			{#if request.mode === 'create' || request.mode === 'edit'}
 				<label class="cal-field">
 					<span>{m.cal_caldlg_name()}</span>
-					<input class="field-input" type="text" bind:value={name} maxlength="120" placeholder={m.cal_caldlg_name_placeholder()} />
+					<Input type="text" bind:value={name} maxlength={120} placeholder={m.cal_caldlg_name_placeholder()} />
 				</label>
 				<div class="cal-field">
 					<span>{m.cal_caldlg_colour()}</span>
@@ -272,7 +274,7 @@
 				</div>
 				<label class="cal-field">
 					<span>{m.cal_caldlg_description()}</span>
-					<input class="field-input" type="text" bind:value={description} maxlength="240" placeholder={m.cal_caldlg_optional()} />
+					<Input type="text" bind:value={description} maxlength={240} placeholder={m.cal_caldlg_optional()} />
 				</label>
 				<div class="cal-field">
 					<span>{m.cal_caldlg_default_privacy()}</span>
@@ -308,12 +310,12 @@
 			{#if request.mode === 'create' && kind === 'role'}
 				<label class="cal-field">
 					<span>{m.cal_caldlg_shared_address()}</span>
-					<select class="field-input" bind:value={aliasAddressId}>
+					<NativeSelect bind:value={aliasAddressId}>
 						<option value="">{m.cal_caldlg_choose_address()}</option>
 						{#each sharedAddresses as addr (addr.id)}
 							<option value={addr.id}>{addr.email}</option>
 						{/each}
-					</select>
+					</NativeSelect>
 				</label>
 			{/if}
 
@@ -335,11 +337,11 @@
 									<span class="member-mail">{member.email}</span>
 								</label>
 								{#if role}
-									<select class="field-input" value={role} onchange={(e) => setRole(member.accountId, (e.currentTarget as HTMLSelectElement).value as CalendarRole)}>
+									<NativeSelect value={role} onchange={(e) => setRole(member.accountId, (e.currentTarget as HTMLSelectElement).value as CalendarRole)}>
 										<option value="owner">{m.cal_role_owner()}</option>
 										<option value="editor">{m.cal_role_editor()}</option>
 										<option value="viewer">{m.cal_role_viewer()}</option>
-									</select>
+									</NativeSelect>
 								{/if}
 							</div>
 						{/each}

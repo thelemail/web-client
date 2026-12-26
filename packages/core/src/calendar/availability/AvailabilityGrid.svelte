@@ -102,8 +102,8 @@
 						<span
 							class="avail-blk"
 							class:unverified={!seg.verified}
-							style:left="{seg.left}%"
-							style:width="{Math.max(seg.width, 1.5)}%"
+							style:--start="{seg.left}%"
+							style:--span="{Math.max(seg.width, 1.5)}%"
 							role="img"
 							aria-label={blockLabel(lane, seg.verified)}
 						></span>

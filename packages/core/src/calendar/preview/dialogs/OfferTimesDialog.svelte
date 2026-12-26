@@ -68,14 +68,14 @@
 							{SLOTS[index].when}<span class="mono">{SLOTS[index].mono}</span>
 						</div>
 						<Badge tone={SLOTS[index].tight ? 'warning' : 'success'} size="sm">{SLOTS[index].tag}</Badge>
-						<button
-							type="button"
-							class="sl-x"
+						<Button
+							variant="ghostDanger"
+							size="icon-xs"
 							aria-label={m.cal_offer_drop_aria({ when: SLOTS[index].when })}
 							onclick={() => cal.dropSlot(index)}
 						>
 							<Icon icon={faXmark} size={15} />
-						</button>
+						</Button>
 					</div>
 				{/each}
 			</div>
