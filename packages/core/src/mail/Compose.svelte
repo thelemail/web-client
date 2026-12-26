@@ -1148,10 +1148,10 @@
 			{#snippet ccBccSlot()}
 				<div class="ccbcc">
 					{#if !showCc}
-						<button type="button" onclick={() => (showCc = true)}>{m.mail_recip_cc()}</button>
+						<Button variant="ghost" size="xs" onclick={() => (showCc = true)}>{m.mail_recip_cc()}</Button>
 					{/if}
 					{#if !showBcc}
-						<button type="button" onclick={() => (showBcc = true)}>{m.mail_recip_bcc()}</button>
+						<Button variant="ghost" size="xs" onclick={() => (showBcc = true)}>{m.mail_recip_bcc()}</Button>
 					{/if}
 				</div>
 			{/snippet}

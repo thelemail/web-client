@@ -1169,21 +1169,23 @@
 		{#snippet ccBccSlot()}
 			<div class="ccbcc">
 				{#if !showCc}
-					<button
-						type="button"
+					<Button
+						variant="ghost"
+						size="xs"
 						onclick={() => {
 							showCc = true;
 							ccFocus = true;
-						}}>{msg.mail_recip_cc()}</button
+						}}>{msg.mail_recip_cc()}</Button
 					>
 				{/if}
 				{#if !showBcc}
-					<button
-						type="button"
+					<Button
+						variant="ghost"
+						size="xs"
 						onclick={() => {
 							showBcc = true;
 							bccFocus = true;
-						}}>{msg.mail_recip_bcc()}</button
+						}}>{msg.mail_recip_bcc()}</Button
 					>
 				{/if}
 			</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Checkbox } from '$core/components/ui/checkbox';
 	import { UnreadDot } from '$core/components/ui/unread-dot';
 	import { formatNumber } from '$core/i18n/intl';
 	import { m as msg } from '$paraglide/messages.js';
@@ -205,8 +206,9 @@
 	const nonIcsAttachments = $derived(
 		(m.attachments ?? []).filter((a) => !/\.ics$/i.test(a.name))
 	);
-	function select(range: boolean) {
-		if (onSelect) onSelect(m.id, range);
+	let range = false;
+	function select(extend: boolean) {
+		if (onSelect) onSelect(m.id, extend);
 		else onToggleCheck(m.id);
 	}
 
@@ -290,17 +292,16 @@
 			fit={img.fit}
 			imgBg={img.imgBg}
 		/>
-		<button
-			type="button"
-			class="check row-ck"
-			data-state={checked ? 'checked' : 'unchecked'}
+		<Checkbox
+			class="row-ck"
+			bind:checked={() => checked, () => select(range)}
 			aria-label={msg.mail_row_select()}
-			aria-pressed={checked}
+			onkeydown={() => (range = false)}
 			onclick={(e) => {
 				e.stopPropagation();
-				select(e.shiftKey);
+				range = e.shiftKey;
 			}}
-		></button>
+		/>
 	</div>
 	<div class="rowmain">
 		<div class="r1">

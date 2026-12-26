@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Input } from '$core/components/ui/input';
+	import { OptionTiles } from '$core/components/ui/option-tiles';
 	import { m } from '$paraglide/messages.js';
-	import Icon from '$core/components/Icon.svelte';
 	import { faClock } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import { formatWhenLong } from './data';
@@ -27,7 +27,11 @@
 	const presets = schedulePresets(now);
 
 	const CUSTOM = 'custom';
-	let selected = $state(presets[0]?.id ?? CUSTOM);
+	const options = [
+		...presets.map((p) => ({ value: p.id as string, title: p.label, description: formatWhenLong(p.when, now) })),
+		{ value: CUSTOM, title: m.mail_pick_date_time() }
+	];
+	let selected = $state<string>(presets[0]?.id ?? CUSTOM);
 	let customValue = $state(toLocalInput(presets[0]?.when ?? bounds.min));
 
 	const customWhen = $derived(parseLocalInput(customValue));
@@ -51,33 +55,13 @@
 
 {#snippet body()}
 	<p class="dialog-p">{m.mail_schedule_body()}</p>
-	<div class="sch-list">
-		{#each presets as p (p.id)}
-			<button
-				type="button"
-				class="sch-opt"
-				class:on={selected === p.id}
-				aria-pressed={selected === p.id}
-				disabled={busy}
-				onclick={() => (selected = p.id)}
-			>
-				<Icon icon={faClock} size={16} />
-				<span class="sch-name">{p.label}</span>
-				<span class="sch-when">{formatWhenLong(p.when, now)}</span>
-			</button>
-		{/each}
-		<button
-			type="button"
-			class="sch-opt"
-			class:on={selected === CUSTOM}
-			aria-pressed={selected === CUSTOM}
-			disabled={busy}
-			onclick={() => (selected = CUSTOM)}
-		>
-			<Icon icon={faClock} size={16} />
-			<span class="sch-name">{m.mail_pick_date_time()}</span>
-		</button>
-	</div>
+	<OptionTiles
+		class="option-tiles-single sch-list"
+		bind:value={selected}
+		{options}
+		disabled={busy}
+		aria-label={m.mail_schedule_body()}
+	/>
 	{#if selected === CUSTOM}
 		<Input
 			class="sch-input"
