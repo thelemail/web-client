@@ -144,3 +144,20 @@
 .rosette.delayed { animation: rosette-wait var(--spinner-delay) step-end; }
 @keyframes rosette-wait { from { opacity: 0; } to { opacity: 1; } }
 .toast-bar[data-tone='success'] .toast-action { color: var(--fg-on-pine); }
+
+.update-strip {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	width: 100%;
+	padding: 9px 18px;
+	border: 0;
+	background: var(--primary);
+	color: var(--primary-fg);
+	font: 600 12.5px/1.5 var(--font-sans);
+	cursor: pointer;
+}
+.update-strip:hover { background: var(--primary-hover); }
+.update-strip svg { flex: none; }
+.update-strip:focus-visible { outline-offset: -4px; outline-color: currentColor; }

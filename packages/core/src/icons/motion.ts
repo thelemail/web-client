@@ -14,6 +14,10 @@ export const timings = Object.freeze({
 	more: 220
 });
 export type MotionIconName = keyof typeof timings;
+
+export function hasMotion(name: string): name is MotionIconName {
+	return Object.hasOwn(timings, name);
+}
 type Stroke = ReturnType<typeof line>;
 
 const limit = (x: number) => Math.min(1, Math.max(0, x));

@@ -152,8 +152,7 @@
 .cal-app .cal-group .gh span { flex: 1; }
 .cal-app .cal-item { cursor: default; }
 
-.cal-app .cal-item,
-.cal-app .rn-item {
+.cal-app .cal-item {
 	display: flex;
 	align-items: center;
 	gap: 11px;
@@ -171,10 +170,8 @@
 	cursor: pointer;
 	transition: background var(--dur-fast);
 }
-.cal-app .cal-item:hover,
-.cal-app .rn-item:hover { background: var(--bg-sunken); color: var(--fg-strong); }
-.cal-app .cal-item:active,
-.cal-app .rn-item:active { transform: translateY(0.5px); }
+.cal-app .cal-item:hover { background: var(--bg-sunken); color: var(--fg-strong); }
+.cal-app .cal-item:active { transform: translateY(0.5px); }
 .cal-app .cal-nm {
 	flex: 1;
 	cursor: pointer;
@@ -215,16 +212,6 @@
 	margin-top: 6px;
 	flex: 0 0 auto;
 }
-.cal-app .rn-item svg { flex: 0 0 auto; }
-.cal-app .rn-item.on { background: var(--pine-100); color: var(--pine-700); font-weight: 620; }
-.cal-app .rn-c {
-	margin-left: auto;
-	font-variant-numeric: tabular-nums;
-	font-size: 10.5px;
-	color: var(--brass-600);
-	font-weight: 600;
-}
-.cal-app .rn-item.on .rn-c { color: var(--pine-600); }
 
 .cal-app .rail-acct { position: relative; margin-top: 12px; flex: 0 0 auto; }
 .cal-app .acct-btn {
@@ -1176,6 +1163,7 @@
 .cal-app .bk-body { display: grid; grid-template-columns: 1fr 268px; gap: 26px; padding-top: 20px; }
 .cal-app .bk-days { display: flex; gap: 7px; margin-bottom: 16px; }
 .cal-app .bk-day {
+	display: block;
 	flex: 1;
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-control);
@@ -1197,11 +1185,12 @@
 }
 .cal-app .bd2 { font-variant-numeric: tabular-nums; font-size: 16px; color: var(--fg-strong); margin-top: 3px; }
 .cal-app .bd3 { font-variant-numeric: tabular-nums; font-size: 9.5px; color: var(--fg-muted); margin-top: 3px; }
-.cal-app .bk-day.on { border-color: var(--pine-500); background: var(--pine-100); }
-.cal-app .bk-day.on .bd2 { color: var(--pine-700); font-weight: 600; }
+.cal-app .bk-day[data-state='on'] { border-color: var(--pine-500); background: var(--pine-100); }
+.cal-app .bk-day[data-state='on'] .bd2 { color: var(--pine-700); font-weight: 600; }
 .cal-app .bk-day.full { opacity: 0.5; }
 .cal-app .bk-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .cal-app .bk-slot {
+	justify-content: center;
 	height: 42px;
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-control);
@@ -1215,7 +1204,7 @@
 	transition: border-color var(--dur), background var(--dur), transform var(--dur);
 }
 .cal-app .bk-slot:hover { border-color: var(--pine-500); color: var(--pine-700); transform: translateY(-1px); }
-.cal-app .bk-slot.on {
+.cal-app .bk-slot[data-state='on'] {
 	background: var(--primary);
 	border-color: transparent;
 	color: var(--primary-fg);
@@ -1768,21 +1757,9 @@
 	box-shadow: var(--shadow-lg);
 	display: flex;
 	flex-direction: column;
-	overflow: hidden;
+	padding: 4px;
 }
-.cal-surface .guest-suggest button {
-	display: flex;
-	justify-content: space-between;
-	gap: 10px;
-	border: none;
-	background: none;
-	text-align: left;
-	padding: 8px 10px;
-	font-size: 13px;
-	cursor: pointer;
-	color: var(--fg-strong);
-}
-.cal-surface .guest-suggest button:hover { background: var(--bg-raised); }
+.cal-surface .guest-name { flex: 1; min-width: 0; }
 .cal-surface .guest-mail { font-size: 11.5px; color: var(--fg-muted); }
 .cal-surface .reminders { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .cal-surface .reminders select { width: auto; padding: 5px 8px; font-size: 12.5px; }

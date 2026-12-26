@@ -142,34 +142,6 @@
 	.ui-chart i, [data-toggle-group-item], [data-menubar-trigger], [data-navigation-menu-link], [data-navigation-menu-trigger], [data-command-item] { transition: none; }
 }
 
-.ui-message-row, .ui-message-link, .ui-message-time { display: flex; align-items: center; gap: 10px; }
-.ui-message-row { width: 100%; padding-inline: 10px; min-height: var(--row-h); border-bottom: var(--hairline); }
-.ui-message-row:hover { background: var(--ghost-hover); }
-.ui-message-row[data-selected='true'] { background: var(--pine-100); }
-.ui-message-link { min-width: 0; flex: 1; text-align: start; cursor: pointer; min-height: var(--row-h); }
-.ui-message-link:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
-.ui-message-lines { min-width: 0; color: var(--fg); display: grid; flex: 1; font: 505 13px/1.35 var(--font-sans); }
-.ui-message-lines > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ui-message-lines > span:last-child { font: 460 13.5px/1.4 var(--font-sans); }
-.ui-message-row[data-unread='true'] .ui-message-lines { color: var(--fg-strong); font-weight: 705; }
-.ui-message-row[data-unread='true'] .ui-message-lines > span:last-child { font-weight: 670; }
-.ui-message-time { font: 500 11px/18px var(--font-sans); color: var(--fg-muted); gap: 0; }
-@media (prefers-reduced-motion: no-preference) {
-	.ui-message-lines { transition: font-weight 200ms var(--ease), color 160ms var(--ease); }
-	.ui-message-lines > span:last-child { transition: font-weight 200ms var(--ease); }
-	.ui-message-row { transition: background-color var(--dur) var(--ease); }
-}
-
-.ui-message-avatar { display: grid; place-items: center; position: relative; }
-.ui-message-avatar > :is(.av, .check) { grid-area: 1/1; }
-@media (hover: hover) {
-	.ui-message-avatar .check { opacity: 0; }
-	.ui-message-row:is(:hover, :focus-within, [data-selected='true']) .ui-message-avatar .check { opacity: 1; }
-	.ui-message-row:is(:hover, :focus-within, [data-selected='true']) .ui-message-avatar > :not(.check) { opacity: 0; }
-}
-@media (hover: none) {
-	.ui-message-avatar { display: flex; gap: 10px; }
-}
 .ui-letter { font: 450 17px/26px var(--font-sans); }
 .ui-verdict { display: inline-flex; max-width: 100%; align-items: center; min-height: var(--status-h); }
 .ui-verdict[data-reserve] { width: min(var(--verdict-w, 182px), 100%); }

@@ -28,9 +28,7 @@
 .mail-app .rail-scroll::-webkit-scrollbar { width: 6px; }
 .mail-app .rail-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border: none; }
 .mail-app .nav-list { display: flex; flex-direction: column; gap: 1px; }
-.mail-app .more-toggle { color: var(--fg-muted); font-size: 13px; }
 .mail-app .more-toggle svg { color: var(--fg-faint); }
-.mail-app .more-toggle:hover { color: var(--fg-strong); background: var(--bg-sunken); }
 .mail-app .storage { padding: 14px 9px 2px; border-top: 1px solid var(--border); margin-top: 12px; }
 .mail-app .storage .srow { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; color: var(--fg-muted); margin-bottom: 7px; font-family: var(--font-mono); }
 .mail-app .storage .srow > :first-child { font: 600 10.5px/1.4 var(--font-sans); letter-spacing: var(--track-caps); text-transform: uppercase; }
@@ -937,7 +935,6 @@
 
 .mail-app .snooze-picker { --popover-w: 268px; padding: 6px; }
 .mail-app :is(.snooze-picker, .coll-create) .popover-label { padding: 6px 10px 2px; }
-.mail-app .snooze-picker .sp-row { display: flex; align-items: center; gap: 11px; width: 100%; }
 .mail-app .snooze-picker .sp-name { flex: 1; text-align: left; }
 .mail-app .snooze-picker .sp-when { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--fg-muted); }
 .mail-app .snooze-picker .sp-row:hover .sp-when { color: var(--pine-600); }
@@ -969,7 +966,7 @@
 .mail-app .srch-strip .ss-cov li { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .mail-app .srch-strip .ss-cov .ss-dim { color: var(--fg); }
 .mail-app .srch-strip .ss-cov a { color: var(--pine-700); font-weight: 600; }
-.mail-app .srch-strip .ss-new { position: static; margin: 2px -18px -9px; width: calc(100% + 36px); }
+.mail-app .srch-strip .ss-new { margin: 2px -18px -9px; width: calc(100% + 36px); }
 .mail-app mark.hl { background: color-mix(in oklab, var(--brass-500) 38%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
 .mail-app .mrow .kind-chip { flex: 0 0 auto; font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--pine-700); border: 1px solid var(--pine-100); border-radius: var(--radius-control); corner-shape: var(--corner-control); padding: 0 5px; background: var(--pine-100); }
 .mail-app .mrow .hit-ct { flex: 0 0 auto; font-size: 11.5px; color: var(--fg-muted); white-space: nowrap; }
@@ -992,9 +989,7 @@
 .mail-app .state-strip .state-retry { margin-left: auto; }
 .mail-app .list-state { padding: 16px; }
 
-.mail-app .new-strip { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 9px 18px; font-size: 12.5px; font-weight: 600; color: var(--primary-fg); background: var(--primary); border: none; border-bottom: 1px solid var(--border); cursor: pointer; }
-.mail-app .new-strip:hover { background: var(--primary-hover); }
-.mail-app .new-strip svg { flex: 0 0 auto; }
+.mail-app .new-strip { position: sticky; top: 0; z-index: 2; }
 
 .dialog .sch-list { margin-bottom: 10px; }
 .dialog .sch-input { margin-bottom: 10px; }
@@ -1053,7 +1048,6 @@
 .mail-app .rail-find { margin: 16px 3px 0; }
 .mail-app .rail-find-empty { margin: 10px 9px 0; font-size: 12.5px; color: var(--fg-muted); }
 .mail-app .rail-state { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 6px 9px 8px; font-size: 12px; color: var(--fg-muted); line-height: 1.4; }
-.mail-app .rail-state button { border: none; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--pine-700); cursor: pointer; }
 .mail-app .rail-skel { display: flex; flex-direction: column; gap: 10px; margin: 8px 12px 10px; }
 .mail-app .rail-skel span { display: block; height: 9px; width: 62%; border-radius: var(--radius-xs); background: color-mix(in oklab, var(--fg-strong) 8%, transparent); }
 .mail-app .rail-skel span + span { width: 44%; }
