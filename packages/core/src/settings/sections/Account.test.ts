@@ -181,15 +181,6 @@ describe('Account plan price', () => {
 	});
 });
 
-describe('Account data export', () => {
-	it('links Download your data to the Export Tool', () => {
-		render(Account, { props: { launch: () => {} } });
-		const link = [...document.querySelectorAll('a')].find((a) => a.textContent?.includes('Get the Export Tool'));
-		expect(document.body.textContent).toContain('Download your data');
-		expect(link?.getAttribute('href')).toBe('https://github.com/thelemail/export-tool');
-	});
-});
-
 describe('Account deletion for a mail-only account', () => {
 	it('points to account settings instead of starting the deletion in mail', () => {
 		custody.mailOnly = true;

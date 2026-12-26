@@ -161,7 +161,7 @@
 			<Badge tone="neutral">{m.settings_security_2fa_checking()}</Badge>
 		{/if}
 	{/snippet}
-	<div class="cer-rows">
+	<div class="cer-rows" id="password">
 		<CeremonyRow
 			icon="secure"
 			title={m.settings_security_password_title()}
@@ -170,7 +170,7 @@
 			onLaunch={() => launch('password')}
 		/>
 	</div>
-	<div class="tfa-sub">
+	<div class="tfa-sub" id="two-step">
 		<Icon icon="privacy" size={13} />{m.settings_security_2fa_methods()}
 		<span class="tfa-sub-note">{m.settings_security_2fa_methods_note()}</span>
 	</div>

@@ -30,7 +30,7 @@
 {#snippet bold(t: string)}<b>{t}</b>{/snippet}
 
 {#if auth.recoveryState === 'unset'}
-	<div class="recovery-hero">
+	<div class="recovery-hero" id="recovery">
 		<div class="rh-left">
 			<span class="rh-ic"><Icon icon="support" size={26} /></span>
 		</div>
@@ -49,7 +49,7 @@
 		<span class="rh-flag"><Icon icon="warning" size={13} />{m.settings_security_recovery_not_set()}</span>
 	</div>
 {:else if auth.recoveryState === 'set'}
-	<Card>
+	<Card id="recovery">
 		<CeremonyRow
 			icon="privacy"
 			title={m.settings_security_recovery_title()}

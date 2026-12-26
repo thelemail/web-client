@@ -4,6 +4,8 @@
 	import Icon from '$core/components/Icon.svelte';
 	import SecHead from '../SecHead.svelte';
 	import Card from '../Card.svelte';
+	import Row from '../Row.svelte';
+	import { EXPORT_TOOL_URL } from '../exportTool';
 	import { auth } from '$core/stores/auth.svelte';
 	import { mailbox } from '$core/stores/mailbox.svelte';
 	import { DEFAULT_QUERY } from '$core/mail/url';
@@ -86,7 +88,7 @@
 
 <SecHead desc={m.settings_import_desc()} />
 
-<Card title={m.settings_import_title()}>
+<Card id="import-mail" title={m.settings_import_title()}>
 	{#if importBatch.locked}
 		<div class="card-note warn">
 			<Icon icon="secure" size={13} />
@@ -170,6 +172,14 @@
 	{/if}
 </Card>
 
+<Card title={m.settings_account_export_title()}>
+	<Row id="export-data" t={m.settings_account_export_row()} d={m.settings_account_export_desc()}>
+		<Button variant="neutral" size="sm" href={EXPORT_TOOL_URL} target="_blank" rel="noreferrer noopener">
+			{m.settings_account_export_button()}<Icon icon="external" size={14} />
+		</Button>
+	</Row>
+</Card>
+
 {#snippet resumeLink(t: string)}<Button variant="link" onclick={startRun}>{t}</Button>{/snippet}
 
 <style>
@@ -184,6 +194,7 @@
 		border: 0;
 	}
 	.dropzone {
+		margin-top: 14px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;

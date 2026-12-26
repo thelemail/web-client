@@ -9,7 +9,7 @@
 	let importOpen = $state(false);
 </script>
 
-<Card title={m.settings_security_contact_keys_title()}>
+<Card id="contact-keys" title={m.settings_security_contact_keys_title()}>
 	<Row t={m.settings_security_contact_keys_row()} d={m.settings_security_contact_keys_desc()}>
 		<Button variant="tonal" size="sm" onclick={() => (importOpen = true)}>
 			<Icon icon="upload" size={14} />{m.settings_security_contact_keys_import()}

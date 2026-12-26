@@ -179,8 +179,10 @@
 		display: flex;
 		align-items: flex-start;
 		gap: 9px;
-		padding: 10px 18px;
-		border-bottom: 1px solid var(--border);
+		margin: 8px 0;
+		padding: 10px 14px;
+		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 		background: var(--bg-raised);
 		font-size: 12.5px;
 		line-height: 1.5;

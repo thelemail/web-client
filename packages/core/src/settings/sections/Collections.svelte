@@ -95,7 +95,7 @@
 {#snippet card(kind: MailCollectionKind)}
 	{@const entries = all(kind)}
 	{@const folder = kind === 'folder'}
-	<Card title={folder ? m.mail_collection_folders() : m.mail_collection_labels()}>
+	<Card id={folder ? 'folders' : 'labels'} title={folder ? m.mail_collection_folders() : m.mail_collection_labels()}>
 		{#snippet right()}
 			{#if mailCollections.loaded}
 				<span class="card-meta">

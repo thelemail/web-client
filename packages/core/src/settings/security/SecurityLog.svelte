@@ -125,7 +125,7 @@
 	}
 </script>
 
-<Card title={m.settings_security_log()}>
+<Card id="security-log" title={m.settings_security_log()}>
 	{#if secEvents === null}
 		{#if secLoadFailed}
 			<LoadState
@@ -186,7 +186,7 @@
 	.log-more {
 		display: flex;
 		justify-content: center;
-		padding: 6px 18px 10px;
+		padding: 6px 0 10px;
 		border-top: 1px dashed var(--border);
 	}
 </style>

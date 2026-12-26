@@ -23,7 +23,6 @@
 	import { Button } from '$core/components/ui/button';
 	import { entryPointVisible, scheduledLine, storeStep } from '$core/lifecycle/downgrade';
 	import { m } from '$paraglide/messages.js';
-	import { EXPORT_TOOL_URL } from '../exportTool';
 
 	interface Props {
 		launch: (k: CeremonyKind) => void;
@@ -139,7 +138,7 @@
 		</div>
 	</Card>
 {:else}
-	<Card class="plan-card" data-type={type}>
+	<Card id="plan" class="plan-card" data-type={type}>
 		<div class="plan-top">
 			<div class="plan-id">
 				<div class="plan-eyebrow">{m.settings_account_current_plan()}</div>
@@ -252,15 +251,7 @@
 	{/if}
 {/if}
 
-<Card title={m.settings_account_export_title()}>
-	<Row t={m.settings_account_export_row()} d={m.settings_account_export_desc()}>
-		<Button variant="neutral" size="sm" href={EXPORT_TOOL_URL} target="_blank" rel="noreferrer noopener">
-			{m.settings_account_export_button()}<Icon icon="external" size={14} />
-		</Button>
-	</Row>
-</Card>
-
-<Card title={m.settings_account_delete_title()} variant="danger">
+<Card id="delete-account" title={m.settings_account_delete_title()} variant="danger">
 	{#if mailOnly}
 		<Row t={m.settings_account_delete_row()} d={m.settings_account_delete_at_account()}>
 			{#if accountSettings}

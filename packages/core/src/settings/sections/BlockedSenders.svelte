@@ -4,6 +4,7 @@
 	import Icon from '$core/components/Icon.svelte';
 	import SecHead from '../SecHead.svelte';
 	import Card from '../Card.svelte';
+	import Row from '../Row.svelte';
 	import AddRow from '../AddRow.svelte';
 	import { auth } from '$core/stores/auth.svelte';
 	import { deleteBlockedSender, listBlockedSenders } from '$core/api/blockedSenders';
@@ -136,12 +137,7 @@
 	{#if loading}
 		<div class="alias-row"><div class="alias-info"><div class="alias-addr">{m.common_loading()}</div></div></div>
 	{:else if entries.length === 0}
-		<div class="alias-row">
-			<div class="alias-info">
-				<div class="alias-addr">{m.settings_blocked_empty()}</div>
-				<div class="alias-target">{m.settings_blocked_empty_desc()}</div>
-			</div>
-		</div>
+		<Row t={m.settings_blocked_empty()} d={m.settings_blocked_empty_desc()} />
 	{/if}
 
 	{#each entries as e (e.id)}

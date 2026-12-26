@@ -73,7 +73,7 @@
 	}
 </script>
 
-<Card title={m.settings_catchall_title()}>
+<Card id="catch-all" title={m.settings_catchall_title()}>
 	{#if eligibleAddresses.length === 0 && !enabled}
 		<div class="setrow">
 			<div class="info">

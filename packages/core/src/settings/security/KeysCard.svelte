@@ -123,7 +123,7 @@
 	}
 </script>
 
-<Card title={m.settings_security_keys_title()}>
+<Card id="keys" title={m.settings_security_keys_title()}>
 	{#snippet right()}<Badge tone="neutral">{m.settings_security_advanced()}</Badge>{/snippet}
 	{#if (accountKeys.verification === 'unverified' || accountKeys.verification === 'unreachable') && auth.accountId}
 		{@const accountId = auth.accountId}
@@ -368,8 +368,10 @@
 		display: flex;
 		gap: 10px;
 		align-items: flex-start;
-		padding: 14px 18px;
-		border-bottom: 1px solid var(--border);
+		margin: 12px 0;
+		padding: 14px 16px;
+		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 		background: var(--danger-100);
 		color: var(--danger-700);
 		font-size: 13px;

@@ -9,7 +9,7 @@
 	const href = productTarget('auth')?.origin ?? null;
 </script>
 
-<Card title={m.settings_security_account_origin_title()}>
+<Card id="account-origin">
 	<Row t={m.settings_security_account_origin_title()} d={m.settings_security_account_origin_desc()}>
 		{#if href}
 			<Button variant="neutral" size="sm" {href}>

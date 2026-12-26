@@ -123,7 +123,7 @@
 	}
 </script>
 
-<Card title={m.settings_security_sessions()}>
+<Card id="sessions" title={m.settings_security_sessions()}>
 	{#if sessions === null}
 		{#if loadFailed}
 			<LoadState

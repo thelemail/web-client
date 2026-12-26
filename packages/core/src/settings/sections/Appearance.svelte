@@ -13,7 +13,7 @@
 
 <Card title={m.settings_appearance_theme_title()}>
 	<SettingsGate controls={['select']}>
-		<Row t={m.settings_appearance_colour_mode()} d={m.settings_appearance_colour_mode_desc()}>
+		<Row id="theme" t={m.settings_appearance_colour_mode()} d={m.settings_appearance_colour_mode_desc()}>
 			{#snippet children(row)}
 				<Segmented
 					bind:value={() => theme.pref, (v) => v && settingsDraft.setTheme(v)}

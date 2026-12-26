@@ -7,6 +7,8 @@
 	import Card from '$core/settings/Card.svelte';
 	import { Badge } from '$core/components/ui/badge';
 	import SecHead from '$core/settings/SecHead.svelte';
+	import CatchAllCard from './CatchAllCard.svelte';
+	import { auth } from '$core/stores/auth.svelte';
 	import RemoveDomainDialog from '$core/settings/domains/RemoveDomainDialog.svelte';
 	import {
 		DOMAIN_STEPS,
@@ -105,7 +107,7 @@
 
 <SecHead desc={m.settings_domains_desc()} />
 
-<Card title={m.settings_domains_title()}>
+<Card id="custom-domains" title={m.settings_domains_title()}>
 
 	{#if !store.loaded && store.error}
 		<LoadState
@@ -198,6 +200,8 @@
 	{/if}
 </Card>
 
+{#if workspaces.isOwner(auth.accountId)}<CatchAllCard />{/if}
+
 {#if removeTarget}
 	<RemoveDomainDialog
 		domain={removeTarget}
@@ -211,7 +215,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		padding: 16px 18px;
+		padding: 16px 0;
 	}
 	.cd-row {
 		display: flex;
@@ -301,11 +305,11 @@
 		line-height: 1.5;
 	}
 	.cd-err-card {
-		margin: 0 18px 16px;
+		margin: 0 0 16px;
 	}
 	.cd-card-foot {
 		display: flex;
-		padding: 14px 18px;
+		padding: 14px 0;
 		border-top: 1px solid var(--border);
 	}
 </style>

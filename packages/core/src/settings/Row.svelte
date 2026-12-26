@@ -3,6 +3,7 @@
 	import { setRowNames, type RowNames } from './a11y';
 
 	interface Props {
+		id?: string;
 		t: string;
 		titleSnippet?: Snippet;
 		d?: string;
@@ -11,7 +12,7 @@
 		children?: Snippet<[RowNames]>;
 	}
 
-	let { t, titleSnippet, d, descSnippet, col = false, children }: Props = $props();
+	let { id, t, titleSnippet, d, descSnippet, col = false, children }: Props = $props();
 
 	const uid = $props.id();
 	const hasDesc = $derived(!!descSnippet || !!d);
@@ -26,7 +27,7 @@
 	setRowNames(names);
 </script>
 
-<div class="setrow" class:col>
+<div class="setrow" class:col {id}>
 	<div class="info">
 		<div class="t" id="{uid}-t">{#if titleSnippet}{@render titleSnippet()}{:else}{t}{/if}</div>
 		{#if descSnippet}

@@ -8,7 +8,6 @@
 	import { Badge } from '$core/components/ui/badge';
 	import Card from '../Card.svelte';
 	import { Avatar } from '$core/components/ui/avatar';
-	import CatchAllCard from './CatchAllCard.svelte';
 	import UpgradeNudge from '../UpgradeNudge.svelte';
 	import AliasCeremony from '../ceremonies/AliasCeremony.svelte';
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
@@ -52,7 +51,6 @@
 	const slot = $derived(page.params.slot ?? '0');
 	const manage = $derived(canManageWorkspace());
 	const roleKnown = $derived(workspaces.membersLoaded || (workspaces.loaded && !workspaces.workspace));
-	const showCatchAll = $derived(workspaces.isOwner(auth.accountId));
 
 	const ctx = $derived(addressContext(manage));
 	const source = $derived(addressSource(manage));
@@ -161,7 +159,7 @@
 	}
 </script>
 
-<div class="addr-intro">
+<div class="addr-intro" id="address-list">
 	<div class="addr-intro-tx">
 		<p class="addr-lede">
 			{m.settings_address_list_lede()}
@@ -313,10 +311,6 @@
 {/if}
 {#if workspaceAddresses.error}
 	<p class="addr-note err">{workspaceAddresses.error}</p>
-{/if}
-
-{#if showCatchAll}
-	<div class="addr-catchall"><CatchAllCard /></div>
 {/if}
 
 {#snippet removalBody()}

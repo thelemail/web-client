@@ -51,7 +51,7 @@
 {#if platform.updates}
 	<Card title={m.settings_about_mac_title()}>
 		<Row t={m.settings_about_version()} d={status ? status.currentVersion : ''} />
-		<Row t={m.settings_about_updates()} descSnippet={desc}>
+		<Row id="updates" t={m.settings_about_updates()} descSnippet={desc}>
 			<div class="abt-actions">
 				<Button
 					variant="ghost"
@@ -84,7 +84,7 @@
 		/>
 	</Card>
 {:else}
-	<Card title={m.settings_about_updates()}>
+	<Card id="updates" title={m.settings_about_updates()}>
 		<Row
 			t={m.settings_about_web_title()}
 			d={m.settings_about_web_desc()}
