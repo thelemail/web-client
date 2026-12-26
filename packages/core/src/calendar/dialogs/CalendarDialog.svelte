@@ -14,6 +14,7 @@
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import * as Dialog from '$core/components/ui/dialog';
 	import { Segmented } from '$core/components/ui/segmented';
+	import { Swatches } from '$core/components/ui/swatches';
 	import { keystore } from '$core/keystore/keystore-client';
 	import { bytesToB64 } from '$core/keys/encode';
 	import { addresses } from '$core/stores/addresses.svelte';
@@ -259,18 +260,16 @@
 				</label>
 				<div class="cal-field">
 					<span>{m.cal_caldlg_colour()}</span>
-					<div class="swatches">
-						{#each PALETTE as c (c)}
-							<button
-								type="button"
-								class="swatch"
-								class:on={color === c}
-								style:--c={c}
-								aria-label={m.cal_caldlg_use_colour_aria({ color: c })}
-								onclick={() => (color = c)}
-							></button>
-						{/each}
-					</div>
+					<Swatches
+						bind:value={color}
+						label={m.cal_caldlg_colour()}
+						options={PALETTE.map((c) => ({
+							value: c,
+							label: m.cal_caldlg_use_colour_aria({ color: c }),
+							color: c,
+							ink: '#FFFFFF'
+						}))}
+					/>
 				</div>
 				<label class="cal-field">
 					<span>{m.cal_caldlg_description()}</span>

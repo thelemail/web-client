@@ -4,13 +4,7 @@
 .cc-form:not(.cc-dialog-form) .field-input { --fld-h: var(--control-h-sm); --fld-r: var(--radius-control); --fld-px: 10px; font-size: 13px; }
 .cc-form .cc-err, .cc-form .cc-err[role='alert'] { font-size: 12px; line-height: 1.45; color: var(--danger-700); }
 .cc-form .cc-lbl, .cd-dest .cc-lbl { font-size: 12px; font-weight: 600; color: var(--fg-muted); }
-.cc-dialog-form .cc-lbl + .cc-colors, .cc-dialog-form .cc-field + .cc-lbl { margin-top: 6px; }
-.cc-colors.cc-colors { display: flex; flex-wrap: wrap; gap: 7px; }
-.cc-colors .cc-swatch { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
-.cc-colors .cc-swatch.none { background: var(--surface); border-color: var(--border-strong); }
-.cc-colors .cc-swatch.on { outline: 2px solid var(--pine-600); outline-offset: 1px; }
-.cc-colors .cc-swatch:focus-visible { outline: 2px solid var(--pine-600); outline-offset: 3px; }
-.cc-colors .cc-swatch:disabled { cursor: default; opacity: .5; }
+.cc-dialog-form .cc-lbl + .ui-swatches, .cc-dialog-form .cc-field + .cc-lbl { margin-top: 6px; }
 .cc-form .btn { align-self: flex-start; }
 
 .dialog .cm-find { margin: 2px 0 10px; }
@@ -68,4 +62,4 @@
 	.settings-app .coll-set-row { padding-left: calc(14px + min(var(--depth, 0), 4) * 14px); }
 }
 
-.cc-colors .cc-swatch:not(.none), .coll-swatches .coll-swatch-dot:not(.none) { background: var(--swatch); }
+.coll-swatches .coll-swatch-dot:not(.none) { background: var(--swatch); }

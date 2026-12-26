@@ -62,7 +62,8 @@
 }
 .ui-swatches { padding: 4px; flex-wrap: wrap; }
 .ui-swatch { display: grid; place-items: center; width: 32px; height: 32px; background: var(--swatch-bg); color: var(--swatch-ink); border: var(--hairline); border-radius: var(--radius-control); corner-shape: var(--corner-control); cursor: pointer; }
-.ui-swatch[aria-checked='true'] { outline: 1.5px solid var(--swatch-ink); outline-offset: 2px; }
+.ui-swatch[data-empty] { color: var(--fg-strong); border-color: var(--border-control); }
+.ui-swatch[aria-checked='true'] { outline: 1.5px solid var(--fg-strong); outline-offset: 2px; }
 .ui-slider { display: flex; align-items: center; position: relative; width: 100%; height: 32px; cursor: pointer; touch-action: none; }
 .ui-slider-track { position: relative; height: 4px; background: var(--neutral-hover); border-radius: var(--radius-pill); flex: 1; }
 .ui-slider [data-slider-range] { position: absolute; background: var(--primary); height: 100%; border-radius: inherit; }
