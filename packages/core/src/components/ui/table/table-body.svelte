@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "$core/utils.js";
+	import type { WithElementRef } from "$core/utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
 	let {
@@ -10,6 +10,6 @@
 	}: WithElementRef<HTMLAttributes<HTMLTableSectionElement>> = $props();
 </script>
 
-<tbody bind:this={ref} data-slot="table-body" class={cn("[&_tr:last-child]:border-0", className)} {...restProps}>
+<tbody bind:this={ref} data-slot="table-body" class={className} {...restProps}>
 	{@render children?.()}
 </tbody>

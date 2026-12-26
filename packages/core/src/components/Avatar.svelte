@@ -21,47 +21,23 @@
 		class: className = ''
 	}: Props = $props();
 
-	let failed = $state(false);
-
-	$effect(() => {
-		void src;
-		failed = false;
-	});
-
-	const showImage = $derived(!!src && !failed);
+	let failed = $state<string | null>(null);
+	const showImage = $derived(!!src && failed !== src);
 </script>
 
 <span
-	class={'av ' + className}
-	style:width={size + 'px'}
-	style:height={size + 'px'}
-	style:font-size={Math.round(size * 0.4) + 'px'}
-	style:background={showImage && imgBg ? imgBg : bg}
-	style:color={fg}
-	style:border-radius="var(--radius-avatar)"
-	style:padding={showImage && fit === 'contain' ? '1px' : null}
+	data-slot="avatar"
+	class={['av', className]}
+	data-fit={showImage ? fit : undefined}
+	style:--avatar-size="{size}px"
+	style:--avatar-bg={showImage && imgBg ? imgBg : bg}
+	style:--avatar-fg={fg}
 >
-	{#if showImage}
-		<img {src} alt="" style:object-fit={fit} onerror={() => (failed = true)} />
+	{#if showImage && src}
+		{#key src}
+			<img {src} alt="" onerror={() => (failed = src)} />
+		{/key}
 	{:else}
 		{initials}
 	{/if}
 </span>
-
-<style>
-	.av {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex: 0 0 auto;
-		font-weight: 600;
-		letter-spacing: 0.01em;
-		overflow: hidden;
-	}
-	.av img {
-		width: 100%;
-		height: 100%;
-		border-radius: inherit;
-		display: block;
-	}
-</style>

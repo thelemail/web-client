@@ -1,8 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	import type { IconDefinition } from "@fortawesome/fontawesome-common-types";
-	import Icon from "$core/components/Icon.svelte";
-	import { cn } from "$core/utils.js";
+	import Icon, { type IconSource } from "$core/components/Icon.svelte";
+	import { cn, type PassThrough } from '$core/utils.js';
 
 	let {
 		icon,
@@ -12,9 +11,10 @@
 		compact = false,
 		action,
 		children,
-		class: className
-	}: {
-		icon?: IconDefinition;
+		class: className,
+		...rest
+	}: PassThrough<{
+		icon?: IconSource;
 		title: string;
 		description?: string;
 		tone?: "neutral" | "error";
@@ -22,7 +22,7 @@
 		action?: Snippet;
 		children?: Snippet;
 		class?: string;
-	} = $props();
+	}> = $props();
 </script>
 
 <div
@@ -30,6 +30,7 @@
 	data-tone={tone}
 	role={tone === "error" ? "alert" : undefined}
 	data-slot="empty-state"
+	{...rest}
 >
 	{#if icon}<span class="empty-state-icon" aria-hidden="true"><Icon {icon} size={22} /></span>{/if}
 	<p class="empty-state-title">{title}</p>
