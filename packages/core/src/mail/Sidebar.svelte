@@ -350,7 +350,7 @@
 	{#if collectionsFailed}
 		<div class="rail-state" role="alert">
 			<span>{m.mail_sidebar_collections_failed()}</span>
-			<button type="button" onclick={() => void mailCollections.load()}>{m.common_retry()}</button>
+			<Button variant="link" onclick={() => void mailCollections.load()}>{m.common_retry()}</Button>
 		</div>
 	{:else if collectionsWait.visible}
 		<div class="rail-skel" aria-busy="true" aria-label={m.common_loading()}>
@@ -399,15 +399,13 @@
 					onclick={closeNav}
 				/>
 			{/each}
-			<button
-				type="button"
-				class="fld more-toggle"
-				aria-expanded={showMore}
+			<NavItem
+				class="more-toggle"
+				icon="more"
+				label={showMore ? m.mail_sidebar_less() : m.mail_sidebar_more()}
+				expanded={showMore}
 				onclick={() => persist({ showMore: !showMore })}
-			>
-				<MotionIcon name="more" active={showMore} />
-				<span class="lbl">{showMore ? m.mail_sidebar_less() : m.mail_sidebar_more()}</span>
-			</button>
+			/>
 		</div>
 
 		{#if showFilter}

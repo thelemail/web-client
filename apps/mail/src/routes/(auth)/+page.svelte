@@ -6,7 +6,7 @@
 	import Icon from '$core/components/Icon.svelte';
 	import AuthStep from '$core/auth/AuthStep.svelte';
 	import ChoiceRow from '$core/auth/form/ChoiceRow.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import RemoveAccountDialog from '$core/mail/RemoveAccountDialog.svelte';
 	import { initialsFor } from '$core/mail/initials';
 	import { keystore } from '$core/keystore/keystore-client';

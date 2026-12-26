@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Chip } from '$core/components/ui/chip';
 	import Icon from '$core/components/Icon.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Button } from '$core/components/ui/button';
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import * as Dialog from '$core/components/ui/dialog';

@@ -5,6 +5,7 @@
 	import { m as msg } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
+	import { UpdateStrip } from '$core/components/ui/update-strip';
 	import { Segmented } from '$core/components/ui/segmented';
 	import { canFinishSearchSetup, finishSearchSetup } from '$core/custody/search-setup';
 	import type { DimensionCoverage, Gap } from '$core/search/coverage';
@@ -191,10 +192,7 @@
 		</div>
 	{/if}
 	{#if search.newAvailable}
-		<button type="button" class="new-strip ss-new" onclick={search.onRefresh}>
-			<Icon icon="up" size={14} />
-			<span>{msg.mail_search_new_mail()}</span>
-		</button>
+		<UpdateStrip class="ss-new" onclick={search.onRefresh}>{msg.mail_search_new_mail()}</UpdateStrip>
 	{/if}
 	<span class="sr-only" role="status" aria-live="polite">{announce}</span>
 </div>

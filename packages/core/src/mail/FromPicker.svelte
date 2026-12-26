@@ -4,7 +4,7 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import * as Popover from '$core/components/ui/popover';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { initialsFor } from './initials';
 	import type { SendIdentity } from './data';
 

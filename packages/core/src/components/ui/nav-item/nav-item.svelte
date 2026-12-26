@@ -2,21 +2,25 @@
 	import { cn, type PassThrough } from '$core/utils.js';
 	import { Badge } from '$core/components/ui/badge';
 	import { MotionIcon } from '$core/components/ui/motion-icon';
-	import type { MotionIconName } from '$core/icons/motion';
+	import Icon from '$core/components/Icon.svelte';
+	import type { IconName } from '$core/icons/liaison';
+	import { hasMotion, type MotionIconName } from '$core/icons/motion';
 
 	let {
 		icon,
 		label,
 		active = false,
+		expanded,
 		count,
 		href,
 		onclick,
 		class: className,
 		...rest
 	}: PassThrough<{
-		icon: MotionIconName;
+		icon: MotionIconName | IconName;
 		label: string;
 		active?: boolean;
+		expanded?: boolean;
 		count?: number;
 		href?: string;
 		onclick?: () => void;
@@ -24,7 +28,7 @@
 </script>
 
 {#snippet content()}
-	<MotionIcon name={icon} {active} />
+	{#if hasMotion(icon)}<MotionIcon name={icon} active={active || expanded} />{:else}<Icon {icon} size={16} />{/if}
 	<span class="lbl">{label}</span>
 	{#if count}<Badge count tone={icon === 'inbox' ? 'brand' : 'neutral'} class="ct">{count}</Badge>{/if}
 {/snippet}
@@ -45,7 +49,8 @@
 		data-slot="nav-item"
 		class={cn('fld ui-nav-item', active && 'active', className)}
 		type="button"
-		aria-pressed={active}
+		aria-current={active ? 'page' : undefined}
+		aria-expanded={expanded}
 		{onclick}
 		{...rest}
 	>

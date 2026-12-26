@@ -6,7 +6,7 @@
 	import { page } from '$app/state';
 	import Icon from '$core/components/Icon.svelte';
 	import { apiBlobPut } from '$core/api/client';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import SecHead from '../SecHead.svelte';
 	import Row from '../Row.svelte';
 	import Select from '../Select.svelte';

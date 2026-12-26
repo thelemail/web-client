@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import Icon from '$core/components/Icon.svelte';
 	import CopyBtn from './CopyBtn.svelte';
 	import { m } from '$paraglide/messages.js';

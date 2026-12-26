@@ -11,7 +11,7 @@
 	import { Button } from '$core/components/ui/button';
 	import type { Snippet } from 'svelte';
 	import ReaderStage from './ReaderStage.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import EmailBody from './EmailBody.svelte';
 	import ReplyBox, { type ReplyMode } from './ReplyBox.svelte';
 	import { replyToSummary } from './replyRecipients';

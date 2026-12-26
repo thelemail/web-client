@@ -8,7 +8,7 @@
 	import Card from '../Card.svelte';
 	import Row from '../Row.svelte';
 	import TextInput from '../TextInput.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import DelegationsCard from '../delegations/DelegationsCard.svelte';
 	import ForwardingCard from '../forwarding/ForwardingCard.svelte';
 	import AliasCeremony from '../ceremonies/AliasCeremony.svelte';

@@ -8,7 +8,7 @@
 	import type { TipTether } from '$core/components/ui/tooltip/shared';
 	import { whenRowNear } from './rowActions';
 	import { on } from 'svelte/events';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Button } from '$core/components/ui/button';
 	import type { Snippet } from 'svelte';
 	import { swipe, swipeThreshold, type SwipeDirection } from '$core/actions/swipe';

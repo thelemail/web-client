@@ -80,11 +80,11 @@
 	>
 		<p class="popover-label">{m.mail_snooze_until()}</p>
 		{#each presets as p (p.id)}
-			<button type="button" class="menu-item sp-row" onclick={() => pick(p.when)}>
+			<Popover.Item class="sp-row" onclick={() => pick(p.when)}>
 				<Icon icon="snoozed" size={17} />
 				<span class="sp-name">{p.label}</span>
 				<span class="sp-when">{hint(p.when)}</span>
-			</button>
+			</Popover.Item>
 		{/each}
 		<div class="menu-sep"></div>
 		{#if custom}
@@ -107,9 +107,9 @@
 				</Button>
 			</div>
 		{:else}
-			<button type="button" class="menu-item" onclick={() => (custom = true)}>
+			<Popover.Item onclick={() => (custom = true)}>
 				<Icon icon="calendar-clock" size={17} />{m.mail_pick_date_time()}
-			</button>
+			</Popover.Item>
 		{/if}
 	</Popover.Content>
 </Popover.Root>

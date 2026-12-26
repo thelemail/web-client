@@ -2,7 +2,7 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { auth } from '$core/stores/auth.svelte';
 	import { initialsFor } from '$core/mail/initials';

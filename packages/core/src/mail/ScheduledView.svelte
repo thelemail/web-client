@@ -8,7 +8,7 @@
 	import SystemAlerts from './SystemAlerts.svelte';
 	import LifecycleBanners from '$core/lifecycle/LifecycleBanners.svelte';
 	import { lifecycle } from '$core/lifecycle/lifecycle.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { mailSearch } from '$core/stores/search.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import { Toast } from '$core/components/ui/toast';

@@ -7,7 +7,7 @@
 
 	import { Badge } from '$core/components/ui/badge';
 	import Card from '../Card.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import CatchAllCard from './CatchAllCard.svelte';
 	import UpgradeNudge from '../UpgradeNudge.svelte';
 	import AliasCeremony from '../ceremonies/AliasCeremony.svelte';

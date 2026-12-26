@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Switch } from '$core/components/ui/switch';
 	import { m } from '$paraglide/messages.js';
 	import DisclosureBoundary from '../../DisclosureBoundary.svelte';

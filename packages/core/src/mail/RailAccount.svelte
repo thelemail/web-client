@@ -5,7 +5,7 @@
 	import { openCalendar as openCalendarProduct } from '$core/handoff';
 	import { productLaunched } from '$core/products';
 	import Icon from '$core/components/Icon.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';

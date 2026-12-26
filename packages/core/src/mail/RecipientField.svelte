@@ -5,7 +5,7 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { chipsFromInput, type Contact, type RecipientChip } from './data';
 	import { insideMailbox } from './address';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Chip } from '$core/components/ui/chip';
 
 	export type RecipientEncStatus =

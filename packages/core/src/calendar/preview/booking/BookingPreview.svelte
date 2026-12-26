@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { Badge } from '$core/components/ui/badge';
 	import Icon from '$core/components/Icon.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Button } from '$core/components/ui/button';
+	import * as ToggleGroup from '$core/components/ui/toggle-group';
 	import { m } from '$paraglide/messages.js';
 	import { BOOKING_DAYS } from '../fixtures';
 	import { cal } from '../state.svelte';
@@ -30,33 +31,28 @@
 		</div>
 		<div class="bk-body">
 			<div>
-				<div class="bk-days">
+				<ToggleGroup.Root
+					type="single"
+					class="bk-days"
+					bind:value={() => String(cal.bookingDay), (value) => value && cal.pickBookingDay(Number(value))}
+				>
 					{#each BOOKING_DAYS as entry, i (entry.num)}
-						<button
-							type="button"
-							class="bk-day"
-							class:on={cal.bookingDay === i}
-							class:full={!entry.free}
-							onclick={() => cal.pickBookingDay(i)}
-						>
+						<ToggleGroup.Item value={String(i)} class={['bk-day', !entry.free && 'full']}>
 							<span class="bd1">{entry.dow}</span>
 							<span class="bd2">{entry.num}</span>
 							<span class="bd3">{entry.free ? m.cal_bkprev_open({ count: entry.free }) : m.cal_bkprev_full()}</span>
-						</button>
+						</ToggleGroup.Item>
 					{/each}
-				</div>
-				<div class="bk-slots">
+				</ToggleGroup.Root>
+				<ToggleGroup.Root
+					type="single"
+					class="bk-slots"
+					bind:value={() => String(cal.bookingSlot ?? ''), (value) => value && (cal.bookingSlot = Number(value))}
+				>
 					{#each day.slots as slot, i (slot)}
-						<button
-							type="button"
-							class="bk-slot"
-							class:on={cal.bookingSlot === i}
-							onclick={() => (cal.bookingSlot = i)}
-						>
-							{slot}
-						</button>
+						<ToggleGroup.Item value={String(i)} class="bk-slot">{slot}</ToggleGroup.Item>
 					{/each}
-				</div>
+				</ToggleGroup.Root>
 				<div class="bk-note bk-zone">{m.cal_bkprev_zone({ note: day.note })}</div>
 			</div>
 			<div class="bk-side">

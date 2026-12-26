@@ -5,7 +5,7 @@
 	import { replyToSummary } from './replyRecipients';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import EmailBody from './EmailBody.svelte';
 	import LetterBody from './LetterBody.svelte';
 	import TrustMark from './TrustMark.svelte';

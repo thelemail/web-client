@@ -2,7 +2,7 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import { EmptyState } from '$core/components/ui/empty-state';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import * as Popover from '$core/components/ui/popover';
 	import { auth } from '$core/stores/auth.svelte';
 	import { customDomains } from '$core/stores/customDomains.svelte';

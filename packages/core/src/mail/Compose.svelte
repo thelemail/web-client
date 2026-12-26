@@ -7,7 +7,7 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import RecipientField from './RecipientField.svelte';
 	import { personAvatars } from '$core/stores/personAvatars.svelte';
 	import SendingVeil from './SendingVeil.svelte';

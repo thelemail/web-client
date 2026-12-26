@@ -2,7 +2,7 @@
 	import type { IconName } from '$core/icons/liaison';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import * as Popover from '$core/components/ui/popover';
 	import { m } from '$paraglide/messages.js';
 	import DisclosureBoundary from './DisclosureBoundary.svelte';

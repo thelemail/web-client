@@ -10,6 +10,7 @@
 	import { m as msg } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
+	import { UpdateStrip } from '$core/components/ui/update-strip';
 	import * as Tooltip from '$core/components/ui/tooltip';
 	import { createTipTether } from '$core/components/ui/tooltip/shared';
 	import { Chip } from '$core/components/ui/chip';
@@ -820,10 +821,9 @@
 	{/if}
 	<div class="scroll" bind:this={scrollEl} aria-busy={listRefreshing || undefined}>
 		{#if pendingCount > 0}
-			<button type="button" class="new-strip" onclick={flushPending}>
-				<Icon icon="up" size={14} />
-				<span>{msg.mail_list_new_messages({ count: pendingCount })}</span>
-			</button>
+			<UpdateStrip class="new-strip" onclick={flushPending}>
+				{msg.mail_list_new_messages({ count: pendingCount })}
+			</UpdateStrip>
 		{/if}
 		{#if returnedCount > 0}
 			<div class="snz-strip">

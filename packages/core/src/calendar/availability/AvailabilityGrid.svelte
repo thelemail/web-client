@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { i18n } from '$core/i18n/locale.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Button } from '$core/components/ui/button';
 	import { paletteFor } from '$core/mail/avatarPalette';
 	import { initialsFor } from '$core/mail/initials';
