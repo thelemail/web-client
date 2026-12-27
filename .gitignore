@@ -28,6 +28,10 @@ vite.config.ts.timestamp-*
 
 # Tooling output
 .playwright-mcp/
+.vitest-attachments/
+__screenshots__/
+test-results/
+playwright-report/
 
 # Stray nested copy
 /web-client/

@@ -1,31 +1,14 @@
 <script lang="ts">
+	import { ButtonGroup } from '$core/components/ui/button-group';
 	import { m as msg } from '$paraglide/messages.js';
 	import { onMount, untrack } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { Segmented } from '$core/components/ui/segmented';
-	import {
-		faBoxArchive,
-		faCheck,
-		faChevronDown,
-		faCircleExclamation,
-		faDownLeftAndUpRightToCenter,
-		faEllipsis,
-		faEnvelope,
-		faLock,
-		faPaperPlane,
-		faPaperclip,
-		faReply,
-		faReplyAll,
-		faSidebar,
-		faTrashCan,
-		faUpRightAndDownLeftFromCenter,
-		faUsers,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import EmailBody from './EmailBody.svelte';
 	import RecipientField from './RecipientField.svelte';
+	import { personAvatars } from '$core/stores/personAvatars.svelte';
 	import SendingVeil from './SendingVeil.svelte';
 	import InlineSendError, { type InlineErrorCode } from './InlineSendError.svelte';
 	import AttachPreview from './AttachPreview.svelte';
@@ -1071,8 +1054,8 @@
 				disabled={status === 'sending'}
 				bind:value={() => mode, (next) => onMode?.(next)}
 				options={[
-					{ value: 'reply', label: msg.mail_reader_reply(), icon: faReply },
-					{ value: 'all', label: msg.mail_reader_reply_all(), icon: faReplyAll }
+					{ value: 'reply', label: msg.mail_reader_reply(), icon: 'reply' },
+					{ value: 'all', label: msg.mail_reader_reply_all(), icon: 'reply-all' }
 				]}
 			/>
 		{:else}
@@ -1083,7 +1066,7 @@
 		{/if}
 		{#if (saveStatus !== 'idle' && saveStatus !== 'load-failed') || attStatus}
 			<span class="rt-save" data-state={saveStatus} class:att={attFailed} role="status">
-				{#if attFailed}<Icon icon={faCircleExclamation} size={14} />{:else if saveStatus === 'saved'}<Icon icon={faCheck} size={14} />{/if}{saveStatus === 'loading'
+				{#if attFailed}<Icon icon="error" size={14} />{:else if saveStatus === 'saved'}<Icon icon="check" size={14} />{/if}{saveStatus === 'loading'
 					? msg.mail_compose_opening()
 					: saveStatus === 'saving'
 						? msg.mail_compose_saving()
@@ -1107,7 +1090,7 @@
 						aria-pressed={pane}
 						onclick={() => onPane(!pane)}
 					>
-						<Icon icon={faSidebar} size={16} />
+						<Icon icon="panel" size={16} />
 					</Button>
 				{/if}
 				<Button
@@ -1118,7 +1101,7 @@
 					aria-pressed={expanded}
 					onclick={toggleExpand}
 				>
-					{#if expanded}<Icon icon={faDownLeftAndUpRightToCenter} size={16} />{:else}<Icon icon={faUpRightAndDownLeftFromCenter} size={16} />{/if}
+					{#if expanded}<Icon icon="shrink" size={16} />{:else}<Icon icon="enlarge" size={16} />{/if}
 				</Button>
 			</span>
 		{/if}
@@ -1132,7 +1115,7 @@
 				disabled={status === 'sending'}
 				onclick={() => void closeKeepingDraft()}
 			>
-				<Icon icon={faXmark} size={16} />
+				<Icon icon="close" size={16} />
 			</Button>
 		{/if}
 	</div>
@@ -1150,11 +1133,11 @@
 			onManage={() => void goto(`/u/${page.params.slot ?? '0'}/settings/addresses`)}
 		/>
 		{#if othersReplying}
-			<div class="cnote" role="status"><Icon icon={faUsers} size={14} />{othersReplying}</div>
+			<div class="cnote" role="status"><Icon icon="team" size={14} />{othersReplying}</div>
 		{/if}
 		{#if replyToNotice.length > 0}
 			<div class={replyToOffsite ? 'cwarn' : 'cnote'} role="status">
-				<Icon icon={faCircleExclamation} size={14} />
+				<Icon icon="error" size={14} />
 				<span class="cwarn-t">
 					{replyToOffsite
 						? msg.mail_compose_reply_to_offsite({ list: replyToList, domain: senderDomain })
@@ -1169,27 +1152,30 @@
 		{#snippet ccBccSlot()}
 			<div class="ccbcc">
 				{#if !showCc}
-					<button
-						type="button"
+					<Button
+						variant="ghost"
+						size="xs"
 						onclick={() => {
 							showCc = true;
 							ccFocus = true;
-						}}>{msg.mail_recip_cc()}</button
+						}}>{msg.mail_recip_cc()}</Button
 					>
 				{/if}
 				{#if !showBcc}
-					<button
-						type="button"
+					<Button
+						variant="ghost"
+						size="xs"
 						onclick={() => {
 							showBcc = true;
 							bccFocus = true;
-						}}>{msg.mail_recip_bcc()}</button
+						}}>{msg.mail_recip_bcc()}</Button
 					>
 				{/if}
 			</div>
 		{/snippet}
 
 		<RecipientField
+			avatarUrl={email => personAvatars.avatarUrl(email)}
 			label="To"
 			chips={to}
 			setChips={(next) => (to = next)}
@@ -1200,6 +1186,7 @@
 
 		{#if showCc}
 			<RecipientField
+				avatarUrl={email => personAvatars.avatarUrl(email)}
 				label="Cc"
 				chips={cc}
 				setChips={(next) => (cc = next)}
@@ -1216,6 +1203,7 @@
 
 		{#if showBcc}
 			<RecipientField
+				avatarUrl={email => personAvatars.avatarUrl(email)}
 				label="Bcc"
 				chips={bcc}
 				setChips={(next) => (bcc = next)}
@@ -1232,16 +1220,16 @@
 
 		<div class="cenc" data-tone={encSummary.tone}>
 			{#if encSummary.tone === 'none' || encSummary.tone === 'partial'}
-				<Icon icon={faEnvelope} size={15} />
+				<Icon icon="inbox" size={15} />
 			{:else if encSummary.tone === 'unknown'}
-				<Icon icon={faCircleExclamation} size={15} />
+				<Icon icon="error" size={15} />
 			{:else}
-				<Icon icon={faLock} size={15} />
+				<Icon icon="secure" size={15} />
 			{/if}
 			<span class="cenc-t">{encSummary.label}</span>
-			<button type="button" class="cenc-d" aria-expanded={encOpen} onclick={() => (encOpen = !encOpen)}>
+			<Button variant="link" aria-expanded={encOpen} onclick={() => (encOpen = !encOpen)}>
 				{msg.mail_compose_enc_details()}
-			</button>
+			</Button>
 		</div>
 		{#if encOpen}
 			<p class="cenc-more">{encSummary.title}</p>
@@ -1264,28 +1252,28 @@
 
 		{#if quote && !quoteRemoved}
 			<div class="rq">
-				<button
-					type="button"
+				<Button
+					variant="neutral"
+					size="xs"
 					class="quoted-toggle"
-					class:on={showQuote}
 					title={showQuote ? msg.mail_compose_hide_quoted() : msg.mail_compose_show_quoted()}
 					aria-expanded={showQuote}
 					onclick={() => (showQuote = !showQuote)}
 				>
-					<Icon icon={faEllipsis} size={16} />
-				</button>
+					<Icon icon="more" size={16} />
+				</Button>
 				<span class="rq-lbl">{msg.mail_compose_quoted_text()}</span>
-				<button
-					type="button"
-					class="rq-rm"
+				<Button
+					variant="ghost"
+					size="icon-xs"
 					title={msg.mail_compose_remove_quoted()}
 					onclick={() => {
 						quoteRemoved = true;
 						showQuote = false;
 					}}
 				>
-					<Icon icon={faXmark} size={13} />
-				</button>
+					<Icon icon="close" size={13} />
+				</Button>
 			</div>
 			{#if showQuote && quoteSrcDoc}
 				<div class="rq-view">
@@ -1304,14 +1292,14 @@
 		>
 			{#snippet extra()}
 				<Button variant="ghost" size="sm" onclick={pickFiles}>
-					<Icon icon={faPaperclip} size={16} />{msg.mail_compose_attach()}
+					<Icon icon="attach" size={16} />{msg.mail_compose_attach()}
 				</Button>
 			{/snippet}
 		</EditorToolbar>
 
 		{#if warn && !canSend && block?.kind !== 'no-sender' && status !== 'sending'}
 			<div class="cwarn" role="alert">
-				<Icon icon={faCircleExclamation} size={14} />
+				<Icon icon="error" size={14} />
 				{block
 					? sendBlockText(block)
 					: hasInvalid
@@ -1336,7 +1324,7 @@
 			/>
 		{:else if err && err.code === 'unknown'}
 			<div class="cwarn">
-				<Icon icon={faCircleExclamation} size={14} />
+				<Icon icon="error" size={14} />
 				{err.message}
 			</div>
 		{/if}
@@ -1344,12 +1332,12 @@
 		<AttachPreview files={attachments} onRemove={removeAttachment} onRetry={retryAttachment} rows />
 
 		{#if attErr}
-			<div class="cwarn"><Icon icon={faCircleExclamation} size={14} />{attErr}</div>
+			<div class="cwarn"><Icon icon="error" size={14} />{attErr}</div>
 		{/if}
 
 		{#if load === 'failed'}
 			<div class="cwarn" role="alert">
-				<Icon icon={faCircleExclamation} size={14} />
+				<Icon icon="error" size={14} />
 				<span class="cwarn-t">{msg.mail_compose_open_draft_failed()} {msg.mail_compose_draft_untouched()}</span>
 				{#if openedDraftId}
 					<Button variant="neutral" size="sm" class="cwarn-btn" onclick={() => void hydrateReply(openedDraftId)}>
@@ -1359,7 +1347,7 @@
 			</div>
 		{:else if saveStatus === 'failed'}
 			<div class="cwarn" role="alert">
-				<Icon icon={faCircleExclamation} size={14} />
+				<Icon icon="error" size={14} />
 				<span class="cwarn-t">{saver.failure === 'network' ? msg.mail_compose_save_failed_network() : saver.failure === 'device' ? msg.mail_compose_save_failed_device() : msg.mail_compose_save_failed()}</span>
 				<Button variant="neutral" size="sm" class="cwarn-btn" onclick={() => void saver.save()}>{msg.common_retry()}</Button>
 			</div>
@@ -1368,7 +1356,7 @@
 
 	<div class="rf">
 		<div class="rf-send">
-			<div class:btn-split={canArchive}>
+			<ButtonGroup joined={canArchive} aria-label={msg.mail_compose_send_options()}>
 				<Button
 					variant="primary"
 					size="sm"
@@ -1378,7 +1366,7 @@
 					aria-disabled={!canSend || status === 'sending'}
 					onclick={runSend}
 				>
-					<Icon icon={faPaperPlane} size={15} />{msg.mail_compose_send()}
+					<Icon icon="sent" size={15} />{msg.mail_compose_send()}
 				</Button>
 				{#if canArchive}
 					<DropdownMenu.Root
@@ -1401,24 +1389,24 @@
 									size="icon-sm"
 									data-mutates
 									tooltip={msg.mail_compose_send_options()}
-									busy={status === 'sending'}
+									disabled={status === 'sending'}
 									aria-disabled={!canSend || status === 'sending'}
 								>
-									<Icon icon={faChevronDown} size={15} />
+									<Icon icon="expand" size={15} />
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="start" side="top" portalProps={{ to: '.mail-app' }}>
 							<DropdownMenu.Item onSelect={runSend}>
-								<Icon icon={faPaperPlane} size={16} />{msg.mail_compose_send()}
+								<Icon icon="sent" size={16} />{msg.mail_compose_send()}
 							</DropdownMenu.Item>
 							<DropdownMenu.Item onSelect={sendAndArchive}>
-								<Icon icon={faBoxArchive} size={16} />{msg.mail_compose_send_archive()}
+								<Icon icon="archive" size={16} />{msg.mail_compose_send_archive()}
 							</DropdownMenu.Item>
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 				{/if}
-			</div>
+			</ButtonGroup>
 		</div>
 		<input
 			bind:this={fileInput}
@@ -1428,7 +1416,7 @@
 			onchange={onFileInputChange}
 		/>
 		<Button variant="ghostDanger" size="sm" class="cf-end" onclick={discard}>
-			<Icon icon={faTrashCan} size={16} />{msg.mail_compose_discard_draft()}
+			<Icon icon="trash" size={16} />{msg.mail_compose_discard_draft()}
 		</Button>
 	</div>
 

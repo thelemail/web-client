@@ -1,14 +1,5 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowsRotate,
-		faCheck,
-		faCircleExclamation,
-		faCircleInfo,
-		faKeySkeleton,
-		faLaptopMobile,
-		faTriangleExclamation
-	} from '@fortawesome/pro-regular-svg-icons';
 	import CeremonyShell from '../CeremonyShell.svelte';
 	import ProgressRun from '../ProgressRun.svelte';
 	import DoneScreen from '../DoneScreen.svelte';
@@ -179,7 +170,7 @@
 </script>
 
 <CeremonyShell
-	icon={faKeySkeleton}
+	icon="skeleton-key"
 	eyebrow={m.settings_ceremony_keys_eyebrow()}
 	title={m.settings_ceremony_keys_title()}
 	{steps}
@@ -192,10 +183,10 @@
 				<p>{m.settings_ceremony_keys_lede()}</p>
 			</div>
 			<ul class="cer-points">
-				<li><Icon icon={faCheck} size={16} /><span>{m.settings_ceremony_keys_point_readable()}</span></li>
-				<li><Icon icon={faCircleInfo} size={16} /><span>{m.settings_ceremony_keys_point_fingerprint()}</span></li>
-				<li><Icon icon={faLaptopMobile} size={16} /><span>{m.settings_ceremony_keys_point_devices()}</span></li>
-				<li><Icon icon={faTriangleExclamation} size={16} /><span>{m.settings_ceremony_keys_point_old_apps()}</span></li>
+				<li><Icon icon="check" size={16} /><span>{m.settings_ceremony_keys_point_readable()}</span></li>
+				<li><Icon icon="info" size={16} /><span>{m.settings_ceremony_keys_point_fingerprint()}</span></li>
+				<li><Icon icon="devices" size={16} /><span>{m.settings_ceremony_keys_point_devices()}</span></li>
+				<li><Icon icon="warning" size={16} /><span>{m.settings_ceremony_keys_point_old_apps()}</span></li>
 			</ul>
 			<div class="field">
 				<span class="field-lbl">{m.settings_ceremony_keys_current_fingerprint()}</span>
@@ -206,23 +197,23 @@
 				{/if}
 			</div>
 			{#if blocked}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{blocked}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{blocked}</div>
 			{/if}
 		</div>
 	{:else if step === 1}
 		<div class="cer-pane">
 			<ProgressRun label={m.settings_ceremony_keys_progress()} {lines} {progress} />
 			{#if error}
-				<div class="field-hint bad" role="alert"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad" role="alert"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		</div>
 	{:else if result}
 		<DoneScreen
-			icon={faKeySkeleton}
+			icon="skeleton-key"
 			title={m.settings_ceremony_keys_done_title()}
 			desc={m.settings_ceremony_keys_done_desc()}
 		>
-			<div class="field" style:margin-top="18px">
+			<div class="field mt-4">
 				<span class="field-lbl">{m.settings_ceremony_keys_new_fingerprint()}</span>
 				<div class="codeblock sm"><span class="v">{formatFingerprintHex(result.current)}</span></div>
 			</div>
@@ -239,12 +230,12 @@
 		{#if step === 0}
 			<Button variant="neutral" onclick={onClose}>{m.common_cancel()}</Button>
 			<Button variant="primary" disabled={!!blocked || !current} onclick={start}>
-				<Icon icon={faArrowsRotate} size={15} />{m.settings_ceremony_keys_rotate()}
+				<Icon icon="sync" size={15} />{m.settings_ceremony_keys_rotate()}
 			</Button>
 		{:else if step === 1 && error}
 			<Button variant="neutral" onclick={onClose}>{m.common_cancel()}</Button>
 			<Button variant="primary" onclick={start}>
-				<Icon icon={faArrowsRotate} size={15} />{m.common_retry()}
+				<Icon icon="sync" size={15} />{m.common_retry()}
 			</Button>
 		{:else if step === 2}
 			<Button variant="primary" onclick={finish}>{m.common_done()}</Button>

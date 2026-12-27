@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import Icon from '$core/components/Icon.svelte';
-	import { faXmark } from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from "$core/components/ui/button/index.js";
 	import { m } from '$paraglide/messages.js';
 	import { cn, type WithoutChildrenOrChild } from "$core/utils.js";
@@ -43,7 +42,7 @@
 					<DialogPrimitive.Close data-slot="dialog-close">
 						{#snippet child({ props: closeProps })}
 							<Button variant="ghost" size="icon-sm" class="dialog-close" aria-label={m.common_close()} {...closeProps} data-state={undefined}>
-								<Icon icon={faXmark} />
+								<Icon icon="close" />
 							</Button>
 						{/snippet}
 					</DialogPrimitive.Close>

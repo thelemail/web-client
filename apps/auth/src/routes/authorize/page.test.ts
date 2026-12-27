@@ -29,6 +29,8 @@ vi.mock('$core/stores/accounts.svelte', () => ({ accounts: known }));
 
 const flow = vi.hoisted(() => ({
 	expected: null as string | null,
+	signedIn: null as string | null,
+	authorizeAccount: vi.fn(() => flow.signedIn),
 	takeAuthorizeFragment: vi.fn(() => '#request=x'),
 	hint: null as string | null,
 	authorizeHint: vi.fn(() => flow.hint),
@@ -38,8 +40,9 @@ const flow = vi.hoisted(() => ({
 	authorizeRegisterQuery: vi.fn(() => flow.registerQuery),
 	route: null as string | null,
 	authorizeRoute: vi.fn(() => flow.route),
-	locateRequest: vi.fn(async () => ({ requestId: 'req-1', descriptor: { expectedAccountId: flow.expected } })),
+	locateRequest: vi.fn(async () => ({ requestId: 'req-1', descriptor: { expectedAccountId: flow.expected, origin: 'http://app.test' } })),
 	grantRequest: vi.fn(async () => 'http://app.test/auth/callback#code=c'),
+	setAuthorizeTarget: vi.fn(),
 	clearPendingAuthorize: vi.fn(),
 	markLoginTried: vi.fn((id: string) => sessionStorage.setItem('tried', id)),
 	loginTried: vi.fn((id: string) => sessionStorage.getItem('tried') === id)
@@ -59,6 +62,7 @@ beforeEach(() => {
 	sessionStorage.clear();
 	known.list = [];
 	flow.expected = null;
+	flow.signedIn = null;
 	flow.intent = null;
 	flow.registerQuery = '';
 	flow.route = null;
@@ -151,6 +155,34 @@ describe('authorize for a named account', () => {
 		await vi.waitFor(() => expect(flow.grantRequest).toHaveBeenCalledWith('acct-named', expect.anything()));
 		expect(nav.goto).not.toHaveBeenCalled();
 	});
+	it('starts a new request instead of granting when another account signed in', async () => {
+		sessionStorage.setItem('tried', 'req-1');
+		flow.expected = 'acct-named';
+		flow.signedIn = 'acct-active';
+		render(Page);
+		await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('http://app.test/auth/start#account=acct-active'));
+		expect(flow.clearPendingAuthorize).toHaveBeenCalled();
+		expect(flow.grantRequest).not.toHaveBeenCalled();
+	});
+
+	it('does not switch to an open account that nobody just signed in to', async () => {
+		sessionStorage.setItem('tried', 'req-1');
+		flow.expected = 'acct-named';
+		session.auth.tryRefresh.mockResolvedValueOnce(false);
+		render(Page);
+		await vi.waitFor(() => expect(flow.clearPendingAuthorize).toHaveBeenCalled());
+		expect(replace).not.toHaveBeenCalled();
+		expect(flow.grantRequest).not.toHaveBeenCalled();
+	});
+
+	it('grants the named account after signing in to it', async () => {
+		sessionStorage.setItem('tried', 'req-1');
+		flow.expected = 'acct-named';
+		flow.signedIn = 'acct-named';
+		render(Page);
+		await vi.waitFor(() => expect(flow.grantRequest).toHaveBeenCalledWith('acct-named', expect.anything()));
+	});
+
 	it.each(['held', 'refused'])('grants nothing while the account head is %s', async (status) => {
 		flow.expected = 'acct-named';
 		head.checkAccountHead.mockResolvedValueOnce(status);

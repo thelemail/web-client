@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { m } from '$paraglide/messages.js';
-	import { faLink } from '@fortawesome/pro-regular-svg-icons';
 	import { untrack } from 'svelte';
 	import ConfirmDialog from '../ConfirmDialog.svelte';
 
@@ -29,7 +29,7 @@
 </script>
 
 <ConfirmDialog
-	icon={faLink}
+	icon="link"
 	title={initial ? m.mail_link_edit_title() : m.mail_link_insert_title()}
 	confirmLabel={removing ? m.mail_link_remove() : m.mail_link_apply()}
 	disabled={trimmed === '' && initial === ''}
@@ -39,10 +39,9 @@
 	{#snippet body()}
 		<label class="dialog-field">
 			<span class="dialog-label">{m.mail_link_address()}</span>
-			<input
+			<Input
 				{@attach focusInput}
 				bind:value
-				class="field-input"
 				type="url"
 				inputmode="url"
 				autocomplete="off"

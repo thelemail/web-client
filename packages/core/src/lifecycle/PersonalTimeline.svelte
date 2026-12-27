@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
-	import { faBan, faInbox, faRoute } from '@fortawesome/pro-regular-svg-icons';
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
 	import { fmt } from './dates';
@@ -46,11 +45,11 @@
 {#snippet bold(text: string)}<b>{text}</b>{/snippet}
 
 <div class="lc-tl" class:compact>
-	<div class="lc-tl-cap"><Icon icon={faRoute} size={14} />{m.lc_timeline_caption()}</div>
-	<div class="lc-track">
-		<div class="fill" style="width:{pct}%"></div>
+	<div class="lc-tl-cap"><Icon icon="scheduled" size={14} />{m.lc_timeline_caption()}</div>
+	<div class="lc-track" style:--elapsed="{pct}%">
+		<div class="fill"></div>
 		{#if day >= 0}
-			<div class="today" style="left:{pct}%"></div>
+			<div class="today"><span>{m.mailbox_bucket_today()}</span></div>
 		{/if}
 	</div>
 	<div class="lc-nodes">
@@ -65,10 +64,10 @@
 	</div>
 	<div class="lc-phases">
 		<div class="lc-phase ok">
-			<Icon icon={faInbox} size={15} /><span><Rich text={m.lc_timeline_phase_read_only()} tags={{ b: bold }} /></span>
+			<Icon icon="inbox" size={15} /><span><Rich text={m.lc_timeline_phase_read_only()} tags={{ b: bold }} /></span>
 		</div>
 		<div class="lc-phase warn">
-			<Icon icon={faBan} size={15} /><span><Rich text={m.lc_timeline_phase_inactive()} tags={{ b: bold }} /></span>
+			<Icon icon="error" size={15} /><span><Rich text={m.lc_timeline_phase_inactive()} tags={{ b: bold }} /></span>
 		</div>
 	</div>
 </div>

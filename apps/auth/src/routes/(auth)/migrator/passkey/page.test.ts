@@ -46,8 +46,14 @@ function text() {
 	return document.body.textContent ?? '';
 }
 
+function shown(el: Element) {
+	const copy = el.cloneNode(true) as Element;
+	copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+	return copy.textContent?.trim();
+}
+
 function button(label: string) {
-	return [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+	return [...document.querySelectorAll('button')].find((b) => shown(b) === label);
 }
 
 const replace = vi.fn();

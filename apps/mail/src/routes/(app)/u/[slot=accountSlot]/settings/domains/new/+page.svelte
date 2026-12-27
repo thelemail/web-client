@@ -1,12 +1,6 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowLeft,
-		faArrowRight,
-		faCircleExclamation,
-		faCircleInfo,
-		faGlobe
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
@@ -79,8 +73,8 @@
 		<div class="field">
 			<label for="new-domain-name">{m.settings_domains_new_name()}</label>
 			<div class="input-prefix">
-				<span class="ip-ic"><Icon icon={faGlobe} size={16} /></span>
-				<input
+				<span class="ip-ic"><Icon icon="domain" size={16} /></span>
+				<Input
 					id="new-domain-name"
 					class="tin mono"
 					bind:value={name}
@@ -92,24 +86,24 @@
 			</div>
 			{#if name.length > 0 && !valid}
 				<div class="field-hint bad">
-					<Icon icon={faCircleExclamation} size={13} /><Rich text={m.settings_domains_new_invalid()} tags={{ mono }} />
+					<Icon icon="error" size={13} /><Rich text={m.settings_domains_new_invalid()} tags={{ mono }} />
 				</div>
 			{/if}
 			{#if error}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		</div>
 		<div class="dw-note">
-			<Icon icon={faCircleInfo} size={15} />
+			<Icon icon="info" size={15} />
 			<span>{m.settings_domains_new_dns_note()}</span>
 		</div>
 	</div>
 
 	<div class="dw-foot">
-		<Button variant="ghost" href={base}><Icon icon={faArrowLeft} size={15} />{m.common_cancel()}</Button>
+		<Button variant="ghost" href={base}><Icon icon="back" size={15} />{m.common_cancel()}</Button>
 		<span class="dw-spacer"></span>
 		<Button variant="primary" disabled={!valid || submitting} onclick={submit}>
-			{submitting ? m.settings_domains_new_adding() : m.common_continue()}<Icon icon={faArrowRight} size={15} />
+			{submitting ? m.settings_domains_new_adding() : m.common_continue()}<Icon icon="right" size={15} />
 		</Button>
 	</div>
 </Card>

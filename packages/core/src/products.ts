@@ -54,6 +54,10 @@ export function mailStartUrl(accountId: string, slot: number): string {
 	return `${appOrigin()}/auth/start#${fragment.toString()}`;
 }
 
+export function accountStartUrl(origin: string, target: { account?: string; hint?: string } = {}): string {
+	return `${origin}/auth/start#${new URLSearchParams(target).toString()}`;
+}
+
 export function registerStartUrl(): string {
 	return `${appOrigin()}/auth/start#intent=register`;
 }

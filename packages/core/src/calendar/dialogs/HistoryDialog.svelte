@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { i18n } from '$core/i18n/locale.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import { faClockRotateLeft, faPenLine, faTrashCan } from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import * as Dialog from '$core/components/ui/dialog';
 	import { m } from '$paraglide/messages.js';
@@ -78,7 +77,7 @@
 </script>
 
 <Dialog.Content size="lg" class="cal-surface">
-	<Dialog.Header icon={faClockRotateLeft}>
+	<Dialog.Header icon="history">
 		<Dialog.Title>{m.cal_history_title()}</Dialog.Title>
 	</Dialog.Header>
 
@@ -89,12 +88,12 @@
 
 		{#if loading}
 			<div class="qrow">
-				<span class="qi"><Icon icon={faClockRotateLeft} size={16} /></span>
+				<span class="qi"><Icon icon="history" size={16} /></span>
 				<div><div class="qt">{m.common_loading()}</div></div>
 			</div>
 		{:else if !revisions.length}
 			<div class="qrow">
-				<span class="qi"><Icon icon={faClockRotateLeft} size={16} /></span>
+				<span class="qi"><Icon icon="history" size={16} /></span>
 				<div>
 					<div class="qt">{m.cal_history_empty()}</div>
 					<div class="qs">{m.cal_history_empty_desc()}</div>
@@ -103,7 +102,7 @@
 		{/if}
 
 		{#each revisions as rev (rev.rev)}
-			{@const glyph = rev.deleted ? faTrashCan : faPenLine}
+			{@const glyph = rev.deleted ? 'trash' : 'compose'}
 			{@const isCurrent = current?.rev === rev.rev}
 			<div class="qrow">
 				<span class="qi"><Icon icon={glyph} size={16} /></span>

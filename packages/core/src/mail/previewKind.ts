@@ -1,14 +1,4 @@
-import {
-	faFile,
-	faFileAudio,
-	faFileLines,
-	faFileSpreadsheet,
-	faFileVideo,
-	faFileZipper,
-	faImage,
-	faPresentationScreen
-} from '@fortawesome/pro-regular-svg-icons';
-import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+import type { IconName } from '$core/icons/liaison';
 
 const IMG_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'heic', 'avif', 'tif', 'tiff'];
 const DOC_EXT = ['doc', 'docx', 'rtf', 'txt', 'md', 'pages'];
@@ -21,7 +11,7 @@ const AUDIO_EXT = ['mp3', 'wav', 'aac', 'flac', 'm4a', 'ogg'];
 export interface FileKind {
 	ext: string;
 	type: 'image' | 'file';
-	icon: IconDefinition;
+	icon: IconName;
 	cls: string;
 }
 
@@ -32,15 +22,15 @@ export function extensionOf(name: string): string {
 
 export function fileKind(name: string): FileKind {
 	const ext = extensionOf(name);
-	if (IMG_EXT.includes(ext)) return { ext, type: 'image', icon: faImage, cls: 'img' };
-	if (ext === 'pdf') return { ext, type: 'file', icon: faFileLines, cls: 'pdf' };
-	if (DOC_EXT.includes(ext)) return { ext, type: 'file', icon: faFileLines, cls: 'doc' };
-	if (SHEET_EXT.includes(ext)) return { ext, type: 'file', icon: faFileSpreadsheet, cls: 'sheet' };
-	if (SLIDES_EXT.includes(ext)) return { ext, type: 'file', icon: faPresentationScreen, cls: 'slides' };
-	if (ZIP_EXT.includes(ext)) return { ext, type: 'file', icon: faFileZipper, cls: 'zip' };
-	if (VIDEO_EXT.includes(ext)) return { ext, type: 'file', icon: faFileVideo, cls: 'video' };
-	if (AUDIO_EXT.includes(ext)) return { ext, type: 'file', icon: faFileAudio, cls: 'audio' };
-	return { ext, type: 'file', icon: faFile, cls: 'file' };
+	if (IMG_EXT.includes(ext)) return { ext, type: 'image', icon: 'image', cls: 'img' };
+	if (ext === 'pdf') return { ext, type: 'file', icon: 'drafts', cls: 'pdf' };
+	if (DOC_EXT.includes(ext)) return { ext, type: 'file', icon: 'drafts', cls: 'doc' };
+	if (SHEET_EXT.includes(ext)) return { ext, type: 'file', icon: 'spreadsheet', cls: 'sheet' };
+	if (SLIDES_EXT.includes(ext)) return { ext, type: 'file', icon: 'presentation', cls: 'slides' };
+	if (ZIP_EXT.includes(ext)) return { ext, type: 'file', icon: 'zip', cls: 'zip' };
+	if (VIDEO_EXT.includes(ext)) return { ext, type: 'file', icon: 'file-video', cls: 'video' };
+	if (AUDIO_EXT.includes(ext)) return { ext, type: 'file', icon: 'file-audio', cls: 'audio' };
+	return { ext, type: 'file', icon: 'file', cls: 'file' };
 }
 
 export type PreviewKind = 'image' | 'pdf' | 'text';

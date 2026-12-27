@@ -39,7 +39,7 @@
 <SecHead desc={m.settings_region_desc()} />
 
 <Card title={m.settings_region_language_title()}>
-	<Row t={m.settings_region_language()} d={m.settings_region_language_desc()}>
+	<Row id="language" t={m.settings_region_language()} d={m.settings_region_language_desc()}>
 		<Select
 			value={i18n.explicit ? i18n.locale : 'auto'}
 			options={languageOptions}
@@ -50,11 +50,11 @@
 </Card>
 
 <Card title={m.settings_region_time_title()}>
-	<Row t={m.settings_region_time_zone()} d={m.settings_region_time_zone_desc()}>
+	<Row id="time-zone" t={m.settings_region_time_zone()} d={m.settings_region_time_zone_desc()}>
 		<span class="ctl-aux">{accountSettings.timeZone}</span>
 	</Row>
 	<SettingsGate controls={['select', 'select']}>
-		<Row t={m.settings_region_date_format()}>
+		<Row id="date-format" t={m.settings_region_date_format()}>
 			{#snippet children(row)}
 				<Segmented
 					bind:value={() => s.dateFmt, (v) => v && set('dateFmt', v)}
@@ -68,7 +68,7 @@
 				/>
 			{/snippet}
 		</Row>
-		<Row t={m.settings_region_time_format()}>
+		<Row id="time-format" t={m.settings_region_time_format()}>
 			{#snippet children(row)}
 				<Segmented
 					bind:value={() => s.timeFmt, (v) => v && set('timeFmt', v)}

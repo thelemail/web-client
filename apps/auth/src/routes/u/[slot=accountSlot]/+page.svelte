@@ -25,10 +25,6 @@
 	import Row from '$core/settings/Row.svelte';
 	import { Button } from '$core/components/ui/button';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowUpRightFromSquare,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	let { data } = $props();
 
@@ -115,7 +111,7 @@
 								target="_blank"
 								rel="noreferrer noopener"
 							>
-								{m.settings_account_export_button()}<Icon icon={faArrowUpRightFromSquare} size={14} />
+								{m.settings_account_export_button()}<Icon icon="external" size={14} />
 							</Button>
 						</Row>
 					</Card>
@@ -127,7 +123,7 @@
 					<Card title={m.settings_account_delete_title()} variant="danger">
 						<Row t={m.settings_account_delete_row()} d={m.settings_account_delete_desc()}>
 							<Button variant="danger" size="sm" onclick={() => launch('delete')}>
-								<Icon icon={faTrashCan} size={14} />{m.settings_account_delete_button()}
+								<Icon icon="trash" size={14} />{m.settings_account_delete_button()}
 							</Button>
 						</Row>
 					</Card>

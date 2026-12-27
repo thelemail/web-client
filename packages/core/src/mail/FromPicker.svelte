@@ -1,15 +1,10 @@
 <script lang="ts">
+	import { SearchField } from '$core/components/ui/search-field';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import * as Popover from '$core/components/ui/popover';
-	import {
-		faCheck,
-		faChevronDown,
-		faCircleExclamation,
-		faMagnifyingGlass
-	} from '@fortawesome/pro-regular-svg-icons';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { initialsFor } from './initials';
 	import type { SendIdentity } from './data';
 
@@ -200,7 +195,7 @@
 					/>
 					<span class="ft-name">{face.name}</span>
 					<span class="ft-email">&lt;{face.email}&gt;</span>
-					<Icon icon={faChevronDown} size={15} />
+					<Icon icon="expand" size={15} />
 				</button>
 			{/snippet}
 		</Popover.Trigger>
@@ -219,18 +214,14 @@
 		>
 			<div class="fm-h">{m.mail_compose_send_from_account({ account })}</div>
 			{#if filterable}
-				<label class="fm-filter">
-					<Icon icon={faMagnifyingGlass} size={14} />
-					<input
-						bind:this={filter}
+				<SearchField size="sm" class="fm-filter"
+						bind:ref={filter}
 						bind:value={query}
-						type="text"
 						autocomplete="off"
 						spellcheck="false"
 						placeholder={m.mail_compose_from_filter()}
 						aria-label={m.mail_compose_from_filter()}
 					/>
-				</label>
 			{/if}
 			<div class="fm-list" role="menu" aria-label={m.mail_compose_send_from_account({ account })}>
 				{#if revoked && !query}
@@ -273,7 +264,7 @@
 							<span class="fm-em">{id.email}</span>
 							{#if id.org}<span class="fm-org">{id.org}</span>{/if}
 						</span>
-						{#if id.email === selected}<Icon icon={faCheck} size={17} />{/if}
+						{#if id.email === selected}<Icon icon="check" size={17} />{/if}
 					</button>
 				{/each}
 				{#if shown.length === 0}
@@ -283,16 +274,15 @@
 			<div class="fm-foot">
 				<span>{m.mail_compose_from_account_only()}</span>
 				{#if onManage}
-					<button
-						type="button"
-						class="fm-manage"
+					<Button
+						variant="link"
 						onclick={() => {
 							hide(false);
 							onManage?.();
 						}}
 					>
 						{m.mail_compose_manage_addresses()}
-					</button>
+					</Button>
 				{/if}
 			</div>
 		</Popover.Content>
@@ -300,12 +290,12 @@
 </div>
 {#if revoked}
 	<div class="cwarn" role="alert">
-		<Icon icon={faCircleExclamation} size={14} />
+		<Icon icon="error" size={14} />
 		<span class="cwarn-t" id="{uid}-revoked">{m.mail_compose_from_revoked({ address: revoked.email })}</span>
 		<Button variant="neutral" size="sm" class="cwarn-btn" onclick={choose}>{m.mail_compose_choose_address()}</Button>
 	</div>
 {:else if noSender}
-	<div class="cnote"><Icon icon={faCircleExclamation} size={14} />{m.mail_compose_no_sender()}</div>
+	<div class="cnote"><Icon icon="error" size={14} />{m.mail_compose_no_sender()}</div>
 {/if}
 
 <style>

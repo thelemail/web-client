@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '$core/components/ui/button';
 	import { formatNumber } from '$core/i18n/intl';
 	import ReaderSkeleton from './ReaderSkeleton.svelte';
 	import { trackOpenRow, withOpenRow, type StickyRow } from './stickyRow';
@@ -10,14 +11,6 @@
 	import { page } from '$app/state';
 	import { isListShortcut } from './shortcuts';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faBoxArchive,
-		faFolderXmark,
-		faInbox,
-		faPenLine,
-		faShieldExclamation,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 	import SystemAlerts from './SystemAlerts.svelte';
 	import UpdateBanner from './UpdateBanner.svelte';
 	import LifecycleBanners from '$core/lifecycle/LifecycleBanners.svelte';
@@ -27,7 +20,8 @@
 	import { mailSearch } from '$core/stores/search.svelte';
 	import { searchRuntime } from '$core/search/lazy';
 	import type { SearchView } from './searchView';
-	import Toast from '$core/components/Toast.svelte';
+	import { mailIllustrations } from './illustrations';
+	import { Toast } from '$core/components/ui/toast';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import MovePicker, { type SystemTarget, type SystemTargetId } from './MovePicker.svelte';
 	import LabelPicker from './LabelPicker.svelte';
@@ -48,6 +42,7 @@
 		customLabelId,
 		folderFromServer,
 		formatWhenLong,
+		isRouteFolder,
 		type ListFilters,
 		type Message,
 		type SortId,
@@ -122,7 +117,7 @@
 
 	const filters = $derived<ListFilters>({
 		unread: query.unread,
-		starred: query.folder === 'starred' || query.starred,
+		starred: query.starred,
 		attach: query.attach,
 		labels: query.labels,
 		direct: query.direct
@@ -211,7 +206,6 @@
 	function withOpenMessage(search: string): string {
 		return `${basePath}${messageId ? `/${messageId}` : ''}${search}`;
 	}
-
 
 	function applyServerState(
 		m: Message,
@@ -1224,11 +1218,11 @@
 		if (!picker || (folders.length === 0 && !picker.query)) return [];
 		const allIn = (route: string) => folders.length > 0 && folders.every((f) => f === route);
 		const out: SystemTarget[] = [];
-		if (!allIn('inbox')) out.push({ id: 'inbox', label: msg.mail_folder_inbox(), icon: faInbox });
-		if (!allIn('archive')) out.push({ id: 'archive', label: msg.mail_folder_archive(), icon: faBoxArchive });
+		if (!allIn('inbox')) out.push({ id: 'inbox', label: msg.mail_folder_inbox(), icon: 'inbox' });
+		if (!allIn('archive')) out.push({ id: 'archive', label: msg.mail_folder_archive(), icon: 'archive' });
 		if (picker.query) return out;
-		if (!allIn('spam')) out.push({ id: 'spam', label: msg.mail_folder_spam(), icon: faShieldExclamation });
-		if (!allIn('trash')) out.push({ id: 'trash', label: msg.mail_folder_trash(), icon: faTrashCan });
+		if (!allIn('spam')) out.push({ id: 'spam', label: msg.mail_folder_spam(), icon: 'spam' });
+		if (!allIn('trash')) out.push({ id: 'trash', label: msg.mail_folder_trash(), icon: 'trash' });
 		return out;
 	});
 
@@ -1679,6 +1673,20 @@
 		};
 	});
 
+	const emptyIllustration = $derived.by(() => {
+		if (list.length || mailSearch.draft !== mailSearch.committed) return;
+		if (searchView) {
+			if (searchView.phase !== 'ready' || !mailSearch.exhausted || mailSearch.moreFailed) return;
+			if (searchView.related && searchView.related.status !== 'ready') return;
+			return searchView.mode === 'desktop' || searchView.final ? mailIllustrations.search : undefined;
+		}
+		if (!snapshot.loaded || !snapshot.exhausted || snapshot.refreshing || snapshot.loadingMore || pendingCount) return;
+		if (snapshot.offline || snapshot.missing || snapshot.loadError || snapshot.moreError) return;
+		if (countActiveFilters(query)) return mailIllustrations.search;
+		if (collectionKind) return mailIllustrations[collectionKind];
+		if (isRouteFolder(query.folder)) return mailIllustrations[query.folder];
+	});
+
 	function isTypingTarget(target: EventTarget | null): boolean {
 		if (!(target instanceof HTMLElement)) return false;
 		const tag = target.tagName;
@@ -1764,7 +1772,7 @@
 				</div>
 			</div>
 			<EmptyState
-				icon={faFolderXmark}
+				icon="folder-delete"
 				title={msg.mail_folder_unavailable({ folder: viewName })}
 				description={msg.mail_folder_unavailable_detail()}
 			/>
@@ -1832,6 +1840,7 @@
 			onFlushPending={() => mailbox.flushPending(query)}
 			onAtTopChange={(v) => (atTop = v)}
 			search={searchView}
+			{emptyIllustration}
 			{collectionKind}
 			{showScope}
 		/>
@@ -1926,9 +1935,9 @@
 {/if}
 
 {#if messageId === null && !composeStore.active}
-	<button class="fab" title={msg.mail_compose()} onclick={() => composeStore.openNew()}>
-		<Icon icon={faPenLine} size={22} />
-	</button>
+	<Button variant="primary" size="icon-lg" class="fab" title={msg.mail_compose()} onclick={() => composeStore.openNew()}>
+		<Icon icon="compose" size={22} />
+	</Button>
 {/if}
 {#snippet deleteBody()}
 	<p class="dialog-p">
@@ -1948,7 +1957,7 @@
 {/if}
 {#if pendingDelete}
 	<ConfirmDialog
-		icon={faTrashCan}
+		icon="trash"
 		tone="danger"
 		title={pendingDelete.ids.length > 1
 			? msg.mail_delete_title_many({ count: pendingDelete.ids.length })
@@ -1978,7 +1987,7 @@
 		gap: 6px;
 	}
 	.reader-missing .sub {
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 		font-size: 13px;
 	}
 	.reader-missing .back {

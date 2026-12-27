@@ -87,7 +87,7 @@ function plain(text: string) {
 }
 
 function changeEmail() {
-	return document.querySelector<HTMLButtonElement>('.field .lab button.aux');
+	return document.querySelector<HTMLButtonElement>('.auth-address button');
 }
 
 async function enterEmail(value = 'r@thelemail.com') {
@@ -318,11 +318,11 @@ describe('login page identifier step', () => {
 	it('renders the same password step for any address', async () => {
 		const markup = (address: string) =>
 			document
-				.querySelector('.card-surface')!
+				.querySelector('.auth-step')!
 				.innerHTML.replaceAll('<wbr>', '')
 				.replaceAll(encodeURIComponent(address), 'ADDR')
 				.replaceAll(address, 'ADDR')
-				.replace(/"c\d+"/g, '"ID"');
+				.replace(/"(?:bits-)?c\d+"/g, '"ID"');
 		render(LoginPage);
 		await enterEmail('r@thelemail.com');
 		const first = markup('r@thelemail.com');

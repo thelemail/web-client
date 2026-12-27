@@ -141,6 +141,7 @@ const writeConformance: BrowserCommand<[text: string]> = async (_ctx, text) => {
 export default mergeConfig(
 	viteConfig,
 	defineConfig({
+		optimizeDeps: { exclude: ['svelte-sonner'] },
 		plugins: [submissionProbe(), linkProbe(), ocrAssets(join(import.meta.dirname, '..', 'parser'))],
 		test: {
 			env: {

@@ -4,34 +4,25 @@
 	import { Button } from '$core/components/ui/button';
 	import LoadState from '$core/components/LoadState.svelte';
 	import { EmptyState } from '$core/components/ui/empty-state';
-	import {
-		faArrowsRotate,
-		faCircleExclamation,
-		faFileLines,
-		faMagnifyingGlass,
-		faPaperclip,
-		faPenLine,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { onMount } from 'svelte';
 	import SystemAlerts from './SystemAlerts.svelte';
 	import LifecycleBanners from '$core/lifecycle/LifecycleBanners.svelte';
 	import { lifecycle } from '$core/lifecycle/lifecycle.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { mailSearch } from '$core/stores/search.svelte';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 	import { drafts, type DraftRow } from '$core/stores/drafts.svelte';
 	import { mailbox } from '$core/stores/mailbox.svelte';
 	import { composeStore } from '$core/stores/compose.svelte';
 	import { deleteDraft } from '$core/api/drafts';
 	import { auth } from '$core/stores/auth.svelte';
 	import { formatRowTime } from './data';
+	import { mailIllustrations } from './illustrations';
 
 	onMount(() => mailSearch.clear());
 
 	let toast = $state<{ text: string; tone: 'success' | 'error' } | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
-
 
 	function flash(text: string, tone: 'success' | 'error' = 'success') {
 		toast = { text, tone };
@@ -95,7 +86,7 @@
 					tooltip={m.mail_refresh()}
 					onclick={() => drafts.refresh()}
 				>
-					<Icon icon={faArrowsRotate} size={16} />
+					<Icon icon="sync" size={16} />
 				</Button>
 			</div>
 		</div>
@@ -103,16 +94,18 @@
 			{#if drafts.loading && list.length === 0}
 				<LoadState kind="loading" label={m.common_loading()} rows={4} />
 			{:else if drafts.loadError && list.length === 0}
-				<EmptyState tone="error" icon={faCircleExclamation} title={m.mail_drafts_load_failed()} description={drafts.loadError}>
+				<EmptyState tone="error" icon="error" title={m.mail_drafts_load_failed()} description={drafts.loadError}>
 					{#snippet action()}
 						<Button variant="neutral" size="sm" onclick={() => drafts.refresh()}>{m.mail_retry()}</Button>
 					{/snippet}
 				</EmptyState>
 			{:else if list.length === 0}
+				{@const searching = !!mailSearch.text.trim()}
 				<EmptyState
-					icon={mailSearch.text.trim() ? faMagnifyingGlass : faFileLines}
-					title={mailSearch.text.trim() ? m.mail_no_matches() : m.mail_drafts_empty()}
-					description={mailSearch.text.trim() ? m.mail_drafts_no_matches() : m.mail_drafts_empty_detail()}
+					illustration={drafts.loaded && drafts.exhausted ? mailIllustrations[searching ? 'search' : 'drafts'] : undefined}
+					icon={searching ? 'search' : 'drafts'}
+					title={searching ? m.mail_no_matches() : m.mail_drafts_empty()}
+					description={searching ? m.mail_drafts_no_matches() : m.mail_drafts_empty_detail()}
 				/>
 			{:else}
 				{#each list as d (d.id)}
@@ -143,7 +136,7 @@
 						</div>
 						<div class="dmeta">
 							{#if d.attachmentCount > 0}
-								<span class="datt"><Icon icon={faPaperclip} size={14} />{d.attachmentCount}</span>
+								<span class="datt"><Icon icon="attach" size={14} />{d.attachmentCount}</span>
 							{/if}
 							<Button
 								variant="ghostDanger"
@@ -152,7 +145,7 @@
 								tooltip={m.mail_drafts_discard()}
 								onclick={(e) => discardRow(e, d)}
 							>
-								<Icon icon={faTrashCan} size={16} />
+								<Icon icon="trash" size={16} />
 							</Button>
 						</div>
 					</div>
@@ -173,15 +166,15 @@
 			{/if}
 		</div>
 	</section>
-	<div class="drafts-side">
-		<EmptyState icon={faFileLines} title={m.mail_drafts_side()} />
+	<div class="mail-side">
+		<EmptyState icon="drafts" title={m.mail_drafts_side()} />
 	</div>
 </div>
 
 {#if !composeStore.active}
-	<button class="fab" title={m.mail_compose()} onclick={() => composeStore.openNew()}>
-		<Icon icon={faPenLine} size={22} />
-	</button>
+	<Button variant="primary" size="icon-lg" class="fab" title={m.mail_compose()} onclick={() => composeStore.openNew()}>
+		<Icon icon="compose" size={22} />
+	</Button>
 {/if}
 {#if toast}
 	<Toast text={toast.text} tone={toast.tone} shift={131} />
@@ -223,9 +216,9 @@
 	}
 	.dtime {
 		flex: 0 0 auto;
-		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
 		font-size: 11px;
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 	.dsubj {
 		font-size: 13px;
@@ -236,7 +229,6 @@
 		text-overflow: ellipsis;
 	}
 	.draft-tag {
-		font-family: var(--font-mono);
 		font-size: 10.5px;
 		color: var(--danger-700);
 		margin-right: 4px;
@@ -259,9 +251,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 3px;
-		font-family: var(--font-mono);
 		font-size: 11px;
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 	.dmeta :global(.ddel) {
 		opacity: 0;
@@ -274,12 +265,5 @@
 		display: flex;
 		justify-content: center;
 		padding: 14px;
-	}
-	.drafts-side {
-		flex: 1;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--bg-raised);
 	}
 </style>

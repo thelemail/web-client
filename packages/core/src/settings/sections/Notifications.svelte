@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import { faArrowUpRightFromSquare, faArrowsRotate } from '@fortawesome/pro-regular-svg-icons';
 	import SecHead from '../SecHead.svelte';
 	import SettingsGate from '../SettingsGate.svelte';
 	import Card from '../Card.svelte';
@@ -133,34 +132,35 @@
 <SecHead desc={m.settings_notify_desc()} />
 
 {#if platform.notifications}
-	<Card title={m.settings_notify_new_mail()}>
+	<Card id="new-mail" title={m.settings_notify_new_mail()}>
 		<Row t={onWindows ? m.settings_notify_windows() : m.settings_notify_macos()} descSnippet={desc}>
 			<div class="ntf-actions">
 				<Button variant="ghost" size="sm" onclick={check} disabled={checking}>
-					<Icon icon={faArrowsRotate} />{m.settings_notify_check_again()}
+					<Icon icon="sync" />{m.settings_notify_check_again()}
 				</Button>
 				{#if canOpenSystemSettings}
 					<Button variant="neutral" size="sm" onclick={() => platform.openExternal(SYSTEM_SETTINGS_URL)}>
-						<Icon icon={faArrowUpRightFromSquare} />{onWindows ? m.settings_notify_open_windows_settings() : m.settings_notify_open_system_settings()}
+						<Icon icon="external" />{onWindows ? m.settings_notify_open_windows_settings() : m.settings_notify_open_system_settings()}
 					</Button>
 				{/if}
 			</div>
 		</Row>
 	</Card>
 {:else}
-	<Card title={m.settings_notify_new_mail()}>
+	<Card id="new-mail" title={m.settings_notify_new_mail()}>
 		<p class="card-lede ntf-web">{m.settings_notify_desktop_only()}</p>
 	</Card>
 {/if}
 
 <Card title={m.settings_notify_reminders_title()}>
-	<Row t={m.settings_notify_reminders_browser()} d={reminderSummary}>
+	<Row id="reminders" t={m.settings_notify_reminders_browser()} d={reminderSummary}>
 		{#if reminders === 'default'}
 			<Button variant="tonal" size="sm" onclick={enableReminders}>{m.settings_notify_reminders_allow()}</Button>
 		{/if}
 	</Row>
 	<SettingsGate controls={['select']}>
 		<Row
+			id="default-reminder"
 			t={m.settings_notify_reminder_default()}
 			d={m.settings_notify_reminder_default_desc()}
 		>

@@ -5,23 +5,7 @@
 	import { openCalendar as openCalendarProduct } from '$core/handoff';
 	import { productLaunched } from '$core/products';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRightFromBracket,
-		faAt,
-		faCalendarDays,
-		faCheck,
-		faChevronDown,
-		faChevronRight,
-		faDisplay,
-		faGear,
-		faMoon,
-		faPlus,
-		faShieldCheck,
-		faSun,
-		faUser,
-		faUserGroup
-	} from '@fortawesome/pro-regular-svg-icons';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -37,7 +21,7 @@
 	import { initialsFor } from './initials';
 	import { paletteFor } from './avatarPalette';
 
-	const themeIcons = { light: faSun, dark: faMoon, auto: faDisplay } as const;
+	const themeIcons = { light: 'light', dark: 'dark', auto: 'system' } as const;
 	const ThemeIcon = $derived(themeIcons[theme.pref]);
 
 	interface AccountRow {
@@ -238,7 +222,7 @@
 						<span class="acct-nm" title={displayName}>{displayName}</span>
 						<span class="acct-em" title={displayEmail}>{displayEmail}</span>
 					</span>
-					<span class="uchev" class:open><Icon icon={faChevronDown} size={15} /></span>
+					<span class="uchev" class:open><Icon icon="expand" size={15} /></span>
 				</button>
 			{/snippet}
 		</DropdownMenu.Trigger>
@@ -273,35 +257,35 @@
 						</span>
 						<span class="ar-side" aria-hidden="true">
 							{#if r.current}
-								<span class="ar-cur"><Icon icon={faCheck} size={13} />{m.mail_acct_current()}</span>
+								<span class="ar-cur"><Icon icon="check" size={13} />{m.mail_acct_current()}</span>
 							{:else if action}
 								<span class="ar-act">{action}</span>
 							{:else if r.state === 'ready'}
 								{#if r.unread > 0}
 									<span class="ar-unread">{m.mail_acct_unread({ count: r.unread > 99 ? '99+' : String(r.unread) })}</span>
 								{/if}
-								<span class="ar-go"><Icon icon={faChevronRight} size={15} /></span>
+								<span class="ar-go"><Icon icon="next" size={15} /></span>
 							{/if}
 						</span>
 					</DropdownMenu.Item>
 				{/each}
 			</DropdownMenu.Group>
-			<DropdownMenu.Item onSelect={addAccount}><Icon icon={faPlus} size={16} />{m.mail_acct_add()}</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={addAccount}><Icon icon="add" size={16} />{m.mail_acct_add()}</DropdownMenu.Item>
 			{#if rows.length > 1}
-				<DropdownMenu.Item onSelect={manageAccounts}><Icon icon={faUserGroup} size={16} />{m.mail_acct_manage()}</DropdownMenu.Item>
+				<DropdownMenu.Item onSelect={manageAccounts}><Icon icon="people" size={16} />{m.mail_acct_manage()}</DropdownMenu.Item>
 			{/if}
 			<DropdownMenu.Separator />
 			{#if productLaunched('calendar')}
-				<DropdownMenu.Item onSelect={openCalendar}><Icon icon={faCalendarDays} size={16} />{m.mail_acct_go_calendar()}</DropdownMenu.Item>
+				<DropdownMenu.Item onSelect={openCalendar}><Icon icon="calendar-days" size={16} />{m.mail_acct_go_calendar()}</DropdownMenu.Item>
 				<DropdownMenu.Separator />
 			{/if}
-			<DropdownMenu.Item onSelect={() => openSettingsSection('profile')}><Icon icon={faUser} size={16} />{m.mail_acct_profile()}</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => openSettingsSection('profile')}><Icon icon="profile" size={16} />{m.mail_acct_profile()}</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={() => openSettingsSection('security')}>
-				<Icon icon={faShieldCheck} size={16} />{m.mail_acct_security()}
+				<Icon icon="privacy" size={16} />{m.mail_acct_security()}
 				{#if twofactor.status}<span class="menu-meta">{twofactor.enabled ? m.mail_acct_2fa_on() : m.mail_acct_2fa_off()}</span>{/if}
 			</DropdownMenu.Item>
-			<DropdownMenu.Item onSelect={() => openSettingsSection('addresses')}><Icon icon={faAt} size={16} />{m.mail_acct_aliases()}</DropdownMenu.Item>
-			<DropdownMenu.Item onSelect={() => openSettingsSection('profile')}><Icon icon={faGear} size={16} />{m.mail_acct_settings()}</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => openSettingsSection('addresses')}><Icon icon="at" size={16} />{m.mail_acct_aliases()}</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => openSettingsSection('profile')}><Icon icon="gear" size={16} />{m.mail_acct_settings()}</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item
 				onSelect={(e) => {
@@ -313,11 +297,11 @@
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item variant="danger" onSelect={signOut}>
-				<Icon icon={faArrowRightFromBracket} size={16} />{m.mail_acct_sign_out()}
+				<Icon icon="sign-out" size={16} />{m.mail_acct_sign_out()}
 			</DropdownMenu.Item>
 			{#if rows.length > 1}
 				<DropdownMenu.Item variant="danger" onSelect={signOutAll}>
-					<Icon icon={faArrowRightFromBracket} size={16} />{m.mail_acct_sign_out_all()}
+					<Icon icon="sign-out" size={16} />{m.mail_acct_sign_out_all()}
 				</DropdownMenu.Item>
 			{/if}
 		</DropdownMenu.Content>

@@ -1,17 +1,9 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
+	import { Textarea } from '$core/components/ui/textarea';
 	import { formatFingerprintHex } from '$core/directory/format';
 	import { platform } from '$platform';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleExclamation,
-		faCopy,
-		faDownload,
-		faEye,
-		faInbox,
-		faLockKeyhole,
-		faPaperPlane,
-		faShare
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -129,7 +121,7 @@
 {#snippet bold(t: string)}<b>{t}</b>{/snippet}
 
 <CeremonyShell
-	icon={faShare}
+	icon="forward"
 	eyebrow={m.settings_forwarding_title()}
 	title={step === 1
 		? m.settings_forwarding_save_key_title()
@@ -173,11 +165,11 @@
 
 				<div class="field">
 					<label for="forwarding-label">{m.settings_forwarding_name_label()}</label>
-					<input
+					<Input
 						id="forwarding-label"
-						class="field-input tin"
+						class="tin"
 						bind:value={label}
-						maxlength="60"
+						maxlength={60}
 						placeholder={m.settings_forwarding_name_placeholder()}
 						autocomplete="off"
 						spellcheck="false"
@@ -187,12 +179,12 @@
 
 				<div class="field">
 					<label for="forwarding-destination">{m.settings_forwarding_to_label()}</label>
-					<input
+					<Input
 						id="forwarding-destination"
-						class="field-input tin"
+						class="tin"
 						type="email"
 						bind:value={destination}
-						maxlength="254"
+						maxlength={254}
 						placeholder="support@helpdesk.example"
 						autocomplete="off"
 						autocapitalize="none"
@@ -204,7 +196,7 @@
 
 			<ul class="cer-points">
 				<li>
-					<Icon icon={faEye} size={16} />
+					<Icon icon="eye" size={16} />
 					{#if plain}
 						<span>{m.settings_forwarding_point_plain_readable()}</span>
 					{:else}
@@ -212,11 +204,11 @@
 					{/if}
 				</li>
 				<li>
-					<Icon icon={faInbox} size={16} />
+					<Icon icon="tray" size={16} />
 					<span>{m.settings_forwarding_point_after_confirm()}</span>
 				</li>
 				<li>
-					<Icon icon={faLockKeyhole} size={16} />
+					<Icon icon="secure" size={16} />
 					{#if plain}
 						<span>{m.settings_forwarding_point_plain_no_send({ email })}</span>
 					{:else}
@@ -224,7 +216,7 @@
 					{/if}
 				</li>
 				<li>
-					<Icon icon={faPaperPlane} size={16} />
+					<Icon icon="sent" size={16} />
 					{#if plain}
 						<span>{m.settings_forwarding_point_plain_limits()}</span>
 					{:else}
@@ -245,7 +237,7 @@
 			</Label>
 
 			{#if error}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		{:else}
 			<div class="cer-lede">
@@ -262,27 +254,27 @@
 				<div class="mono fp">{formatFingerprintHex(fingerprint)}</div>
 			</div>
 
-			<textarea
-				class="field-input tin mono keyblock"
+			<Textarea
+				class="tin mono"
 				aria-label={m.settings_key_block_aria()}
 				readonly
-				rows="8"
+				rows={8}
 				value={privateKeyArmored}
-			></textarea>
+			 />
 
 			<div class="key-actions">
 				<Button variant="ghost" onclick={copyKey}>
-					<Icon icon={faCopy} size={15} />
+					<Icon icon="copy" size={15} />
 					{copied ? m.common_copied() : m.common_copy()}
 				</Button>
 				<Button variant="ghost" onclick={downloadKey}>
-					<Icon icon={faDownload} size={15} />
+					<Icon icon="download" size={15} />
 					{m.settings_forwarding_download()}
 				</Button>
 			</div>
 
 			{#if error}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		{/if}
 	</div>
@@ -310,11 +302,6 @@
 		font-size: 12px;
 		color: var(--fg);
 		word-break: break-all;
-	}
-
-	.keyblock {
-		resize: vertical;
-		line-height: 1.5;
 	}
 
 	.key-actions {

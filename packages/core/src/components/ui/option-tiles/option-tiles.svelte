@@ -1,11 +1,11 @@
 <script lang="ts" module>
-	import type { IconDefinition } from "@fortawesome/fontawesome-common-types";
+	import type { IconName } from "$core/icons/liaison";
 
 	export interface OptionTile<T extends string = string> {
 		value: T;
 		title: string;
 		description?: string;
-		icon?: IconDefinition;
+		icon?: IconName;
 		badge?: string;
 		disabled?: boolean;
 	}
@@ -16,7 +16,7 @@
 	import { RadioGroup as RadioGroupPrimitive } from "bits-ui";
 	import Icon from "$core/components/Icon.svelte";
 	import { Badge } from "$core/components/ui/badge";
-	import { cn } from "$core/utils.js";
+	import { cn, type WithoutChildrenOrChild } from '$core/utils.js';
 
 	let {
 		value = $bindable(),
@@ -30,8 +30,11 @@
 		class: className,
 		"aria-label": ariaLabel,
 		"aria-labelledby": ariaLabelledby,
-		name
-	}: {
+		name,
+		...rest
+	}: WithoutChildrenOrChild<
+		Omit<RadioGroupPrimitive.RootProps, "value" | "onValueChange" | "style">
+	> & {
 		value: T | undefined;
 		options: OptionTile<T>[];
 		onValueChange?: (value: T) => void;
@@ -64,11 +67,13 @@
 	aria-labelledby={ariaLabelledby}
 	data-slot="option-tiles"
 	class={cn("option-tiles", columns && "option-tiles-cols", className)}
+	{...rest}
 	{style}
 >
 	{#each options as option (option.value)}
 		<RadioGroupPrimitive.Item value={option.value} disabled={option.disabled} class="option-tile">
 			<span class="option-tile-head">
+				<span class="option-tile-mark" aria-hidden="true"></span>
 				{#if leading}
 					{@render leading(option)}
 				{:else if option.icon}
@@ -83,7 +88,6 @@
 						<span class="option-tile-desc">{option.description}</span>
 					{/if}
 				</span>
-				<span class="option-tile-mark" aria-hidden="true"></span>
 			</span>
 			{#if tile}
 				{@render tile(option, option.value === value)}

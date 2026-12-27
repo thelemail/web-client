@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import StepPills from '$core/auth/form/StepPills.svelte';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import FormError from '$core/auth/form/FormError.svelte';
+	import Note from '$core/auth/form/Note.svelte';
 	import {
 		PRODUCTS,
 		MIN_SEATS,
@@ -15,53 +18,43 @@
 		type PlanTier,
 		type ProductId
 	} from '$core/auth/plans';
-	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowLeft,
-		faArrowRight,
-		faBriefcase,
-		faMinus,
-		faPlus,
-		faShieldCheck,
-		faUser,
-		faUserGroup
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import { OptionTiles } from '$core/components/ui/option-tiles';
 	import { Segmented } from '$core/components/ui/segmented';
+	import { Stepper } from '$core/components/ui/stepper';
 	import { m } from '$paraglide/messages.js';
 
 	let {
 		sel = $bindable(),
-		labels = [],
-		onBack = null,
+		steps,
+		onBack,
 		onNext,
-		showStepper = true,
-		eyebrow,
 		heading,
 		ctaVerb,
 		busy = false,
 		busyLabel,
-		footer = null
+		error = null,
+		notice = null,
+		links,
+		children
 	}: {
 		sel: PlanSelection;
-		labels?: string[];
-		onBack?: (() => void) | null;
+		steps?: { total: number; current: number };
+		onBack?: () => void;
 		onNext: () => void;
-		showStepper?: boolean;
-		eyebrow?: string;
 		heading?: string;
 		ctaVerb?: string;
 		busy?: boolean;
 		busyLabel?: string;
-		footer?: Snippet | null;
+		error?: string | null;
+		notice?: string | null;
+		links?: Snippet;
+		children?: Snippet;
 	} = $props();
 
 	const headingText = $derived(heading ?? m.auth_plan_heading());
 	const ctaText = $derived(ctaVerb ?? m.auth_plan_cta_continue_payment());
 	const busyText = $derived(busyLabel ?? m.auth_preparing_checkout());
-
-	const ICONS = { personal: faUser, family: faUserGroup, business: faBriefcase };
 
 	const product = $derived(findPlan(sel).product);
 	const tier = $derived(findPlan(sel).tier);
@@ -73,9 +66,6 @@
 	}
 	function pickTier(id: string) {
 		sel = { ...sel, tier: id };
-	}
-	function setSeats(n: number) {
-		sel = { ...sel, seats: Math.min(MAX_SEATS, Math.max(MIN_SEATS, n)) };
 	}
 	function pickPeriod(period: BillingPeriod) {
 		sel = { ...sel, period };
@@ -100,37 +90,18 @@
 	}
 </script>
 
-<div class="card-surface wide">
-	{#if showStepper}
-		<StepPills total={labels.length} current={2} />
-	{/if}
-	<div class="card-head">
-		{#if eyebrow}
-			<p class="eyebrow">{eyebrow}</p>
-		{/if}
-		<h1>{headingText}</h1>
-		<p>{product.tagline}</p>
-	</div>
-
-	<OptionTiles
-		class="prodtabs"
-		columns={3}
-		aria-label={m.auth_plan_product_group()}
-		value={product.id}
-		onValueChange={(v) => pickProduct(v as ProductId)}
-		options={PRODUCTS.map((p) => ({ value: p.id, title: p.name, icon: ICONS[p.id], badge: p.badge }))}
-	>
-		{#snippet tile(option)}
-			{@const p = PRODUCTS.find((x) => x.id === option.value)!}
-			<span class="pt-from mono">
-				{p.perMailbox
-					? m.auth_plan_from_per_mailbox({ price: eur(perMonth(p.tiers[0])) })
-					: m.auth_plan_from({ price: eur(perMonth(p.tiers[0])) })}
-			</span>
-		{/snippet}
-	</OptionTiles>
-
+<AuthStep title={headingText} lede={product.tagline} width="plan" {steps} gate="half">
+	{#if notice}<Note>{notice}</Note>{/if}
 	<Segmented
+		block
+		size="md"
+		value={product.id}
+		options={PRODUCTS.map((p) => ({ value: p.id, label: p.name }))}
+		onValueChange={pickProduct}
+		aria-label={m.auth_plan_product_group()}
+	/>
+	<Segmented
+		class="af-period"
 		value={sel.period}
 		options={[
 			{ value: 'year', label: m.auth_plan_period_annual() },
@@ -138,106 +109,60 @@
 		]}
 		onValueChange={pickPeriod}
 		aria-label={m.auth_plan_period_group()}
-		class="periodseg"
 	/>
-
 	{#if product.perMailbox}
-		<div class="seats">
-			<span class="seats-lab">{m.auth_plan_seats_label()}</span>
-			<span class="seats-ctl">
-				<Button
-					variant="neutral"
-					size="icon-sm"
-					aria-label={m.auth_plan_seats_fewer()}
-					disabled={sel.seats <= MIN_SEATS}
-					onclick={() => setSeats(sel.seats - 1)}
-				>
-					<Icon icon={faMinus} size={15} />
-				</Button>
-				<span class="seats-n mono">{sel.seats}</span>
-				<Button
-					variant="neutral"
-					size="icon-sm"
-					aria-label={m.auth_plan_seats_more()}
-					disabled={sel.seats >= MAX_SEATS}
-					onclick={() => setSeats(sel.seats + 1)}
-				>
-					<Icon icon={faPlus} size={15} />
-				</Button>
-			</span>
-			<span class="seats-note">{m.auth_plan_seats_note({ min: MIN_SEATS })}</span>
+		<div class="af-seats">
+			<span>{m.auth_plan_seats_label()}</span>
+			<Stepper
+				bind:value={() => sel.seats, (seats) => (sel = { ...sel, seats })}
+				min={MIN_SEATS}
+				max={MAX_SEATS}
+				label={m.auth_plan_seats_label()}
+				less={m.auth_plan_seats_fewer()}
+				more={m.auth_plan_seats_more()}
+			/>
+			<p class="af-fine">{m.auth_plan_seats_note({ min: MIN_SEATS })}</p>
 		</div>
 	{/if}
-
 	<OptionTiles
-		class="tiers"
 		columns={2}
 		aria-label={m.auth_plan_tier_group()}
 		value={sel.tier ?? undefined}
 		onValueChange={pickTier}
 		options={product.tiers.map((t) => ({ value: t.id, title: t.name, badge: t.badge }))}
 	>
-		{#snippet tile(option, selected)}
+		{#snippet tile(option)}
 			{@const t = product.tiers.find((x) => x.id === option.value)!}
-			{#if t.framing}
-				<span class="tc-framing serif">{t.framing}</span>
-			{:else}
-				<span class="tc-framing serif">&nbsp;</span>
-			{/if}
-			<span class="tc-price">
-				<b class="serif">{eur(perMonth(t))}</b>
-				<span class="tc-per mono">{product.perMailbox ? m.auth_plan_per_mailbox_month() : m.auth_plan_per_month()}</span>
-			</span>
-			<span class="tc-charge mono">{chargeNote(t)}</span>
-			{#if monthly}
-				<span class="tc-saving mono">{savingNote(t)}</span>
-			{/if}
-			{#if product.perMailbox}
-				<span class="tc-total mono" class:on={selected}>
-					{m.auth_plan_seats_total({
+			<span class="af-plan">
+				<span class="af-price">{eur(perMonth(t))} <small>{product.perMailbox ? m.auth_plan_per_mailbox_month() : m.auth_plan_per_month()}</small></span>
+				{#if t.framing}<span>{t.framing}</span>{/if}
+				<span>{chargeNote(t)}</span>
+				{#if monthly}<span>{savingNote(t)}</span>{/if}
+				{#if product.perMailbox}
+					<span>{m.auth_plan_seats_total({
 						count: sel.seats,
 						total: pricePerPeriod(t.prices[sel.period] * sel.seats, sel.period)
-					})}
+					})}</span>
+				{/if}
+				<span class="af-plan-rows">
+					{#each t.rows as [k, v] (k)}<span>{k} <b>{v}</b></span>{/each}
 				</span>
-			{/if}
-			<span class="tc-rows">
-				{#each t.rows as [k, v] (k)}
-					<span class="trow"><span class="tk">{k}</span><span class="tv mono">{v}</span></span>
-				{/each}
 			</span>
 		{/snippet}
 	</OptionTiles>
-
-	<p class="bothline">
-		<Icon icon={faShieldCheck} size={15} />
-		<span>{product.bothLine}</span>
-	</p>
-
-	<div class="actions">
-		<div class="btnrow">
-			{#if onBack}
-				<Button variant="neutral" size="icon-lg" aria-label={m.common_back()} onclick={onBack}>
-					<Icon icon={faArrowLeft} size={17} />
-				</Button>
-			{/if}
-			<Button variant="primary" size="lg" disabled={!tier} {busy} busyLabel={busyText} onclick={onNext}>
-				{#if tier}
-					{m.auth_plan_cta({
-						verb: ctaText,
-						plan: tier.name,
-						price: pricePerPeriod(total, sel.period)
-					})}
-					<Icon icon={faArrowRight} size={17} />
-				{:else}
-					{m.auth_plan_select_to_continue()}
-				{/if}
-			</Button>
-		</div>
-	</div>
-	<p class="legal">
-		{monthly ? m.auth_plan_legal_monthly() : m.auth_plan_legal_annual()}
-	</p>
-	{#if footer}
-		{@render footer()}
+	<p class="af-fine">{product.bothLine}</p>
+	{#if error}<FormError>{error}</FormError>{/if}
+	<AuthPrimary disabled={!tier} {busy} busyLabel={busyText} onclick={onNext}>
+		{tier
+			? m.auth_plan_cta({ verb: ctaText, plan: tier.name, price: pricePerPeriod(total, sel.period) })
+			: m.auth_plan_select_to_continue()}
+	</AuthPrimary>
+	{#if onBack || links}
+		<p class="af-row">
+			{#if onBack}<Button variant="linkMuted" disabled={busy} onclick={onBack}>{m.common_back()}</Button>{/if}
+			{@render links?.()}
+		</p>
 	{/if}
-</div>
+	<p class="af-fine">{monthly ? m.auth_plan_legal_monthly() : m.auth_plan_legal_annual()}</p>
+	{@render children?.()}
+</AuthStep>

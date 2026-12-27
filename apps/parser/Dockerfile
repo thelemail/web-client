@@ -14,7 +14,6 @@ COPY packages/core/package.json packages/core/
 RUN npm install -g corepack@0.36.0 && corepack enable && corepack install
 
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true \
     pnpm install --frozen-lockfile --ignore-scripts --filter @thelemail/parser...
 
 COPY . .

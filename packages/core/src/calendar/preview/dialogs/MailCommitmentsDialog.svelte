@@ -1,17 +1,7 @@
 <script lang="ts">
+	import { Chip } from '$core/components/ui/chip';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRotateLeft,
-		faCalendarDays,
-		faCircleExclamation,
-		faClock,
-		faEnvelope,
-		faEye,
-		faPaperclip,
-		faShieldCheck,
-		faTimer
-	} from '@fortawesome/pro-regular-svg-icons';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Button } from '$core/components/ui/button';
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import * as Dialog from '$core/components/ui/dialog';
@@ -32,8 +22,8 @@
 			title: 'Museum trip — Jules',
 			why: 'One explicit date in the message body, and the class matches Jules on the Family calendar.',
 			rows: [
-				{ icon: faCalendarDays, text: 'Thu 25 June · all day · departs 08:30, returns 17:00' },
-				{ icon: faPaperclip, text: 'Keeps the message and autorisation-sortie-5eB.pdf' }
+				{ icon: 'calendar-days', text: 'Thu 25 June · all day · departs 08:30, returns 17:00' },
+				{ icon: 'attach', text: 'Keeps the message and autorisation-sortie-5eB.pdf' }
 			],
 			needsOwner: false
 		},
@@ -45,8 +35,8 @@
 			title: 'Return signed consent form',
 			why: 'A deadline sentence with no time — 18:00 assumed from the school’s office hours, editable.',
 			rows: [
-				{ icon: faClock, text: 'Due Wed 17 June, 18:00 · estimate 10 min' },
-				{ icon: faTimer, text: 'Timeboxed Wed 17:00 if you accept the suggestion' }
+				{ icon: 'snoozed', text: 'Due Wed 17 June, 18:00 · estimate 10 min' },
+				{ icon: 'timer', text: 'Timeboxed Wed 17:00 if you accept the suggestion' }
 			],
 			needsOwner: true
 		},
@@ -58,12 +48,12 @@
 			title: 'Pay museum trip fee — €18',
 			why: 'An amount and a second, later deadline. Kept separate so one can be done without the other.',
 			rows: [
-				{ icon: faClock, text: 'Due Mon 22 June · estimate 5 min' },
-				{ icon: faArrowRotateLeft, text: 'No payment is set up. This is a reminder only.' }
+				{ icon: 'snoozed', text: 'Due Mon 22 June · estimate 5 min' },
+				{ icon: 'undo', text: 'No payment is set up. This is a reminder only.' }
 			],
 			needsOwner: false
 		}
-	];
+	] as const;
 
 	const OWNERS = ['marie', 'you'] as const;
 
@@ -81,7 +71,7 @@
 		{ tone: 'no', text: m.cal_mailc_no_invitation() },
 		{
 			tone: 'yes',
-			icon: faArrowRotateLeft,
+			icon: 'undo',
 			text: m.cal_mailc_reversible()
 		}
 	]);
@@ -90,7 +80,7 @@
 {#snippet bold(t: string)}<b>{t}</b>{/snippet}
 
 <Dialog.Content size="xl" class="cal-surface">
-	<Dialog.Header icon={faEnvelope}>
+	<Dialog.Header icon="inbox">
 		<Dialog.Title>{m.cal_mailc_title()}</Dialog.Title>
 		<PrivacyChip tone="private" label={m.cal_mailc_parsed_here()} />
 	</Dialog.Header>
@@ -119,14 +109,14 @@
 				<p>Cordialement,<br />Le secrétariat</p>
 			</div>
 			<div class="msg-att">
-				<Icon icon={faPaperclip} size={17} />
+				<Icon icon="attach" size={17} />
 				<span class="fn">autorisation-sortie-5eB.pdf</span>
 				<span class="fs">214 KB</span>
 			</div>
 			<div class="limits">
 				<DisclosureBoundary
 					heading={m.cal_mailc_how_read()}
-					headingIcon={faShieldCheck}
+					headingIcon="privacy"
 					lines={howRead}
 					noIcon="x"
 				/>
@@ -157,27 +147,22 @@
 							<div class="own">
 								{#each OWNERS as key (key)}
 									{@const person = PEOPLE[key]}
-									<button
-										type="button"
-										class="own-b"
-										class:on={cal.mailOwner === key}
-										onclick={() => (cal.mailOwner = key)}
-									>
-										<Avatar initials={person.init} size={21} bg={person.bg} fg={person.fg} />
+									<Chip pressed={cal.mailOwner === key} onPressedChange={() => (cal.mailOwner = key)}>
+										{#snippet leading()}<Avatar initials={person.init} size={21} bg={person.bg} fg={person.fg} />{/snippet}
 										{person.name}
-									</button>
+									</Chip>
 								{/each}
 							</div>
 							{#if cal.mailOwnerMissing}
 								<div class="own-req">
-									<Icon icon={faCircleExclamation} size={13} />{m.cal_mailc_owner_required()}
+									<Icon icon="error" size={13} />{m.cal_mailc_owner_required()}
 								</div>
 							{/if}
 						{/if}
 					</div>
 				</div>
 			{/each}
-			<DisclosureBoundary heading={m.cal_mailc_if_confirm()} headingIcon={faEye} lines={ifConfirmed} noIcon="x" />
+			<DisclosureBoundary heading={m.cal_mailc_if_confirm()} headingIcon="eye" lines={ifConfirmed} noIcon="x" />
 		</div>
 	</div>
 

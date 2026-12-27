@@ -1,21 +1,9 @@
 <script lang="ts">
+	import { Checkbox } from '$core/components/ui/checkbox';
+	import { Input } from '$core/components/ui/input';
 	import { accountTransition } from '$core/stores/accountTransition.svelte';
 	import { i18n } from '$core/i18n/locale.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowLeft,
-		faArrowRight,
-		faArrowRightFromBracket,
-		faArrowUpRightFromSquare,
-		faCalendarClock,
-		faCircleCheck,
-		faCircleExclamation,
-		faDownload,
-		faFingerprint,
-		faGlobe,
-		faTrashCan,
-		faUsers
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import CeremonyShell from '../CeremonyShell.svelte';
@@ -230,7 +218,7 @@
 </script>
 
 <CeremonyShell
-	icon={faCircleExclamation}
+	icon="error"
 	eyebrow={m.settings_ceremony_delete_eyebrow()}
 	title={m.settings_ceremony_delete_title()}
 	tone="danger"
@@ -244,7 +232,7 @@
 				<p>{m.settings_ceremony_delete_workspace_lede()}</p>
 			</div>
 			<ul class="cer-points danger">
-				<li><Icon icon={faUsers} size={16} /><span>{m.settings_ceremony_delete_workspace_point()}</span></li>
+				<li><Icon icon="team" size={16} /><span>{m.settings_ceremony_delete_workspace_point()}</span></li>
 			</ul>
 		</div>
 	{:else if step === 0}
@@ -255,26 +243,26 @@
 				</p>
 			</div>
 			<ul class="cer-points danger">
-				<li><Icon icon={faTrashCan} size={16} /><span>{m.settings_ceremony_delete_point_erased()}</span></li>
-				<li><Icon icon={faGlobe} size={16} /><span>{m.settings_ceremony_delete_point_domains()}</span></li>
-				<li><Icon icon={faCalendarClock} size={16} /><span>{m.settings_ceremony_delete_point_signed_out()}</span></li>
+				<li><Icon icon="trash" size={16} /><span>{m.settings_ceremony_delete_point_erased()}</span></li>
+				<li><Icon icon="domain" size={16} /><span>{m.settings_ceremony_delete_point_domains()}</span></li>
+				<li><Icon icon="calendar-clock" size={16} /><span>{m.settings_ceremony_delete_point_signed_out()}</span></li>
 			</ul>
 			<div class="export-nudge">
-				<Icon icon={faDownload} size={17} />
+				<Icon icon="download" size={17} />
 				<div><Rich text={m.settings_ceremony_delete_export_nudge()} tags={{ b: bold }} /></div>
 				<Button variant="neutral" size="sm" href={EXPORT_TOOL_URL} target="_blank" rel="noreferrer noopener">
-					{m.settings_ceremony_delete_export_archive()}<Icon icon={faArrowUpRightFromSquare} size={14} />
+					{m.settings_ceremony_delete_export_archive()}<Icon icon="external" size={14} />
 				</Button>
 			</div>
 		</div>
 	{:else if step === 1}
 		<div class="cer-pane">
 			<label class="cer-ack danger">
-				<input type="checkbox" class="check" bind:checked={ackA} />
+				<Checkbox bind:checked={ackA} />
 				<span>{m.settings_ceremony_delete_ack_destroyed()}</span>
 			</label>
 			<label class="cer-ack danger">
-				<input type="checkbox" class="check" bind:checked={ackB} />
+				<Checkbox bind:checked={ackB} />
 				<span>{m.settings_ceremony_delete_ack_exported()}</span>
 			</label>
 			<div class="field">
@@ -284,9 +272,9 @@
 						tags={{ addr: mono }}
 					/></label
 				>
-				<input
+				<Input
 					id="del-confirm"
-					class="field-input tin mono"
+					class="tin mono"
 					bind:value={confirmText}
 					placeholder={target}
 					autocomplete="off"
@@ -300,9 +288,9 @@
 			</div>
 			<div class="field">
 				<label for="del-pw">{m.settings_ceremony_delete_current_password()}</label>
-				<input
+				<Input
 					id="del-pw"
-					class="field-input tin"
+					class="tin"
 					type="password"
 					bind:value={cur}
 					placeholder={m.settings_ceremony_delete_current_password_placeholder()}
@@ -320,11 +308,9 @@
 							? m.settings_ceremony_delete_authenticator_code()
 							: m.settings_ceremony_delete_backup_code()}
 					</label>
-					<input
+					<Input
 						id="del-2fa-code"
-						class="field-input tin mono"
-						class:otp={twoFaMode === 'totp'}
-						class:bcode={twoFaMode !== 'totp'}
+						class={['tin mono', twoFaMode === 'totp' && 'otp', twoFaMode !== 'totp' && 'bcode']}
 						maxlength={twoFaMode === 'totp' ? 6 : BACKUP_CODE_MAX_LENGTH}
 						inputmode={twoFaMode === 'totp' ? 'numeric' : 'text'}
 						autocomplete={twoFaMode === 'totp' ? 'one-time-code' : 'off'}
@@ -343,9 +329,8 @@
 				</div>
 			{/if}
 			{#if hasTotp && hasBackup}
-				<button
-					type="button"
-					class="linklike"
+				<Button
+					variant="link"
 					disabled={busy}
 					onclick={() => {
 						twoFaMode = twoFaMode === 'totp' ? 'backup' : 'totp';
@@ -356,20 +341,20 @@
 					{twoFaMode === 'totp'
 						? m.settings_ceremony_delete_use_backup()
 						: m.settings_ceremony_delete_use_authenticator()}
-				</button>
+				</Button>
 			{/if}
 			{#if hasWebauthn}
 				<Button variant="neutral" size="sm" disabled={busy || cur.length === 0} onclick={submitWithWebauthn}>
-					<Icon icon={faFingerprint} size={14} />{m.settings_ceremony_delete_use_security_key()}
+					<Icon icon="fingerprint" size={14} />{m.settings_ceremony_delete_use_security_key()}
 				</Button>
 			{/if}
 			{#if verifyError}
-				<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{verifyError}</span></span>
+				<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{verifyError}</span></span>
 			{/if}
 		</div>
 	{:else}
 		<DoneScreen
-			icon={faCircleCheck}
+			icon="selected"
 			title={m.settings_ceremony_delete_done_title()}
 			desc={m.settings_ceremony_delete_done_desc({ date: purgeDateLabel })}
 		/>
@@ -382,29 +367,29 @@
 		{:else if step === 0}
 			<Button variant="ghost" onclick={onClose}>{m.settings_ceremony_delete_keep()}</Button>
 			<Button variant="danger" onclick={() => (step = 1)}>
-				{m.common_continue()}<Icon icon={faArrowRight} size={15} />
+				{m.common_continue()}<Icon icon="right" size={15} />
 			</Button>
 		{:else if step === 1}
 			<Button variant="neutral" onclick={() => (step = 0)}>
-				<Icon icon={faArrowLeft} size={15} />{m.common_back()}
+				<Icon icon="back" size={15} />{m.common_back()}
 			</Button>
 			<Button variant="danger" disabled={!canContinue} onclick={() => (step = 2)}>
-				{m.common_continue()}<Icon icon={faArrowRight} size={15} />
+				{m.common_continue()}<Icon icon="right" size={15} />
 			</Button>
 		{:else if step === 2}
 			<Button variant="neutral" disabled={busy} onclick={() => (step = 1)}>
-				<Icon icon={faArrowLeft} size={15} />{m.common_back()}
+				<Icon icon="back" size={15} />{m.common_back()}
 			</Button>
 			<Button variant="danger" disabled={busy || !canSubmit} onclick={submit}>
 				{#if busy}
 					{m.settings_ceremony_delete_verifying()}
 				{:else}
-					<Icon icon={faTrashCan} size={15} />{m.settings_ceremony_delete_submit()}
+					<Icon icon="trash" size={15} />{m.settings_ceremony_delete_submit()}
 				{/if}
 			</Button>
 		{:else}
 			<Button variant="primary" disabled={signingOut} onclick={signOutDeleted}>
-				<Icon icon={faArrowRightFromBracket} size={15} />{signingOut
+				<Icon icon="sign-out" size={15} />{signingOut
 					? m.settings_ceremony_delete_signing_out()
 					: m.settings_ceremony_delete_sign_out()}
 			</Button>
@@ -414,20 +399,3 @@
 
 {#snippet mono(t: string)}<span class="mono">{t}</span>{/snippet}
 {#snippet bold(t: string)}<b>{t}</b>{/snippet}
-
-<style>
-	.linklike {
-		background: none;
-		border: none;
-		padding: 0;
-		font: inherit;
-		font-size: 12.5px;
-		color: var(--link, var(--pine-700));
-		font-weight: 500;
-		cursor: pointer;
-		align-self: flex-start;
-	}
-	.linklike:hover {
-		text-decoration: underline;
-	}
-</style>

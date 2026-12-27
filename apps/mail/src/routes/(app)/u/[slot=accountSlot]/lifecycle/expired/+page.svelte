@@ -18,6 +18,6 @@
 	<title>{m.lc_page_title_expired()}</title>
 </svelte:head>
 
-<LcShell badge={{ label: m.lc_badge_subscription_ended(), sev: 'warn' }}>
+<LcShell>
 	<ExpiryScreen {ctx} />
 </LcShell>

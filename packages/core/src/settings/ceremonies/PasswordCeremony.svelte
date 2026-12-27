@@ -1,14 +1,6 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRight,
-		faCheck,
-		faCircleExclamation,
-		faFingerprint,
-		faKey,
-		faLock,
-		faMinus
-	} from '@fortawesome/pro-regular-svg-icons';
 	import CeremonyShell from '../CeremonyShell.svelte';
 	import ProgressRun from '../ProgressRun.svelte';
 	import DoneScreen from '../DoneScreen.svelte';
@@ -447,7 +439,7 @@
 </script>
 
 <CeremonyShell
-	icon={faLock}
+	icon="secure"
 	eyebrow={m.settings_ceremony_password_eyebrow()}
 	title={m.settings_ceremony_password_title()}
 	{steps}
@@ -461,11 +453,11 @@
 			</div>
 			<div class="field">
 				<label for="cur-pw">{m.settings_ceremony_password_current()}</label>
-				<input
+				<Input
 					id="cur-pw"
 					aria-invalid={!!verifyError || undefined}
 					aria-describedby={verifyError ? 'cur-pw-err' : undefined}
-					class="field-input tin"
+					class="tin"
 					type="password"
 					bind:value={cur}
 					placeholder={m.settings_ceremony_password_current_placeholder()}
@@ -477,7 +469,7 @@
 				/>
 			</div>
 			{#if verifyError}
-				<span class="errtext" role="alert" id="cur-pw-err"><Icon icon={faCircleExclamation} size={13} /><span>{verifyError}</span></span>
+				<span class="errtext" role="alert" id="cur-pw-err"><Icon icon="error" size={13} /><span>{verifyError}</span></span>
 			{/if}
 		</div>
 	{:else if phase === 'twofa'}
@@ -492,11 +484,9 @@
 							? m.settings_ceremony_password_authenticator_code()
 							: m.settings_ceremony_password_backup_code()}
 					</label>
-					<input
+					<Input
 						id="pwc-2fa-code"
-						class="field-input tin mono"
-						class:otp={twoFaMode === 'totp'}
-						class:bcode={twoFaMode !== 'totp'}
+						class={['tin mono', twoFaMode === 'totp' && 'otp', twoFaMode !== 'totp' && 'bcode']}
 						maxlength={twoFaMode === 'totp' ? 6 : BACKUP_CODE_MAX_LENGTH}
 						inputmode={twoFaMode === 'totp' ? 'numeric' : 'text'}
 						autocomplete={twoFaMode === 'totp' ? 'one-time-code' : 'off'}
@@ -515,9 +505,8 @@
 				</div>
 			{/if}
 			{#if hasTotp && hasBackup}
-				<button
-					type="button"
-					class="linklike"
+				<Button
+					variant="link"
 					disabled={twoFaBusy}
 					onclick={() => {
 						twoFaMode = twoFaMode === 'totp' ? 'backup' : 'totp';
@@ -528,24 +517,24 @@
 					{twoFaMode === 'totp'
 						? m.settings_ceremony_password_use_backup()
 						: m.settings_ceremony_password_use_authenticator()}
-				</button>
+				</Button>
 			{/if}
 			{#if hasWebauthn}
 				<Button variant="tonal" size="sm" disabled={twoFaBusy} onclick={submitTwoFaWebauthn}>
-					<Icon icon={faFingerprint} size={14} />{m.settings_ceremony_password_use_security_key()}
+					<Icon icon="fingerprint" size={14} />{m.settings_ceremony_password_use_security_key()}
 				</Button>
 			{/if}
 			{#if twoFaError}
-				<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{twoFaError}</span></span>
+				<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{twoFaError}</span></span>
 			{/if}
 		</div>
 	{:else if phase === 'newpw'}
 		<div class="cer-pane">
 			<div class="field">
 				<label for="new-pw">{m.settings_ceremony_password_new()}</label>
-				<input
+				<Input
 					id="new-pw"
-					class="field-input tin"
+					class="tin"
 					type="password"
 					bind:value={pw}
 					placeholder={m.settings_ceremony_password_new_placeholder()}
@@ -556,14 +545,14 @@
 				<div class="pwc-reqs">
 					{#each reqs as r (r.k)}
 						<span class="pwc-req" class:met={r.met}>
-							{#if r.met}<Icon icon={faCheck} size={11} />{:else}<Icon icon={faMinus}
+							{#if r.met}<Icon icon="check" size={11} />{:else}<Icon icon="remove"
 									size={11}
 								/>{/if}
 							{r.label}
 						</span>
 					{/each}
 					<span class="pwc-req" class:met={differs}>
-						{#if differs}<Icon icon={faCheck} size={11} />{:else}<Icon icon={faMinus}
+						{#if differs}<Icon icon="check" size={11} />{:else}<Icon icon="remove"
 								size={11}
 							/>{/if}
 						{m.settings_ceremony_password_req_differs()}
@@ -572,11 +561,11 @@
 			{/if}
 			<div class="field">
 				<label for="new-pw2">{m.settings_ceremony_password_confirm()}</label>
-				<input
+				<Input
 					id="new-pw2"
 					aria-invalid={(pw2.length > 0 && !match) || undefined}
 					aria-describedby={pw2.length > 0 && !match ? 'new-pw2-err' : undefined}
-					class="field-input tin"
+					class="tin"
 					type="password"
 					bind:value={pw2}
 					placeholder={m.settings_ceremony_password_confirm_placeholder()}
@@ -587,10 +576,10 @@
 				/>
 			</div>
 			{#if pw2.length > 0 && !match}
-				<span class="errtext" role="alert" id="new-pw2-err"><Icon icon={faCircleExclamation} size={13} /><span>{m.settings_ceremony_password_mismatch()}</span></span>
+				<span class="errtext" role="alert" id="new-pw2-err"><Icon icon="error" size={13} /><span>{m.settings_ceremony_password_mismatch()}</span></span>
 			{/if}
 			<div class="inline-warn">
-				<Icon icon={faKey} size={15} />
+				<Icon icon="passkey" size={15} />
 				<span>{m.settings_ceremony_password_rewrap_warning()}</span>
 			</div>
 		</div>
@@ -598,12 +587,12 @@
 		<div class="cer-pane">
 			<ProgressRun label={m.settings_ceremony_password_progress()} lines={RUN_LINES} progress={runProgress} />
 			{#if runError}
-				<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{runError}</span></span>
+				<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{runError}</span></span>
 			{/if}
 		</div>
 	{:else}
 		<DoneScreen
-			icon={faLock}
+			icon="secure"
 			title={m.settings_ceremony_password_done_title()}
 			desc={m.settings_ceremony_password_done_desc()}
 		/>
@@ -616,7 +605,7 @@
 				{#if verifying}
 					{m.settings_ceremony_password_checking()}
 				{:else}
-					{m.common_continue()}<Icon icon={faArrowRight} size={15} />
+					{m.common_continue()}<Icon icon="right" size={15} />
 				{/if}
 			</Button>
 		{:else if phase === 'twofa'}
@@ -627,13 +616,13 @@
 				{#if twoFaBusy}
 					{m.settings_ceremony_password_verifying()}
 				{:else}
-					{m.settings_ceremony_password_verify()}<Icon icon={faArrowRight} size={15} />
+					{m.settings_ceremony_password_verify()}<Icon icon="right" size={15} />
 				{/if}
 			</Button>
 		{:else if phase === 'newpw'}
 			<Button variant="neutral" onclick={close}>{m.common_cancel()}</Button>
 			<Button variant="primary" disabled={!pwReady} onclick={() => void changePassword()}>
-				{m.settings_ceremony_password_submit()}<Icon icon={faArrowRight} size={15} />
+				{m.settings_ceremony_password_submit()}<Icon icon="right" size={15} />
 			</Button>
 		{:else if phase === 'run'}
 			{#if runError}
@@ -666,19 +655,5 @@
 	}
 	.pwc-req.met {
 		color: var(--pine-700);
-	}
-	.linklike {
-		background: none;
-		border: none;
-		padding: 0;
-		font: inherit;
-		font-size: 12.5px;
-		color: var(--link, var(--pine-700));
-		font-weight: 500;
-		cursor: pointer;
-		align-self: flex-start;
-	}
-	.linklike:hover {
-		text-decoration: underline;
 	}
 </style>

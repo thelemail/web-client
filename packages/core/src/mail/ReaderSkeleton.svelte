@@ -1,29 +1,15 @@
 <script lang="ts">
+	import { Skeleton } from '$core/components/ui/skeleton';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faArrowLeft, faLock } from '@fortawesome/pro-regular-svg-icons';
+	import BodyPending from './BodyPending.svelte';
 
 	interface Props {
 		onBack?: () => void;
 	}
 
 	let { onBack }: Props = $props();
-
-	const BODY: (string | null)[] = [
-		'96%',
-		'100%',
-		'89%',
-		'71%',
-		null,
-		'93%',
-		'100%',
-		'82%',
-		'58%',
-		null,
-		'90%',
-		'66%'
-	];
 </script>
 
 <section class="reader" aria-busy="true">
@@ -35,142 +21,45 @@
 			tooltip={m.mail_skeleton_back()}
 			onclick={() => onBack?.()}
 		>
-			<Icon icon={faArrowLeft} size={17} />
+			<Icon icon="back" size={17} />
 		</Button>
-		<span class="skeleton sk sk-pill" style="width:86px"></span>
-		<span class="skeleton sk sk-pill" style="width:94px"></span>
-		<span class="skeleton sk sk-pill" style="width:90px"></span>
+		<Skeleton shape="control" width={86} />
+		<Skeleton shape="control" width={94} />
+		<Skeleton shape="control" width={90} />
 		<div class="grow"></div>
-		<span class="skeleton sk sk-sq"></span>
-		<span class="skeleton sk sk-sq"></span>
-		<span class="skeleton sk sk-sq"></span>
+		<Skeleton shape="control" width={32} />
+		<Skeleton shape="control" width={32} />
+		<Skeleton shape="control" width={32} />
 	</div>
 	<div class="reader-scroll">
 		<div class="reader-inner">
-			<div class="sk-status" role="status">
-				<span class="sk-spin"></span>
-				<Icon icon={faLock} size={13} />
-				<span>{m.mail_skeleton_decrypting()}</span>
-			</div>
 			<div class="reader-h sk-h">
-				<div class="skeleton sk sk-title" style="width:84%"></div>
-				<div class="skeleton sk sk-title" style="width:51%; margin-top:4px"></div>
+				<Skeleton shape="title" width="84%" />
+				<Skeleton shape="title" width="51%" />
 			</div>
 			<div class="sk-meta">
-				<div class="skeleton sk sk-av"></div>
+				<Skeleton shape="avatar" width={46} height={46} />
 				<div class="sk-meta-tx">
-					<div class="skeleton sk sk-line" style="width:130px; height:14px"></div>
-					<div class="skeleton sk sk-line" style="width:198px; height:12px; margin-top:8px"></div>
+					<Skeleton width={130} height={14} />
+					<Skeleton width={198} height={12} />
 				</div>
-				<div class="skeleton sk sk-line sk-when" style="width:66px; height:12px"></div>
+				<Skeleton width={66} height={12} />
 			</div>
-			<div class="sk-body">
-				{#each BODY as w, i (i)}
-					{#if w === null}
-						<div class="sk-gap"></div>
-					{:else}
-						<div class="skeleton sk sk-line tall" style="width:{w}"></div>
-					{/if}
-				{/each}
-			</div>
+			<div class="sk-body"><BodyPending label={m.mail_reader_loading_message()} /></div>
 		</div>
 	</div>
 </section>
 
 <style>
-	.sk {
-		border-radius: 4px;
-	}
-
-	.reader-bar.sk-bar {
-		pointer-events: none;
-	}
-	.sk-bar :global(.rb-back) {
-		pointer-events: auto;
-	}
-	.sk-bar .sk-pill {
-		height: 33px;
-		border-radius: var(--radius-control);
-	}
-	.sk-bar .sk-sq {
-		width: 35px;
-		height: 35px;
-		border-radius: var(--radius-control-compact);
-	}
-
-	.sk-status {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		font-family: var(--font-mono, 'IBM Plex Mono', ui-monospace, monospace);
-		font-size: 11.5px;
-		letter-spacing: 0.02em;
-		color: var(--fg-muted);
-		margin-bottom: 26px;
-	}
-	.sk-status :global(svg) {
-		width: 13px;
-		height: 13px;
-		color: var(--brass-600);
-	}
-	.sk-spin {
-		width: 14px;
-		height: 14px;
-		border-radius: 50%;
-		border: 2px solid var(--pine-100);
-		border-top-color: var(--pine-600);
-		animation: svspin 0.8s linear infinite;
-		flex: 0 0 auto;
-	}
-	@keyframes svspin {
-		to {
-			transform: rotate(360deg);
-		}
-	}
-
-	.sk-h .sk-title {
-		height: 24px;
-		border-radius: 6px;
-	}
-
+	.reader-bar.sk-bar { pointer-events: none; }
+	.sk-bar :global(.rb-back) { pointer-events: auto; }
+	.sk-h { display: grid; gap: var(--space-1); }
 	.sk-meta {
 		display: flex;
 		align-items: center;
 		gap: 13px;
 		margin: 24px 0 20px;
 	}
-	.sk-meta .sk-av {
-		width: 46px;
-		height: 46px;
-		border-radius: var(--radius-avatar);
-		flex: 0 0 auto;
-	}
-	.sk-meta-tx {
-		flex: 1 1 auto;
-		min-width: 0;
-	}
-	.sk-meta .sk-when {
-		margin-left: auto;
-		flex: 0 0 auto;
-	}
-
-	.sk-body {
-		border-top: 1px solid var(--border);
-		padding-top: 24px;
-	}
-	.sk-body .sk-line.tall {
-		height: 13px;
-		margin-bottom: 13px;
-		border-radius: 5px;
-	}
-	.sk-body .sk-gap {
-		height: 14px;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.sk-spin {
-			animation: none;
-			border-top-color: var(--primary);
-		}
-	}
+	.sk-meta-tx { flex: 1; min-width: 0; display: grid; gap: var(--space-2); }
+	.sk-body { border-top: var(--hairline); padding-top: var(--space-6); }
 </style>

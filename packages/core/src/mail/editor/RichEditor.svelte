@@ -130,7 +130,7 @@
 	}
 	.rich-editor.empty :global(.cbody.ProseMirror p.is-editor-empty:first-child::before) {
 		content: attr(data-placeholder);
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 		pointer-events: none;
 		float: left;
 		height: 0;

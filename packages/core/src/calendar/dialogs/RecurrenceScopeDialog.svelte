@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { faRepeat } from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import * as Dialog from '$core/components/ui/dialog';
 	import { m } from '$paraglide/messages.js';
@@ -61,7 +60,7 @@
 </script>
 
 <Dialog.Content size="sm" class="cal-surface">
-	<Dialog.Header icon={faRepeat}>
+	<Dialog.Header icon="repeat">
 		<Dialog.Title>
 			{request.action === 'delete'
 				? m.cal_scope_title_delete({ kind: kindLabel })

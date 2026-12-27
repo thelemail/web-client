@@ -1,22 +1,9 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { OptionTiles } from '$core/components/ui/option-tiles';
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import { platform } from '$platform';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowLeft,
-		faArrowPointer,
-		faArrowRight,
-		faCheck,
-		faCircleExclamation,
-		faCopy,
-		faDownload,
-		faFaceViewfinder,
-		faFingerprint,
-		faMobile,
-		faShieldCheck,
-		faUsbDrive
-	} from '@fortawesome/pro-regular-svg-icons';
 	import CeremonyShell from '../CeremonyShell.svelte';
 	import SecretLeaveConfirm from '../SecretLeaveConfirm.svelte';
 	import DoneScreen from '../DoneScreen.svelte';
@@ -55,22 +42,22 @@
 
 	const SETUP: Record<
 		TwoFaSetupMethod,
-		{ icon: IconDefinition; t: string; d: string; recommended: boolean }
+		{ icon: IconName; t: string; d: string; recommended: boolean }
 	> = $derived({
 		device: {
-			icon: faFingerprint,
+			icon: 'fingerprint',
 			t: m.settings_ceremony_twofa_device_title(),
 			d: m.settings_ceremony_twofa_device_desc(),
 			recommended: true
 		},
 		key: {
-			icon: faUsbDrive,
+			icon: 'usb',
 			t: m.settings_ceremony_twofa_key_title(),
 			d: m.settings_ceremony_twofa_key_desc(),
 			recommended: true
 		},
 		totp: {
-			icon: faMobile,
+			icon: 'phone',
 			t: m.settings_ceremony_twofa_totp_title(),
 			d: m.settings_ceremony_twofa_totp_desc(),
 			recommended: false
@@ -139,7 +126,6 @@
 			password.length > 0 &&
 			(!needsFactor || (needsCode && codeReady))
 	);
-
 
 	const totpActive = $derived(twofactor.status?.totp?.active === true);
 	const manualSecret = $derived.by(() => {
@@ -401,7 +387,7 @@
 </script>
 
 <CeremonyShell
-	icon={faShieldCheck}
+	icon="privacy"
 	eyebrow={m.settings_ceremony_twofa_eyebrow()}
 	title={initialMethod ? addTitle(initialMethod) : m.settings_ceremony_twofa_title()}
 	{steps}
@@ -427,7 +413,7 @@
 				}))}
 			/>
 			{#if setupError}
-				<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{setupError}</span></span>
+				<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{setupError}</span></span>
 			{/if}
 		</div>
 	{:else if step === 1 && !unlocked}
@@ -441,9 +427,9 @@
 			</div>
 			<div class="field">
 				<label for="twofa-pw">{m.settings_ceremony_twofa_password()}</label>
-				<input
+				<Input
 					id="twofa-pw"
-					class="field-input tin"
+					class="tin"
 					type="password"
 					bind:value={password}
 					placeholder={m.settings_ceremony_twofa_password_placeholder()}
@@ -461,11 +447,9 @@
 							? m.settings_ceremony_twofa_authenticator_code()
 							: m.settings_ceremony_twofa_backup_code()}
 					</label>
-					<input
+					<Input
 						id="twofa-proof-code"
-						class="field-input tin mono"
-						class:otp={twoFaMode === 'totp'}
-						class:bcode={twoFaMode !== 'totp'}
+						class={['tin mono', twoFaMode === 'totp' && 'otp', twoFaMode !== 'totp' && 'bcode']}
 						maxlength={twoFaMode === 'totp' ? 6 : BACKUP_CODE_MAX_LENGTH}
 						inputmode={twoFaMode === 'totp' ? 'numeric' : 'text'}
 						autocomplete={twoFaMode === 'totp' ? 'one-time-code' : 'off'}
@@ -484,9 +468,8 @@
 				</div>
 			{/if}
 			{#if hasTotp && hasBackup}
-				<button
-					type="button"
-					class="linklike"
+				<Button
+					variant="link"
 					disabled={busy}
 					onclick={() => {
 						twoFaMode = twoFaMode === 'totp' ? 'backup' : 'totp';
@@ -497,18 +480,18 @@
 					{twoFaMode === 'totp'
 						? m.settings_ceremony_twofa_use_backup()
 						: m.settings_ceremony_twofa_use_authenticator()}
-				</button>
+				</Button>
 			{/if}
 			{#if hasWebauthn}
 				<Button variant="tonal" size="sm" disabled={busy || password.length === 0} onclick={confirmWithKey}>
-					<Icon icon={faFingerprint} size={14} />{m.settings_ceremony_twofa_use_security_key()}
+					<Icon icon="fingerprint" size={14} />{m.settings_ceremony_twofa_use_security_key()}
 				</Button>
 			{/if}
 			{#if noUsableFactor}
-				<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{m.settings_ceremony_twofa_confirm_no_method()}</span></span>
+				<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{m.settings_ceremony_twofa_confirm_no_method()}</span></span>
 			{/if}
 			{#if confirmError}
-				<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{confirmError}</span></span>
+				<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{confirmError}</span></span>
 			{/if}
 		</div>
 	{:else if step === 1}
@@ -536,15 +519,15 @@
 								tooltip={m.common_copy()}
 								onclick={() => navigator.clipboard.writeText(manualSecret.replaceAll(' ', ''))}
 							>
-								<Icon icon={faCopy} size={14} />
+								<Icon icon="copy" size={14} />
 							</Button>
 						</div>
 					{/if}
 					<div class="field">
 						<label for="otp-code">{m.settings_ceremony_twofa_code_label()}</label>
-						<input
+						<Input
 							id="otp-code"
-							class="field-input tin mono otp"
+							class="tin mono otp"
 							maxlength={6}
 							inputmode="numeric"
 							autocomplete="one-time-code"
@@ -558,7 +541,7 @@
 						/>
 					</div>
 					{#if setupError}
-						<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{setupError}</span></span>
+						<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{setupError}</span></span>
 					{/if}
 				</div>
 			</div>
@@ -566,7 +549,7 @@
 			{@const isKey = method === 'key'}
 			<div class="cer-pane center">
 				<div class="webauthn">
-					{#if isKey}<Icon icon={faUsbDrive} size={40} />{:else}<Icon icon={faFingerprint} size={40} />{/if}
+					{#if isKey}<Icon icon="usb" size={40} />{:else}<Icon icon="fingerprint" size={40} />{/if}
 				</div>
 				<div class="cer-instruct center">
 					{#if isKey}
@@ -580,9 +563,9 @@
 				{/if}
 				<div class="field key-name">
 					<label for="twofa-key-name">{m.settings_ceremony_twofa_key_name_label()}</label>
-					<input
+					<Input
 						id="twofa-key-name"
-						class="field-input tin"
+						class="tin"
 						bind:value={keyName}
 						maxlength={KEY_NAME_MAX_LENGTH}
 						autocomplete="off"
@@ -592,12 +575,12 @@
 						<div class="field-hint">{m.settings_ceremony_twofa_key_name_hint()}</div>
 					{:else}
 						<div class="field-hint bad">
-							<Icon icon={faCircleExclamation} size={13} />{m.settings_ceremony_twofa_key_name_required()}
+							<Icon icon="error" size={13} />{m.settings_ceremony_twofa_key_name_required()}
 						</div>
 					{/if}
 				</div>
 				<Button variant="tonal" disabled={busy || !keyNameOk} onclick={registerKey}>
-					{#if isKey}<Icon icon={faArrowPointer} size={15} />{:else}<Icon icon={faFaceViewfinder} size={15} />{/if}
+					{#if isKey}<Icon icon="pointer" size={15} />{:else}<Icon icon="face" size={15} />{/if}
 					{#if busy}
 						{m.settings_ceremony_twofa_waiting()}
 					{:else}
@@ -605,7 +588,7 @@
 					{/if}
 				</Button>
 				{#if setupError}
-					<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{setupError}</span></span>
+					<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{setupError}</span></span>
 				{/if}
 			</div>
 		{/if}
@@ -633,20 +616,20 @@
 			</div>
 			<div class="phrase-acts">
 				<Button variant="neutral" size="sm" onclick={copyCodes}>
-					<Icon icon={faCopy} size={14} />{m.common_copy()}
+					<Icon icon="copy" size={14} />{m.common_copy()}
 				</Button>
 				<Button variant="neutral" size="sm" onclick={downloadCodes}>
-					<Icon icon={faDownload} size={14} />{m.settings_ceremony_twofa_download()}
+					<Icon icon="download" size={14} />{m.settings_ceremony_twofa_download()}
 				</Button>
-				{#if saved}<span class="phrase-saved"><Icon icon={faCheck} size={13} />{m.settings_ceremony_twofa_saved()}</span>{/if}
+				{#if saved}<span class="phrase-saved"><Icon icon="check" size={13} />{m.settings_ceremony_twofa_saved()}</span>{/if}
 			</div>
 			{#if copyFailed}
-				<span class="errtext" role="alert"><Icon icon={faCircleExclamation} size={13} /><span>{m.settings_secret_copy_failed()}</span></span>
+				<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{m.settings_secret_copy_failed()}</span></span>
 			{/if}
 		</div>
 	{:else}
 		<DoneScreen
-			icon={faShieldCheck}
+			icon="privacy"
 			title={onTitle(method)}
 			desc={method === 'totp'
 				? m.settings_ceremony_twofa_done_desc_totp()
@@ -663,7 +646,7 @@
 				{#if busy}
 					{m.settings_ceremony_twofa_preparing()}
 				{:else}
-					{m.common_continue()}<Icon icon={faArrowRight} size={15} />
+					{m.common_continue()}<Icon icon="right" size={15} />
 				{/if}
 			</Button>
 		{:else if step === 1 && !unlocked}
@@ -671,14 +654,14 @@
 				{#if initialMethod}
 					{m.common_cancel()}
 				{:else}
-					<Icon icon={faArrowLeft} size={15} />{m.common_back()}
+					<Icon icon="back" size={15} />{m.common_back()}
 				{/if}
 			</Button>
 			<Button variant="primary" disabled={busy || !canConfirm} onclick={confirmWithCode}>
 				{#if busy}
 					{m.settings_ceremony_twofa_confirming()}
 				{:else}
-					{m.settings_ceremony_twofa_confirm()}<Icon icon={faArrowRight} size={15} />
+					{m.settings_ceremony_twofa_confirm()}<Icon icon="right" size={15} />
 				{/if}
 			</Button>
 		{:else if step === 1}
@@ -686,7 +669,7 @@
 				{#if initialMethod}
 					{m.common_cancel()}
 				{:else}
-					<Icon icon={faArrowLeft} size={15} />{m.common_back()}
+					<Icon icon="back" size={15} />{m.common_back()}
 				{/if}
 			</Button>
 			{#if method === 'totp'}
@@ -694,13 +677,13 @@
 					{#if busy}
 						{m.settings_ceremony_twofa_verifying()}
 					{:else}
-						{m.settings_ceremony_twofa_verify()}<Icon icon={faArrowRight} size={15} />
+						{m.settings_ceremony_twofa_verify()}<Icon icon="right" size={15} />
 					{/if}
 				</Button>
 			{/if}
 		{:else if step === 2}
 			<Button variant="primary" disabled={!saved} onclick={() => (step = 3)}>
-				{m.settings_ceremony_twofa_saved_them()}<Icon icon={faCheck} size={15} />
+				{m.settings_ceremony_twofa_saved_them()}<Icon icon="check" size={15} />
 			</Button>
 		{:else}
 			<Button variant="primary" onclick={finish}>{m.common_done()}</Button>
@@ -724,20 +707,6 @@
 		width: 100%;
 		max-width: 340px;
 		text-align: left;
-	}
-	.linklike {
-		background: none;
-		border: none;
-		padding: 0;
-		font: inherit;
-		font-size: 12.5px;
-		color: var(--link, var(--pine-700));
-		font-weight: 500;
-		cursor: pointer;
-		align-self: flex-start;
-	}
-	.linklike:hover {
-		text-decoration: underline;
 	}
 	.qr-img {
 		display: block;

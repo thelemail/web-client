@@ -2,27 +2,12 @@
 	import LoadState from '$core/components/LoadState.svelte';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRight,
-		faAt,
-		faCircleExclamation,
-		faClock,
-		faEllipsis,
-		faKey,
-		faPenLine,
-		faPlus,
-		faShare,
-		faStar,
-		faTrashCan,
-		faUsers
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
 	import { Badge } from '$core/components/ui/badge';
 	import Card from '../Card.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
-	import CatchAllCard from './CatchAllCard.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import UpgradeNudge from '../UpgradeNudge.svelte';
 	import AliasCeremony from '../ceremonies/AliasCeremony.svelte';
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
@@ -66,7 +51,6 @@
 	const slot = $derived(page.params.slot ?? '0');
 	const manage = $derived(canManageWorkspace());
 	const roleKnown = $derived(workspaces.membersLoaded || (workspaces.loaded && !workspaces.workspace));
-	const showCatchAll = $derived(workspaces.isOwner(auth.accountId));
 
 	const ctx = $derived(addressContext(manage));
 	const source = $derived(addressSource(manage));
@@ -175,8 +159,7 @@
 	}
 </script>
 
-
-<div class="addr-intro">
+<div class="addr-intro" id="address-list">
 	<div class="addr-intro-tx">
 		<p class="addr-lede">
 			{m.settings_address_list_lede()}
@@ -188,7 +171,7 @@
 	{#if canAdd}
 		<div class="addr-intro-act">
 			<Button variant="primary" onclick={() => launch('alias')}>
-				<Icon icon={faPlus} size={14} />{m.settings_address_add_alias()}
+				<Icon icon="add" size={14} />{m.settings_address_add_alias()}
 			</Button>
 		</div>
 	{/if}
@@ -207,7 +190,7 @@
 			<div class="addr-row">
 				<a class="addr-main" href={href(row)}>
 					<span class="addr-chip">
-						{#if row.kind === 'shared'}<Icon icon={faUsers} size={15} />{:else}<Icon icon={faAt} size={15} />{/if}
+						{#if row.kind === 'shared'}<Icon icon="team" size={15} />{:else}<Icon icon="at" size={15} />{/if}
 					</span>
 					<span class="addr-text">
 						<span class="addr-title">
@@ -221,17 +204,17 @@
 							<span class="addr-sum">
 								{#if row.health === 'suspended'}
 									<span class="warn">
-										<Icon icon={faCircleExclamation} size={12} />{m.settings_address_suspended_line({ domain: row.domain })}
+										<Icon icon="error" size={12} />{m.settings_address_suspended_line({ domain: row.domain })}
 									</span>
 								{/if}
 								{#if row.signerSummary}
-									<span><Icon icon={faKey} size={12} />{row.signerSummary}</span>
+									<span><Icon icon="passkey" size={12} />{row.signerSummary}</span>
 								{/if}
 								{#if row.forwardSummary}
-									<span><Icon icon={faShare} size={12} />{row.forwardSummary}</span>
+									<span><Icon icon="forward" size={12} />{row.forwardSummary}</span>
 								{/if}
 								{#if row.pendingSummary}
-									<span class="pending"><Icon icon={faClock} size={12} />{row.pendingSummary}</span>
+									<span class="pending"><Icon icon="snoozed" size={12} />{row.pendingSummary}</span>
 								{/if}
 							</span>
 						{/if}
@@ -255,33 +238,33 @@
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}
 								<Button {...props} variant="ghost" size="icon-sm" aria-label={m.settings_address_actions()}>
-									<Icon icon={faEllipsis} size={16} />
+									<Icon icon="more" size={16} />
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end">
 							<DropdownMenu.Item onSelect={() => open(row)}>
-								<Icon icon={faArrowRight} size={15} />{m.common_open()}
+								<Icon icon="right" size={15} />{m.common_open()}
 							</DropdownMenu.Item>
 							{#if row.canPromote}
 								<DropdownMenu.Item onSelect={() => promote(row)}>
-									<Icon icon={faStar} size={15} />{m.settings_address_make_primary()}
+									<Icon icon="starred" size={15} />{m.settings_address_make_primary()}
 								</DropdownMenu.Item>
 							{/if}
 							{#if row.canRename}
 								<DropdownMenu.Item onSelect={() => open(row)}>
-									<Icon icon={faPenLine} size={15} />{m.settings_address_rename()}
+									<Icon icon="compose" size={15} />{m.settings_address_rename()}
 								</DropdownMenu.Item>
 							{/if}
 							{#if row.canManagePeople}
 								<DropdownMenu.Item onSelect={() => managePeople(row)}>
-									<Icon icon={faUsers} size={15} />{m.settings_address_manage_people()}
+									<Icon icon="team" size={15} />{m.settings_address_manage_people()}
 								</DropdownMenu.Item>
 							{/if}
 							{#if row.canRemove}
 								<DropdownMenu.Separator />
 								<DropdownMenu.Item variant="danger" onSelect={() => askRemoval(row)}>
-									<Icon icon={faTrashCan} size={15} />{m.settings_address_remove()}
+									<Icon icon="trash" size={15} />{m.settings_address_remove()}
 								</DropdownMenu.Item>
 							{/if}
 						</DropdownMenu.Content>
@@ -330,17 +313,13 @@
 	<p class="addr-note err">{workspaceAddresses.error}</p>
 {/if}
 
-{#if showCatchAll}
-	<div class="addr-catchall"><CatchAllCard /></div>
-{/if}
-
 {#snippet removalBody()}
 	<p class="dialog-p">{m.settings_address_remove_body()}</p>
 {/snippet}
 
 {#if pendingRemoval}
 	<ConfirmDialog
-		icon={faTrashCan}
+		icon="trash"
 		tone="danger"
 		title={m.settings_address_remove_title()}
 		sub={pendingRemoval.email}

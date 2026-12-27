@@ -14,16 +14,10 @@
 </script>
 
 <script lang="ts">
+	import { Spinner } from '$core/components/ui/spinner';
 	import { m } from '$paraglide/messages.js';
 	import { Portal } from 'bits-ui';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faChevronLeft,
-		faChevronRight,
-		faDownload,
-		faSpinnerThird,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import { auth } from '$core/stores/auth.svelte';
 	import { AttachmentError, downloadAttachment, loadAttachmentBytes } from './attachments';
@@ -258,10 +252,10 @@
 				</div>
 				{#if items.length > 1}
 					<Button variant="ghost" size="icon-sm" tooltip={m.mail_preview_prev()} onclick={() => step(-1)}>
-						<Icon icon={faChevronLeft} size={17} />
+						<Icon icon="previous" size={17} />
 					</Button>
 					<Button variant="ghost" size="icon-sm" tooltip={m.mail_preview_next()} onclick={() => step(1)}>
-						<Icon icon={faChevronRight} size={17} />
+						<Icon icon="next" size={17} />
 					</Button>
 				{/if}
 				{#if item.kind === 'remote' && sourceId}
@@ -277,17 +271,17 @@
 						busyLabel={m.mail_attach_downloading()}
 						onclick={download}
 					>
-						<Icon icon={faDownload} size={14} />{m.mail_attach_download()}
+						<Icon icon="download" size={14} />{m.mail_attach_download()}
 					</Button>
 				{/if}
 				<Button variant="ghost" size="icon-sm" tooltip={m.common_close()} onclick={onClose}>
-					<Icon icon={faXmark} size={17} />
+					<Icon icon="close" size={17} />
 				</Button>
 			</div>
 
 			<div class="apx-body" class:on-image={view.status === 'image'}>
 				{#if view.status === 'loading' || (view.status === 'pdf' && !pdfReady)}
-					<div class="apx-note"><Icon icon={faSpinnerThird} size={18} class="apx-spin" />{m.mail_preview_loading()}</div>
+					<div class="apx-note"><Spinner size={18} />{m.mail_preview_loading()}</div>
 				{/if}
 				{#if view.status === 'image'}
 					<button

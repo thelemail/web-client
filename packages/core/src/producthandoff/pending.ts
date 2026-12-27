@@ -1,8 +1,11 @@
+import { accountStartUrl } from '$core/products';
 import { decodeSlots, type SlotMap } from './slots';
 
 const PENDING_KEY = 'thelemail-authorize';
 const LOGIN_TRIED_KEY = 'thelemail-authorize-login';
 const ROUTE_KEY = 'thelemail-authorize-route';
+const ACCOUNT_KEY = 'thelemail-authorize-account';
+const TARGET_KEY = 'thelemail-authorize-target';
 
 const REGISTER_KEYS = ['plan', 'billing', 'src'] as const;
 
@@ -24,15 +27,20 @@ export function takeAuthorizeFragment(): string | null {
 	delete w.__thelemailAuthorize;
 	if (fresh) {
 		sessionStorage.setItem(PENDING_KEY, fresh);
+		sessionStorage.removeItem(ACCOUNT_KEY);
+		sessionStorage.removeItem(TARGET_KEY);
 		return fresh;
 	}
 	return sessionStorage.getItem(PENDING_KEY);
 }
 
+export function addressHint(value: string | null): string | null {
+	return value && value.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(value) ? value : null;
+}
+
 export function authorizeHint(fragment: string | null): string | null {
 	if (!fragment) return null;
-	const hint = new URLSearchParams(fragment.replace(/^#/, '')).get('hint');
-	return hint && hint.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(hint) ? hint : null;
+	return addressHint(new URLSearchParams(fragment.replace(/^#/, '')).get('hint'));
 }
 
 export function authorizeIntent(fragment: string | null): 'register' | null {
@@ -57,6 +65,8 @@ export function clearPendingAuthorize(): void {
 	sessionStorage.removeItem(PENDING_KEY);
 	sessionStorage.removeItem(LOGIN_TRIED_KEY);
 	sessionStorage.removeItem(ROUTE_KEY);
+	sessionStorage.removeItem(TARGET_KEY);
+	sessionStorage.removeItem(ACCOUNT_KEY);
 }
 
 export function authorizeRegisterQuery(fragment: string | null): string {
@@ -72,6 +82,25 @@ export function setAuthorizeRoute(route: string): void {
 
 export function authorizeRoute(): string | null {
 	return sessionStorage.getItem(ROUTE_KEY);
+}
+
+export function setAuthorizeAccount(accountId: string): void {
+	sessionStorage.setItem(ACCOUNT_KEY, accountId);
+}
+
+export function authorizeAccount(): string | null {
+	return sessionStorage.getItem(ACCOUNT_KEY);
+}
+
+export function setAuthorizeTarget(origin: string, email: string): void {
+	sessionStorage.setItem(TARGET_KEY, JSON.stringify([origin, email]));
+}
+
+export function otherAccountUrl(email: string): string | null {
+	const raw = sessionStorage.getItem(TARGET_KEY);
+	if (!raw) return null;
+	const [origin, expected] = JSON.parse(raw) as [string, string];
+	return expected.toLowerCase() === email.toLowerCase() ? null : accountStartUrl(origin, { hint: email });
 }
 
 export function markLoginTried(requestId: string): void {

@@ -1,12 +1,12 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import type { Snippet } from 'svelte';
 	import { m } from '$paraglide/messages.js';
 	import { Button } from '$core/components/ui/button';
 	import * as Dialog from '$core/components/ui/dialog';
 
 	interface Props {
-		icon?: IconDefinition;
+		icon?: IconName;
 		title: string;
 		sub?: string;
 		tone?: 'danger' | 'neutral';

@@ -1,12 +1,7 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCheck,
-		faCircleExclamation,
-		faPlus,
-		faUser,
-		faUsers
-	} from '@fortawesome/pro-regular-svg-icons';
 	import CeremonyShell from '../CeremonyShell.svelte';
 	import DoneScreen from '../DoneScreen.svelte';
 	import Select from '../Select.svelte';
@@ -31,7 +26,7 @@
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import { Label } from '$core/components/ui/label';
 	import { OptionTiles } from '$core/components/ui/option-tiles';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Button } from '$core/components/ui/button';
 	import Rich from '$core/i18n/Rich.svelte';
 	import { m } from '$paraglide/messages.js';
@@ -58,7 +53,7 @@
 	let step = $state(0);
 	let local = $state('');
 	let name = $state('');
-	let sharedPicked = $state(mode === 'members');
+	let sharedPicked = $state(untrack(() => mode === 'members'));
 	let submitting = $state(false);
 	let submitError = $state<string | null>(null);
 	let progress = $state<string | null>(null);
@@ -262,7 +257,7 @@
 </script>
 
 <CeremonyShell
-	icon={faUsers}
+	icon="team"
 	eyebrow={m.settings_ceremony_alias_eyebrow()}
 	title={mode === 'members'
 		? m.settings_ceremony_alias_title_members()
@@ -286,7 +281,7 @@
 				<div class="field-hint">{m.settings_ceremony_alias_loading_domains()}</div>
 			{:else if presetUnverified}
 				<div class="inline-warn">
-					<Icon icon={faCircleExclamation} size={15} />
+					<Icon icon="error" size={15} />
 					<span
 						>{presetLapsing
 							? m.settings_ceremony_alias_domain_lapsing()
@@ -295,7 +290,7 @@
 				</div>
 			{:else if domainOptions.length === 0}
 				<div class="inline-warn">
-					<Icon icon={faCircleExclamation} size={15} />
+					<Icon icon="error" size={15} />
 					<span
 						><Rich text={m.settings_ceremony_alias_need_domain()} tags={{ b: bold }} /></span
 					>
@@ -303,11 +298,11 @@
 			{:else}
 				<div class="field">
 					<label for="alias-name">{m.settings_ceremony_alias_display_name()}</label>
-					<input
+					<Input
 						id="alias-name"
-						class="field-input tin"
+						class="tin"
 						bind:value={name}
-						maxlength="120"
+						maxlength={120}
 						placeholder={m.settings_ceremony_alias_display_name_placeholder()}
 						autocomplete="off"
 					/>
@@ -316,9 +311,9 @@
 				<div class="field">
 					<label for="alias-local">{m.settings_ceremony_alias_address_label()}</label>
 					<div class="alias-compose">
-						<input
+						<Input
 							id="alias-local"
-							class="field-input tin mono"
+							class="tin mono"
 							bind:value={local}
 							placeholder="support"
 							autocomplete="off"
@@ -334,7 +329,7 @@
 					</div>
 					{#if local.length > 0 && !localOk}
 						<div class="field-hint bad">
-							<Icon icon={faCircleExclamation} size={13} />{m.settings_local_part_invalid()}
+							<Icon icon="error" size={13} />{m.settings_local_part_invalid()}
 						</div>
 					{/if}
 				</div>
@@ -355,13 +350,13 @@
 									value: 'single',
 									title: m.settings_ceremony_alias_kind_single(),
 									description: m.settings_ceremony_alias_kind_single_desc(),
-									icon: faUser
+									icon: 'profile'
 								},
 								{
 									value: 'shared',
 									title: m.settings_ceremony_alias_kind_shared(),
 									description: m.settings_ceremony_alias_kind_shared_desc(),
-									icon: faUsers
+									icon: 'team'
 								}
 							]}
 						/>
@@ -388,7 +383,7 @@
 				</p>
 			</div>
 			{#if shared}
-				<div class="option-tiles option-tiles-cols" style="--tile-cols: 1" role="group" aria-labelledby="alias-people-lbl">
+				<div class="option-tiles option-tiles-single" role="group" aria-labelledby="alias-people-lbl">
 					{#each members as member (member.accountId)}
 						{@const on = picked.includes(member.accountId)}
 						<Label class="option-tile" for={`am-${member.accountId}`} data-state={on ? 'checked' : 'unchecked'}>
@@ -424,7 +419,7 @@
 
 			{#if shared && changed && mode === 'members'}
 				<div class="inline-warn">
-					<Icon icon={faCircleExclamation} size={15} />
+					<Icon icon="error" size={15} />
 					<span>
 						{m.settings_ceremony_alias_rekey_warning()}
 						{#if adding.length}
@@ -438,7 +433,7 @@
 			{/if}
 
 			{#if submitError}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{submitError}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{submitError}</div>
 			{/if}
 			{#if progress}
 				<div class="field-hint">{progress}…</div>
@@ -446,7 +441,7 @@
 		</div>
 	{:else}
 		<DoneScreen
-			icon={faUsers}
+			icon="team"
 			title={mode === 'members'
 				? m.settings_ceremony_alias_done_title_members()
 				: m.settings_ceremony_alias_done_title_create()}
@@ -472,7 +467,7 @@
 		{:else if step === peopleStep}
 			<Button variant="neutral" onclick={onClose}>{m.common_cancel()}</Button>
 			<Button variant="primary" disabled={!canSubmit || submitting} onclick={submit}>
-				{#if mode === 'members'}<Icon icon={faCheck} size={15} />{:else}<Icon icon={faPlus} size={15} />{/if}
+				{#if mode === 'members'}<Icon icon="check" size={15} />{:else}<Icon icon="add" size={15} />{/if}
 				{submitting
 					? m.settings_ceremony_alias_saving()
 					: mode === 'members'

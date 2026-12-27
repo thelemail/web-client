@@ -19,12 +19,5 @@
 </script>
 
 <AuthShell strip={false}>
-	<div class="card">
-		<HandoffCard
-			title={m.handoff_checkout_title()}
-			lede={m.handoff_checkout_lede()}
-			to={m.handoff_checkout_host()}
-			retry={go}
-		/>
-	</div>
+	<HandoffCard title={m.handoff_checkout_title()} lede={m.handoff_checkout_lede()} to={m.handoff_checkout_host()} retry={go} />
 </AuthShell>

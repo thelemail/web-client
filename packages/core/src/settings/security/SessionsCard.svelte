@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import { faArrowRightFromBracket } from '@fortawesome/pro-regular-svg-icons';
 	import { untrack } from 'svelte';
 	import Card from '../Card.svelte';
 	import LoadState from '$core/components/LoadState.svelte';
@@ -124,7 +123,7 @@
 	}
 </script>
 
-<Card title={m.settings_security_sessions()}>
+<Card id="sessions" title={m.settings_security_sessions()}>
 	{#if sessions === null}
 		{#if loadFailed}
 			<LoadState
@@ -169,13 +168,13 @@
 		{#if hasOthers}
 			<div class="setrow">
 				<div class="info">
-					<div class="t" style:font-weight="600" style:color="var(--danger-700)">
+					<div class="t ui-text-danger">
 						{m.settings_security_sign_out_others()}
 					</div>
 				</div>
 				<div class="ctl">
 					<Button variant="danger" size="sm" disabled={busy} onclick={() => (confirmAll = true)}>
-						<Icon icon={faArrowRightFromBracket} size={14} />{m.settings_security_revoke_all()}
+						<Icon icon="sign-out" size={14} />{m.settings_security_revoke_all()}
 					</Button>
 				</div>
 			</div>
@@ -187,7 +186,7 @@
 
 {#if confirmAll}
 	<ConfirmDialog
-		icon={faArrowRightFromBracket}
+		icon="sign-out"
 		tone="danger"
 		title={m.settings_security_revoke_all_title()}
 		body={revokeAllBody}

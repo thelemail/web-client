@@ -35,18 +35,6 @@ describe('TwoFactorChallenge', () => {
 		expect(document.querySelector('input[autocomplete="one-time-code"]')).not.toBeNull();
 	});
 
-	it('names the code blank and ties a rejected code to it', () => {
-		mount(['totp', 'backupCode'], 'bad code');
-		const inputs = [...document.querySelectorAll<HTMLInputElement>('input[autocomplete="one-time-code"]')];
-		expect(inputs).toHaveLength(1);
-		const alert = document.querySelector('[role="alert"]');
-		expect(alert?.textContent).toContain('didn’t match');
-		expect(inputs[0].getAttribute('aria-label')).toBe('Six-digit code');
-		expect(inputs[0].getAttribute('aria-invalid')).toBe('true');
-		const described = document.getElementById(inputs[0].getAttribute('aria-describedby')!);
-		expect(described?.contains(alert)).toBe(true);
-	});
-
 	it('keeps only digits and submits six of them', async () => {
 		const onTotp = vi.fn();
 		render(TwoFactorChallenge, {

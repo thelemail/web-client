@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Checkbox } from '$core/components/ui/checkbox';
 	import { goto } from '$app/navigation';
 	import { onDestroy, untrack } from 'svelte';
 	import { page } from '$app/state';
@@ -9,9 +10,6 @@
 	import WorkSteps from '$core/auth/form/WorkSteps.svelte';
 	import Status from '$core/auth/form/Status.svelte';
 	import { handleSuggestions } from '$core/auth/handle-suggestions';
-	import { unfold } from '$core/auth/form/unfold';
-	import DoneMark from '$core/auth/form/DoneMark.svelte';
-	import StepPills from '$core/auth/form/StepPills.svelte';
 	import PlanStep from '$core/auth/PlanStep.svelte';
 	import PaymentStep from '$core/auth/PaymentStep.svelte';
 	import {
@@ -26,8 +24,13 @@
 	import { createProofOfWork, withProofOfWork } from '$core/auth/proof-of-work';
 	import type { PlanCode } from '$core/api/billing';
 	import { delayed } from '$core/async/delayed.svelte';
-	import Icon from '$core/components/Icon.svelte';
-	import { faCheck, faCircleCheck } from '@fortawesome/pro-regular-svg-icons';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import AccountSwitch from '$core/auth/AccountSwitch.svelte';
+	import AddressRow from '$core/auth/AddressRow.svelte';
+	import FormError from '$core/auth/form/FormError.svelte';
+	import Note from '$core/auth/form/Note.svelte';
+	import { advance } from '$core/auth/advance';
 	import { checkAddressAvailability, registrationInit, register } from '$core/api/auth';
 	import { endSignupSession, signupSession } from '$core/auth/signup-session';
 	import { ApiCallError } from '$core/api/types';
@@ -145,18 +148,7 @@
 		suggestions = candidates.filter((_, i) => results[i]).slice(0, 3);
 	}
 
-	const labels = $derived(
-		paid
-			? [
-					m.auth_step_address(),
-					m.auth_step_password(),
-					m.auth_step_plan(),
-					m.auth_step_payment()
-				]
-			: [m.auth_step_address(), m.auth_step_password()]
-	);
-	const totalSteps = $derived(labels.length);
-	const pillTotal = $derived(paid ? 4 : 3);
+	const totalSteps = $derived(paid ? 4 : 3);
 	const product = $derived(findPlan(sel).product);
 	const audience = $derived(paid ? product.id : 'personal');
 
@@ -185,18 +177,33 @@
 					? 'ok'
 					: 'hint'
 	);
-	const confirmTone = $derived(submitError || confirmBad ? 'bad' : matches ? 'ok' : 'hint');
+	const confirmTone = $derived(confirmBad ? 'bad' : matches ? 'ok' : 'hint');
 	const canCreate = $derived(addressReady && passwordReady && (paid || terms));
 	const workLines = $derived([m.auth_s_work_keys(), m.auth_s_work_account(), m.auth_s_work_open()]);
 
-	function submitAddress(e: SubmitEvent) {
-		e.preventDefault();
-		if (handleReady) part = 'details';
+	function showAddress() {
+		advance(() => {
+			part = 'address';
+			submitError = null;
+		});
 	}
 
-	function submitDetails(e: SubmitEvent) {
-		e.preventDefault();
-		continueFromPassword();
+	function showDetails() {
+		advance(() => {
+			step = 0;
+			part = 'details';
+		});
+	}
+
+	function show(next: 2 | 3) {
+		advance(() => {
+			step = next;
+			submitError = null;
+		});
+	}
+
+	function submitAddress() {
+		if (handleReady) showDetails();
 	}
 
 	const planLabel = $derived.by(() => {
@@ -224,15 +231,18 @@
 	}
 
 	function choosePaid() {
-		paid = true;
-		step = 2;
+		advance(() => {
+			paid = true;
+			if (part === 'details') step = 2;
+		});
 	}
 
 	function chooseFree() {
-		paid = false;
-		sel = { product: 'personal', tier: null, seats: 3, period: sel.period };
-		step = 0;
-		part = 'details';
+		advance(() => {
+			paid = false;
+			sel = { product: 'personal', tier: null, seats: 3, period: sel.period };
+			step = 0;
+		});
 	}
 
 	function continueFromPassword() {
@@ -241,7 +251,7 @@
 			void createFree();
 			return;
 		}
-		step = planCodeFor(sel) ? 3 : 2;
+		show(planCodeFor(sel) ? 3 : 2);
 	}
 
 	async function registerAndLogin(): Promise<number | null> {
@@ -282,8 +292,10 @@
 			endSignupSession();
 			await keystore.opaqueFinalizeRegister({ operationId: start.operationId, accountId: init.accountId });
 		} catch (err) {
-			submitError = registerErrorMessage(err);
-			submitting = false;
+			advance(() => {
+				submitError = registerErrorMessage(err);
+				submitting = false;
+			});
 			return null;
 		}
 		stage = 2;
@@ -292,21 +304,18 @@
 			if (outcome.status !== 'complete') {
 				throw new Error('unexpected two-factor challenge on a fresh account');
 			}
-			leaving = true;
+			advance(() => (leaving = true));
 			return outcome.result.slot;
 		} catch {
-			pw = '';
-			confirm = '';
-			step = 4;
-			submitting = false;
+			leaveToSignIn();
 			return null;
 		}
 	}
 
 	async function createFree() {
 		if (submitting || !canCreate) return;
-		submitting = true;
 		submitError = null;
+		advance(() => (submitting = true));
 		const slot = await registerAndLogin();
 		if (slot === null) return;
 		try {
@@ -317,18 +326,20 @@
 	}
 
 	function leaveToSignIn() {
-		pw = '';
-		confirm = '';
-		leaving = false;
-		submitting = false;
-		step = 4;
+		advance(() => {
+			pw = '';
+			confirm = '';
+			leaving = false;
+			submitting = false;
+			step = 4;
+		});
 	}
 
 	async function submitRegistration() {
 		if (submitting || !passwordReady) return;
 		const planCode = planCodeFor(sel);
 		if (!planCode) {
-			step = 2;
+			show(2);
 			return;
 		}
 		submitting = true;
@@ -352,198 +363,161 @@
 <svelte:head>
 	<title>{m.auth_register_page_title()}</title>
 </svelte:head>
-{#snippet freeButton(t: string)}
-	<button type="button" class="linklike" disabled={submitting} onclick={chooseFree}>{t}</button>
-{/snippet}
-{#snippet domain(t: string)}<span class="mono">{t}</span>{/snippet}
+{#snippet mono(t: string)}<span class="mono">{t}</span>{/snippet}
+{#snippet bold(t: string)}<b>{t}</b>{/snippet}
 {#snippet addressTag(_: string)}<span class="mono">{address}</span>{/snippet}
-{#snippet signInLink(t: string)}<a href={signInHref}>{t}</a>{/snippet}
 {#snippet terms_(t: string)}<a href="https://thelemail.com/terms" target="_blank" rel="noopener">{t}</a>{/snippet}
 {#snippet privacy(t: string)}<a href="https://thelemail.com/privacy" target="_blank" rel="noopener">{t}</a>{/snippet}
-{#snippet freeFoot()}
-	<p class="af-switch">
-		<Rich text={m.auth_register_free_foot()} tags={{ free: freeButton }} />
-	</p>
-{/snippet}
 {#snippet domainSuffix()}@{mailDomain}{/snippet}
-{#snippet changeAddress()}<button type="button" class="aux" disabled={submitting} onclick={() => (part = 'address')}>{m.auth_login_change_email()}</button>{/snippet}
-{#snippet freeSide()}
-	<aside class="af-side" aria-label={m.auth_register_side_label()}>
-		<h2>{m.auth_register_side_title()}</h2>
-		<p class="plan"><b>{m.auth_plan_free_name()}</b><span>{m.auth_register_side_price()}</span></p>
-		<ul>
-			<li><Icon icon={faCheck} size={15} /><span><Rich text={m.auth_register_side_address({ domain: mailDomain })} tags={{ b: domain }} /></span></li>
-			<li><Icon icon={faCheck} size={15} /><span>{m.auth_register_side_storage()}</span></li>
-			<li><Icon icon={faCheck} size={15} /><span>{m.auth_register_side_no_card()}</span></li>
-			<li><Icon icon={faCheck} size={15} /><span>{m.auth_register_side_upgrade()}</span></li>
-		</ul>
-		<p class="af-fine">{m.auth_register_side_keys()}</p>
-	</aside>
+{#snippet freeLink()}
+	<Button variant="link" disabled={submitting} onclick={chooseFree}>{m.auth_register_free_instead()}</Button>
 {/snippet}
+{#snippet addressLede()}
+	{#if audience === 'family'}<Rich text={m.auth_register_lede_family({ domain: mailDomain })} tags={{ domain: mono }} />
+	{:else if audience === 'business'}<Rich text={m.auth_register_lede_business({ domain: mailDomain })} tags={{ domain: mono }} />
+	{:else}{m.auth_register_address_sub()}{/if}
+{/snippet}
+{#snippet workingLede()}<Rich text={m.auth_register_working_for({ address })} tags={{ b: mono }} />{/snippet}
+{#snippet submittedLede()}<Rich text={m.auth_s_submitted()} tags={{ address: addressTag }} />{/snippet}
 
-{#if step === 0}
-	{#if submitting || leaving}
-		<div class="card-surface" aria-live="polite">
-			<StepPills total={pillTotal} current={pillTotal - 1} fraction={leaving ? 1 : (stage + 1) / (workLines.length + 1)} />
-			{#if leaving}<div class="af-done" in:unfold><DoneMark /></div>{/if}
-			<div class="card-head">
-				<h1>{leaving ? m.auth_register_ready_title() : m.auth_register_working_title()}</h1>
-				<p><Rich text={m.auth_register_working_for({ address })} tags={{ b: domain }} /></p>
-			</div>
-			<WorkSteps lines={workLines} at={leaving ? workLines.length : stage} />
-			{#if leaving}
-				<div in:unfold><Status tone="ok">{m.auth_register_ready_line()}</Status></div>
-			{:else}
-				<p class="af-fine">{m.auth_s_work_note()}</p>
+{#if step === 0 && !paid && (submitting || leaving)}
+	<AuthStep
+		title={leaving ? m.auth_register_ready_title() : m.auth_register_working_title()}
+		lede={workingLede}
+		steps={{ total: totalSteps, current: totalSteps - 1 }}
+		gate={leaving ? 'open' : 'half'}
+	>
+		<WorkSteps lines={workLines} at={leaving ? workLines.length : stage} />
+		<Status tone={leaving ? 'ok' : 'hint'} reserve="tall">{leaving ? m.auth_register_ready_line() : m.auth_s_work_note()}</Status>
+	</AuthStep>
+{:else if step === 0 && part === 'address'}
+	<AuthStep title={heading} lede={addressLede} width="wide" steps={{ total: totalSteps, current: 0 }} gate="closed" onsubmit={submitAddress}>
+		{#if addMode && auth.email}<Note>{m.auth_s_add_note()}</Note>{/if}
+		<TextField
+			id="register-handle"
+			bind:value={handle}
+			label={m.auth_register_username_label()}
+			placeholder={m.auth_s_handle_placeholder()}
+			mono
+			maxlength={30}
+			invalid={status === 'invalid' || status === 'taken'}
+			describedby="register-handle-msg"
+			focus
+			normalize={(raw) => raw.toLowerCase().replace(/\s+/g, '')}
+			suffix={domainReady ? domainSuffix : undefined}
+		/>
+		<div class="af-handle-slot">
+			<Status id="register-handle-msg" tone={handleTone}>
+				{#if status === 'invalid'}{m.auth_s_handle_invalid()}
+				{:else if status === 'taken'}{suggestions.length > 0 ? m.auth_register_handle_taken_pick({ address }) : m.auth_s_handle_taken({ address })}
+				{:else if checking.visible}{m.auth_register_handle_checking()}
+				{:else if status === 'available'}{m.auth_s_handle_free({ address })}
+				{:else if status === 'unknown'}<Rich text={m.auth_register_handle_available({ address })} tags={{ b: mono }} />
+				{:else}{m.auth_register_handle_hint()}{/if}
+			</Status>
+			{#if status === 'taken' && suggestions.length > 0}
+				<div class="af-chips">
+					{#each suggestions as s (s)}
+						<Chip class="af-chip" size="sm" onclick={() => (handle = s)}>{s}</Chip>
+					{/each}
+				</div>
 			{/if}
 		</div>
-	{:else if part === 'address'}
-		<div class={paid ? '' : 'af-split'}>
-			<form class="card-surface" novalidate onsubmit={submitAddress}>
-				<StepPills total={pillTotal} current={0} />
-				<div class="card-head">
-					<h1>{heading}</h1>
-					<p>
-						{#if audience === 'family'}<Rich text={m.auth_register_lede_family({ domain: mailDomain })} tags={{ domain }} />
-						{:else if audience === 'business'}<Rich text={m.auth_register_lede_business({ domain: mailDomain })} tags={{ domain }} />
-						{:else}{m.auth_register_address_sub()}{/if}
-					</p>
-				</div>
-				{#if addMode && auth.email}
-					<p class="af-note" transition:unfold>{m.auth_s_add_note()}</p>
-				{/if}
-				<div class="form">
-					<TextField
-						id="register-handle"
-						bind:value={handle}
-						label={m.auth_register_username_label()}
-						placeholder={m.auth_s_handle_placeholder()}
-						mono
-						maxlength={30}
-						invalid={status === 'invalid' || status === 'taken'}
-						describedby="register-handle-msg"
-						focus
-						normalize={(raw) => raw.toLowerCase().replace(/\s+/g, '')}
-						suffix={domainReady ? domainSuffix : undefined}
-					/>
-				</div>
-				<Status id="register-handle-msg" tone={handleTone} reserve>
-					{#if status === 'invalid'}{m.auth_s_handle_invalid()}
-					{:else if status === 'taken'}{suggestions.length > 0 ? m.auth_register_handle_taken_pick({ address }) : m.auth_s_handle_taken({ address })}
-					{:else if checking.visible}{m.auth_register_handle_checking()}
-					{:else if status === 'available'}{m.auth_s_handle_free({ address })}
-					{:else if status === 'unknown'}<Rich text={m.auth_register_handle_available({ address })} tags={{ b: domain }} />
-					{:else}{m.auth_register_handle_hint()}{/if}
-				</Status>
-				{#if status === 'taken' && suggestions.length > 0}
-					<div class="af-chips" transition:unfold>
-						{#each suggestions as s (s)}
-							<Chip class="af-chip" onclick={() => (handle = s)}>{s}@{mailDomain}</Chip>
-						{/each}
-					</div>
-				{/if}
-				<Button type="submit" variant="primary" size="lg" block disabled={!handleReady}>{m.common_continue()}</Button>
-				<p class="af-row"><Rich text={m.auth_register_have_account()} tags={{ link: signInLink }} /></p>
-			</form>
-			{#if !paid}{@render freeSide()}{/if}
+		<AuthPrimary type="submit" disabled={!handleReady}>{m.common_continue()}</AuthPrimary>
+		<AccountSwitch />
+		{#if paid}
+			<p class="af-row">{@render freeLink()}</p>
+		{:else}
+			<div class="af-facts">
+				<p><Rich text={m.auth_register_free_facts()} tags={{ b: bold }} /></p>
+				<Button variant="link" onclick={choosePaid}>{m.auth_register_paid_instead()}</Button>
+			</div>
+		{/if}
+	</AuthStep>
+{:else if step === 0}
+	<AuthStep
+		title={m.auth_register_details_title()}
+		lede={m.auth_register_details_sub()}
+		width="wide"
+		compact
+		steps={{ total: totalSteps, current: 1 }}
+		gate="ajar"
+		onsubmit={continueFromPassword}
+	>
+		<AddressRow {address} disabled={submitting} onchange={showAddress} />
+		<div class="field">
+			<TextField
+				id="register-name"
+				bind:value={fullName}
+				label={m.auth_register_name_label()}
+				autocomplete="name"
+				maxlength={120}
+				describedby="register-name-hint"
+				focus
+			/>
+			<p class="af-fine" id="register-name-hint">{m.auth_s_name_hint()}</p>
 		</div>
-	{:else}
-		<form class="card-surface" novalidate onsubmit={submitDetails}>
-			<StepPills total={pillTotal} current={1} />
-			<input class="af-hidden-user" type="email" value={address} autocomplete="username" readonly tabindex="-1" aria-hidden="true" />
-			<div class="card-head">
-				<h1>{m.auth_register_details_title()}</h1>
-				<p><Rich text={m.auth_register_details_for({ address })} tags={{ b: domain }} /></p>
-			</div>
-			<div class="form">
-				<TextField id="register-address" value={address} label={m.common_email_address()} mono readonly aux={changeAddress} />
-				<div class="field">
-					<TextField
-						id="register-name"
-						bind:value={fullName}
-						label={m.auth_register_name_label()}
-						autocomplete="name"
-						maxlength={120}
-						describedby="register-name-hint"
-						focus
-					/>
-					<p class="af-fine" id="register-name-hint">{m.auth_s_name_hint()}</p>
-				</div>
-				<div class="field">
-					<PasswordField id="register-password" label={m.common_password()} bind:value={pw} autocomplete="new-password" disabled={submitting} />
-					<PasswordChecks {pw} />
-				</div>
-				<div class="field">
-					<PasswordField
-						id="register-confirm"
-						label={m.auth_register_confirm_label()}
-						bind:value={confirm}
-						autocomplete="new-password"
-						invalid={confirmBad}
-						describedby="register-confirm-msg"
-						disabled={submitting}
-					/>
-					<Status id="register-confirm-msg" tone={confirmTone} reserve>
-						{#if submitError}{submitError}
-						{:else if confirmBad}{m.auth_register_passwords_mismatch()}
-						{:else if matches}{m.auth_register_passwords_match()}
-						{:else}{m.auth_s_confirm_hint()}{/if}
-					</Status>
-				</div>
-				{#if !paid}
-					<label class="af-tick">
-						<input type="checkbox" class="check" bind:checked={terms} />
-						<span><Rich text={m.auth_payment_accept_terms()} tags={{ terms: terms_, privacy }} /></span>
-					</label>
-				{/if}
-			</div>
-			<Button type="submit" variant="primary" size="lg" block disabled={!canCreate}>
-				{paid ? m.common_continue() : m.auth_s_create_account()}
-			</Button>
-			{#if paid}
-				<p class="af-row"><button type="button" class="af-link" onclick={chooseFree}>{m.auth_register_free_instead()}</button></p>
-				<p class="af-fine center">{m.auth_register_legal_paid()}</p>
-			{:else}
-				<p class="af-row"><button type="button" class="af-link" disabled={!passwordReady} onclick={choosePaid}>{m.auth_register_paid_instead()}</button></p>
-				<p class="af-fine center">{m.auth_register_legal_free({ domains: platformDomains.display('conjunction') })}</p>
-			{/if}
-		</form>
-	{/if}
+		<div class="field">
+			<PasswordField id="register-password" label={m.common_password()} bind:value={pw} autocomplete="new-password" disabled={submitting} />
+			<PasswordChecks {pw} />
+		</div>
+		<div class="field">
+			<PasswordField
+				id="register-confirm"
+				label={m.auth_register_confirm_label()}
+				bind:value={confirm}
+				autocomplete="new-password"
+				invalid={confirmBad}
+				describedby="register-confirm-msg"
+				disabled={submitting}
+			/>
+			<Status id="register-confirm-msg" tone={confirmTone}>
+				{confirmBad ? m.auth_register_passwords_mismatch() : matches ? m.auth_register_passwords_match() : m.auth_s_confirm_hint()}
+			</Status>
+		</div>
+		{#if !paid}
+			<label class="af-tick">
+				<Checkbox bind:checked={terms} />
+				<span><Rich text={m.auth_payment_accept_terms()} tags={{ terms: terms_, privacy }} /></span>
+			</label>
+		{/if}
+		{#if submitError}<FormError>{submitError}</FormError>{/if}
+		<AuthPrimary type="submit" disabled={!canCreate}>{paid ? m.common_continue() : m.auth_s_create_account()}</AuthPrimary>
+		<p class="af-row">
+			{#if paid}{@render freeLink()}
+			{:else}<Button variant="link" disabled={!passwordReady} onclick={choosePaid}>{m.auth_register_paid_instead()}</Button>{/if}
+		</p>
+		<p class="af-fine">
+			{paid ? m.auth_register_legal_paid() : m.auth_register_legal_free({ domains: platformDomains.display('conjunction') })}
+		</p>
+		<AccountSwitch />
+	</AuthStep>
 {:else if step === 2}
 	<PlanStep
 		bind:sel
-		{labels}
+		steps={{ total: totalSteps, current: 2 }}
 		busy={submitting}
-		onBack={() => {
-			step = 0;
-			part = 'details';
-		}}
-		onNext={() => (step = 3)}
-		footer={freeFoot}
-	/>
+		onBack={showDetails}
+		onNext={() => show(3)}
+		links={freeLink}
+	>
+		<AccountSwitch />
+	</PlanStep>
 {:else if step === 3}
 	<PaymentStep
 		{address}
 		{sel}
-		{labels}
+		steps={{ total: totalSteps, current: 3 }}
 		{submitting}
 		error={submitError}
-		onBack={() => (step = 2)}
-		onChangePlan={() => (step = 2)}
+		onBack={() => show(2)}
 		onPay={submitRegistration}
 	/>
 {:else}
-	<div class="card-surface">
-		<div class="card-head">
-			<h1>{m.auth_register_submitted_title()}</h1>
-			<p><Rich text={m.auth_s_submitted()} tags={{ address: addressTag }} /></p>
-		</div>
+	<AuthStep title={m.auth_register_submitted_title()} lede={submittedLede}>
 		{#if planLabel}
-			<p class="af-note ok">
-				<Icon icon={faCircleCheck} size={15} />
-				<span><Rich text={m.auth_register_plan_pending({ plan: planLabel })} tags={{ b: domain }} /></span>
-			</p>
+			<Note tone="ok"><Rich text={m.auth_register_plan_pending({ plan: planLabel })} tags={{ b: bold }} /></Note>
 		{/if}
-		<Button variant="primary" size="lg" block onclick={() => goto(signInHref)}>{m.auth_sign_in()}</Button>
-	</div>
+		<AuthPrimary onclick={() => goto(signInHref)}>{m.auth_sign_in()}</AuthPrimary>
+	</AuthStep>
 {/if}

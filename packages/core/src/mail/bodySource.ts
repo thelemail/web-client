@@ -68,17 +68,19 @@ async function fromMirror(
 export async function loadMessageBody(
 	accountId: string,
 	messageId: string,
-	opts: RenderDetailOptions
+	opts: RenderDetailOptions & { onFetched?: () => void }
 ): Promise<LoadedBody> {
 	const mirrored = await fromMirror(accountId, messageId);
 	if (mirrored?.mime) {
 		const detail = detailFromMirror(mirrored);
+		opts.onFetched?.();
 		const { render, signature } = await renderDetail(accountId, detail, opts, mirrored.mime);
 		return { detail, render, signature };
 	}
 
 	try {
 		const detail = await getMessage(messageId);
+		opts.onFetched?.();
 		const { render, signature } = await renderDetail(accountId, detail, opts);
 		return { detail, render, signature };
 	} catch (err) {

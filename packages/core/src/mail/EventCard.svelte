@@ -2,17 +2,6 @@
 	import { i18n } from '$core/i18n/locale.svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faCalendar,
-		faCalendarPlus,
-		faCheck,
-		faCircleCheck,
-		faCircleQuestion,
-		faClock,
-		faLocationDot,
-		faVideo,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { m } from '$paraglide/messages.js';
@@ -193,19 +182,19 @@
 			<span class="d">{monthDay.d}</span>
 		</div>
 		<div class="evt-info">
-			<div class="evt-kicker"><Icon icon={faCalendar} size={13} />{kicker}</div>
+			<div class="evt-kicker"><Icon icon="scheduled" size={13} />{kicker}</div>
 			<div class="evt-title">{ev.summary || m.cal_card_untitled()}</div>
 			<div class="evt-meta">
 				{#if dateLabel}
-					<span><Icon icon={faClock} size={14} />{dateLabel}</span>
+					<span><Icon icon="snoozed" size={14} />{dateLabel}</span>
 				{/if}
 				{#if ev.location}
 					<span>
 						{#if isVideo}
-							<Icon icon={faVideo} size={14} />
+							<Icon icon="video" size={14} />
 							<a class="evt-link mono" href={normalizeHref(ev.location)} target="_blank" rel="noreferrer">{ev.location}</a>
 						{:else}
-							<Icon icon={faLocationDot} size={14} />
+							<Icon icon="location" size={14} />
 							<span class="mono">{ev.location}</span>
 						{/if}
 					</span>
@@ -239,7 +228,7 @@
 	{#if isReply}
 		<div class="evt-cal-row">
 			<span class="evt-ack">
-				<Icon icon={faCircleCheck} size={15} />
+				<Icon icon="selected" size={15} />
 				{replyLine}
 				{#if calendarStatus?.added}
 					<a class="evt-change" href="/u/{slot}/calendar">{m.common_open()}</a>
@@ -249,7 +238,7 @@
 	{:else if isCancel}
 		<div class="evt-cal-row">
 			<span class="evt-ack">
-				<Icon icon={faXmark} size={15} />
+				<Icon icon="close" size={15} />
 				{applied === 'cancel' ? m.cal_card_cancelled_removed() : m.cal_card_cancelled()}
 			</span>
 		</div>
@@ -257,7 +246,7 @@
 		<div class="evt-cal-row">
 			{#if calendarStatus?.added}
 				<span class="evt-ack">
-					<Icon icon={faCircleCheck} size={15} />
+					<Icon icon="selected" size={15} />
 					{calendarStatus.calendarName
 						? m.cal_card_in_named_calendar({ calendar: calendarStatus.calendarName })
 						: m.cal_card_in_calendar()}
@@ -271,7 +260,7 @@
 					busyLabel={m.cal_card_adding()}
 					onclick={addToCalendar}
 				>
-					<Icon icon={faCalendarPlus} size={15} />{m.cal_card_add()}
+					<Icon icon="calendar-add" size={15} />{m.cal_card_add()}
 				</Button>
 			{/if}
 		</div>
@@ -281,21 +270,21 @@
 	<div class="evt-rsvp">
 		{#if rsvp}
 			<span class="evt-ack">
-				<Icon icon={faCircleCheck} size={15} />
+				<Icon icon="selected" size={15} />
 				{ACK[rsvp]()}
-				<button type="button" class="evt-change" onclick={change} disabled={sending}>{m.cal_card_change()}</button>
+				<Button variant="link" class="evt-change" onclick={change} disabled={sending}>{m.cal_card_change()}</Button>
 			</span>
 		{:else}
 			<span class="evt-q">{m.cal_card_going()}</span>
 			<div class="evt-seg" role="group" aria-label={m.cal_card_going()}>
 				<Button size="sm" disabled={sending} onclick={() => choose('accepted')}>
-					<Icon icon={faCheck} size={15} />{m.cal_rsvp_yes()}
+					<Icon icon="check" size={15} />{m.cal_rsvp_yes()}
 				</Button>
 				<Button size="sm" disabled={sending} onclick={() => choose('tentative')}>
-					<Icon icon={faCircleQuestion} size={15} />{m.cal_rsvp_maybe()}
+					<Icon icon="help" size={15} />{m.cal_rsvp_maybe()}
 				</Button>
 				<Button size="sm" disabled={sending} onclick={() => choose('declined')}>
-					<Icon icon={faXmark} size={15} />{m.cal_rsvp_no()}
+					<Icon icon="close" size={15} />{m.cal_rsvp_no()}
 				</Button>
 			</div>
 		{/if}
@@ -312,6 +301,7 @@
 		margin-top: 22px;
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-surface);
+		corner-shape: var(--corner-control);
 		background: var(--surface);
 		overflow: hidden;
 	}
@@ -325,7 +315,8 @@
 		width: 54px;
 		flex: 0 0 auto;
 		border: 1px solid var(--border-strong);
-		border-radius: 8px;
+		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 		overflow: hidden;
 		text-align: center;
 		background: var(--surface);
@@ -356,7 +347,6 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		font-family: var(--font-mono, ui-monospace, monospace);
 		font-size: 10.5px;
 		font-weight: 600;
 		text-transform: uppercase;
@@ -428,6 +418,7 @@
 		width: 26px;
 		height: 26px;
 		border-radius: var(--radius-avatar);
+		corner-shape: var(--corner-control);
 		background: var(--bg-raised);
 		color: var(--fg-muted);
 		font-size: 11.5px;
@@ -445,6 +436,7 @@
 		width: 26px;
 		height: 26px;
 		border-radius: var(--radius-avatar);
+		corner-shape: var(--corner-control);
 		background: var(--bg-raised);
 		color: var(--fg-muted);
 		font-size: 11px;
@@ -492,19 +484,9 @@
 		height: 15px;
 		flex: 0 0 auto;
 	}
-	.evt-change {
+	:global(.evt-change) {
 		margin-left: 4px;
-		border: none;
-		background: none;
-		color: var(--link);
 		font-size: 12.5px;
-		font-weight: 600;
-		cursor: pointer;
-		padding: 2px 4px;
-		border-radius: var(--radius-control-compact);
-	}
-	.evt-change:hover {
-		background: var(--bg-sunken);
 	}
 
 	.r-yes {

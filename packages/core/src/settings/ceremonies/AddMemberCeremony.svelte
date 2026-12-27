@@ -1,19 +1,7 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { Badge } from '$core/components/ui/badge';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRight,
-		faBuilding,
-		faCircleExclamation,
-		faCircleInfo,
-		faEnvelopeCircleCheck,
-		faLink,
-		faPaperPlane,
-		faReceipt,
-		faUserCheck,
-		faUserPlus,
-		faUsers
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { platform } from '$platform';
 	import { browser } from '$app/env';
 	import CeremonyShell from '../CeremonyShell.svelte';
@@ -146,7 +134,7 @@
 </script>
 
 <CeremonyShell
-	icon={fam ? faUserPlus : faBuilding}
+	icon={fam ? 'add-person' : 'company'}
 	eyebrow={fam ? m.settings_ceremony_member_eyebrow_family() : m.settings_ceremony_member_eyebrow_org()}
 	title={fam ? m.settings_ceremony_member_title_family() : m.settings_ceremony_member_title_org()}
 	{steps}
@@ -166,9 +154,9 @@
 			<div class="field">
 				<label for="add-mem-local">{m.settings_ceremony_member_address_label()}</label>
 				<div class="alias-compose">
-					<input
+					<Input
 						id="add-mem-local"
-						class="field-input tin mono"
+						class="tin mono"
 						bind:value={local}
 						placeholder={fam ? 'jules' : 'camille'}
 						autocomplete="off"
@@ -190,15 +178,15 @@
 				</div>
 				{#if usableDomains.length === 0}
 					<div class="field-hint bad">
-						<Icon icon={faCircleExclamation} size={13} />{m.settings_ceremony_member_no_domain()}
+						<Icon icon="error" size={13} />{m.settings_ceremony_member_no_domain()}
 					</div>
 				{:else if local.length > 0 && !localOk}
 					<div class="field-hint bad">
-						<Icon icon={faCircleExclamation} size={13} />{m.settings_local_part_invalid()}
+						<Icon icon="error" size={13} />{m.settings_local_part_invalid()}
 					</div>
 				{:else if addrConflict}
 					<div class="field-hint bad">
-						<Icon icon={faCircleExclamation} size={13} />{m.settings_ceremony_member_address_conflict()}
+						<Icon icon="error" size={13} />{m.settings_ceremony_member_address_conflict()}
 					</div>
 				{/if}
 			</div>
@@ -208,7 +196,7 @@
 					<label for="add-mem-role">{m.settings_ceremony_member_role_label()}</label>
 					<Select id="add-mem-role" value={role} options={roleOptions} onChange={(v) => (role = v)} />
 					<div class="field-hint">
-						<Icon icon={faCircleInfo} size={13} />
+						<Icon icon="info" size={13} />
 						{role === 'Admin'
 							? m.settings_ceremony_member_role_admin_hint()
 							: m.settings_ceremony_member_role_member_hint()}
@@ -221,9 +209,9 @@
 					{m.settings_ceremony_member_send_to_label()}
 					<span class="lbl-opt">{m.settings_ceremony_member_optional()}</span>
 				</label>
-				<input
+				<Input
 					id="add-mem-email"
-					class="field-input tin mono"
+					class="tin mono"
 					type="email"
 					bind:value={email}
 					placeholder={m.settings_ceremony_member_email_placeholder()}
@@ -231,24 +219,24 @@
 				/>
 				{#if email.length > 0 && !emailOk}
 					<div class="field-hint bad">
-						<Icon icon={faCircleExclamation} size={13} />{m.settings_ceremony_member_email_invalid()}
+						<Icon icon="error" size={13} />{m.settings_ceremony_member_email_invalid()}
 					</div>
 				{:else}
 					<div class="field-hint">
-						<Icon icon={faLink} size={13} />{m.settings_ceremony_member_email_hint()}
+						<Icon icon="link" size={13} />{m.settings_ceremony_member_email_hint()}
 					</div>
 				{/if}
 			</div>
 
 			{#if submitError}
-				<div class="field-hint bad" role="alert" style="margin-top:8px">
-					<Icon icon={faCircleExclamation} size={13} />{submitError}
+				<div class="field-hint bad mt-2" role="alert">
+					<Icon icon="error" size={13} />{submitError}
 				</div>
 			{/if}
 
 			{#if fam}
 				<div class="seat-callout ok">
-					<Icon icon={faUsers} size={17} />
+					<Icon icon="team" size={17} />
 					<div>
 						<b>{m.settings_ceremony_member_seat_uses_family({ total: seatsTotal ?? '' })}</b>
 						{(seatsLeft ?? 0) - 1 >= 0
@@ -258,7 +246,7 @@
 				</div>
 			{:else}
 				<div class="seat-callout">
-					<Icon icon={faReceipt} size={17} />
+					<Icon icon="receipt" size={17} />
 					<div>
 						<b>{m.settings_ceremony_member_seat_adds_org()}</b>
 						{(seatsLeft ?? 0) > 0
@@ -271,7 +259,7 @@
 		</div>
 	{:else}
 		<DoneScreen
-			icon={faUserCheck}
+			icon="confirm-person"
 			title={m.settings_ceremony_member_done_title()}
 			desc={m.settings_ceremony_member_done_desc({ address: invitedAddress })}
 		>
@@ -282,7 +270,7 @@
 
 			<div class="invite-link">
 				<div class="il-label">
-					<Icon icon={faLink} size={14} />{m.settings_ceremony_member_link_label()}
+					<Icon icon="link" size={14} />{m.settings_ceremony_member_link_label()}
 					<span class="il-note">{m.settings_ceremony_member_link_expiry()}</span>
 				</div>
 				<div class="il-row">
@@ -293,18 +281,18 @@
 
 			<div class="cer-reminder">
 				{#if sentToEmail}
-					<Icon icon={faEnvelopeCircleCheck} size={15} /><Rich
+					<Icon icon="mail-check" size={15} /><Rich
 						text={m.settings_ceremony_member_emailed_to({ email: sentToEmail })}
 						tags={{ b: mono }}
 					/>
 				{:else}
-					<Icon icon={faPaperPlane} size={15} />{m.settings_ceremony_member_share_link()}
+					<Icon icon="sent" size={15} />{m.settings_ceremony_member_share_link()}
 				{/if}
 			</div>
 
 			{#if !fam}
 				<div class="cer-reminder">
-					<Icon icon={faReceipt} size={15} />{m.settings_ceremony_member_count({ count: seatsUsed + 1 })}
+					<Icon icon="receipt" size={15} />{m.settings_ceremony_member_count({ count: seatsUsed + 1 })}
 				</div>
 			{/if}
 		</DoneScreen>
@@ -316,7 +304,7 @@
 			<Button variant="primary" disabled={!ready || submitting} onclick={submit}>
 				{submitting
 					? m.settings_ceremony_member_creating()
-					: m.settings_ceremony_member_submit()}<Icon icon={faArrowRight} size={15} />
+					: m.settings_ceremony_member_submit()}<Icon icon="right" size={15} />
 			</Button>
 		{:else}
 			<Button variant="primary" onclick={() => {

@@ -1,18 +1,12 @@
 <script lang="ts">
+	import { Button } from '$core/components/ui/button';
 	import { m } from '$paraglide/messages.js';
 	import type { Snippet } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleExclamation,
-		faLock,
-		faLockOpen,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { chipsFromInput, type Contact, type RecipientChip } from './data';
 	import { insideMailbox } from './address';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Chip } from '$core/components/ui/chip';
-	import { personAvatars } from '$core/stores/personAvatars.svelte';
 
 	export type RecipientEncStatus =
 		| 'internal'
@@ -27,6 +21,7 @@
 		chips: RecipientChip[];
 		setChips: (next: RecipientChip[]) => void;
 		contacts: Contact[];
+		avatarUrl?: (address: string) => string | null;
 		autoFocus?: boolean;
 		rightSlot?: Snippet;
 		onRemoveField?: () => void;
@@ -38,6 +33,7 @@
 		chips,
 		setChips,
 		contacts,
+		avatarUrl,
 		autoFocus = false,
 		rightSlot,
 		onRemoveField,
@@ -172,11 +168,11 @@
 							bg={c.bg}
 							fg={c.fg}
 							size={18}
-							src={personAvatars.avatarUrl(c.email)}
+							src={avatarUrl?.(c.email)}
 							fit="cover"
 						/>
 					{:else}
-						<Icon icon={faCircleExclamation} size={13} />
+						<Icon icon="error" size={13} />
 					{/if}
 				{/snippet}
 				<span class="rtx">{c.name === c.email ? c.email : c.name}</span>
@@ -184,11 +180,11 @@
 					{@const es = encStatusFor(c.email)}
 					{#if es === 'encrypted' || es === 'internal'}
 						<span class="renc ok" title={m.mail_recip_encrypted()}
-							><Icon icon={faLock} size={11} aria-hidden="true" /><span class="sr-only">{m.mail_recip_encrypted()}</span></span
+							><Icon icon="secure" size={11} aria-hidden="true" /><span class="sr-only">{m.mail_recip_encrypted()}</span></span
 						>
 					{:else if es === 'cleartext'}
 						<span class="renc warn" title={m.mail_recip_cleartext()}
-							><Icon icon={faLockOpen} size={11} aria-hidden="true" /><span class="sr-only">{m.mail_recip_cleartext()}</span></span
+							><Icon icon="unlock" size={11} aria-hidden="true" /><span class="sr-only">{m.mail_recip_cleartext()}</span></span
 						>
 					{/if}
 				{/if}
@@ -233,7 +229,7 @@
 							bg={c.bg}
 							fg={c.fg}
 							size={28}
-							src={personAvatars.avatarUrl(c.email)}
+							src={avatarUrl?.(c.email)}
 							fit="cover"
 						/>
 						<span class="ac-tx"><b>{c.name}</b><span>{c.email}</span></span>
@@ -245,9 +241,9 @@
 	<div class="recip-right">
 		{#if rightSlot}{@render rightSlot()}{/if}
 		{#if onRemoveField}
-			<button type="button" class="recip-x" title={m.mail_recip_remove_field({ field: labelText })} onclick={onRemoveField}>
-				<Icon icon={faXmark} size={15} />
-			</button>
+			<Button variant="ghost" size="icon-xs" title={m.mail_recip_remove_field({ field: labelText })} onclick={onRemoveField}>
+				<Icon icon="close" size={15} />
+			</Button>
 		{/if}
 	</div>
 </div>

@@ -1,23 +1,8 @@
 <script lang="ts">
+	import type { IconName } from '$core/icons/liaison';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faCalendarDays,
-		faCheck,
-		faCircleExclamation,
-		faClockRotateLeft,
-		faCopy,
-		faEnvelope,
-		faLocationDot,
-		faNotebook,
-		faPenLine,
-		faShieldCheck,
-		faTrashCan,
-		faUsers,
-		faVideo,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import * as Popover from '$core/components/ui/popover';
 	import { m } from '$paraglide/messages.js';
 	import DisclosureBoundary from './DisclosureBoundary.svelte';
@@ -33,10 +18,10 @@
 
 	let { selection, onClose }: Props = $props();
 
-	const RSVP = $derived<{ value: Partstat; label: string; icon: typeof faCheck }[]>([
-		{ value: 'accepted', label: m.cal_rsvp_yes(), icon: faCheck },
-		{ value: 'tentative', label: m.cal_rsvp_maybe(), icon: faCircleExclamation },
-		{ value: 'declined', label: m.cal_rsvp_no(), icon: faXmark }
+	const RSVP = $derived<{ value: Partstat; label: string; icon: IconName }[]>([
+		{ value: 'accepted', label: m.cal_rsvp_yes(), icon: 'check' },
+		{ value: 'tentative', label: m.cal_rsvp_maybe(), icon: 'error' },
+		{ value: 'declined', label: m.cal_rsvp_no(), icon: 'close' }
 	]);
 
 	function edit() {
@@ -79,17 +64,17 @@
 		<div class="grow"></div>
 		{#if selection.canEdit}
 			<Button variant="ghost" size="icon-sm" aria-label={m.common_edit()} onclick={edit}>
-				<Icon icon={faPenLine} size={17} />
+				<Icon icon="compose" size={17} />
 			</Button>
 			<Button variant="ghost" size="icon-sm" aria-label={m.cal_pop_duplicate_aria()} onclick={duplicate}>
-				<Icon icon={faCopy} size={17} />
+				<Icon icon="copy" size={17} />
 			</Button>
 			<Button variant="ghostDanger" size="icon-sm" aria-label={m.common_delete()} onclick={remove}>
-				<Icon icon={faTrashCan} size={17} />
+				<Icon icon="trash" size={17} />
 			</Button>
 		{/if}
 		<Button variant="ghost" size="icon-sm" aria-label={m.common_close()} onclick={onClose}>
-			<Icon icon={faXmark} size={17} />
+			<Icon icon="close" size={17} />
 		</Button>
 	</div>
 	<div class="evpop-body">
@@ -103,13 +88,13 @@
 		<div class="evpop-rows">
 			{#if selection.loc}
 				<div class="evpop-row">
-					<Icon icon={faLocationDot} size={17} />
+					<Icon icon="location" size={17} />
 					<div class="er-main">{selection.loc}</div>
 				</div>
 			{/if}
 			{#if selection.video}
 				<div class="evpop-row">
-					<Icon icon={faVideo} size={17} />
+					<Icon icon="video" size={17} />
 					<div class="er-main">
 						<a href={selection.video} target="_blank" rel="noreferrer">{selection.video}</a>
 					</div>
@@ -117,13 +102,13 @@
 			{/if}
 			{#if selection.notes}
 				<div class="evpop-row">
-					<Icon icon={faNotebook} size={17} />
+					<Icon icon="notebook" size={17} />
 					<div class="er-main evpop-notes">{selection.notes}</div>
 				</div>
 			{/if}
 			{#if selection.thread}
 				<div class="evpop-row">
-					<Icon icon={faEnvelope} size={17} />
+					<Icon icon="inbox" size={17} />
 					<div class="er-main">
 						{selection.thread}
 						<div class="er-sub">{m.cal_pop_thread_note()}</div>
@@ -131,7 +116,7 @@
 				</div>
 			{/if}
 			<div class="evpop-row">
-				<Icon icon={faCalendarDays} size={17} />
+				<Icon icon="calendar-days" size={17} />
 				<div class="er-main">
 					{selection.calName}
 					<div class="er-sub">{selection.organizer}</div>
@@ -139,7 +124,7 @@
 			</div>
 			{#if selection.guests}
 				<div class="evpop-row">
-					<Icon icon={faUsers} size={17} />
+					<Icon icon="team" size={17} />
 					<div class="er-main">
 						<div class="evpop-guests">
 							{#each selection.guests as guest (guest.name + guest.sub)}
@@ -157,11 +142,11 @@
 			{/if}
 			<DisclosureBoundary
 				heading={m.cal_boundary_heading_device()}
-				headingIcon={faShieldCheck}
+				headingIcon="privacy"
 				lines={selection.boundary}
 			/>
 			<div class="evpop-row">
-				<Icon icon={faClockRotateLeft} size={17} />
+				<Icon icon="history" size={17} />
 				<div class="er-main">
 					{selection.prov}
 					<div class="er-sub">

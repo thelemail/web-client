@@ -2,7 +2,7 @@
 	import '$core/calendar/calendar.css';
 	import { onMount } from 'svelte';
 	import * as Dialog from '$core/components/ui/dialog';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 	import ReadOnlyGuard from '$core/lifecycle/ReadOnlyGuard.svelte';
 	import SyncQueueDialog from '$core/calendar/dialogs/SyncQueueDialog.svelte';
 	import CalRail from '$core/calendar/rail/CalRail.svelte';

@@ -5,15 +5,9 @@
 	import { replyToSummary } from './replyRecipients';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faArrowTurnDownLeft,
-		faEllipsis,
-		faFolderArrowDown,
-		faPaperclip,
-		faTag
-	} from '@fortawesome/pro-regular-svg-icons';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import EmailBody from './EmailBody.svelte';
+	import LetterBody from './LetterBody.svelte';
 	import TrustMark from './TrustMark.svelte';
 	import { formatWhenLong, formatWhenShort, type ThreadEntry } from './data';
 	import AttachmentList from './AttachmentList.svelte';
@@ -140,7 +134,7 @@
 			</span>
 			<span class="tc-meta">
 				{#if chips.length > 0}
-					<Icon icon={faPaperclip} size={13} />
+					<Icon icon="attach" size={13} />
 				{/if}
 				<span class="tc-time">{shortWhen}</span>
 			</span>
@@ -169,8 +163,8 @@
 				<div class="det">
 					<span class="em">{e.fromAddr}</span>
 					{#if canUnsubscribe}
-						<button
-							type="button"
+						<Button
+							variant="linkMuted"
 							class="unsub"
 							onclick={(ev) => {
 								ev.stopPropagation();
@@ -179,7 +173,7 @@
 							onkeydown={(ev) => ev.stopPropagation()}
 						>
 							{m.mail_unsub_action()}
-						</button>
+						</Button>
 					{/if}
 					{#if sentByText}
 						<span class="by">{sentByText}</span>
@@ -220,7 +214,7 @@
 									}}
 									onkeydown={(ev) => ev.stopPropagation()}
 								>
-									<Icon icon={faFolderArrowDown} size={14} />
+									<Icon icon="folder-move" size={14} />
 								</Button>
 							{/if}
 							{#if canLabel}
@@ -237,7 +231,7 @@
 									}}
 									onkeydown={(ev) => ev.stopPropagation()}
 								>
-									<Icon icon={faTag} size={14} />
+									<Icon icon="label" size={14} />
 								</Button>
 							{/if}
 						</span>
@@ -267,33 +261,29 @@
 				</div>
 			{/if}
 			<div class="email-sheet flush">
-				{#if e.srcDoc}
-					<EmailBody srcDoc={e.srcDoc} />
-				{:else if failed}
+				{#if failed && !e.srcDoc}
 					<LoadState kind="error" label={m.mail_reader_entry_failed()} {onRetry} />
 				{:else}
-					<div class="tmsg-pending">
-						{#if pending.visible}{m.mail_reader_decrypting()}{/if}
-					</div>
+					<LetterBody srcDoc={e.srcDoc} waiting={pending.visible} label={m.mail_reader_decrypting()} />
 				{/if}
 			</div>
 
 			{#if e.forwarded}
-				<div class="fwd-chip"><Icon icon={faArrowTurnDownLeft} size={13} />{m.mail_forwarded_chip()}</div>
+				<div class="fwd-chip"><Icon icon="enter" size={13} />{m.mail_forwarded_chip()}</div>
 			{/if}
 
 			{#if e.quotedSrcDoc}
 				<div class="quoted-wrap">
-					<button
-						type="button"
+					<Button
+						variant="neutral"
+						size="xs"
 						class="quoted-toggle"
-						class:on={showQuoted}
 						title={showQuoted ? m.mail_quoted_hide() : m.mail_quoted_show()}
 						aria-expanded={showQuoted}
 						onclick={() => (showQuoted = !showQuoted)}
 					>
-						<Icon icon={faEllipsis} size={16} />
-					</button>
+						<Icon icon="more" size={16} />
+					</Button>
 					{#if showQuoted}
 						<div class="quoted-email">
 							<EmailBody srcDoc={e.quotedSrcDoc} />

@@ -13,6 +13,6 @@
 	<title>{m.lc_page_title_export()}</title>
 </svelte:head>
 
-<LcShell badge={{ label: m.lc_badge_export() }} backHref={`/u/${slot}/mail/inbox`}>
+<LcShell backHref={`/u/${slot}/mail/inbox`}>
 	<ExportCenter {ctx} />
 </LcShell>

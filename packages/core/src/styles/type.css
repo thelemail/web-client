@@ -1,0 +1,94 @@
+:root {
+	--font-sans:  "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--font-display: "Ysabeau", "Hanken Grotesk", ui-serif, Georgia, serif;
+	--font-mono:  "Red Hat Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+	--w-regular: 400;
+	--w-medium:  500;
+	--w-semibold:600;
+	--w-bold:    700;
+
+	--text-xs:    12px;  --lh-xs:         16px;
+	--text-sm:    13px;  --lh-sm:         18px;
+	--text-base:  15px;  --lh-base:       24px;
+	--text-md:    17px;  --lh-md:         28px;
+	--text-lg:    20px;  --lh-lg:         30px;
+	--text-xl:    24px;  --lh-xl:         32px;
+	--display-sm: 32px;  --lh-display-sm: 40px;
+	--display-md: 44px;  --lh-display-md: 50px;
+	--display-lg: 60px;  --lh-display-lg: 64px;
+	--display-xl: 80px;  --lh-display-xl: 82px;
+
+	--track-tight:  -0.022em;
+	--track-snug:   -0.012em;
+	--track-normal: 0;
+	--track-wide:   0.02em;
+	--track-caps:   0.1em;
+
+	--space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+	--space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+	--space-12: 48px; --space-16: 64px; --space-20: 80px; --space-24: 96px;
+	--space-32: 128px;
+
+	--hairline: 1px solid var(--border-soft);
+	--rule:     1px solid var(--border-strong);
+
+	--ease:      cubic-bezier(0.34, 0, 0.24, 1);
+	--ease-out:  cubic-bezier(0.22, 0.74, 0.18, 1);
+	--dur-press: 85ms;
+	--dur-fast:  120ms;
+	--dur:       160ms;
+	--dur-slow:  320ms;
+	--wait:      300ms;
+
+	--track-display:  -0.035em;
+}
+
+@layer components {
+	.t-display-xl { font-family: var(--font-display); font-feature-settings: normal; font-weight: 620;
+		font-size: var(--display-xl); line-height: var(--lh-display-xl);
+		letter-spacing: var(--track-tight); color: var(--fg-strong); }
+	.t-display-lg { font-family: var(--font-display); font-feature-settings: normal; font-weight: 620;
+		font-size: var(--display-lg); line-height: var(--lh-display-lg);
+		letter-spacing: var(--track-tight); color: var(--fg-strong); }
+	.t-display-md { font-family: var(--font-display); font-feature-settings: normal; font-weight: 620;
+		font-size: var(--display-md); line-height: var(--lh-display-md);
+		letter-spacing: var(--track-snug); color: var(--fg-strong); }
+	.t-display-sm { font-family: var(--font-display); font-feature-settings: normal; font-weight: 650;
+		font-size: var(--display-sm); line-height: var(--lh-display-sm);
+		letter-spacing: var(--track-snug); color: var(--fg-strong); }
+
+	.t-h1 { font-family: var(--font-sans); font-weight: var(--w-semibold);
+		font-size: var(--text-xl); line-height: var(--lh-xl);
+		letter-spacing: var(--track-snug); color: var(--fg-strong); }
+	.t-h2 { font-family: var(--font-sans); font-weight: var(--w-semibold);
+		font-size: var(--text-lg); line-height: var(--lh-lg);
+		letter-spacing: var(--track-snug); color: var(--fg-strong); }
+	.t-h3 { font-family: var(--font-sans); font-weight: var(--w-semibold);
+		font-size: var(--text-md); line-height: var(--lh-md); color: var(--fg-strong); }
+
+	.t-body    { font-family: var(--font-sans); font-weight: var(--w-regular);
+		font-size: var(--text-base); line-height: var(--lh-base); color: var(--fg); }
+	.t-body-md { font-family: var(--font-sans); font-weight: var(--w-regular);
+		font-size: var(--text-md); line-height: var(--lh-md); color: var(--fg); }
+	.t-lead    { font-family: var(--font-sans); font-feature-settings: normal; font-weight: var(--w-regular);
+		font-size: var(--text-lg); line-height: var(--lh-lg); color: var(--fg); }
+	.t-small   { font-family: var(--font-sans); font-weight: var(--w-regular);
+		font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--fg-muted); }
+
+	.t-eyebrow { font-family: var(--font-sans); font-weight: var(--w-semibold);
+		font-size: var(--text-xs); line-height: var(--lh-xs);
+		letter-spacing: var(--track-caps); text-transform: uppercase;
+		color: var(--brass-600); }
+	.t-label   { font-family: var(--font-sans); font-weight: var(--w-medium);
+		font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--fg); }
+	.t-mono    { font-family: var(--font-mono); font-weight: var(--w-regular);
+		font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--fg); }
+	.t-mono-xs { font-family: var(--font-mono); font-weight: var(--w-regular);
+		font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--fg-muted); }
+
+	.t-quote { font-family: var(--font-display); font-style: italic; font-weight: 500;
+		font-size: var(--text-lg); line-height: var(--lh-lg); color: var(--fg-strong); }
+	.t-reading { font-family: var(--font-sans); font-weight: var(--w-regular);
+		font-size: 17px; line-height: 26px; color: var(--fg); }
+}

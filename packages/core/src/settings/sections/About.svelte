@@ -2,11 +2,6 @@
 	import { i18n } from '$core/i18n/locale.svelte';
 	import { onMount } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowUpRightFromSquare,
-		faArrowsRotate,
-		faDownload
-	} from '@fortawesome/pro-regular-svg-icons';
 	import SecHead from '../SecHead.svelte';
 	import Card from '../Card.svelte';
 	import Row from '../Row.svelte';
@@ -56,7 +51,7 @@
 {#if platform.updates}
 	<Card title={m.settings_about_mac_title()}>
 		<Row t={m.settings_about_version()} d={status ? status.currentVersion : ''} />
-		<Row t={m.settings_about_updates()} descSnippet={desc}>
+		<Row id="updates" t={m.settings_about_updates()} descSnippet={desc}>
 			<div class="abt-actions">
 				<Button
 					variant="ghost"
@@ -64,11 +59,11 @@
 					onclick={() => appUpdate.check()}
 					disabled={appUpdate.checking || appUpdate.installing}
 				>
-					<Icon icon={faArrowsRotate} />{m.settings_about_check()}
+					<Icon icon="sync" />{m.settings_about_check()}
 				</Button>
 				{#if available}
 					<Button variant="neutral" size="sm" onclick={() => appUpdate.openRelease()}>
-						<Icon icon={faArrowUpRightFromSquare} />{m.settings_about_release_notes()}
+						<Icon icon="external" />{m.settings_about_release_notes()}
 					</Button>
 					{#if !status?.blocked}
 						<Button
@@ -77,7 +72,7 @@
 							onclick={() => appUpdate.install()}
 							disabled={appUpdate.installing}
 						>
-							<Icon icon={faDownload} />{m.settings_about_install()}
+							<Icon icon="download" />{m.settings_about_install()}
 						</Button>
 					{/if}
 				{/if}
@@ -89,7 +84,7 @@
 		/>
 	</Card>
 {:else}
-	<Card title={m.settings_about_updates()}>
+	<Card id="updates" title={m.settings_about_updates()}>
 		<Row
 			t={m.settings_about_web_title()}
 			d={m.settings_about_web_desc()}

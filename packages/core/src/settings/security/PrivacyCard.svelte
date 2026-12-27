@@ -15,11 +15,11 @@
 </script>
 
 <Card title={m.settings_security_privacy()}>
-	<Row t={m.settings_security_remote_images()} d={m.settings_security_remote_images_desc()}>
-		<span class="t-mono-xs" style="color: var(--success-700)">{m.settings_security_always_proxied()}</span>
+	<Row id="remote-images" t={m.settings_security_remote_images()} d={m.settings_security_remote_images_desc()}>
+		<span class="text-xs text-success-700">{m.settings_security_always_proxied()}</span>
 	</Row>
 	<SettingsGate controls={['toggle', 'toggle']}>
-		<Row t={m.settings_security_strip_tracking()} d={m.settings_security_strip_tracking_desc()}>
+		<Row id="strip-tracking" t={m.settings_security_strip_tracking()} d={m.settings_security_strip_tracking_desc()}>
 			{#snippet children(row)}
 				<Switch
 					bind:checked={() => s.stripTrack, (v) => set('stripTrack', v)}
@@ -28,7 +28,7 @@
 				/>
 			{/snippet}
 		</Row>
-		<Row t={m.settings_security_spam_headers()} d={m.settings_security_spam_headers_desc()}>
+		<Row id="spam-headers" t={m.settings_security_spam_headers()} d={m.settings_security_spam_headers_desc()}>
 			{#snippet children(row)}
 				<Switch
 					bind:checked={() => s.shareSpamHeaders, (v) => set('shareSpamHeaders', v)}

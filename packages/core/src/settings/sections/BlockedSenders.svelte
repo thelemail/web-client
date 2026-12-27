@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import { i18n } from '$core/i18n/locale.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import { faLock, faTrashCan, faUserXmark } from '@fortawesome/pro-regular-svg-icons';
 	import SecHead from '../SecHead.svelte';
 	import Card from '../Card.svelte';
+	import Row from '../Row.svelte';
 	import AddRow from '../AddRow.svelte';
 	import { auth } from '$core/stores/auth.svelte';
 	import { deleteBlockedSender, listBlockedSenders } from '$core/api/blockedSenders';
@@ -120,7 +121,7 @@
 
 	{#if sealedHidden}
 		<div class="card-note">
-			<Icon icon={faLock} size={13} />
+			<Icon icon="secure" size={13} />
 			<span>
 				{m.settings_blocked_sealed_note()}
 			</span>
@@ -129,19 +130,14 @@
 
 	{#if error}
 		<div class="card-note bs-err" role="alert">
-			<Icon icon={faLock} size={13} /><span>{error}</span>
+			<Icon icon="secure" size={13} /><span>{error}</span>
 		</div>
 	{/if}
 
 	{#if loading}
 		<div class="alias-row"><div class="alias-info"><div class="alias-addr">{m.common_loading()}</div></div></div>
 	{:else if entries.length === 0}
-		<div class="alias-row">
-			<div class="alias-info">
-				<div class="alias-addr">{m.settings_blocked_empty()}</div>
-				<div class="alias-target">{m.settings_blocked_empty_desc()}</div>
-			</div>
-		</div>
+		<Row t={m.settings_blocked_empty()} d={m.settings_blocked_empty_desc()} />
 	{/if}
 
 	{#each entries as e (e.id)}
@@ -157,7 +153,7 @@
 				disabled={removing === e.id}
 				onclick={() => remove(e)}
 			>
-				<Icon icon={faTrashCan} size={15} />
+				<Icon icon="trash" size={15} />
 			</Button>
 		</div>
 	{/each}
@@ -165,8 +161,8 @@
 	{#if adding}
 		<div class="alias-row bs-add">
 			<div class="alias-info">
-				<input
-					class="field-input field-sm tin mono"
+				<Input
+					density="sm" class="tin mono"
 					type="email"
 					aria-label={m.settings_blocked_add_aria()}
 					placeholder="name@example.com"
@@ -204,7 +200,7 @@
 
 {#if pendingUnblock}
 	<ConfirmDialog
-		icon={faUserXmark}
+		icon="block-person"
 		title={m.settings_blocked_unblock_title()}
 		sub={pendingUnblock.address ?? m.settings_blocked_sealed_address()}
 		confirmLabel={m.settings_blocked_unblock()}

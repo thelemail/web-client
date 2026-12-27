@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
-	import { cn } from "$core/utils.js";
 
 	let {
 		ref = $bindable(null),
@@ -12,6 +11,6 @@
 <PopoverPrimitive.Trigger
 	bind:ref
 	data-slot="popover-trigger"
-	class={cn("", className)}
+	class={className}
 	{...restProps}
 />

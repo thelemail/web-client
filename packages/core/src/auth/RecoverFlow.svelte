@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$core/recovery/phrase.css';
 	import { platform } from '$platform';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -22,14 +23,14 @@
 	} from '$core/auth/perform-recovery';
 	import { TwoFactorExpiredError, TwoFactorRejectedError } from '$core/auth/perform-login';
 	import TwoFactorChallenge from '$core/auth/TwoFactorChallenge.svelte';
-	import { unfold } from '$core/auth/form/unfold';
-	import DoneMark from '$core/auth/form/DoneMark.svelte';
-	import StepPills from '$core/auth/form/StepPills.svelte';
 	import { webauthnFailure, webauthnFailureMessage } from '$core/auth/webauthn';
 	import { validateMnemonic } from '@scure/bip39';
 	import { wordlist } from '@scure/bip39/wordlists/english.js';
-	import Icon from '$core/components/Icon.svelte';
-	import { faCircleCheck, faCircleExclamation } from '@fortawesome/pro-regular-svg-icons';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import FormError from '$core/auth/form/FormError.svelte';
+	import Note from '$core/auth/form/Note.svelte';
+	import { advance } from '$core/auth/advance';
 	import Status from '$core/auth/form/Status.svelte';
 	import { Button } from '$core/components/ui/button';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -45,13 +46,17 @@
 	type Step = 'phrase' | 'nophrase' | 'twofa' | 'password' | 'working' | 'done';
 	let step = $state<Step>('phrase');
 
+	function show(next: Step) {
+		advance(() => (step = next));
+	}
+
 	let pendingTwoFactor = $state.raw<PendingTwoFactorRecovery | null>(null);
 	let twoFaBusy = $state(false);
 	let twoFaError = $state<string | null>(null);
 	let twoFaKeyNotice = $state<string | null>(null);
 	let twoFaFailures = $state(0);
 	let withTwoFactor = $state(false);
-	const pillTotal = $derived(withTwoFactor ? 4 : 3);
+	const totalSteps = $derived(withTwoFactor ? 4 : 3);
 
 	let email = $state(page.url.searchParams.get('email') ?? '');
 	const emailValid = $derived(/\S+@\S+\.\S+/.test(email));
@@ -142,12 +147,14 @@
 			phraseStatus = 'idle';
 			if (outcome.status === 'twoFactorRequired') {
 				heldOperation = outcome.pending.opaqueOperationId;
-				pendingTwoFactor = outcome.pending;
 				twoFaError = null;
 				twoFaKeyNotice = null;
 				twoFaFailures = 0;
-				withTwoFactor = true;
-				step = 'twofa';
+				advance(() => {
+					pendingTwoFactor = outcome.pending;
+					withTwoFactor = true;
+					step = 'twofa';
+				});
 				return;
 			}
 			applyRecoveryResult(outcome.result);
@@ -170,20 +177,24 @@
 		opaqueOperationId = res.opaqueOperationId;
 		heldOperation = res.opaqueOperationId;
 		recoveredAccountId = res.accountId;
-		pendingTwoFactor = null;
-		step = 'password';
+		advance(() => {
+			pendingTwoFactor = null;
+			step = 'password';
+		});
 	}
 
 	function resetToPhraseStep(message: string) {
 		releaseRecovery();
-		pendingTwoFactor = null;
-		twoFaBusy = false;
-		twoFaError = null;
-		twoFaKeyNotice = null;
-		twoFaFailures = 0;
-		phraseStatus = message ? 'bad' : 'idle';
-		phraseError = message;
-		step = 'phrase';
+		advance(() => {
+			pendingTwoFactor = null;
+			twoFaBusy = false;
+			twoFaError = null;
+			twoFaKeyNotice = null;
+			twoFaFailures = 0;
+			phraseStatus = message ? 'bad' : 'idle';
+			phraseError = message;
+			step = 'phrase';
+		});
 	}
 
 	async function runRecoveryTwoFactor(
@@ -266,35 +277,27 @@
 
 	function startOver() {
 		releaseRecovery();
-		words = Array(12).fill('');
 		resetToken = '';
 		resetTokenExpiresAt = 0;
 		opaqueOperationId = undefined;
 		recoveredAccountId = undefined;
-		pw = '';
-		confirm = '';
-		workError = '';
-		workIdx = 0;
-		phraseStatus = 'idle';
-		phraseError = '';
-		step = 'phrase';
-	}
-
-	function submitPhrase(e: SubmitEvent) {
-		e.preventDefault();
-		void verifyPhrase();
-	}
-
-	function submitPassword(e: SubmitEvent) {
-		e.preventDefault();
-		startRekey();
+		advance(() => {
+			words = Array(12).fill('');
+			pw = '';
+			confirm = '';
+			workError = '';
+			workIdx = 0;
+			phraseStatus = 'idle';
+			phraseError = '';
+			step = 'phrase';
+		});
 	}
 
 	function startRekey() {
 		if (!passwordReady || step === 'working') return;
 		workIdx = 1;
 		workError = '';
-		step = 'working';
+		show('working');
 		void runReset();
 	}
 
@@ -316,7 +319,7 @@
 			pw = '';
 			confirm = '';
 			resetToken = '';
-			setTimeout(() => (step = 'done'), 500);
+			setTimeout(() => show('done'), 500);
 		} catch (err) {
 			platform.reportError?.('recover', err);
 			workError =
@@ -325,11 +328,10 @@
 					: m.auth_recover_reset_failed();
 		}
 	}
-
 </script>
 
-{#snippet signInLink(t: string)}<a href="/login">{t}</a>{/snippet}
 {#snippet addr(t: string)}<span class="mono">{t}</span>{/snippet}
+{#snippet passwordLede()}<Rich text={m.auth_recover_password_sub({ email })} tags={{ addr }} />{/snippet}
 
 <svelte:head>
 	<title>{m.auth_recover_page_title()}</title>
@@ -343,6 +345,7 @@
 			busy={twoFaBusy}
 			error={twoFaError}
 			keyNotice={twoFaKeyNotice}
+			steps={{ total: totalSteps, current: 1 }}
 			backLabel={m.common_back()}
 			onTotp={(code) => runRecoveryTwoFactor((p) => submitRecoveryTwoFactorTotp(p, code))}
 			onBackupCode={(code) => runRecoveryTwoFactor((p) => submitRecoveryTwoFactorBackupCode(p, code))}
@@ -350,146 +353,126 @@
 			onBack={() => resetToPhraseStep('')}
 		>
 			{#snippet lede()}{m.auth_recover_2fa_lede()}{/snippet}
-			{#snippet top()}<StepPills total={pillTotal} current={1} />{/snippet}
 		</TwoFactorChallenge>
 	{/if}
 {:else if step === 'phrase'}
-	<form class="card-surface" novalidate onsubmit={submitPhrase}>
-		<StepPills total={pillTotal} current={0} />
-		<div class="card-head">
-			<h1>{m.auth_recover_title()}</h1>
-			<p>{m.auth_recover_sub()}</p>
-		</div>
-		<div class="form">
-			<TextField
-				id="rec-email"
-				bind:value={email}
-				type="email"
-				label={m.common_email_address()}
-				placeholder="you@yourdomain.com"
-				mono
-				autocomplete="username"
-				disabled={phraseStatus === 'checking'}
-				focus={emailFirst}
-				normalize={(raw) => raw.trim()}
-			/>
-			<div class="field">
-				<div class="lab"><span class="lbl" id="rec-phrase-label">{m.auth_recover_phrase_label()}</span></div>
-				<div class="af-words" role="group" aria-labelledby="rec-phrase-label">
-					{#each words as w, i (i)}
-						{@const wrong = phraseStatus === 'bad' && badWord(w)}
-						<label class="af-word" class:bad={wrong}>
-							<span class="n">{i + 1}</span>
-							<input
-								value={w}
-								bind:this={inputs[i]}
-								spellcheck="false"
-								autocomplete="off"
-								autocapitalize="none"
-								disabled={phraseStatus === 'checking'}
-								aria-label={m.auth_s_word_label({ n: i + 1, total: 12 })}
-								oninput={(e) => setWord(i, e.currentTarget.value)}
-								onpaste={(e) => onPhrasePaste(i, e)}
-								onkeydown={(e) => onPhraseKey(i, e)}
-								aria-invalid={wrong || undefined}
-								aria-describedby="recover-phrase-err"
-							/>
-						</label>
-					{/each}
-				</div>
-				<Status id="recover-phrase-err" tone={phraseStatus === 'bad' ? 'bad' : 'hint'} reserve>
-					{phraseStatus === 'bad' ? phraseError : m.auth_recover_phrase_tip()}
-				</Status>
+	<AuthStep
+		title={m.auth_recover_title()}
+		lede={m.auth_recover_sub()}
+		width="wide"
+		compact
+		steps={{ total: totalSteps, current: 0 }}
+		gate="closed"
+		headerSwitch
+		onsubmit={verifyPhrase}
+	>
+		<TextField
+			id="rec-email"
+			bind:value={email}
+			type="email"
+			label={m.common_email_address()}
+			placeholder="you@yourdomain.com"
+			mono
+			autocomplete="username"
+			disabled={phraseStatus === 'checking'}
+			focus={emailFirst}
+			normalize={(raw) => raw.trim()}
+		/>
+		<div class="field">
+			<div class="lab"><span class="lbl" id="rec-phrase-label">{m.auth_recover_phrase_label()}</span></div>
+			<div class="phrase-words" role="group" aria-labelledby="rec-phrase-label">
+				{#each words as w, i (i)}
+					{@const wrong = phraseStatus === 'bad' && badWord(w)}
+					<label class="phrase-word" class:bad={wrong}>
+						<span class="n">{i + 1}</span>
+						<input
+							value={w}
+							bind:this={inputs[i]}
+							spellcheck="false"
+							autocomplete="off"
+							autocapitalize="none"
+							disabled={phraseStatus === 'checking'}
+							aria-label={m.auth_s_word_label({ n: i + 1, total: 12 })}
+							oninput={(e) => setWord(i, e.currentTarget.value)}
+							onpaste={(e) => onPhrasePaste(i, e)}
+							onkeydown={(e) => onPhraseKey(i, e)}
+							aria-invalid={wrong || undefined}
+							aria-describedby="recover-phrase-err"
+						/>
+					</label>
+				{/each}
 			</div>
+			<Status id="recover-phrase-err" tone={phraseStatus === 'bad' ? 'bad' : 'hint'} reserve="tall">
+				{phraseStatus === 'bad' ? phraseError : m.auth_recover_phrase_tip()}
+			</Status>
 		</div>
-		<Button
-			type="submit"
-			variant="primary"
-			size="lg"
-			block
-			disabled={!emailValid || !allFilled}
-			busy={phraseStatus === 'checking'}
-			busyLabel={m.auth_recover_phrase_checking()}
-		>
+		<AuthPrimary type="submit" disabled={!emailValid || !allFilled} busy={phraseStatus === 'checking'} busyLabel={m.auth_recover_phrase_checking()}>
 			{m.auth_recover_phrase_unlock()}
-		</Button>
-		<p class="af-row split">
-			<button type="button" class="af-link muted" disabled={phraseStatus === 'checking'} onclick={() => (step = 'nophrase')}>
-				{m.auth_recover_no_phrase()}
-			</button>
-			<span><Rich text={m.auth_recover_remembered()} tags={{ link: signInLink }} /></span>
+		</AuthPrimary>
+		<p class="af-row">
+			<Button variant="linkMuted" disabled={phraseStatus === 'checking'} onclick={() => show('nophrase')}>{m.auth_recover_no_phrase()}</Button>
 		</p>
-	</form>
+	</AuthStep>
 {:else if step === 'nophrase'}
-	<div class="card-surface">
-		<div class="card-head">
-			<h1>{m.auth_recover_nophrase_title()}</h1>
-			<p>{m.auth_s_recover_nophrase()}</p>
-		</div>
-		<div class="af-options">
-			<div class="af-option" role="presentation"><span class="tx"><b>{m.auth_recover_way_device_title()}</b><span>{m.auth_recover_way_device_body()}</span></span></div>
-			<div class="af-option" role="presentation"><span class="tx"><b>{m.auth_recover_way_retry_title()}</b><span>{m.auth_recover_way_retry_body()}</span></span></div>
-			<div class="af-option" role="presentation"><span class="tx"><b>{m.auth_recover_way_reset_title()}</b><span>{m.auth_recover_way_reset_body()}</span></span></div>
-		</div>
-		<Button variant="primary" size="lg" block onclick={() => (step = 'phrase')}>{m.auth_recover_look_for_phrase()}</Button>
-		<p class="af-row"><button type="button" class="af-link muted" onclick={exitToLogin}>{m.auth_2fa_back_to_sign_in()}</button></p>
-	</div>
+	<AuthStep title={m.auth_recover_nophrase_title()} lede={m.auth_s_recover_nophrase()} width="wide" gate="closed" headerSwitch>
+		<dl class="af-tips">
+			<div><dt>{m.auth_recover_way_device_title()}</dt><dd>{m.auth_recover_way_device_body()}</dd></div>
+			<div><dt>{m.auth_recover_way_retry_title()}</dt><dd>{m.auth_recover_way_retry_body()}</dd></div>
+			<div><dt>{m.auth_recover_way_reset_title()}</dt><dd>{m.auth_recover_way_reset_body()}</dd></div>
+		</dl>
+		<AuthPrimary onclick={() => show('phrase')}>{m.auth_recover_look_for_phrase()}</AuthPrimary>
+	</AuthStep>
 {:else if step === 'password'}
-	<form class="card-surface" novalidate onsubmit={submitPassword}>
-		<StepPills total={pillTotal} current={pillTotal - 2} />
+	<AuthStep
+		title={m.auth_recover_password_title()}
+		lede={passwordLede}
+		width="wide"
+		steps={{ total: totalSteps, current: totalSteps - 2 }}
+		gate="half"
+		headerSwitch
+		onsubmit={startRekey}
+	>
 		<input class="af-hidden-user" type="email" value={email} autocomplete="username" readonly tabindex="-1" aria-hidden="true" />
-		<div class="card-head">
-			<h1>{m.auth_recover_password_title()}</h1>
-			<p><Rich text={m.auth_recover_password_sub({ email })} tags={{ addr }} /></p>
+		<div class="field">
+			<PasswordField id="rec-password" label={m.auth_recover_new_password_label()} bind:value={pw} autocomplete="new-password" focus />
+			<PasswordChecks {pw} />
 		</div>
-		<div class="form">
-			<div class="field">
-				<PasswordField id="rec-password" label={m.auth_recover_new_password_label()} bind:value={pw} autocomplete="new-password" focus />
-				<PasswordChecks {pw} />
-			</div>
-			<div class="field">
-				<PasswordField
-					id="rec-confirm"
-					label={m.auth_recover_confirm_label()}
-					bind:value={confirm}
-					autocomplete="new-password"
-					invalid={confirmBad}
-					describedby="recover-confirm-msg"
-				/>
-				<Status id="recover-confirm-msg" tone={confirmBad ? 'bad' : matches ? 'ok' : 'hint'} reserve>
-					{confirmBad ? m.auth_register_passwords_mismatch() : matches ? m.auth_register_passwords_match() : m.auth_s_confirm_hint()}
-				</Status>
-			</div>
+		<div class="field">
+			<PasswordField
+				id="rec-confirm"
+				label={m.auth_recover_confirm_label()}
+				bind:value={confirm}
+				autocomplete="new-password"
+				invalid={confirmBad}
+				describedby="recover-confirm-msg"
+			/>
+			<Status id="recover-confirm-msg" tone={confirmBad ? 'bad' : matches ? 'ok' : 'hint'}>
+				{confirmBad ? m.auth_register_passwords_mismatch() : matches ? m.auth_register_passwords_match() : m.auth_s_confirm_hint()}
+			</Status>
 		</div>
-		<p class="af-note">{m.auth_s_recover_rewrap_note()}</p>
-		<Button type="submit" variant="primary" size="lg" block disabled={!passwordReady}>{m.auth_recover_reset_password()}</Button>
-		<p class="af-row"><button type="button" class="af-link muted" onclick={() => (step = 'phrase')}>{m.common_back()}</button></p>
-	</form>
+		<Note>{m.auth_s_recover_rewrap_note()}</Note>
+		<AuthPrimary type="submit" disabled={!passwordReady}>{m.auth_recover_reset_password()}</AuthPrimary>
+		<p class="af-row"><Button variant="linkMuted" onclick={() => show('phrase')}>{m.common_back()}</Button></p>
+	</AuthStep>
 {:else if step === 'working'}
-	<div class="card-surface" aria-live="polite">
-		<StepPills total={pillTotal} current={pillTotal - 1} fraction={Math.min(workIdx, workLines.length) / workLines.length} />
-		<div class="card-head">
-			<h1>{m.auth_recover_working_title()}</h1>
-			<p>{m.auth_s_recover_working_note()}</p>
-		</div>
+	<AuthStep
+		title={m.auth_recover_working_title()}
+		lede={m.auth_s_recover_working_note()}
+		width="wide"
+		steps={{ total: totalSteps, current: totalSteps - 1 }}
+		gate="half"
+	>
 		<WorkSteps lines={workLines} at={workIdx} failed={!!workError} />
 		{#if workError}
-			<p class="af-error" role="alert" transition:unfold><Icon icon={faCircleExclamation} size={16} /><span>{workError}</span></p>
-			<Button variant="primary" size="lg" block onclick={startOver}>{m.auth_recover_start_over()}</Button>
-			<p class="af-row"><button type="button" class="af-link muted" onclick={exitToLogin}>{m.auth_2fa_back_to_sign_in()}</button></p>
+			<FormError>{workError}</FormError>
+			<AuthPrimary onclick={startOver}>{m.auth_recover_start_over()}</AuthPrimary>
+			<p class="af-row"><Button variant="linkMuted" onclick={exitToLogin}>{m.auth_2fa_back_to_sign_in()}</Button></p>
 		{/if}
-	</div>
+	</AuthStep>
 {:else}
-	<div class="card-surface">
-		<div class="af-done">
-			<DoneMark />
-			<div class="card-head">
-				<h1>{m.auth_recover_done_title()}</h1>
-				<p>{m.auth_s_recover_done()}</p>
-			</div>
-		</div>
-		<p class="af-note ok"><Icon icon={faCircleCheck} size={15} /><span>{m.auth_recover_done_signed_out()}</span></p>
-		<p class="af-note ok"><Icon icon={faCircleCheck} size={15} /><span>{m.auth_recover_done_phrase_retired()}</span></p>
-		<Button variant="primary" size="lg" block onclick={exitToLogin}>{m.auth_recover_done_sign_in()}</Button>
-	</div>
+	<AuthStep title={m.auth_recover_done_title()} lede={m.auth_s_recover_done()} width="wide" gate="ajar">
+		<Note tone="ok">{m.auth_recover_done_signed_out()}</Note>
+		<Note tone="ok">{m.auth_recover_done_phrase_retired()}</Note>
+		<AuthPrimary onclick={exitToLogin}>{m.auth_recover_done_sign_in()}</AuthPrimary>
+	</AuthStep>
 {/if}

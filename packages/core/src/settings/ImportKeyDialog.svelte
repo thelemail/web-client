@@ -1,12 +1,6 @@
 <script lang="ts">
+	import { Textarea } from '$core/components/ui/textarea';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleCheck,
-		faCircleExclamation,
-		faFileArrowUp,
-		faTriangleExclamation,
-		faUpload
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { m } from '$paraglide/messages.js';
 	import CeremonyShell from './CeremonyShell.svelte';
 	import TextInput from './TextInput.svelte';
@@ -95,7 +89,7 @@
 	}
 </script>
 
-<CeremonyShell icon={faUpload} eyebrow={m.settings_security_contact_keys_title()} title={m.settings_import_key_title()} {onClose}>
+<CeremonyShell icon="upload" eyebrow={m.settings_security_contact_keys_title()} title={m.settings_import_key_title()} {onClose}>
 	<div class="cer-pane">
 		{#if imported}
 			<div class="cer-lede">
@@ -105,7 +99,7 @@
 				<span class="field-lbl">{m.settings_forwarding_fingerprint()}</span>
 				<div class="mono fp">{imported.fingerprint}</div>
 			</div>
-			<div class="field-hint"><Icon icon={faCircleCheck} size={13} />{m.settings_import_key_pinned()}</div>
+			<div class="field-hint"><Icon icon="selected" size={13} />{m.settings_import_key_pinned()}</div>
 		{:else if review}
 			<div class="cer-lede">
 				<p>{m.settings_import_key_review_lede({ address: target })}</p>
@@ -128,12 +122,12 @@
 			</div>
 			{#if mismatch}
 				<div class="inline-warn" role="alert">
-					<Icon icon={faTriangleExclamation} size={15} />
+					<Icon icon="warning" size={15} />
 					<span>{m.settings_import_key_uid_mismatch({ address: target })}</span>
 				</div>
 			{/if}
 			{#if error}
-				<div class="field-hint bad" role="alert"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad" role="alert"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		{:else}
 			<div class="cer-lede">
@@ -152,15 +146,15 @@
 			</div>
 			<div class="field">
 				<label class="field-lbl" for="ik-armored">{m.settings_import_key_armored()}</label>
-				<textarea
+				<Textarea
 					id="ik-armored"
-					class="field-input tin mono keyblock"
-					rows="8"
+					class="tin mono"
+					rows={8}
 					placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----"
 					value={armoredKey}
 					disabled={busy}
 					oninput={(e) => (armoredKey = (e.currentTarget as HTMLTextAreaElement).value)}
-				></textarea>
+				 />
 			</div>
 			<div class="key-actions">
 				<input
@@ -173,11 +167,11 @@
 					onchange={pickFile}
 				/>
 				<Button variant="ghost" disabled={busy} onclick={() => fileInput?.click()}>
-					<Icon icon={faFileArrowUp} size={15} />{m.settings_import_key_choose_file()}
+					<Icon icon="file-upload" size={15} />{m.settings_import_key_choose_file()}
 				</Button>
 			</div>
 			{#if error}
-				<div class="field-hint bad" role="alert"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad" role="alert"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		{/if}
 	</div>
@@ -216,11 +210,6 @@
 		font-size: 12.5px;
 		color: var(--fg);
 		overflow-wrap: anywhere;
-	}
-
-	.keyblock {
-		resize: vertical;
-		line-height: 1.5;
 	}
 
 	.key-actions {

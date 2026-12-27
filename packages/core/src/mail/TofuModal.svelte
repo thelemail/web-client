@@ -1,12 +1,6 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faChevronDown,
-		faChevronUp,
-		faKey,
-		faPaperPlane
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import * as Dialog from '$core/components/ui/dialog';
 
@@ -49,7 +43,7 @@
 	}
 >
 	<Dialog.Content alert showCloseButton={false}>
-		<Dialog.Header icon={faKey} tone="warning" eyebrow={m.mail_tofu_eyebrow()}>
+		<Dialog.Header icon="passkey" tone="warning" eyebrow={m.mail_tofu_eyebrow()}>
 			<Dialog.Title>{m.mail_tofu_title({ name: recipient.name || recipient.email })}</Dialog.Title>
 			<Dialog.Description>
 				{#if shared}
@@ -86,10 +80,10 @@
 				</div>
 			</div>
 
-			<button type="button" class="tofu-what" aria-expanded={what} onclick={() => (what = !what)}>
+			<Button variant="link" class="tofu-what" aria-expanded={what} onclick={() => (what = !what)}>
 				{m.mail_tofu_what_changed()}
-				{#if what}<Icon icon={faChevronUp} size={14} />{:else}<Icon icon={faChevronDown} size={14} />{/if}
-			</button>
+				{#if what}<Icon icon="collapse" size={14} />{:else}<Icon icon="expand" size={14} />{/if}
+			</Button>
 			{#if what}
 				<p class="dialog-hint tofu-explainer">{m.mail_tofu_explainer()}</p>
 			{/if}
@@ -98,7 +92,7 @@
 		<Dialog.Footer>
 			<Button variant="neutral" onclick={onCancel}>{m.common_cancel()}</Button>
 			<Button variant="caution" onclick={onSendAnyway}>
-				<Icon icon={faPaperPlane} size={15} />{m.mail_tofu_send_anyway()}
+				<Icon icon="sent" size={15} />{m.mail_tofu_send_anyway()}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>

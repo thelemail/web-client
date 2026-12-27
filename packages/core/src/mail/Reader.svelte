@@ -2,53 +2,26 @@
 	import { Badge } from '$core/components/ui/badge';
 	import { m as msg } from '$paraglide/messages.js';
 	import { openCalendar as openCalendarProduct } from '$core/handoff';
-	import type { MessagePreviewRecipient } from './preview';
 	import { productLaunched } from '$core/products';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faAlarmExclamation,
-		faArrowLeft,
-		faArrowRotateLeft,
-		faArrowTurnDownLeft,
-		faBellSlash,
-		faBoxArchive,
-		faCalendarPlus,
-		faChevronLeft,
-		faChevronRight,
-		faClock,
-		faCode,
-		faEllipsis,
-		faEnvelope,
-		faEnvelopeOpen,
-		faFolderArrowDown,
-		faListCheck,
-		faPrint,
-		faReply,
-		faReplyAll,
-		faShare,
-		faShieldExclamation,
-		faStar,
-		faTag,
-		faTrashCan,
-		faUserXmark,
-		faUsers
-	} from '@fortawesome/pro-regular-svg-icons';
-	import { faStar as faStarSolid } from '@fortawesome/pro-solid-svg-icons';
-	import StateIcon from '$core/components/StateIcon.svelte';
-	import { platform } from '$platform';
+	import { MotionIcon } from '$core/components/ui/motion-icon';
+	import { Toggle } from '$core/components/ui/toggle';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { EmptyState } from '$core/components/ui/empty-state';
 	import { Button } from '$core/components/ui/button';
 	import type { Snippet } from 'svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import ReaderStage from './ReaderStage.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import EmailBody from './EmailBody.svelte';
 	import ReplyBox, { type ReplyMode } from './ReplyBox.svelte';
 	import { replyToSummary } from './replyRecipients';
 	import Thread from './Thread.svelte';
 	import BodyPending from './BodyPending.svelte';
+	import LetterBody from './LetterBody.svelte';
+	import { StatusBadge } from '$core/components/ui/status-badge';
+	import { fade } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import LoadState from '$core/components/LoadState.svelte';
-	import { delayed } from '$core/async/delayed.svelte';
-	import { SvelteSet } from 'svelte/reactivity';
 	import OriginalHeadersDialog from './OriginalHeadersDialog.svelte';
 	import ReportDialog from './ReportDialog.svelte';
 	import BlockSenderDialog from './BlockSenderDialog.svelte';
@@ -60,20 +33,17 @@
 	import { page } from '$app/state';
 	import { tick, untrack } from 'svelte';
 	import { replyWorkspace } from '$core/stores/replyWorkspace.svelte';
-	import { DecryptionError } from '$core/mail/decrypt';
 	import { auth } from '$core/stores/auth.svelte';
 	import { drafts } from '$core/stores/drafts.svelte';
 	import { composeStore } from '$core/stores/compose.svelte';
 	import { getMessage } from '$core/api/messages';
-	import { initialChips, type AttachmentChip } from '$core/mail/attachments';
 	import AttachmentList from '$core/mail/AttachmentList.svelte';
-	import { hydrateThread, type HydratedThread } from './hydrateThread';
-	import { focusIdOf, initialOpenIds } from './threadFold';
 	import { canTakeFocus } from './readerFocus';
+	import { mailIllustrations } from './illustrations';
 	import TrustMark from './TrustMark.svelte';
 	import { acceptSenderKeyChange } from './senderVerify';
-	import { loadMessageBody } from './bodySource';
-	import type { RenderResult, CalendarEvent } from '$core/mail/render';
+	import type { CalendarEvent } from '$core/mail/render';
+	import { ReaderSession } from './readerSession.svelte';
 	import {
 		plainSubject,
 		formatWhenLong,
@@ -253,7 +223,6 @@
 		});
 	});
 
-
 	const openedId = $derived(m?.id ?? null);
 	$effect(() => {
 		const id = openedId;
@@ -270,56 +239,14 @@
 		return () => clearTimeout(handle);
 	});
 
-	type BodyState =
-		| { id: string; status: 'loading' }
-		| { id: string; status: 'ready'; render: RenderResult; attachments: AttachmentChip[] }
-		| { id: string; status: 'error'; error: string; attempt: number };
+	const session = $derived(
+		openedId ? new ReaderSession(openedId, { message: () => m, onMarkRead: (id) => onMarkRead?.(id) }) : null
+	);
+	$effect(() => session?.start());
 
-	const BODY_MAX_ATTEMPTS = 3;
-	const BODY_RETRY_BASE_MS = 800;
-
-	let bodyState = $state<BodyState | null>(null);
-	let bodyRetryTick = $state(0);
-	let bodyAttempts = 0;
-	const openedMessageId = $derived(m?.id ?? null);
-
-	type ThreadMeta = {
-		id: string;
-		entries: ThreadEntry[];
-		focusId?: string;
-		initialOpen: string[];
-		session: HydratedThread;
-		requested: Set<string>;
-		rsvpStatus?: Message['rsvpStatus'];
-		rsvpEventUid?: string;
-		externalMessageId?: string;
-		references?: string[];
-		deliveredTo?: string;
-		recipients?: MessagePreviewRecipient[];
-	};
-	let threadMeta = $state.raw<ThreadMeta | null>(null);
-	let threadFailedFor = $state<string | null>(null);
-	let threadRefreshTick = $state(0);
-	let threadSeenTick = 0;
-
-	const currentThreadRootId = $derived(m?.threadRootId ?? m?.id ?? null);
-	const seenThreadTicks = new Map<string, number>();
-	const THREAD_REFRESH_SETTLE_MS = 250;
-
-	$effect(() => {
-		const rootId = currentThreadRootId;
-		if (!rootId) return;
-		const tick = mailbox.threadTick(rootId);
-		const seen = seenThreadTicks.get(rootId);
-		if (seen === undefined) {
-			seenThreadTicks.set(rootId, tick);
-			return;
-		}
-		if (seen === tick) return;
-		seenThreadTicks.set(rootId, tick);
-		const timer = setTimeout(() => (threadRefreshTick += 1), THREAD_REFRESH_SETTLE_MS);
-		return () => clearTimeout(timer);
-	});
+	const phase = $derived(session?.phase ?? 'opening');
+	let stageHeld = $state(false);
+	const body = $derived(session?.body ?? null);
 
 	let replyMode = $state<ReplyMode | null>(null);
 	const replyButtons = $derived<ReplyMode[]>(
@@ -327,6 +254,7 @@
 	);
 
 	function toggleReplyMode(next: ReplyMode) {
+		if (phase !== 'ready' && replyMode !== next) return;
 		replyMode = replyMode === next ? null : next;
 	}
 
@@ -373,7 +301,7 @@
 	const replyDraftId = $derived(replyDraft?.reply && replyMode ? replyDraft.id : null);
 
 	function forward() {
-		if (!m) return;
+		if (!m || phase !== 'ready') return;
 		const existing = drafts.forSource(m.id, true);
 		if (existing) composeStore.openDraft(existing.id);
 		else composeStore.openForward({ source: m.id, seed: replySeed?.id ?? m.id });
@@ -393,43 +321,35 @@
 		};
 	}
 
-	const trustPending = $derived(!!m && threadMeta?.id !== m.id && threadFailedFor !== m.id);
-	const readerTrust = $derived(
-		threadMeta && m && threadMeta.id === m.id
-			? threadMeta.entries.find((e) => e.id === m.id)?.trust
-			: undefined
-	);
-
 	async function confirmKeyChange(address: string) {
 		const accountId = auth.accountId;
 		if (!accountId) return;
 		await acceptSenderKeyChange(accountId, address);
-		threadRefreshTick += 1;
+		session?.refresh();
 	}
 
 	const enriched = $derived.by<Message | null>(() => {
 		if (!m) return null;
-		const meta = threadMeta;
-		if (!meta || meta.id !== m.id) return m;
+		const thread = session?.thread;
+		if (!thread) return m;
+		const { entries, source } = thread;
 		return {
 			...m,
-			thread: meta.entries && meta.entries.length > 1 ? meta.entries : m.thread,
-			threadCount: meta.entries?.length ?? m.threadCount,
-			rsvpStatus: meta.rsvpStatus ?? m.rsvpStatus,
-			rsvpEventUid: meta.rsvpEventUid ?? m.rsvpEventUid,
-			externalMessageId: meta.externalMessageId ?? m.externalMessageId,
-			references: meta.references ?? m.references,
-			deliveredTo: meta.deliveredTo ?? m.deliveredTo,
-			recipients: meta.recipients ?? m.recipients
+			thread: entries.length > 1 ? entries : m.thread,
+			threadCount: entries.length,
+			rsvpStatus: source.rsvpStatus ?? m.rsvpStatus,
+			rsvpEventUid: source.rsvpEventUid ?? m.rsvpEventUid,
+			externalMessageId: source.externalMessageId ?? m.externalMessageId,
+			references: source.references ?? m.references,
+			deliveredTo: thread.deliveredTo ?? m.deliveredTo,
+			recipients: thread.recipients ?? m.recipients
 		};
 	});
 
 	const conversationLabels = $derived.by(() => {
 		if (!m) return [];
 		const entries =
-			threadMeta?.id === m.id
-				? threadMeta.entries.filter((e) => e.id && e.folder !== 'trash' && e.folder !== 'spam')
-				: [];
+			session?.thread?.entries.filter((e) => e.id && e.folder !== 'trash' && e.folder !== 'spam') ?? [];
 		let counts: Record<string, number> = {};
 		let total = 1;
 		if (entries.length > 0) {
@@ -464,174 +384,12 @@
 		return t[t.length - 1];
 	});
 
-	$effect(() => {
-		const current = m;
-		const tick = threadRefreshTick;
-		if (!current) {
-			threadMeta = null;
-			threadSeenTick = tick;
-			return;
-		}
-		if (threadMeta?.id === current.id && threadSeenTick === tick) return;
-		threadSeenTick = tick;
-		const previous = untrack(() => threadMeta);
-		const kept = new Map(
-			previous?.id === current.id
-				? previous.entries.filter((e) => e.loaded && e.id).map((e) => [e.id!, e] as const)
-				: []
-		);
-		void (async () => {
-			try {
-				const session = await hydrateThread(current.id);
-				if (untrack(() => m)?.id !== current.id) return;
-				if (!session) {
-					threadMeta = null;
-					threadFailedFor = current.id;
-					return;
-				}
-				const focusId = focusIdOf(session.entries, current.id);
-				const initialOpen = initialOpenIds(session.entries, focusId);
-				const loaded = new Map(kept);
-				if (kept.size === 0) {
-					const full = await Promise.all(initialOpen.map((id) => session.load(id)));
-					if (untrack(() => m)?.id !== current.id) return;
-					for (const e of full) if (e?.id) loaded.set(e.id, e);
-				}
-				const entries = session.entries.map((e) => (e.id && loaded.get(e.id)) || e);
-				const seedEntry = entries.find((e) => e.id === current.id) ?? entries[entries.length - 1];
-				threadMeta = {
-					id: current.id,
-					entries,
-					focusId,
-					initialOpen,
-					session,
-					requested: new Set(kept.size === 0 ? initialOpen : []),
-					rsvpStatus: session.rsvpStatus,
-					rsvpEventUid: session.rsvpEventUid,
-					externalMessageId: session.externalMessageId,
-					references: session.references,
-					deliveredTo: seedEntry?.deliveredTo,
-					recipients: seedEntry?.recipients
-				};
-				threadFailedFor = null;
-				for (const id of kept.keys()) loadEntry(id);
-				mailbox.noteThreadSize(current.threadRootId ?? current.id, entries.length);
-				cascadeMarkRead(entries);
-			} catch (err) {
-				console.warn('Thread hydration failed', err);
-				if (untrack(() => m)?.id === current.id) threadFailedFor = current.id;
-			}
-		})();
-	});
+	const quotedSrcDoc = $derived(body?.render.quoted?.srcDoc ?? null);
 
-	const entryFailed = new SvelteSet<string>();
-
-	function loadEntry(id: string) {
-		const meta = threadMeta;
-		if (!meta || meta.requested.has(id)) return;
-		meta.requested.add(id);
-		entryFailed.delete(id);
-		void meta.session.load(id).then((full) => {
-			const now = threadMeta;
-			if (!now || now.session !== meta.session) return;
-			if (!full) {
-				meta.requested.delete(id);
-				entryFailed.add(id);
-				return;
-			}
-			threadMeta = { ...now, entries: now.entries.map((e) => (e.id === id ? full : e)) };
-		});
-	}
-
-	function retryThread() {
-		threadFailedFor = null;
-		threadRefreshTick += 1;
-	}
-
-	function retryBody() {
-		bodyAttempts = 0;
-		bodyRetryTick += 1;
-	}
-
-	function cascadeMarkRead(entries: NonNullable<Message['thread']>) {
-		const delay = accountSettings.markReadDelayMs;
-		if (delay === null) return;
-		const seedId = m?.id;
-		for (const e of entries) {
-			if (!e.id || e.id === seedId) continue;
-			if (e.me) continue;
-			const row = mailbox.findMessage(e.id);
-			if (!row?.unread) continue;
-			const entryId = e.id;
-			setTimeout(() => {
-				const latest = mailbox.findMessage(entryId);
-				if (latest?.unread) onMarkRead?.(entryId);
-			}, delay);
-		}
-	}
-
-	$effect(() => {
-		const current = m;
-		void bodyRetryTick;
-		if (!current) {
-			bodyState = null;
-			bodyAttempts = 0;
-			return;
-		}
-		const previous = untrack(() => bodyState);
-		if (previous?.id === current.id && previous.status !== 'error') {
-			return;
-		}
-		const attempt = previous?.id === current.id ? bodyAttempts + 1 : 1;
-		bodyAttempts = attempt;
-		bodyState = { id: current.id, status: 'loading' };
-		void (async () => {
-			try {
-				const stripTracking = accountSettings.privacy.stripTrackingParams;
-				const accountId = auth.accountId;
-				if (!accountId) throw new DecryptionError('locked');
-				const { detail, render } = await loadMessageBody(accountId, current.id, {
-					stripTracking
-				});
-				const chips = initialChips(detail.attachments ?? []);
-				if (bodyState?.id !== current.id) return;
-				bodyState = { id: current.id, status: 'ready', render, attachments: chips };
-			} catch (err) {
-				platform.reportError?.('body', err);
-				if (bodyState?.id !== current.id) return;
-				const msgText =
-					err instanceof DecryptionError
-						? err.code
-						: err instanceof Error
-							? err.message
-							: 'failed';
-				bodyState = { id: current.id, status: 'error', error: msgText, attempt };
-				if (attempt < BODY_MAX_ATTEMPTS) {
-					setTimeout(
-						() => {
-							if (untrack(() => bodyState)?.id === current.id) bodyRetryTick += 1;
-						},
-						BODY_RETRY_BASE_MS * 2 ** (attempt - 1)
-					);
-				}
-			}
-		})();
-	});
-
-	const bodySrcDoc = $derived(bodyState?.status === 'ready' ? bodyState.render.srcDoc : '');
-	const bodyError = $derived(bodyState?.status === 'error' ? bodyState.error : '');
-
-	const quotedSrcDoc = $derived(
-		bodyState?.status === 'ready' ? bodyState.render.quoted?.srcDoc ?? null : null
-	);
-	const isForwarded = $derived(
-		bodyState?.status === 'ready' ? bodyState.render.forwarded === true : false
-	);
 	async function sendToCalendar(kind: 'event' | 'task') {
 		if (!m) return;
 		const entry = await import('$core/calendar/entry');
-		const snippet =
-			bodyState?.status === 'ready' ? (bodyState.render.contentText ?? '').slice(0, 2000) : '';
+		const snippet = (body?.render.contentText ?? '').slice(0, 2000);
 		entry.stashFromMail({
 			kind,
 			title: m.subj,
@@ -643,29 +401,19 @@
 		await openCalendarProduct(auth.accountId, Number(page.params.slot ?? '0'));
 	}
 
-	const calendarEvents = $derived<CalendarEvent[]>(
-		bodyState?.status === 'ready' ? bodyState.render.calendarEvents : []
-	);
-	const attachmentChips = $derived<AttachmentChip[]>(
-		bodyState?.status === 'ready' ? bodyState.attachments : []
-	);
-	const isThreadView = $derived(
-		Math.max(enriched?.thread?.length ?? 0, m ? mailbox.threadSize(m.id) : 0) > 1
-	);
-	const threadCount = $derived(
-		!m ? 0 : threadMeta?.id === m.id ? threadMeta.entries.length : mailbox.threadSize(m.id)
-	);
-	const threadPending = $derived(
-		!!m && isThreadView && threadMeta?.id !== m.id && threadFailedFor !== m.id
-	);
-	const bodyFailed = $derived(
-		!!m && bodyState?.id === m.id && bodyState.status === 'error' && bodyState.attempt >= BODY_MAX_ATTEMPTS
-	);
-	const bodyPending = $derived(
-		!!m && !bodyFailed && (!bodyState || bodyState.id !== m.id || bodyState.status !== 'ready')
-	);
-	const threadFailed = $derived(!!m && isThreadView && threadFailedFor === m.id);
-	const bodyWait = delayed(() => bodyPending || threadPending, { key: () => m?.id ?? null });
+	const waitLabel = $derived.by(() => {
+		switch (session?.step) {
+			case 'fetching':
+				return msg.mail_reader_fetching();
+			case 'retrying':
+				return msg.mail_reader_retrying();
+			case 'decrypting':
+				return msg.mail_reader_decrypting();
+			default:
+				return msg.mail_reader_checking_sender();
+		}
+	});
+	const verdictSwap = $derived(prefersReducedMotion.current ? { duration: 0 } : { duration: 160, delay: 100 });
 
 	async function refreshPointer(attachmentId: string) {
 		const id = m?.id;
@@ -682,17 +430,16 @@
 	}
 	let showQuoted = $state(false);
 	$effect(() => {
-		void openedMessageId;
+		void openedId;
 		showQuoted = false;
 	});
 </script>
-
 
 <section class="reader" class:ws={wsOn} class:ws-pane={wsOn && replyWorkspace.pane}>
 	{#if !m}
 		<EmptyState
 			class="reader-empty"
-			icon={faEnvelopeOpen}
+			illustration={mailIllustrations.reader}
 			title={msg.mail_reader_empty_title()}
 			description={msg.mail_reader_empty_detail()}
 		>
@@ -711,7 +458,7 @@
 				tooltip={msg.mail_skeleton_back()}
 				onclick={() => onBack?.()}
 			>
-				<Icon icon={faArrowLeft} size={17} />
+				<Icon icon="back" size={17} />
 			</Button>
 			{#if caps.showReply}
 				{#each replyButtons as m (m)}
@@ -723,14 +470,15 @@
 						tooltip={label}
 						tooltipSide="bottom"
 						aria-pressed={replyMode === m}
+						disabled={phase !== 'ready'}
 						data-mutates
 						onclick={() => toggleReplyMode(m)}
 					>
-						{#if m === 'all'}<Icon icon={faReplyAll} size={15} />{:else}<Icon icon={faReply} size={15} />{/if}<span class="rb-t">{label}</span>
+						{#if m === 'all'}<Icon icon="reply-all" size={15} />{:else}<Icon icon="reply" size={15} />{/if}<span class="rb-t">{label}</span>
 					</Button>
 				{/each}
-				<Button variant="neutral" size="sm" class="rb-reply" tooltip={msg.mail_reader_forward()} tooltipSide="bottom" data-mutates onclick={forward}>
-					<Icon icon={faShare} size={15} /><span class="rb-t">{msg.mail_reader_forward()}</span>
+				<Button variant="neutral" size="sm" class="rb-reply" tooltip={msg.mail_reader_forward()} tooltipSide="bottom" disabled={phase !== 'ready'} data-mutates onclick={forward}>
+					<Icon icon="forward" size={15} /><span class="rb-t">{msg.mail_reader_forward()}</span>
 				</Button>
 			{/if}
 			{#if caps.showReply}
@@ -745,7 +493,7 @@
 						aria-label={msg.mail_action_archive()}
 						onclick={() => onArchive(m.id)}
 					>
-						<Icon icon={faBoxArchive} size={16} /><span class="rb-t">{msg.mail_action_archive()}</span>
+						<Icon icon="archive" size={16} /><span class="rb-t">{msg.mail_action_archive()}</span>
 					</Button>
 				{/if}
 				{#if caps.showSnooze && onSnooze}
@@ -759,7 +507,7 @@
 						aria-expanded={snoozePickerOpen}
 						onclick={() => (snoozePickerOpen = !snoozePickerOpen)}
 					>
-						<Icon icon={faClock} size={16} /><span class="rb-t">{msg.mail_reader_snooze()}</span>
+						<Icon icon="snoozed" size={16} /><span class="rb-t">{msg.mail_reader_snooze()}</span>
 					</Button>
 				{/if}
 				{#if caps.showMove && onPicker}
@@ -774,7 +522,7 @@
 						aria-expanded={openPicker === 'reader-move'}
 						onclick={(e) => onPicker('move', m.id, e.currentTarget)}
 					>
-						<Icon icon={faFolderArrowDown} size={16} /><span class="rb-t">{msg.mail_reader_move()}</span>
+						<Icon icon="folder-move" size={16} /><span class="rb-t">{msg.mail_reader_move()}</span>
 					</Button>
 				{/if}
 				{#if caps.showLabels && onPicker}
@@ -789,7 +537,7 @@
 						aria-expanded={openPicker === 'reader-labels'}
 						onclick={(e) => onPicker('labels', m.id, e.currentTarget)}
 					>
-						<Icon icon={faTag} size={16} /><span class="rb-t">{msg.mail_list_labels()}</span>
+						<Icon icon="label" size={16} /><span class="rb-t">{msg.mail_list_labels()}</span>
 					</Button>
 				{/if}
 				{#if caps.showRestore}
@@ -805,43 +553,43 @@
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
 						<Button {...props} variant="ghost" size="icon-sm" tooltip={msg.mail_reader_more()}>
-							<Icon icon={faEllipsis} size={17} />
+							<Icon icon="more" size={17} />
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end" class="more-menu" portalProps={{ to: '.mail-app' }}>
 					{#if caps.showMarkRead && m.unread}
 						<DropdownMenu.Item onSelect={() => onMarkRead?.(m.id)}>
-							<Icon icon={faEnvelopeOpen} size={16} />{msg.mail_action_mark_read()}
+							<Icon icon="read" size={16} />{msg.mail_action_mark_read()}
 						</DropdownMenu.Item>
 					{:else if caps.showMarkRead}
 						<DropdownMenu.Item onSelect={() => onMarkUnread?.(m.id)}>
-							<Icon icon={faEnvelope} size={16} />{msg.mail_action_mark_unread()}
+							<Icon icon="inbox" size={16} />{msg.mail_action_mark_unread()}
 						</DropdownMenu.Item>
 					{/if}
 					{#if caps.showUnsnooze && onUnsnooze}
 						<DropdownMenu.Item onSelect={() => onUnsnooze?.(m.id)}>
-							<Icon icon={faAlarmExclamation} size={16} />{msg.mail_reader_unsnooze()}
+							<Icon icon="alarm-alert" size={16} />{msg.mail_reader_unsnooze()}
 						</DropdownMenu.Item>
 					{/if}
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item>
-						<Icon icon={faBellSlash} size={16} />{msg.mail_reader_mute()}
+						<Icon icon="bell-off" size={16} />{msg.mail_reader_mute()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onSelect={() => (headersOpen = true)}>
-						<Icon icon={faCode} size={16} />{msg.mail_reader_view_headers()}
+						<Icon icon="code" size={16} />{msg.mail_reader_view_headers()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => window.print()}>
-						<Icon icon={faPrint} size={16} />{msg.mail_reader_print()}<DropdownMenu.Shortcut>{printShortcut}</DropdownMenu.Shortcut>
+						<Icon icon="print" size={16} />{msg.mail_reader_print()}<DropdownMenu.Shortcut>{printShortcut}</DropdownMenu.Shortcut>
 					</DropdownMenu.Item>
 					{#if productLaunched('calendar')}
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item onSelect={() => void sendToCalendar('event')}>
-							<Icon icon={faCalendarPlus} size={16} />{msg.mail_reader_create_event()}
+							<Icon icon="calendar-add" size={16} />{msg.mail_reader_create_event()}
 						</DropdownMenu.Item>
 						<DropdownMenu.Item onSelect={() => void sendToCalendar('task')}>
-							<Icon icon={faListCheck} size={16} />{msg.mail_reader_create_task()}
+							<Icon icon="tasks" size={16} />{msg.mail_reader_create_task()}
 						</DropdownMenu.Item>
 					{/if}
 					{#if canBlock || canReport}
@@ -849,12 +597,12 @@
 					{/if}
 					{#if canBlock}
 						<DropdownMenu.Item onSelect={() => (blockOpen = true)}>
-							<Icon icon={faUserXmark} size={16} />{msg.mail_reader_block_sender()}
+							<Icon icon="block-person" size={16} />{msg.mail_reader_block_sender()}
 						</DropdownMenu.Item>
 					{/if}
 					{#if canReport}
 						<DropdownMenu.Item variant="danger" onSelect={() => (reportOpen = true)}>
-							<Icon icon={faShieldExclamation} size={16} />{msg.mail_reader_report()}
+							<Icon icon="spam" size={16} />{msg.mail_reader_report()}
 						</DropdownMenu.Item>
 					{/if}
 				</DropdownMenu.Content>
@@ -873,212 +621,221 @@
 			</div>
 		</div>
 		<div class="reader-scroll">
-			{#key m.id}
 			<div class="reader-inner">
-				<div class="reader-h">
-					<h1 bind:this={headingEl} tabindex="-1">
-						{plainSubject(m.subj)}
-						{#if threadCount > 1}
-							<Badge class="thr-pill">{msg.mail_thread_pill({ count: threadCount })}</Badge>
-						{/if}
-						{#if caps.showStar}
-							<button
-								type="button"
-								class="star-big"
-								class:on={m.starred}
-								aria-pressed={m.starred}
-								aria-label={msg.mail_action_star()}
-								title={m.starred ? msg.mail_action_unstar() : msg.mail_action_star()}
-								onclick={() => onToggleStar(m.id)}
-							>
-								<StateIcon icon={faStar} activeIcon={faStarSolid} active={m.starred} gesture="spin" size={20} />
-							</button>
-						{/if}
-					</h1>
-					{#if readerLocation || conversationLabels.length > 0}
-						<div class="reader-chips">
-							{#if readerLocation}
-								<LocationChip location={readerLocation} />
+				<ReaderStage id={m.id} settled={phase === 'ready' || phase === 'failed'} bind:held={stageHeld}>
+					<div class="reader-h">
+						<h1 bind:this={headingEl} tabindex="-1">
+							{plainSubject(m.subj)}
+							{#if session && session.threadCount > 1}
+								<Badge class="thr-pill">{msg.mail_thread_pill({ count: session.threadCount })}</Badge>
 							{/if}
-							{#each conversationLabels as chip (chip.entry.id)}
-								<LabelChip
-									name={chip.entry.name}
-									path={chip.entry.path}
-									color={chip.entry.color}
-									partial={chip.partial}
-									onRemove={caps.showLabels && onRemoveLabel
-										? () => onRemoveLabel(m.id, chip.entry.id)
-										: undefined}
-								/>
-							{/each}
-						</div>
-					{/if}
-				</div>
-
-				{#if othersReplying}
-					<div class="presence-note" role="status">
-						<Icon icon={faUsers} size={13} />
-						<span>{othersReplying}</span>
-					</div>
-				{/if}
-
-				{#if snoozeState}
-					<div class="snz-note" class:back={snoozeState.kind === 'returned'}>
-						<Icon icon={faClock} size={13} />
-						<span>
-							{snoozeState.kind === 'pending'
-								? msg.mail_reader_snoozed_until({ when: formatWhenLong(snoozeState.at) })
-								: msg.mail_reader_came_back({ when: formatWhenLong(snoozeState.at).toLowerCase() })}
-						</span>
-						{#if snoozeState.kind === 'pending' && onUnsnooze}
-							<button type="button" class="snz-undo" onclick={() => onUnsnooze?.(m.id)}>
-								{msg.mail_reader_unsnooze()}
-							</button>
+							{#if caps.showStar}
+								<Toggle
+									variant="star"
+									size="sm"
+									class="star-big"
+									bind:pressed={() => m.starred, () => onToggleStar(m.id)}
+									aria-label={msg.mail_action_star()}
+									title={m.starred ? msg.mail_action_unstar() : msg.mail_action_star()}
+								>
+									<MotionIcon name="starred" active={m.starred} />
+								</Toggle>
+							{/if}
+						</h1>
+						{#if readerLocation || conversationLabels.length > 0}
+							<div class="reader-chips">
+								{#if readerLocation}
+									<LocationChip location={readerLocation} />
+								{/if}
+								{#each conversationLabels as chip (chip.entry.id)}
+									<LabelChip
+										name={chip.entry.name}
+										path={chip.entry.path}
+										color={chip.entry.color}
+										partial={chip.partial}
+										onRemove={caps.showLabels && onRemoveLabel
+											? () => onRemoveLabel(m.id, chip.entry.id)
+											: undefined}
+									/>
+								{/each}
+							</div>
 						{/if}
 					</div>
-				{/if}
 
-				{#if threadMeta?.id === m.id && threadMeta.entries.length > 1}
-					<Thread
-						entries={threadMeta.entries}
-						focusId={threadMeta.focusId}
-						initialOpen={threadMeta.initialOpen}
-						baseFolder={m.folder}
-						canMove={caps.showMove && !!onEntryPicker}
-						canLabel={caps.showLabels && !!onEntryPicker}
-						{openPicker}
-						onPicker={(kind, entry, anchor) =>
-							onEntryPicker?.(kind, entry, m.threadRootId ?? m.id, anchor)}
-						onNeed={loadEntry}
-						failed={entryFailed}
-						onConfirmKeyChange={confirmKeyChange}
-						onUnsubscribe={openUnsubscribe}
-					/>
-				{:else if threadPending}
-					<div class="body-hold">
-						{#if bodyWait.visible}<BodyPending />{/if}
-					</div>
-				{:else}
-					{#if threadFailed}
-						<div class="thread-note" role="alert">
-							<span>{msg.mail_reader_thread_failed()}</span>
-							<button type="button" onclick={retryThread}>{msg.common_retry()}</button>
+					{#if othersReplying}
+						<div class="presence-note" role="status">
+							<Icon icon="team" size={13} />
+							<span>{othersReplying}</span>
 						</div>
 					{/if}
-					<div class="letterhead">
-						<Avatar
-							initials={m.init}
-							bg={m.bg}
-							fg={m.fg}
-							size={34}
-							src={img.src}
-							fit={img.fit}
-							imgBg={img.imgBg}
+
+					{#if snoozeState}
+						<div class="snz-note" class:back={snoozeState.kind === 'returned'}>
+							<Icon icon="snoozed" size={13} />
+							<span>
+								{snoozeState.kind === 'pending'
+									? msg.mail_reader_snoozed_until({ when: formatWhenLong(snoozeState.at) })
+									: msg.mail_reader_came_back({ when: formatWhenLong(snoozeState.at).toLowerCase() })}
+							</span>
+							{#if snoozeState.kind === 'pending' && onUnsnooze}
+								<Button variant="link" class="snz-undo" onclick={() => onUnsnooze?.(m.id)}>
+									{msg.mail_reader_unsnooze()}
+								</Button>
+							{/if}
+						</div>
+					{/if}
+
+					{#if session?.conversation}
+						<Thread
+							entries={session.conversation.entries}
+							focusId={session.conversation.focusId}
+							initialOpen={session.conversation.initialOpen}
+							baseFolder={m.folder}
+							canMove={caps.showMove && !!onEntryPicker}
+							canLabel={caps.showLabels && !!onEntryPicker}
+							{openPicker}
+							onPicker={(kind, entry, anchor) =>
+								onEntryPicker?.(kind, entry, m.threadRootId ?? m.id, anchor)}
+							onNeed={session.loadEntry}
+							failed={session.failedEntries}
+							onReveal={session.letterShown}
+							onConfirmKeyChange={confirmKeyChange}
+							onUnsubscribe={openUnsubscribe}
 						/>
-						<div class="who">
-							<div class="nm">{m.from}</div>
-							<div class="det">
-								<span class="em">{m.fromAddr}</span>
-								{#if unsubMethod}
-									<button
-										type="button"
-										class="unsub"
-										onclick={() =>
-											openUnsubscribe({ ...m, deliveredTo: enriched?.deliveredTo ?? m.deliveredTo })}
-									>
-										{msg.mail_unsub_action()}
-									</button>
-								{/if}
-								{#if sentByText}
-									<span class="by">{sentByText}</span>
-								{/if}
-								<span class="to">{msg.mail_thread_to({ list: m.to || '—' })}</span>
-								{#if deliveredLine}
-									<span class="to">{msg.mail_thread_delivered_to({ address: deliveredLine })}</span>
-								{/if}
-								{#if replyToLine}
-									<span
-										class="to"
-										data-warn={replyToLine.offsite || undefined}
-										title={replyToLine.offsite ? msg.mail_thread_reply_to_offsite() : undefined}
-									>
-										{msg.mail_thread_reply_to({ list: replyToLine.list })}
-									</span>
+					{:else if session?.threadPending}
+						<div>
+							{#if phase === 'waiting'}<BodyPending label={msg.mail_reader_decrypting()} />{/if}
+						</div>
+					{:else}
+						{#if session?.threadFailed}
+							<div class="thread-note" role="alert">
+								<span>{msg.mail_reader_thread_failed()}</span>
+								<Button variant="link" onclick={session.retryThread}>{msg.common_retry()}</Button>
+							</div>
+						{/if}
+						<div class="letterhead">
+							<Avatar
+								initials={m.init}
+								bg={m.bg}
+								fg={m.fg}
+								size={34}
+								src={img.src}
+								fit={img.fit}
+								imgBg={img.imgBg}
+							/>
+							<div class="who">
+								<div class="nm">{m.from}</div>
+								<div class="det">
+									<span class="em">{m.fromAddr}</span>
+									{#if unsubMethod}
+										<Button
+											variant="linkMuted"
+											class="unsub"
+											onclick={() =>
+												openUnsubscribe({ ...m, deliveredTo: enriched?.deliveredTo ?? m.deliveredTo })}
+										>
+											{msg.mail_unsub_action()}
+										</Button>
+									{/if}
+									{#if sentByText}
+										<span class="by">{sentByText}</span>
+									{/if}
+									<span class="to">{msg.mail_thread_to({ list: m.to || '—' })}</span>
+									{#if deliveredLine}
+										<span class="to">{msg.mail_thread_delivered_to({ address: deliveredLine })}</span>
+									{/if}
+									{#if replyToLine}
+										<span
+											class="to"
+											data-warn={replyToLine.offsite || undefined}
+											title={replyToLine.offsite ? msg.mail_thread_reply_to_offsite() : undefined}
+										>
+											{msg.mail_thread_reply_to({ list: replyToLine.list })}
+										</span>
+									{/if}
+								</div>
+							</div>
+							<div class="prov">
+								<div class="when">{formatWhenLong(new Date(m.epoch))}</div>
+								{#if m.direction === 'received'}
+									<div class="tmark-slot">
+										{#if session?.sender === 'known' && session.trust}
+											<span class="tmark-result" in:fade={verdictSwap}>
+												<TrustMark
+													trust={session.trust}
+													variant="chip"
+													onConfirmKeyChange={() => confirmKeyChange(m.fromAddr)}
+												/>
+											</span>
+										{:else if session?.sender === 'unchecked'}
+											<span class="tmark-result" in:fade={verdictSwap}>
+												<StatusBadge state="unverified" reserve="sender" label={msg.mail_reader_sender_unverified()} />
+											</span>
+										{:else if session?.sender === 'checking' && session.slow}
+											<span class="tmark-wait" in:fade={{ duration: verdictSwap.duration }} out:fade={verdictSwap}>
+												<StatusBadge state="checking" reserve="sender" label={waitLabel} />
+											</span>
+										{/if}
+									</div>
 								{/if}
 							</div>
 						</div>
-						<div class="prov">
-							<div class="when">{formatWhenLong(new Date(m.epoch))}</div>
-							{#if readerTrust}
-								<TrustMark
-									trust={readerTrust}
-									variant="chip"
-									onConfirmKeyChange={() => confirmKeyChange(m.fromAddr)}
-								/>
-							{:else if trustPending}
-								<span class="tmark-slot" aria-hidden="true"></span>
+
+						<div class="email-sheet">
+							{#if session?.failure}
+								<LoadState kind="error" label={session.failure === 'load' ? msg.mail_reader_load_failed() : msg.mail_reader_unreadable()} onRetry={session.retryBody} />
+							{:else}
+								<LetterBody srcDoc={body?.render.srcDoc} waiting={phase === 'waiting'} staged onReveal={session?.letterShown} />
 							{/if}
 						</div>
-					</div>
 
-					<div class="email-sheet" class:pending={bodyPending}>
-						{#if bodyFailed}
-							<LoadState kind="error" label={msg.mail_reader_decrypt_failed({ error: bodyError })} onRetry={retryBody} />
-						{:else if bodyPending}
-							<div class="body-hold">
-								{#if bodyWait.visible}<BodyPending />{/if}
-							</div>
-						{:else}
-							<EmailBody srcDoc={bodySrcDoc} />
-						{/if}
-					</div>
+						{#if phase === 'ready'}
+							{#if body?.render.forwarded}
+								<div class="fwd-chip"><Icon icon="enter" size={13} />{msg.mail_forwarded_chip()}</div>
+							{/if}
 
-					{#if isForwarded}
-						<div class="fwd-chip"><Icon icon={faArrowTurnDownLeft} size={13} />{msg.mail_forwarded_chip()}</div>
-					{/if}
-
-					{#if quotedSrcDoc}
-						<div class="quoted-wrap">
-							<button
-								type="button"
-								class="quoted-toggle"
-								class:on={showQuoted}
-								title={showQuoted ? msg.mail_quoted_hide() : msg.mail_quoted_show()}
-								aria-expanded={showQuoted}
-								onclick={() => (showQuoted = !showQuoted)}
-							>
-								<Icon icon={faEllipsis} size={16} />
-							</button>
-							{#if showQuoted}
-								<div class="quoted-email">
-									<EmailBody srcDoc={quotedSrcDoc} />
+							{#if quotedSrcDoc}
+								<div class="quoted-wrap">
+									<Button
+										variant="neutral"
+										size="xs"
+										class="quoted-toggle"
+										title={showQuoted ? msg.mail_quoted_hide() : msg.mail_quoted_show()}
+										aria-expanded={showQuoted}
+										onclick={() => (showQuoted = !showQuoted)}
+									>
+										<Icon icon="more" size={16} />
+									</Button>
+									{#if showQuoted}
+										<div class="quoted-email">
+											<EmailBody srcDoc={quotedSrcDoc} />
+										</div>
+									{/if}
 								</div>
 							{/if}
-						</div>
+
+							{#each body?.render.calendarEvents ?? [] as ev, i (ev.uid ?? i)}
+								<EventCard {ev} message={enriched ?? m} />
+							{/each}
+
+							<AttachmentList chips={body?.attachments ?? []} refresh={refreshPointer} sourceId={m.id} />
+						{/if}
 					{/if}
+				</ReaderStage>
 
-					{#each calendarEvents as ev, i (ev.uid ?? i)}
-						<EventCard {ev} message={enriched ?? m} />
-					{/each}
-
-					{#if !isThreadView}
-						<AttachmentList chips={attachmentChips} refresh={refreshPointer} sourceId={m?.id ?? null} />
-					{/if}
-				{/if}
-
-				{#if caps.showReply && !replyMode && !threadPending}
-					<div class="reply-row">
+				{#if caps.showReply && !replyMode && phase !== 'failed'}
+					<div class="reply-row" class:unplaced={phase === 'opening' && !stageHeld}>
 						{#each replyButtons as mode (mode)}
-							<Button variant={mode === replyButtons[0] ? 'primary' : 'neutral'} onclick={() => toggleReplyMode(mode)}>
+							<Button variant={mode === replyButtons[0] ? 'primary' : 'neutral'} disabled={phase !== 'ready'} onclick={() => toggleReplyMode(mode)}>
 								{#if mode === 'all'}
-									<Icon icon={faReplyAll} size={16} />{msg.mail_reader_reply_all()}
+									<Icon icon="reply-all" size={16} />{msg.mail_reader_reply_all()}
 								{:else}
-									<Icon icon={faReply} size={16} />{msg.mail_reader_reply()}
+									<Icon icon="reply" size={16} />{msg.mail_reader_reply()}
 								{/if}
 							</Button>
 						{/each}
-						<Button variant="neutral" onclick={forward}>
-							<Icon icon={faShare} size={16} />{msg.mail_reader_forward()}
+						<Button variant="neutral" disabled={phase !== 'ready'} onclick={forward}>
+							<Icon icon="forward" size={16} />{msg.mail_reader_forward()}
 						</Button>
 					</div>
 				{/if}
@@ -1093,7 +850,7 @@
 							canArchive={caps.showArchive && !!onReplySentArchive}
 							onSent={() => {
 								const id = m.id;
-								threadRefreshTick += 1;
+								session?.refresh();
 								replyMode = null;
 								onReplySent?.(id);
 							}}
@@ -1112,7 +869,6 @@
 					{/key}
 				{/if}
 			</div>
-			{/key}
 		</div>
 	{/if}
 </section>
@@ -1176,7 +932,7 @@
 	</Button>
 {/snippet}
 
-{#snippet undoIcon()}<Icon icon={faArrowRotateLeft} size={17} />{/snippet}
-{#snippet trashIcon()}<Icon icon={faTrashCan} size={17} />{/snippet}
-{#snippet prevIcon()}<Icon icon={faChevronLeft} size={18} />{/snippet}
-{#snippet nextIcon()}<Icon icon={faChevronRight} size={18} />{/snippet}
+{#snippet undoIcon()}<Icon icon="undo" size={17} />{/snippet}
+{#snippet trashIcon()}<Icon icon="trash" size={17} />{/snippet}
+{#snippet prevIcon()}<Icon icon="previous" size={18} />{/snippet}
+{#snippet nextIcon()}<Icon icon="next" size={18} />{/snippet}

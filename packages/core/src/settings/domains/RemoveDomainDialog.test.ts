@@ -78,7 +78,7 @@ describe('RemoveDomainDialog', () => {
 		const onRemoved = vi.fn();
 		render(RemoveDomainDialog, { props: { domain, onClose: vi.fn(), onRemoved } });
 
-		await fireEvent.click(document.querySelector('input[type="checkbox"]')!);
+		await fireEvent.click(document.querySelector('[role="checkbox"]')!);
 		await fireEvent.input(document.querySelector('#rm-domain-confirm')!, { target: { value: 'acme.test' } });
 		await fireEvent.click(button('Remove domain')!);
 		await vi.waitFor(() => expect(onRemoved).toHaveBeenCalledWith('acme.test'));
@@ -95,7 +95,7 @@ describe('RemoveDomainDialog', () => {
 		api.deleteWorkspaceDomain.mockRejectedValue(new Error('nope'));
 		render(RemoveDomainDialog, { props: { domain, onClose: vi.fn(), onRemoved: vi.fn() } });
 
-		await fireEvent.click(document.querySelector('input[type="checkbox"]')!);
+		await fireEvent.click(document.querySelector('[role="checkbox"]')!);
 		await fireEvent.input(document.querySelector('#rm-domain-confirm')!, { target: { value: 'acme.test' } });
 		await fireEvent.click(button('Remove domain')!);
 		await vi.waitFor(() => expect(document.body.textContent).toContain('nope'));

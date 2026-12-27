@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { Progress } from '$core/components/ui/progress';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faPaperclip, faXmark } from '@fortawesome/pro-regular-svg-icons';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { Attachment } from './attachmentUpload';
 	import { canPreview, fileKind } from './previewKind';
@@ -79,7 +79,7 @@
 	<div class="att-preview" class:rows>
 		{#if !rows}
 			<div class="apv-head">
-				<Icon icon={faPaperclip} size={13} />
+				<Icon icon="attach" size={13} />
 				{m.mail_attach_count({ count: files.length })}
 			</div>
 		{/if}
@@ -106,9 +106,7 @@
 						{/if}
 					</svelte:element>
 					{#if a.status === 'encrypting' || a.status === 'uploading' || a.status === 'queued'}
-						<div class="apv-bar">
-							<div class="apv-bar-fill" style:width="{Math.round(a.progress * 100)}%"></div>
-						</div>
+						<Progress class="apv-bar" value={Math.round(a.progress * 100)} aria-label={a.file.name} />
 					{/if}
 					<div class="apv-info">
 						<span class="apv-name">{a.file.name}</span>
@@ -135,8 +133,9 @@
 							{/if}
 						</span>
 					{:else if onRemove}
-						<button
-							type="button"
+						<Button
+							variant="ghost"
+							size="icon-xs"
 							class="apv-rm"
 							title={m.common_remove()}
 							onclick={(e) => {
@@ -144,8 +143,8 @@
 								onRemove(a.id);
 							}}
 						>
-							<Icon icon={faXmark} size={13} />
-						</button>
+							<Icon icon="close" size={13} />
+						</Button>
 					{/if}
 				</div>
 			{/each}

@@ -1,0 +1,59 @@
+[data-slot='unread-dot'] {
+	display: inline-block;
+	flex: none;
+	width: 6px;
+	height: 6px;
+	margin-inline-end: 7px;
+	border-radius: 50%;
+	background: var(--primary);
+	transform: scale(0);
+	opacity: 0;
+	transition: transform 245ms cubic-bezier(.42, 0, .5, 1), opacity 175ms cubic-bezier(.4, 0, .5, 1) 60ms;
+}
+[data-slot='unread-dot'][data-unread='true'] {
+	opacity: 1;
+	transform: scale(1);
+	transition: transform 175ms var(--ease), opacity 140ms var(--ease);
+}
+[data-slot='color-dot'] {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--dot-color, var(--fg-faint));
+}
+
+:is(.ui-nav-item, .mail-app .fld) {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	padding: 0 9px;
+	min-height: var(--nav-row-h);
+	width: 100%;
+	position: relative;
+	border: 0;
+	border-radius: var(--radius-control);
+	corner-shape: var(--corner-control);
+	background: none;
+	font: 450 13.5px/1.5 var(--font-sans);
+	color: var(--fg-muted);
+	letter-spacing: var(--track-snug);
+	text-align: start;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+:is(.ui-nav-item, .mail-app .fld) svg { width: 16px; height: 16px; flex: none; }
+:is(.ui-nav-item, .mail-app .fld) .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.ui-nav-item, .mail-app .fld):hover { background: var(--bg-sunken); color: var(--fg-strong); }
+:is(.ui-nav-item, .mail-app .fld).active { background: var(--pine-100); color: var(--pine-700); font-weight: 620; }
+:is(.ui-nav-item, .mail-app .fld).active .ct { --badge-bg: var(--surface); --badge-fg: var(--pine-700); }
+.ui-nav-item[data-size='lg'] { font-weight: 500; font-size: 14.5px; color: var(--fg); }
+.ui-nav-item[data-size='lg'].active { color: var(--pine-700); font-weight: 610; }
+@media (pointer: coarse) {
+	:is(.ui-nav-item, .mail-app .fld) { min-height: var(--control-h-touch); }
+}
+@media (prefers-reduced-motion: reduce) {
+	:is(.ui-nav-item, .mail-app .fld) { transition: none; }
+}

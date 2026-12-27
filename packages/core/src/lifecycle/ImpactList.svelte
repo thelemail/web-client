@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as Accordion from '$core/components/ui/accordion';
+	import { Progress } from '$core/components/ui/progress';
 	import type { DowngradeFinding, DowngradePreview } from '$core/api/billing';
 	import { m } from '$paraglide/messages.js';
 	import { formatBytes, groupsOf, severityLabel } from './downgrade';
@@ -28,16 +30,15 @@
 					<span class="im-t">{f.title}</span>
 					<p class="im-s">{f.summary}</p>
 					{#if usedFraction(f) !== null}
-						<div
+						<Progress
 							class="im-meter"
-							role="img"
+							tone="warning"
+							value={(usedFraction(f) ?? 0) * 100}
 							aria-label={m.lc_impact_meter_label({
 								used: formatBytes(f.mailboxes?.[0]?.bytesUsed),
 								quota: formatBytes(preview.storageBytesPerMailbox)
 							})}
-						>
-							<i style="width:{(usedFraction(f) ?? 0) * 100}%"></i>
-						</div>
+						/>
 					{/if}
 					{#each f.domains ?? [] as d (d.domain)}
 						{#if (d.addresses ?? []).length > 0}
@@ -63,15 +64,19 @@
 {/each}
 
 {#if unchanged}
-	<details class="lc-impact-rest">
-		<summary>{unchanged.heading}</summary>
-		<ul class="lc-impact">
-			{#each unchanged.findings as f (f.capability)}
-				<li>
-					<span class="im-t">{f.title}</span>
-					<p class="im-s">{f.summary}</p>
-				</li>
-			{/each}
-		</ul>
-	</details>
+	<Accordion.Root type="single" class="lc-impact-rest">
+		<Accordion.Item value="unchanged">
+			<Accordion.Trigger>{unchanged.heading}</Accordion.Trigger>
+			<Accordion.Content>
+				<ul class="lc-impact">
+					{#each unchanged.findings as f (f.capability)}
+						<li>
+							<span class="im-t">{f.title}</span>
+							<p class="im-s">{f.summary}</p>
+						</li>
+					{/each}
+				</ul>
+			</Accordion.Content>
+		</Accordion.Item>
+	</Accordion.Root>
 {/if}

@@ -1,17 +1,11 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCheck,
-		faEyeSlash,
-		faTriangleExclamation,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import type { BoundaryLine } from './types';
 
 	interface Props {
 		heading: string;
-		headingIcon?: IconDefinition;
+		headingIcon?: IconName;
 		lines: BoundaryLine[];
 		noIcon?: 'x' | 'eye-off';
 	}
@@ -31,13 +25,13 @@
 			{#if line.icon}
 				<Icon icon={line.icon} size={14} />
 			{:else if line.tone === 'yes'}
-				<Icon icon={faCheck} size={14} />
+				<Icon icon="check" size={14} />
 			{:else if line.tone === 'warn'}
-				<Icon icon={faTriangleExclamation} size={14} />
+				<Icon icon="warning" size={14} />
 			{:else if noIcon === 'x'}
-				<Icon icon={faXmark} size={14} />
+				<Icon icon="close" size={14} />
 			{:else}
-				<Icon icon={faEyeSlash} size={14} />
+				<Icon icon="eye-off" size={14} />
 			{/if}
 			<div>
 				{line.text}

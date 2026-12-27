@@ -1,12 +1,6 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faCircleArrowDown,
-		faDownload,
-		faEye,
-		faRotateLeft
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { m } from '$paraglide/messages.js';
 	import { fmt } from './dates';
 	import type { LifecycleContext } from './types';
@@ -28,7 +22,7 @@
 
 <div class="sysalerts">
 	<div class="sysalert sa-warning">
-		<span class="sa-ic"><Icon icon={faEye} size={15} /></span>
+		<span class="sa-ic"><Icon icon="eye" size={15} /></span>
 		<span class="sa-tx">
 			<span class="sa-pulse"></span>
 			{#if scheduled}
@@ -46,13 +40,13 @@
 			{/if}
 		</span>
 		<span class="sa-acts">
-			<Button variant="primary" size="sm" class="sa-act" onclick={onRestore}><Icon icon={faRotateLeft} size={13} />{m.lc_grace_restore()}</Button>
+			<Button variant="primary" size="sm" class="sa-act" onclick={onRestore}><Icon icon="undo" size={13} />{m.lc_grace_restore()}</Button>
 			{#if onDowngrade}
 				<Button variant="neutral" size="sm" class="sa-act" onclick={onDowngrade}>
-					<Icon icon={faCircleArrowDown} size={13} />{m.lc_grace_move_to_free()}
+					<Icon icon="go-down" size={13} />{m.lc_grace_move_to_free()}
 				</Button>
 			{/if}
-			<Button variant="neutral" size="sm" class="sa-act" onclick={onExport}><Icon icon={faDownload} size={13} />{m.lc_grace_export()}</Button>
+			<Button variant="neutral" size="sm" class="sa-act" onclick={onExport}><Icon icon="download" size={13} />{m.lc_grace_export()}</Button>
 		</span>
 	</div>
 </div>

@@ -1,15 +1,10 @@
 <script lang="ts">
+	import { SearchField } from '$core/components/ui/search-field';
+	import { ColorDot } from '$core/components/ui/color-dot';
 	import { m } from '$paraglide/messages.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faArrowLeft,
-		faCheck,
-		faMagnifyingGlass,
-		faMinus,
-		faPlus
-	} from '@fortawesome/pro-regular-svg-icons';
 	import type { MailCollectionKind } from '$core/api/types';
 	import * as Popover from '$core/components/ui/popover';
 	import CollectionCreate from './CollectionCreate.svelte';
@@ -157,7 +152,6 @@
 
 </script>
 
-
 <Popover.Root
 	bind:open={
 		() => true,
@@ -186,19 +180,16 @@
 			{#if creating}
 				<div class="pk-create-head">
 					<Button variant="ghost" size="icon-sm" aria-label={m.mail_picker_back()} onclick={backToList}>
-						<Icon icon={faArrowLeft} size={15} />
+						<Icon icon="back" size={15} />
 					</Button>
 					<span>{createKind === 'folder' ? m.mail_collection_new_folder() : m.mail_collection_new_label()}</span>
 				</div>
 				<CollectionCreate kind={createKind} name={creating.name} parent={creating.parent} onCreated={created} />
 			{:else}
 				{@render header?.()}
-				<label class="pk-find">
-					<Icon icon={faMagnifyingGlass} size={14} />
-					<input
-						bind:this={input}
+				<SearchField size="sm" class="pk-find"
+						bind:ref={input}
 						bind:value={query}
-						type="text"
 						role="combobox"
 						autocomplete="off"
 						spellcheck="false"
@@ -210,7 +201,6 @@
 						oninput={() => (cursor = 0)}
 						onkeydown={onInputKey}
 					/>
-				</label>
 				<div
 					class="pk-list"
 					id="{uid}-list"
@@ -229,7 +219,7 @@
 								<div class="menu-label" id="{uid}-{g.key}">{g.title}</div>
 							{/if}
 							{#each g.rows as { row, index } (row.key)}
-								{@const glyph = row.key === 'create' ? faPlus : row.icon}
+								{@const glyph = row.key === 'create' ? 'add' : row.icon}
 								<!-- svelte-ignore a11y_click_events_have_key_events -->
 								<div
 									id={optionId(index)}
@@ -246,14 +236,14 @@
 								>
 									{#if multi && row.check}
 										<span class="pk-box" class:checked={row.check !== 'off'} aria-hidden="true">
-											{#if row.check === 'on'}<Icon icon={faCheck} size={12} />{:else if row.check === 'mixed'}<Icon icon={faMinus} size={12} />{/if}
+											{#if row.check === 'on'}<Icon icon="check" size={12} />{:else if row.check === 'mixed'}<Icon icon="remove" size={12} />{/if}
 										</span>
 									{/if}
 									{#if row.depth}
-										<span class="lp-indent" style:width="{row.depth * 14}px"></span>
+										<span class="lp-indent" style:--depth={row.depth}></span>
 									{/if}
 									{#if row.dot}
-										<span class="lp-dot" style:background={row.dot}></span>
+										<ColorDot class="lp-dot" color={row.dot} />
 									{:else if glyph}
 										<Icon icon={glyph} size={17} color={row.iconColor ?? 'currentColor'} />
 									{/if}

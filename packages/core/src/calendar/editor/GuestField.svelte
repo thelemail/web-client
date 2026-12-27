@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Avatar from '$core/components/Avatar.svelte';
+	import * as Popover from '$core/components/ui/popover';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Chip } from '$core/components/ui/chip';
 	import { paletteFor } from '$core/mail/avatarPalette';
 	import { initialsFor } from '$core/mail/initials';
@@ -95,10 +96,10 @@
 	{#if focused && suggestions.length}
 		<div class="guest-suggest">
 			{#each suggestions as s (s.email)}
-				<button type="button" onmousedown={(e) => e.preventDefault()} onclick={() => add(s.email, s.name)}>
-					<span>{s.name}</span>
+				<Popover.Item onmousedown={(e) => e.preventDefault()} onclick={() => add(s.email, s.name)}>
+					<span class="guest-name">{s.name}</span>
 					<span class="guest-mail">{s.internal ? m.cal_guest_member({ email: s.email }) : s.email}</span>
-				</button>
+				</Popover.Item>
 			{/each}
 		</div>
 	{/if}

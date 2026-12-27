@@ -2,7 +2,6 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '$core/components/Icon.svelte';
-	import { faLock } from '@fortawesome/pro-regular-svg-icons';
 	import { lifecycle } from './lifecycle.svelte';
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -69,14 +68,14 @@
 {#snippet mono(text: string)}<span class="mono">{text}</span>{/snippet}
 
 {#if active && tip}
-	<div class="lc-rotip" class:below={tip.below} style="left:{tip.x}px;top:{tip.y}px">
+	<div class="lc-rotip" class:below={tip.below} style:--tip-left="{tip.x}px" style:--tip-top="{tip.y}px">
 		<Rich text={m.lc_readonly_tip({ date: fmt.full(removeAt) })} tags={{ date: mono }} />
 	</div>
 {/if}
 
 {#if active && toast}
 	<div class="lc-ro-toast">
-		<Icon icon={faLock} size={16} />
+		<Icon icon="secure" size={16} />
 		<span>{m.lc_readonly_toast()}</span>
 		<a
 			href={`/u/${slot}/lifecycle/restore`}

@@ -1,23 +1,8 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+	import type { IconName } from '$core/icons/liaison';
 	import { m as msg } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faArrowRightToBracket,
-		faArrowsRotate,
-		faAt,
-		faCircleExclamation,
-		faKey,
-		faLock,
-		faPencil,
-		faRotateRight,
-		faServer,
-		faShieldExclamation,
-		faTimer,
-		faWifiSlash,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import Rich from '$core/i18n/Rich.svelte';
 	import { updatesInApp, updateToSend } from './updateToSend';
 
@@ -81,10 +66,10 @@
 
 	interface Conf {
 		tone: Tone;
-		ic: IconDefinition;
+		ic: IconName;
 		title: string;
 		actionLabel: string;
-		actionIcon: IconDefinition;
+		actionIcon: IconName;
 		onAction: () => void;
 	}
 
@@ -103,165 +88,165 @@
 			case 'recipient_unknown':
 				return {
 					tone: 'info',
-					ic: faAt,
+					ic: 'at',
 					title: msg.mail_send_err_unknown_title(),
 					actionLabel: msg.mail_send_err_edit_recipient(),
-					actionIcon: faPencil,
+					actionIcon: 'edit',
 					onAction: onEditRecipient
 				};
 			case 'locked':
 				return {
 					tone: 'pine',
-					ic: faLock,
+					ic: 'secure',
 					title: msg.mail_send_err_locked_title(),
 					actionLabel: msg.mail_send_err_unlock(),
-					actionIcon: faKey,
+					actionIcon: 'passkey',
 					onAction: onUnlock
 				};
 			case 'no_account':
 				return {
 					tone: 'pine',
-					ic: faArrowRightToBracket,
+					ic: 'sign-in',
 					title: msg.mail_send_err_signed_out_title(),
 					actionLabel: msg.mail_send_err_sign_in(),
-					actionIcon: faArrowRightToBracket,
+					actionIcon: 'sign-in',
 					onAction: onUnlock
 				};
 			case 'encrypt':
 				return attempts >= 2
 					? {
 							tone: 'warn',
-							ic: faCircleExclamation,
+							ic: 'error',
 							title: msg.mail_send_err_encrypt_title(),
 							actionLabel: msg.mail_send_err_reload(),
-							actionIcon: faRotateRight,
+							actionIcon: 'redo',
 							onAction: reloadTab
 						}
 					: {
 							tone: 'warn',
-							ic: faCircleExclamation,
+							ic: 'error',
 							title: msg.mail_send_err_encrypt_title(),
 							actionLabel: msg.common_retry(),
-							actionIcon: faArrowsRotate,
+							actionIcon: 'sync',
 							onAction: onRetry
 						};
 			case 'encryption_downgrade':
 				return {
 					tone: 'warn',
-					ic: faShieldExclamation,
+					ic: 'spam',
 					title: msg.mail_send_err_downgrade_title(),
 					actionLabel: msg.mail_send_err_back_to_draft(),
-					actionIcon: faPencil,
+					actionIcon: 'edit',
 					onAction: onDismiss
 				};
 			case 'encryption_unsupported':
 				return {
 					tone: 'warn',
-					ic: faShieldExclamation,
+					ic: 'spam',
 					title: msg.mail_send_err_unsupported_title(),
 					actionLabel: msg.mail_send_err_edit_recipient(),
-					actionIcon: faPencil,
+					actionIcon: 'edit',
 					onAction: onEditRecipient
 				};
 			case 'recipient_key_invalid':
 				return {
 					tone: 'warn',
-					ic: faCircleExclamation,
+					ic: 'error',
 					title: msg.mail_send_err_key_invalid_title(),
 					actionLabel: msg.common_retry(),
-					actionIcon: faArrowsRotate,
+					actionIcon: 'sync',
 					onAction: onRetry
 				};
 			case 'rate_limited':
 				return {
 					tone: 'warn',
-					ic: faTimer,
+					ic: 'timer',
 					title: msg.mail_send_err_rate_title(),
 					actionLabel: msg.mail_send_err_got_it(),
-					actionIcon: faTimer,
+					actionIcon: 'timer',
 					onAction: onDismiss
 				};
 			case 'schedule_unsupported':
 				return {
 					tone: 'info',
-					ic: faTimer,
+					ic: 'timer',
 					title: msg.mail_send_err_schedule_title(),
 					actionLabel: msg.mail_send_err_back_to_draft(),
-					actionIcon: faPencil,
+					actionIcon: 'edit',
 					onAction: onDismiss
 				};
 			case 'malware_blocked':
 				return {
 					tone: 'warn',
-					ic: faShieldExclamation,
+					ic: 'spam',
 					title: msg.mail_send_err_malware_title(),
 					actionLabel: msg.mail_send_err_back_to_draft(),
-					actionIcon: faPencil,
+					actionIcon: 'edit',
 					onAction: onDismiss
 				};
 			case 'update_required':
 				return {
 					tone: 'pine',
-					ic: faArrowsRotate,
+					ic: 'sync',
 					title: msg.mail_send_err_update_title(),
 					actionLabel: updatesInApp() ? msg.mail_update_check() : msg.mail_send_err_reload(),
-					actionIcon: faRotateRight,
+					actionIcon: 'redo',
 					onAction: updateToSend
 				};
 			case 'rejected':
 				return {
 					tone: 'warn',
-					ic: faCircleExclamation,
+					ic: 'error',
 					title: msg.mail_send_err_rejected_title(),
 					actionLabel: msg.mail_send_err_back_to_draft(),
-					actionIcon: faPencil,
+					actionIcon: 'edit',
 					onAction: onDismiss
 				};
 			case 'server_error':
 				return {
 					tone: 'warn',
-					ic: faServer,
+					ic: 'server',
 					title: msg.mail_send_err_server_title(),
 					actionLabel: msg.common_retry(),
-					actionIcon: faArrowsRotate,
+					actionIcon: 'sync',
 					onAction: onRetry
 				};
 			case 'account_key_stale':
 			case 'crypto_generation_stale':
 				return {
 					tone: 'pine',
-					ic: faKey,
+					ic: 'passkey',
 					title: msg.mail_send_err_key_changed_title(),
 					actionLabel: msg.common_retry(),
-					actionIcon: faArrowsRotate,
+					actionIcon: 'sync',
 					onAction: onRetry
 				};
 			case 'account_key_unverified':
 				return {
 					tone: 'warn',
-					ic: faShieldExclamation,
+					ic: 'spam',
 					title: msg.mail_send_err_key_paused_title(),
 					actionLabel: msg.mail_send_err_back_to_draft(),
-					actionIcon: faPencil,
+					actionIcon: 'edit',
 					onAction: onDismiss
 				};
 			case 'account_key_unchecked':
 				return {
 					tone: 'warn',
-					ic: faKey,
+					ic: 'passkey',
 					title: msg.mail_send_err_key_unchecked_title(),
 					actionLabel: msg.common_retry(),
-					actionIcon: faArrowsRotate,
+					actionIcon: 'sync',
 					onAction: onRetry
 				};
 			case 'network':
 			default:
 				return {
 					tone: 'warn',
-					ic: faWifiSlash,
+					ic: 'wifi-off',
 					title: msg.mail_send_err_network_title(),
 					actionLabel: msg.common_retry(),
-					actionIcon: faArrowsRotate,
+					actionIcon: 'sync',
 					onAction: onRetry
 				};
 		}
@@ -320,7 +305,7 @@
 			tooltip={msg.mail_send_err_dismiss()}
 			onclick={onDismiss}
 		>
-			<Icon icon={faXmark} size={15} />
+			<Icon icon="close" size={15} />
 		</Button>
 	</div>
 </div>

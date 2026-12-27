@@ -1,29 +1,7 @@
 <script lang="ts">
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
 	import { goto } from '$app/navigation';
 	import { platform } from '$platform';
 	import { page } from '$app/state';
-	import Wordmark from '$core/components/Wordmark.svelte';
-	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowLeft,
-		faArrowRight,
-		faArrowTurnLeftUp,
-		faBellRing,
-		faBolt,
-		faBriefcase,
-		faCheck,
-		faCircleExclamation,
-		faClock,
-		faCreditCard,
-		faDatabase,
-		faEnvelope,
-		faInbox,
-		faLock,
-		faRotateLeft,
-		faUser,
-		faUserGroup
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { auth } from '$core/stores/auth.svelte';
 	import { billing } from '$core/stores/billing.svelte';
 	import { createCheckoutSession, createBillingPortalSession } from '$core/api/billing';
@@ -32,6 +10,12 @@
 	import { fmt } from './dates';
 	import type { LifecycleContext, ReactivationPlan } from './types';
 	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import FormError from '$core/auth/form/FormError.svelte';
+	import Note from '$core/auth/form/Note.svelte';
+	import { advance } from '$core/auth/advance';
+	import { OptionTiles } from '$core/components/ui/option-tiles';
 	import { Segmented } from '$core/components/ui/segmented';
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -39,18 +23,11 @@
 	let { ctx }: { ctx: LifecycleContext } = $props();
 
 	const slot = $derived(page.params.slot ?? '0');
-	const PLAN_ICONS: Record<string, IconDefinition> = {
-		'user-round': faUser,
-		'users-round': faUserGroup,
-		'briefcase-business': faBriefcase
-	};
-
 	const RE_PLANS: ReactivationPlan[] = $derived([
 		{
 			id: 'personal',
 			name: m.lc_restore_plan_personal(),
 			gb: 15,
-			icon: 'user-round',
 			framing: m.lc_restore_framing_personal(),
 			rows: [
 				[m.lc_restore_row_mailboxes(), '1'],
@@ -62,7 +39,6 @@
 			id: 'personal_plus',
 			name: m.lc_restore_plan_personal_plus(),
 			gb: 50,
-			icon: 'user-round',
 			framing: m.lc_restore_framing_personal_plus(),
 			rows: [
 				[m.lc_restore_row_mailboxes(), '1'],
@@ -74,7 +50,6 @@
 			id: 'family',
 			name: m.lc_restore_plan_family(),
 			gb: 60,
-			icon: 'users-round',
 			badge: m.lc_restore_badge_your_plan(),
 			framing: m.lc_restore_framing_family(),
 			rows: [
@@ -87,7 +62,6 @@
 			id: 'business',
 			name: m.lc_restore_plan_business(),
 			gb: 100,
-			icon: 'briefcase-business',
 			framing: m.lc_restore_framing_business(),
 			rows: [
 				[m.lc_restore_row_mailboxes(), m.lc_restore_per_seat()],
@@ -174,184 +148,70 @@
 {#snippet bold(text: string)}<b>{text}</b>{/snippet}
 
 {#if step === 0}
-	<div class="card">
-		<div class="card-surface wide">
-			<div class="card-head">
-				<p class="eyebrow">{m.lc_restore_eyebrow()}</p>
-				<h1>{m.lc_restore_choose_title()}</h1>
-				<p>{m.lc_restore_choose_intro()}</p>
-			</div>
-			<div class="lc-stored">
-				<span class="si"><Icon icon={faDatabase} size={18} /></span>
-				<span class="st">
-					<Rich text={m.lc_restore_stored({ gb: stored })} tags={{ b: bold }} />
+	<AuthStep title={m.lc_restore_choose_title()} lede={m.lc_restore_choose_intro()} width="plan" gate="half">
+		<Note icon="stack"><Rich text={m.lc_restore_stored({ gb: stored })} tags={{ b: bold }} /></Note>
+		<Segmented
+			class="af-period"
+			bind:value={period}
+			options={[
+				{ value: 'year', label: m.lc_restore_period_annual() },
+				{ value: 'month', label: m.lc_restore_period_monthly() }
+			]}
+			aria-label={m.lc_restore_period_label()}
+		/>
+		<OptionTiles
+			columns={2}
+			aria-label={m.lc_restore_choose_title()}
+			value={effectiveTier}
+			onValueChange={(id) => (tier = id)}
+			options={RE_PLANS.map((p) => ({ value: p.id, title: p.name, badge: p.badge, disabled: locked(p) }))}
+		>
+			{#snippet tile(option)}
+				{@const p = RE_PLANS.find((x) => x.id === option.value)!}
+				<span class="af-plan">
+					<span class="af-price">{eur(priceOf(p))} <small>{m.lc_restore_per_period({ period: periodWord })}</small></span>
+					<span>{p.framing}</span>
+					<span class="af-plan-rows">
+						{#each p.rows as [k, v] (k)}<span>{k} <b>{v}</b></span>{/each}
+					</span>
+					{#if locked(p)}<span>{m.lc_restore_lock_note({ stored, gb: p.gb })}</span>{/if}
 				</span>
-			</div>
-			<div class="tiers">
-				<Segmented
-					bind:value={period}
-					options={[
-						{ value: 'year', label: m.lc_restore_period_annual() },
-						{ value: 'month', label: m.lc_restore_period_monthly() }
-					]}
-					aria-label={m.lc_restore_period_label()}
-					class="periodseg"
-				/>
-				{#each RE_PLANS as p (p.id)}
-					{@const lk = locked(p)}
-					<button
-						type="button"
-						class="tiercard"
-						class:sel={p.id === effectiveTier}
-						class:locked={lk}
-						disabled={lk}
-						onclick={() => !lk && (tier = p.id)}
-					>
-						{#if p.badge}<span class="mostbadge">{p.badge}</span>{/if}
-						<span class="tc-pick" aria-hidden="true"><Icon icon={faCheck} size={13} /></span>
-						<span class="tc-name">{p.name}</span>
-						<span class="tc-framing serif">{p.framing}</span>
-						<span class="tc-price"><b class="serif">{eur(priceOf(p))}</b><span class="tc-per mono"
-								>{m.lc_restore_per_period({ period: periodWord })}</span
-							></span
-						>
-						<span class="tc-rows">
-							{#each p.rows as [k, v] (k)}
-								<span class="trow"><span class="tk">{k}</span><span class="tv mono">{v}</span></span>
-							{/each}
-						</span>
-						{#if lk}
-							<span class="lc-lock-note">
-								<Icon icon={faLock} size={14} />{m.lc_restore_lock_note({ stored, gb: p.gb })}
-							</span>
-						{/if}
-					</button>
-				{/each}
-			</div>
-			<div class="actions">
-				<div class="btnrow">
-					<Button variant="neutral" size="icon-lg" aria-label={m.common_back()} onclick={() => goto(`/u/${slot}/mail/inbox`)}>
-						<Icon icon={faArrowLeft} />
-					</Button>
-					<Button variant="primary" size="lg" onclick={() => (step = 1)}>
-						{m.lc_restore_continue({ plan: sel.name, price: eur(selPrice), period: periodWord })}<Icon icon={faArrowRight} />
-					</Button>
-				</div>
-			</div>
-			<p class="legal">
-				{m.lc_restore_legal()}
-			</p>
-		</div>
-	</div>
+			{/snippet}
+		</OptionTiles>
+		<AuthPrimary onclick={() => advance(() => (step = 1))}>
+			{m.lc_restore_continue({ plan: sel.name, price: eur(selPrice), period: periodWord })}
+		</AuthPrimary>
+		<p class="af-fine">{m.lc_restore_legal()}</p>
+	</AuthStep>
 {:else if step === 1}
-	{@const SelIcon = PLAN_ICONS[sel.icon]}
-	<div class="card lc-mid">
-		<div class="card-surface">
-			<div class="card-head">
-				<p class="eyebrow">{m.lc_restore_eyebrow()}</p>
-				<h1>{m.lc_restore_confirm_title()}</h1>
+	<AuthStep title={m.lc_restore_confirm_title()} width="wide" gate="half">
+		<div class="af-order">
+			<div>
+				<b>{m.lc_restore_plan_name({ plan: sel.name })}</b>
+				<Button variant="link" disabled={busy} onclick={() => advance(() => (step = 0))}>{m.lc_restore_change()}</Button>
 			</div>
-			<div class="osum">
-				<span class="os-ic"><Icon icon={SelIcon} size={17} /></span>
-				<span class="os-text">
-					<span class="os-name">{m.lc_restore_plan_name({ plan: sel.name })}</span>
-					<span class="os-sub"
-						>{monthly
-							? m.lc_restore_billed_monthly({ gb: stored })
-							: m.lc_restore_billed_yearly({ gb: stored })}</span
-					>
-				</span>
-				<span class="os-right">
-					<span class="os-price mono"
-						>{m.lc_restore_price_period({ price: eur(selPrice), period: periodWord })}</span
-					>
-					<button class="os-change" onclick={() => (step = 0)}>{m.lc_restore_change()}</button>
-				</span>
+			<div>
+				<span>{monthly ? m.lc_restore_billed_monthly({ gb: stored }) : m.lc_restore_billed_yearly({ gb: stored })}</span>
+				<b>{m.lc_restore_price_period({ price: eur(selPrice), period: periodWord })}</b>
 			</div>
-			<div class="osum" style="margin-bottom:18px">
-				<span class="os-ic"><Icon icon={faCreditCard} size={17} /></span>
-				<span class="os-text">
-					<span class="os-name">{m.lc_restore_checkout_title()}</span>
-					<span class="os-sub">{m.lc_restore_checkout_detail()}</span>
-				</span>
-			</div>
-			{#if notice}
-				<p class="lc-restore-notice"><Icon icon={faCircleExclamation} size={15} />{notice}</p>
-			{/if}
-			<div class="actions">
-				<div class="btnrow">
-					<Button variant="neutral" size="icon-lg" aria-label={m.common_back()} onclick={() => (step = 0)} disabled={busy}>
-						<Icon icon={faArrowLeft} />
-					</Button>
-					<Button variant="primary" size="lg" {busy} busyLabel={m.lc_restore_busy()} onclick={pay}>
-						<Icon icon={faRotateLeft} />{m.lc_restore_pay({ price: eur(selPrice) })}
-					</Button>
-				</div>
-			</div>
-			<p class="cardnote">
-				<Icon icon={faBolt} size={14} />{m.lc_restore_instant()}
-			</p>
 		</div>
-	</div>
+		<Note icon="secure"><b>{m.lc_restore_checkout_title()}</b> {m.lc_restore_checkout_detail()}</Note>
+		{#if notice}<FormError>{notice}</FormError>{/if}
+		<AuthPrimary {busy} busyLabel={m.lc_restore_busy()} onclick={pay}>{m.lc_restore_pay({ price: eur(selPrice) })}</AuthPrimary>
+		<p class="af-row"><Button variant="linkMuted" disabled={busy} onclick={() => advance(() => (step = 0))}>{m.common_back()}</Button></p>
+		<p class="af-fine">{m.lc_restore_instant()}</p>
+	</AuthStep>
 {:else}
-	<div class="card lc-mid">
-		<div class="card-surface">
-			<div class="welcome">
-				<Wordmark size="large" class="brandmark brandmark-lg" />
-				<h1>{m.lc_restore_welcome_title()}</h1>
-				<p>{m.lc_restore_welcome_intro()}</p>
-			</div>
-			<ul class="lc-welcome-truths">
-				{#if ctx.cameFromSuspended}
-					<li>
-						<Icon icon={faArrowTurnLeftUp} size={16} />
-						<span
-							><Rich
-								text={m.lc_restore_truth_returned({ date: fmt.med(ctx.dates.suspend) })}
-								tags={{ b: bold }}
-							/></span
-						>
-					</li>
-				{:else}
-					<li>
-						<Icon icon={faInbox} size={16} />
-						<span><Rich text={m.lc_restore_truth_arrived()} tags={{ b: bold }} /></span>
-					</li>
-				{/if}
-				<li>
-					<Icon icon={faClock} size={16} />
-					<span><Rich text={m.lc_restore_truth_scheduled()} tags={{ b: bold }} /></span>
-				</li>
-				<li>
-					<Icon icon={faBellRing} size={16} />
-					<span><Rich text={m.lc_restore_truth_newsletters()} tags={{ b: bold }} /></span>
-				</li>
-			</ul>
-			<div class="actions" style="margin-top:22px">
-				<Button variant="primary" size="lg" block onclick={enterMailbox}>
-					<Icon icon={faEnvelope} />{m.lc_restore_enter_mailbox()}
-				</Button>
-			</div>
-		</div>
-	</div>
+	<AuthStep title={m.lc_restore_welcome_title()} lede={m.lc_restore_welcome_intro()} width="wide">
+		<Note icon="inbox">
+			{#if ctx.cameFromSuspended}
+				<Rich text={m.lc_restore_truth_returned({ date: fmt.med(ctx.dates.suspend) })} tags={{ b: bold }} />
+			{:else}
+				<Rich text={m.lc_restore_truth_arrived()} tags={{ b: bold }} />
+			{/if}
+		</Note>
+		<Note icon="scheduled"><Rich text={m.lc_restore_truth_scheduled()} tags={{ b: bold }} /></Note>
+		<Note icon="notifications"><Rich text={m.lc_restore_truth_newsletters()} tags={{ b: bold }} /></Note>
+		<AuthPrimary onclick={enterMailbox}>{m.lc_restore_enter_mailbox()}</AuthPrimary>
+	</AuthStep>
 {/if}
-
-<style>
-	.lc-restore-notice {
-		display: flex;
-		align-items: flex-start;
-		gap: 8px;
-		margin: 0 0 16px;
-		padding: 11px 14px;
-		border: 1px solid var(--danger-500);
-		border-radius: var(--radius-md, 8px);
-		background: color-mix(in srgb, var(--danger-500) 8%, transparent);
-		font-size: var(--text-sm, 13px);
-		color: var(--fg);
-	}
-	.lc-restore-notice :global(svg) {
-		flex-shrink: 0;
-		margin-top: 1px;
-		color: var(--danger-500);
-	}
-</style>

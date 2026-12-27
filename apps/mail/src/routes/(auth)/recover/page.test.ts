@@ -44,8 +44,8 @@ function button(label: string) {
 }
 
 async function enterPhrase() {
-	await vi.waitFor(() => expect(document.querySelectorAll('.af-words input')).toHaveLength(12));
-	const inputs = document.querySelectorAll<HTMLInputElement>('.af-words input');
+	await vi.waitFor(() => expect(document.querySelectorAll('.phrase-words input')).toHaveLength(12));
+	const inputs = document.querySelectorAll<HTMLInputElement>('.phrase-words input');
 	for (const [i, word] of PHRASE.entries()) {
 		await fireEvent.input(inputs[i], { target: { value: word } });
 	}

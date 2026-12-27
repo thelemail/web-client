@@ -24,7 +24,7 @@
 
 <Card title={m.settings_reading_open_title()}>
 	<SettingsGate controls={['select', 'select']}>
-		<Row t={m.settings_reading_mark_read()}>
+		<Row id="mark-read" t={m.settings_reading_mark_read()}>
 			<Select
 				value={s.markRead}
 				options={labelled(MARK_READ_LABELS)}
@@ -33,7 +33,7 @@
 				}}
 			/>
 		</Row>
-		<Row t={m.settings_sending_reply_button()} d={m.settings_sending_reply_button_desc()}>
+		<Row id="reply-button" t={m.settings_sending_reply_button()} d={m.settings_sending_reply_button_desc()}>
 			{#snippet children(row)}
 				<Segmented
 					bind:value={() => s.replyDefault, (v) => v && set('replyDefault', v)}

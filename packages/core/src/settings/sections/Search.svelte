@@ -168,6 +168,7 @@
 
 <Card title={m.settings_search_device_title()}>
 	<Row
+		id="search-index"
 		t={m.settings_search_index()}
 		d={!available ? m.settings_search_index_unavailable_desc() : saved ? m.settings_search_index_on_desc() : m.settings_search_index_off_desc()}
 	>
@@ -204,7 +205,7 @@
 		</div>
 	</div>
 	{#if saved}
-		<Row t={m.settings_search_meaning()} d={meaning ? m.settings_search_meaning_on_desc() : m.settings_search_meaning_off_desc()}>
+		<Row id="search-meaning" t={m.settings_search_meaning()} d={meaning ? m.settings_search_meaning_on_desc() : m.settings_search_meaning_off_desc()}>
 			{#snippet children(row)}
 				<Switch
 					bind:checked={() => meaning, toggleMeaning}
@@ -221,7 +222,7 @@
 				</div>
 			</div>
 		{/if}
-		<Row t={m.settings_search_ocr()} d={ocr ? m.settings_search_ocr_on_desc() : m.settings_search_ocr_off_desc()}>
+		<Row id="search-ocr" t={m.settings_search_ocr()} d={ocr ? m.settings_search_ocr_on_desc() : m.settings_search_ocr_off_desc()}>
 			{#snippet children(row)}
 				<Switch
 					bind:checked={() => ocr, (v) => void run(() => searchRuntime.setOcr(v))}
@@ -260,10 +261,10 @@
 					})}>{m.settings_search_retry_action()}</Button
 			>
 		</Row>
-		<Row t={m.settings_search_rebuild()} d={m.settings_search_rebuild_desc()}>
+		<Row id="search-rebuild" t={m.settings_search_rebuild()} d={m.settings_search_rebuild_desc()}>
 			<Button size="sm" disabled={busy} onclick={() => (confirm = 'rebuild')}>{m.settings_search_rebuild_action()}</Button>
 		</Row>
-		<Row t={m.settings_search_clear()} d={m.settings_search_clear_desc()}>
+		<Row id="search-clear" t={m.settings_search_clear()} d={m.settings_search_clear_desc()}>
 			<Button size="sm" variant="danger" disabled={busy} onclick={() => (confirm = 'clear')}>{m.settings_search_clear_action()}</Button>
 		</Row>
 	{/if}
@@ -287,7 +288,7 @@
 				{/if}
 			</div>
 		</div>
-		<Row t={m.settings_search_cloud_reset()} d={m.settings_search_cloud_reset_desc()}>
+		<Row id="search-cloud" t={m.settings_search_cloud_reset()} d={m.settings_search_cloud_reset_desc()}>
 			<Button size="sm" variant="danger" disabled={busy || phase !== 'ready' || cloud === 'unavailable'} onclick={() => (confirm = 'reset')}>
 				{m.settings_search_cloud_reset_action()}
 			</Button>
@@ -295,7 +296,7 @@
 	</Card>
 
 	<Card title={m.settings_search_history_title()}>
-		<Row t={m.settings_search_history()} d={m.settings_search_history_desc()}>
+		<Row id="search-history" t={m.settings_search_history()} d={m.settings_search_history_desc()}>
 			{#snippet children(row)}
 				<Switch
 					bind:checked={() => prefs?.history ?? false, (v) => void run(() => searchRuntime.setHistory(v))}

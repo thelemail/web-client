@@ -1,17 +1,8 @@
 <script lang="ts">
+	import type { IconName } from '$core/icons/liaison';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowsRotate,
-		faBars,
-		faCalendarClock,
-		faChevronLeft,
-		faChevronRight,
-		faGear,
-		faInbox,
-		faListCheck
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import { SearchField } from '$core/components/ui/search-field';
 	import { m } from '$paraglide/messages.js';
@@ -21,24 +12,38 @@
 
 	const slot = $derived(page.params.slot ?? '0');
 
-	const actions = $derived([
-		...(import.meta.env.DEV
+	interface TopAction {
+		key: string;
+		label: string;
+		icon: IconName;
+		dot: boolean;
+		on: boolean;
+		toggle: boolean;
+		run: () => void;
+	}
+
+	const previewActions = $derived.by((): TopAction[] =>
+		import.meta.env.DEV
 			? [
 					{
 						key: 'mail',
 						label: m.cal_topbar_mail_commitments(),
-						icon: faInbox,
+						icon: 'tray',
 						dot: true,
 						on: false,
 						toggle: false,
 						run: () => (cal.dialog = 'mail')
 					}
 				]
-			: []),
+			: []
+	);
+
+	const actions = $derived.by((): TopAction[] => [
+		...previewActions,
 		{
 			key: 'tasks',
 			label: m.cal_topbar_tasks(),
-			icon: faListCheck,
+			icon: 'tasks',
 			dot: false,
 			on: cal.tasksOpen,
 			toggle: true,
@@ -47,7 +52,7 @@
 		{
 			key: 'sync',
 			label: m.cal_topbar_sync(),
-			icon: faArrowsRotate,
+			icon: 'sync',
 			dot: calendarStore.pendingCount > 0 || calendarStore.blockedCount > 0,
 			on: calendarStore.syncing,
 			toggle: false,
@@ -56,7 +61,7 @@
 		{
 			key: 'settings',
 			label: m.cal_topbar_settings(),
-			icon: faGear,
+			icon: 'gear',
 			dot: false,
 			on: false,
 			toggle: false,
@@ -73,19 +78,19 @@
 		aria-label={m.cal_topbar_menu_aria()}
 		onclick={() => (cal.navOpen = true)}
 	>
-		<Icon icon={faBars} size={18} />
+		<Icon icon="menu" size={18} />
 	</Button>
 
 	{#if cal.isDated}
 		<Button variant="neutral" size="sm" onclick={() => cal.goToday()}>
-			<Icon icon={faCalendarClock} size={15} />{m.cal_topbar_today()}
+			<Icon icon="calendar-clock" size={15} />{m.cal_topbar_today()}
 		</Button>
 		<div class="nav-arrows">
 			<Button variant="ghost" size="icon-sm" aria-label={m.cal_topbar_prev_aria()} onclick={() => cal.prev()}>
-				<Icon icon={faChevronLeft} size={19} />
+				<Icon icon="previous" size={19} />
 			</Button>
 			<Button variant="ghost" size="icon-sm" aria-label={m.cal_topbar_next_aria()} onclick={() => cal.next()}>
-				<Icon icon={faChevronRight} size={19} />
+				<Icon icon="next" size={19} />
 			</Button>
 		</div>
 	{/if}

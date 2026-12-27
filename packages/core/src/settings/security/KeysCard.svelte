@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import { faArrowRightFromBracket, faArrowsRotate, faDownload, faTriangleExclamation } from '@fortawesome/pro-regular-svg-icons';
 	import Card from '../Card.svelte';
 	import Row from '../Row.svelte';
 	import { Badge } from '$core/components/ui/badge';
@@ -124,13 +123,13 @@
 	}
 </script>
 
-<Card title={m.settings_security_keys_title()}>
+<Card id="keys" title={m.settings_security_keys_title()}>
 	{#snippet right()}<Badge tone="neutral">{m.settings_security_advanced()}</Badge>{/snippet}
 	{#if (accountKeys.verification === 'unverified' || accountKeys.verification === 'unreachable') && auth.accountId}
 		{@const accountId = auth.accountId}
 		{@const mismatch = accountKeys.verification === 'unverified'}
 		<div class="key-unverified" role="alert">
-			<Icon icon={faTriangleExclamation} size={16} />
+			<Icon icon="warning" size={16} />
 			<div class="key-unverified-body">
 				<div class="key-unverified-t">
 					{mismatch ? m.settings_security_key_unverified_title() : m.settings_security_key_unchecked_title()}
@@ -268,7 +267,7 @@
 			</div>
 		{:else}
 			<CeremonyRow
-				icon={faArrowsRotate}
+				icon="sync"
 				title={m.settings_security_rotate_title()}
 				desc={m.settings_security_rotate_desc()}
 				cta={m.settings_security_rotate_cta()}
@@ -279,7 +278,7 @@
 	{/if}
 	<Row t={m.settings_security_export_title()} d={m.settings_security_export_desc()}>
 		<Button variant="neutral" size="sm" disabled={!ownKey} onclick={exportPublicKey}>
-			<Icon icon={faDownload} size={14} />{m.settings_security_export_key()}
+			<Icon icon="download" size={14} />{m.settings_security_export_key()}
 		</Button>
 	</Row>
 </Card>
@@ -290,7 +289,7 @@
 	{@const accountId = auth.accountId}
 	{@const device = signingOut}
 	<ConfirmDialog
-		icon={faArrowRightFromBracket}
+		icon="sign-out"
 		tone="danger"
 		title={m.settings_security_pq_sign_out_title()}
 		body={signOutBody}
@@ -369,8 +368,10 @@
 		display: flex;
 		gap: 10px;
 		align-items: flex-start;
-		padding: 14px 18px;
-		border-bottom: 1px solid var(--border);
+		margin: 12px 0;
+		padding: 14px 16px;
+		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 		background: var(--danger-100);
 		color: var(--danger-700);
 		font-size: 13px;

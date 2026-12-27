@@ -1,12 +1,5 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleInfo,
-		faGlobe,
-		faUser,
-		faUserPlus,
-		faUsers
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { platform } from '$platform';
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
@@ -49,7 +42,7 @@
 	const slot = $derived(page.params.slot ?? '0');
 	const type = $derived(workspaces.workspace?.type ?? null);
 	const isPersonal = $derived(type === 'personal');
-	const cardIcon = $derived(isPersonal ? faUser : faUsers);
+	const cardIcon = $derived(isPersonal ? 'profile' : 'team');
 	const callerAccountId = $derived(auth.accountId);
 	const canManage = $derived(workspaces.canManage(callerAccountId));
 	const canChangeRoles = $derived(workspaces.isOwner(callerAccountId));
@@ -285,7 +278,7 @@
 				size="sm"
 				onclick={() => launch(mode === 'existing-account' ? 'familyInvite' : 'member')}
 			>
-				<Icon icon={faUserPlus} size={14} />{addLabel}
+				<Icon icon="add-person" size={14} />{addLabel}
 			</Button>
 			{#if mode === 'existing-account'}
 				{#if seatsTotal != null && seatsLeft != null}
@@ -304,10 +297,10 @@
 			{/if}
 		{:else if domainGated && canManage}
 			<Button variant="tonal" size="sm" disabled>
-				<Icon icon={faUserPlus} size={14} />{addLabel}
+				<Icon icon="add-person" size={14} />{addLabel}
 			</Button>
 			<div class="seat-full">
-				<Icon icon={faCircleInfo} size={15} />
+				<Icon icon="info" size={15} />
 				<span>{m.settings_member_domain_gate_manage()}</span>
 			</div>
 			<Button
@@ -315,18 +308,18 @@
 				size="sm"
 				href={customDomains.items.length > 0 ? `/u/${slot}/settings/domains` : `/u/${slot}/settings/domains/new`}
 			>
-				<Icon icon={faGlobe} size={14} />{customDomains.items.length > 0
+				<Icon icon="domain" size={14} />{customDomains.items.length > 0
 					? m.settings_member_finish_domain()
 					: m.settings_member_add_domain()}
 			</Button>
 		{:else if domainGated}
 			<div class="seat-full">
-				<Icon icon={faCircleInfo} size={15} />
+				<Icon icon="info" size={15} />
 				<span>{m.settings_member_domain_gate()}</span>
 			</div>
 		{:else if (!hasRoom || canManage) && fullNote}
 			<div class="seat-full">
-				<Icon icon={faCircleInfo} size={15} /><span>{fullNote}</span>
+				<Icon icon="info" size={15} /><span>{fullNote}</span>
 			</div>
 		{/if}
 		{#if canLeave}

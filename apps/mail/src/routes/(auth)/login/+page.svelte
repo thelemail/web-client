@@ -5,6 +5,9 @@
 	import LoginFlow from '$core/auth/LoginFlow.svelte';
 	import { resolveReturnTo } from '$core/auth/return-to';
 	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import { advance } from '$core/auth/advance';
 	import { mailOnlyAccountId, signInAtAuth, signInMovedToAuth, unlockAtAuth } from '$core/custody/unlock';
 	import { keystore } from '$core/keystore/keystore-client';
 	import { authTabPendingFor, awaitAuthTab, openAuthTab, type TabResult } from '$core/producthandoff/tab';
@@ -77,15 +80,15 @@
 				backTo = back;
 				tabOpen = authTabPendingFor(accountId);
 				waitForTab(accountId);
-				mode = 'tab';
+				advance(() => (mode = 'tab'));
 				return;
 			}
 		}
-		mode = 'auth';
+		advance(() => (mode = 'auth'));
 		try {
 			await (accountId ? unlockAtAuth(accountId, redirect()) : signInAtAuth(redirect()));
 		} catch {
-			mode = 'failed';
+			advance(() => (mode = 'failed'));
 		}
 	}
 
@@ -127,39 +130,29 @@
 	<LoginFlow {intercept} afterSignIn={signedIn} />
 {:else if mode === 'tab'}
 	{#snippet account(_: string)}<span class="mono">{tabEmail}</span>{/snippet}
-	<div class="card-surface" aria-live="polite">
-		<div class="card-head">
-			<h1>{tabOpen ? m.handoff_tab_waiting_title() : m.handoff_tab_ask_title()}</h1>
-			<p>
-				{#if tabEmail}
-					<Rich text={tabOpen ? m.handoff_tab_waiting_sentence() : m.handoff_tab_ask_sentence()} tags={{ account }} />
-				{:else}
-					{tabOpen ? m.handoff_tab_waiting_new() : m.handoff_tab_ask_new()}
-				{/if}
-			</p>
-		</div>
+	{#snippet lede()}
+		{#if tabEmail}
+			<Rich text={tabOpen ? m.handoff_tab_waiting_sentence() : m.handoff_tab_ask_sentence()} tags={{ account }} />
+		{:else}
+			{tabOpen ? m.handoff_tab_waiting_new() : m.handoff_tab_ask_new()}
+		{/if}
+	{/snippet}
+	<AuthStep title={tabOpen ? m.handoff_tab_waiting_title() : m.handoff_tab_ask_title()} {lede} gate="closed">
 		{#if tabOpen}<Status tone="busy">{m.handoff_tab_waiting_line()}</Status>{/if}
-		<Button variant="primary" size="lg" block onclick={openTab}>{tabOpen ? m.handoff_tab_reopen() : m.handoff_tab_open()}</Button>
+		<AuthPrimary onclick={openTab}>{tabOpen ? m.handoff_tab_reopen() : m.handoff_tab_open()}</AuthPrimary>
 		<p class="af-row">
-			<button type="button" class="af-link" onclick={continueHere}>{m.handoff_tab_here()}</button>
-			{#if backTo}
-				<span aria-hidden="true">·</span>
-				<a class="af-link muted" href={backTo}>{m.handoff_tab_back()}</a>
-			{/if}
+			<Button variant="link" onclick={continueHere}>{m.handoff_tab_here()}</Button>
+			{#if backTo}<Button variant="linkMuted" href={backTo}>{m.handoff_tab_back()}</Button>{/if}
 		</p>
-	</div>
+	</AuthStep>
 {:else if mode === 'checking'}
 	<div class="af-wait" aria-busy="true">
 		<Status tone={checking.visible ? 'busy' : 'hint'}>{checking.visible ? m.common_loading() : ''}</Status>
 	</div>
 {:else if mode === 'failed'}
-	<div class="card-surface">
-		<div class="card-head">
-			<h1>{m.handoff_title()}</h1>
-			<p>{m.handoff_failed()}</p>
-		</div>
-		<Button variant="primary" size="lg" block href={page.url.pathname + page.url.search}>{m.handoff_restart()}</Button>
-	</div>
+	<AuthStep title={m.handoff_title()} lede={m.handoff_failed()} gate="closed" alert>
+		<AuthPrimary href={page.url.pathname + page.url.search}>{m.handoff_restart()}</AuthPrimary>
+	</AuthStep>
 {:else}
 	<HandoffCard
 		title={m.handoff_to_auth_title()}

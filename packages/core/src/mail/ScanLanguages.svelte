@@ -4,7 +4,6 @@
 	import { Button } from '$core/components/ui/button';
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import Icon from '$core/components/Icon.svelte';
-	import { faLanguage } from '@fortawesome/pro-regular-svg-icons';
 	import { searchRuntime } from '$core/search/lazy';
 	import type { OcrScanInfo, ScanTarget } from '$core/search/sync/store';
 	import { Latest } from '$core/async/latest';
@@ -100,7 +99,7 @@
 		<Popover.Trigger>
 			{#snippet child({ props })}
 				<Button {...props} variant="ghost" size="icon-sm" tooltip={m.mail_scan_languages()}>
-					<Icon icon={faLanguage} size={17} />
+					<Icon icon="language" size={17} />
 				</Button>
 			{/snippet}
 		</Popover.Trigger>

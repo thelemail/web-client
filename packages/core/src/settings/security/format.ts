@@ -1,10 +1,4 @@
-import {
-	faArrowRightArrowLeft,
-	faDisplay,
-	faGlobe,
-	faMobile
-} from '@fortawesome/pro-regular-svg-icons';
-import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+import type { IconName } from '$core/icons/liaison';
 import { i18n } from '$core/i18n/locale.svelte';
 import { m } from '$paraglide/messages.js';
 import type { SessionClient } from '$core/api/types';
@@ -17,11 +11,11 @@ export function fmtDate(iso: string | undefined | null): string {
 		: d.toLocaleDateString(i18n.tag, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-export const sessionClientIcon: Record<SessionClient, IconDefinition> = {
-	web: faGlobe,
-	mobile: faMobile,
-	desktop: faDisplay,
-	migrator: faArrowRightArrowLeft
+export const sessionClientIcon: Record<SessionClient, IconName> = {
+	web: 'domain',
+	mobile: 'phone',
+	desktop: 'system',
+	migrator: 'swap'
 };
 
 const sessionClientNames: Record<SessionClient, () => string> = {

@@ -1,25 +1,14 @@
 <script lang="ts">
+	import { Checkbox } from '$core/components/ui/checkbox';
+	import { UnreadDot } from '$core/components/ui/unread-dot';
 	import { formatNumber } from '$core/i18n/intl';
 	import { m as msg } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRotateLeft,
-		faBoxArchive,
-		faCalendar,
-		faEnvelope,
-		faEnvelopeOpen,
-		faMessages,
-		faPaperclip,
-		faShieldExclamation,
-		faStar,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
-	import { faStar as faStarSolid } from '@fortawesome/pro-solid-svg-icons';
-	import StateIcon from '$core/components/StateIcon.svelte';
+	import { MotionIcon } from '$core/components/ui/motion-icon';
 	import type { TipTether } from '$core/components/ui/tooltip/shared';
 	import { whenRowNear } from './rowActions';
 	import { on } from 'svelte/events';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { Button } from '$core/components/ui/button';
 	import type { Snippet } from 'svelte';
 	import { swipe, swipeThreshold, type SwipeDirection } from '$core/actions/swipe';
@@ -206,8 +195,9 @@
 	const nonIcsAttachments = $derived(
 		(m.attachments ?? []).filter((a) => !/\.ics$/i.test(a.name))
 	);
-	function select(range: boolean) {
-		if (onSelect) onSelect(m.id, range);
+	let range = false;
+	function select(extend: boolean) {
+		if (onSelect) onSelect(m.id, extend);
 		else onToggleCheck(m.id);
 	}
 
@@ -260,15 +250,15 @@
 			class:to-right={sx > 0}
 			class:trash={sx < 0 && leftAction === 'trash'}
 			class:armed
-			style:width="{Math.abs(sx)}px"
+			style:--swipe-width="{Math.abs(sx)}px"
 			aria-hidden="true"
 		>
 			{#if sx < 0}
-				{#if leftAction === 'trash'}<Icon icon={faTrashCan} size={18} />{:else}<Icon icon={faBoxArchive} size={18} />{/if}
+				{#if leftAction === 'trash'}<Icon icon="trash" size={18} />{:else}<Icon icon="archive" size={18} />{/if}
 			{:else if m.unread}
-				<Icon icon={faEnvelopeOpen} size={18} />
+				<Icon icon="read" size={18} />
 			{:else}
-				<Icon icon={faEnvelope} size={18} />
+				<Icon icon="inbox" size={18} />
 			{/if}
 		</div>
 	{/if}
@@ -291,47 +281,46 @@
 			fit={img.fit}
 			imgBg={img.imgBg}
 		/>
-		<button
-			type="button"
-			class="check row-ck"
-			data-state={checked ? 'checked' : 'unchecked'}
+		<Checkbox
+			class="row-ck"
+			bind:checked={() => checked, () => select(range)}
 			aria-label={msg.mail_row_select()}
-			aria-pressed={checked}
+			onkeydown={() => (range = false)}
 			onclick={(e) => {
 				e.stopPropagation();
-				select(e.shiftKey);
+				range = e.shiftKey;
 			}}
-		></button>
+		/>
 	</div>
 	<div class="rowmain">
 		<div class="r1">
 			<span class="sr-only" id="{uid}-st">{rowState}</span>
 			<span class="from" id="{uid}-from">{m.from}</span>
 			{#if m.senderMismatch}
-				<span class="tick forged" title={msg.mail_row_sender_mismatch()}><Icon icon={faShieldExclamation} size={12} /></span>
+				<span class="tick forged" title={msg.mail_row_sender_mismatch()}><Icon icon="spam" size={12} /></span>
 			{/if}
 			{#if byName}
 				<span class="by">{msg.mail_sent_by({ name: byName })}</span>
 			{/if}
 			{#if threadCount > 1}
 				<span class="thr-ct" title={msg.mail_row_thread_count({ count: threadCount })}>
-					<Icon icon={faMessages} size={11} />{threadCount}
+					<Icon icon="thread" size={11} />{threadCount}
 				</span>
 			{/if}
 			{#if hasEvent}
-				<span class="tick" title={msg.mail_row_invitation()}><Icon icon={faCalendar} size={12} /></span>
+				<span class="tick" title={msg.mail_row_invitation()}><Icon icon="scheduled" size={12} /></span>
 			{/if}
 			{#if nonIcsAttachments.length > 0}
 				<span class="tick" title={msg.mail_row_attached_count({ count: nonIcsAttachments.length })}>
-					<Icon icon={faPaperclip} size={12} />{nonIcsAttachments.length}
+					<Icon icon="attach" size={12} />{nonIcsAttachments.length}
 				</span>
 			{/if}
 			{#if wakeAt}
 				<span class="time wake" id="{uid}-time" title={msg.mail_row_comes_back({ when: formatWhenLong(wakeAt) })}>
-					{formatRowTime(wakeAt)}
+					<UnreadDot unread={m.unread} />{formatRowTime(wakeAt)}
 				</span>
 			{:else}
-				<span class="time" id="{uid}-time">{formatRowTime(new Date(m.epoch))}</span>
+				<span class="time" id="{uid}-time"><UnreadDot unread={m.unread} />{formatRowTime(new Date(m.epoch))}</span>
 			{/if}
 			{#if caps.showStar}
 				<button
@@ -346,7 +335,7 @@
 						onToggleStar(m.id);
 					}}
 				>
-					<StateIcon icon={faStar} activeIcon={faStarSolid} active={m.starred} gesture="spin" size={13} />
+					<MotionIcon name="starred" active={m.starred} size={13} />
 				</button>
 			{/if}
 		</div>
@@ -456,10 +445,10 @@
 	</Button>
 {/snippet}
 
-{#snippet star()}<StateIcon icon={faStar} activeIcon={faStarSolid} active={m.starred} gesture="spin" size={15} />{/snippet}
-{#snippet mailOpen()}<Icon icon={faEnvelopeOpen} size={15} />{/snippet}
-{#snippet mail()}<Icon icon={faEnvelope} size={15} />{/snippet}
-{#snippet undo()}<Icon icon={faArrowRotateLeft} size={15} />{/snippet}
-{#snippet archive()}<Icon icon={faBoxArchive} size={15} />{/snippet}
-{#snippet spam()}<Icon icon={faShieldExclamation} size={15} />{/snippet}
-{#snippet trash()}<Icon icon={faTrashCan} size={15} />{/snippet}
+{#snippet star()}<MotionIcon name="starred" active={m.starred} />{/snippet}
+{#snippet mailOpen()}<Icon icon="read" size={15} />{/snippet}
+{#snippet mail()}<Icon icon="inbox" size={15} />{/snippet}
+{#snippet undo()}<Icon icon="undo" size={15} />{/snippet}
+{#snippet archive()}<Icon icon="archive" size={15} />{/snippet}
+{#snippet spam()}<Icon icon="spam" size={15} />{/snippet}
+{#snippet trash()}<Icon icon="trash" size={15} />{/snippet}

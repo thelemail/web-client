@@ -1,13 +1,9 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
+	import { Textarea } from '$core/components/ui/textarea';
 	import { formatFingerprintHex } from '$core/directory/format';
 	import { platform } from '$platform';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleExclamation,
-		faCopy,
-		faDownload,
-		faKey
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
@@ -111,7 +107,7 @@
 {#snippet bold(t: string)}<b>{t}</b>{/snippet}
 
 <CeremonyShell
-	icon={faKey}
+	icon="passkey"
 	eyebrow={m.settings_delegation_title()}
 	title={step === 0
 		? m.settings_delegation_authorize_title({ email: address.email })
@@ -130,11 +126,11 @@
 
 			<div class="field">
 				<label for="delegation-label">{m.settings_delegation_name_label()}</label>
-				<input
+				<Input
 					id="delegation-label"
-					class="field-input tin"
+					class="tin"
 					bind:value={label}
-					maxlength="60"
+					maxlength={60}
 					placeholder={m.settings_delegation_name_placeholder()}
 					autocomplete="off"
 					spellcheck="false"
@@ -149,7 +145,7 @@
 			</div>
 
 			{#if error}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		{:else}
 			<div class="cer-lede">
@@ -161,27 +157,27 @@
 				<div class="mono fp">{formatFingerprintHex(fingerprint)}</div>
 			</div>
 
-			<textarea
-				class="field-input tin mono keyblock"
+			<Textarea
+				class="tin mono"
 				aria-label={m.settings_key_block_aria()}
 				readonly
-				rows="8"
+				rows={8}
 				value={privateKeyArmored}
-			></textarea>
+			 />
 
 			<div class="key-actions">
 				<Button variant="ghost" onclick={copyKey}>
-					<Icon icon={faCopy} size={15} />
+					<Icon icon="copy" size={15} />
 					{copied ? m.common_copied() : m.common_copy()}
 				</Button>
 				<Button variant="ghost" onclick={downloadKey}>
-					<Icon icon={faDownload} size={15} />
+					<Icon icon="download" size={15} />
 					{m.settings_forwarding_download()}
 				</Button>
 			</div>
 
 			{#if error}
-				<div class="field-hint bad"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+				<div class="field-hint bad"><Icon icon="error" size={13} />{error}</div>
 			{/if}
 		{/if}
 	</div>
@@ -205,11 +201,6 @@
 		font-size: 12px;
 		color: var(--fg);
 		word-break: break-all;
-	}
-
-	.keyblock {
-		resize: vertical;
-		line-height: 1.5;
 	}
 
 	.key-actions {

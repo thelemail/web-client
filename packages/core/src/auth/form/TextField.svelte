@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Field } from '$core/components/ui/field';
+	import { Input } from '$core/components/ui/input';
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
@@ -40,7 +42,7 @@
 		aux?: Snippet;
 	} = $props();
 
-	let input: HTMLInputElement | undefined = $state();
+	let input: HTMLInputElement | null = $state(null);
 
 	$effect(() => {
 		if (focus && input && !disabled && !readonly) input.focus();
@@ -53,38 +55,26 @@
 	}
 </script>
 
-{#snippet field()}
-	<input
-		bind:this={input}
-		{id}
-		class:inp={!suffix}
-		class:mono
-		{type}
-		{value}
-		{placeholder}
-		{autocomplete}
-		{inputmode}
-		{maxlength}
-		{disabled}
-		{readonly}
-		spellcheck="false"
-		autocapitalize="none"
-		aria-invalid={invalid || undefined}
-		aria-describedby={describedby}
-		oninput={onInput}
-	/>
-{/snippet}
-
-<div class="field">
-	<div class="lab">
-		<label for={id}>{label}</label>
-		{#if aux}{@render aux()}{/if}
-	</div>
-	{#if suffix}
-		<div class="af-suffixed" class:bad={invalid}>
-			{@render field()}<span class="af-suffix">{@render suffix()}</span>
+<Field {id} {label} {aux} {invalid} {describedby}>
+	{#snippet children(control)}
+		<div class:af-suffixed={!!suffix} class:bad={invalid} class:contents={!suffix}>
+			<Input
+				{...control}
+				bind:ref={input}
+				class={mono ? 'mono' : undefined}
+				{type}
+				{value}
+				{placeholder}
+				{autocomplete}
+				{inputmode}
+				{maxlength}
+				{disabled}
+				{readonly}
+				spellcheck="false"
+				autocapitalize="none"
+				oninput={onInput}
+			/>
+			{#if suffix}<span class="af-suffix">{@render suffix()}</span>{/if}
 		</div>
-	{:else}
-		{@render field()}
-	{/if}
-</div>
+	{/snippet}
+</Field>

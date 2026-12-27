@@ -2,7 +2,6 @@
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 	import { searchRuntime } from '$core/search/lazy';
 	import { mailSearch } from '$core/stores/search.svelte';
 
@@ -25,7 +24,7 @@
 
 <div class="sysalerts" role="region" aria-label={m.mail_search_offer_title()}>
 	<div class="sysalert" class:sa-info={!failed} class:sa-warning={failed}>
-		<span class="sa-ic"><Icon icon={faMagnifyingGlass} size={15} /></span>
+		<span class="sa-ic"><Icon icon="search" size={15} /></span>
 		<span class="sa-tx">
 			<span class="sa-h">{m.mail_search_offer_title()}</span>
 			<span class="sa-d">{failed ? m.settings_search_action_failed() : m.mail_search_offer_body()}</span>

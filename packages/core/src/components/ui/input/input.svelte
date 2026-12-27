@@ -5,8 +5,9 @@
 	type InputType = Exclude<HTMLInputTypeAttribute, "file">;
 
 	type Props = WithElementRef<
-		Omit<HTMLInputAttributes, "type"> &
-			({ type: "file"; files?: FileList } | { type?: InputType; files?: undefined })
+		Omit<HTMLInputAttributes, "type"> & { density?: "sm" | "md" | "lg" } &
+			({ type: "file"; files?: FileList } | { type?: InputType; files?: undefined }),
+		HTMLInputElement
 	>;
 
 	let {
@@ -15,19 +16,19 @@
 		type,
 		files = $bindable(),
 		class: className,
+		density = "md",
 		"data-slot": dataSlot = "input",
 		...restProps
 	}: Props = $props();
+
+	const classes = $derived(cn("field-input", density === "sm" && "field-sm", density === "lg" && "field-lg", className));
 </script>
 
 {#if type === "file"}
 	<input
 		bind:this={ref}
 		data-slot={dataSlot}
-		class={cn(
-			"field-input",
-			className
-		)}
+		class={classes}
 		type="file"
 		bind:files
 		bind:value
@@ -37,10 +38,7 @@
 	<input
 		bind:this={ref}
 		data-slot={dataSlot}
-		class={cn(
-			"field-input",
-			className
-		)}
+		class={classes}
 		{type}
 		bind:value
 		{...restProps}

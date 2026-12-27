@@ -1,10 +1,10 @@
 <script lang="ts" module>
-	import type { IconDefinition } from "@fortawesome/fontawesome-common-types";
+	import type { IconName } from "$core/icons/liaison";
 
 	export interface SegmentedOption<T extends string = string> {
 		value: T;
 		label: string;
-		icon?: IconDefinition;
+		icon?: IconName;
 		disabled?: boolean;
 		hideLabel?: boolean;
 		ariaLabel?: string;
@@ -14,7 +14,7 @@
 <script lang="ts" generics="T extends string">
 	import { RadioGroup as RadioGroupPrimitive } from "bits-ui";
 	import Icon from "$core/components/Icon.svelte";
-	import { cn } from "$core/utils.js";
+	import { cn, type PassThrough } from '$core/utils.js';
 
 	let {
 		value = $bindable(),
@@ -28,8 +28,9 @@
 		"aria-labelledby": ariaLabelledby,
 		"aria-describedby": ariaDescribedby,
 		id,
-		name
-	}: {
+		name,
+		...rest
+	}: PassThrough<{
 		value: T | undefined;
 		options: SegmentedOption<T>[];
 		onValueChange?: (value: T) => void;
@@ -42,7 +43,7 @@
 		"aria-describedby"?: string;
 		id?: string;
 		name?: string;
-	} = $props();
+	}> = $props();
 
 	const index = $derived(options.findIndex((o) => o.value === value));
 </script>
@@ -64,7 +65,8 @@
 	data-slot="segmented"
 	data-empty={index < 0 ? "" : undefined}
 	class={cn("segmented", size === "md" && "segmented-md", block && "segmented-block", className)}
-	style="--seg-n: {options.length}; --seg-i: {Math.max(index, 0)};"
+	{...rest}
+	style={{ "--seg-n": String(Math.max(1, options.length)), "--seg-i": String(Math.max(index, 0)) }}
 >
 	<span class="segmented-thumb" aria-hidden="true"></span>
 	{#each options as option (option.value)}

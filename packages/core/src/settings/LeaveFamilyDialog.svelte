@@ -1,13 +1,6 @@
 <script lang="ts">
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowRightFromBracket,
-		faCalendarXmark,
-		faCircleExclamation,
-		faInbox,
-		faUser
-	} from '@fortawesome/pro-regular-svg-icons';
 
 	import { m } from '$paraglide/messages.js';
 	import { workspaceErrorText } from './member-errors';
@@ -45,28 +38,28 @@
 	}
 </script>
 
-<CeremonyShell icon={faArrowRightFromBracket} eyebrow={m.settings_member_title_family()} title={m.settings_family_leave_title({ family: familyName })} tone="danger" {onClose}>
+<CeremonyShell icon="sign-out" eyebrow={m.settings_member_title_family()} title={m.settings_family_leave_title({ family: familyName })} tone="danger" {onClose}>
 	<div class="cer-pane">
 		<div class="cer-lede">
 			<p>{m.settings_family_leave_lede()}</p>
 		</div>
 		<ul class="cer-points">
 			<li>
-				<Icon icon={faInbox} size={16} />
+				<Icon icon="tray" size={16} />
 				<span>{m.settings_family_leave_point_keep()}</span>
 			</li>
 			<li>
-				<Icon icon={faCalendarXmark} size={16} />
+				<Icon icon="calendar-cancel" size={16} />
 				<span>{m.settings_family_leave_point_calendar()}</span>
 			</li>
 			<li>
-				<Icon icon={faUser} size={16} />
+				<Icon icon="profile" size={16} />
 				<span>{m.settings_family_leave_point_unseen({ family: familyName })}</span>
 			</li>
 		</ul>
 
 		{#if error}
-			<div class="field-hint bad" role="alert"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+			<div class="field-hint bad" role="alert"><Icon icon="error" size={13} />{error}</div>
 		{/if}
 	</div>
 

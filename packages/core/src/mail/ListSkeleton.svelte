@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Skeleton } from '$core/components/ui/skeleton';
 	import { m } from '$paraglide/messages.js';
 
 	interface Props {
@@ -14,14 +15,13 @@
 	<span class="sr-only">{m.mail_list_loading()}</span>
 	{#each Array.from({ length: rows }, (_, i) => i) as i (i)}
 		<div class="lsk-row" aria-hidden="true">
-			<span class="lsk-av"></span>
+			<Skeleton shape="avatar" />
 			<div class="lsk-tx">
 				<div class="lsk-top">
-					<span class="skeleton lsk-bar lsk-from"></span>
-					<span class="skeleton lsk-bar lsk-when"></span>
+					<Skeleton width="34%" height={9} />
+					<Skeleton width={44} height={9} />
 				</div>
-				<span class="skeleton lsk-bar lsk-subj" style:width={WIDTHS[i % WIDTHS.length]}></span>
-				<span class="skeleton lsk-bar lsk-prev"></span>
+				<Skeleton width={WIDTHS[i % WIDTHS.length]} height={9} />
 			</div>
 		</div>
 	{/each}
@@ -30,42 +30,22 @@
 <style>
 	.lsk-row {
 		display: grid;
-		grid-template-columns: 22px minmax(0, 1fr);
+		grid-template-columns: var(--label-h) minmax(0, 1fr);
+		min-height: var(--row-h);
 		gap: 0 10px;
 		padding: 9px 14px 10px 13px;
 		border-bottom: 1px solid var(--border);
 	}
-	.lsk-av {
-		width: 22px;
-		height: 22px;
-		border-radius: 50%;
-		background: color-mix(in oklab, var(--fg-strong) 8%, transparent);
-	}
 	.lsk-tx {
 		display: flex;
 		flex-direction: column;
-		gap: 7px;
+		gap: 10px;
 		padding-top: 3px;
 	}
 	.lsk-top {
 		display: flex;
 		justify-content: space-between;
 		gap: 12px;
-	}
-	.lsk-bar {
-		height: 9px;
-		border-radius: var(--radius-xs);
-	}
-	.lsk-from {
-		width: 34%;
-	}
-	.lsk-when {
-		width: 44px;
-	}
-	.lsk-prev {
-		width: 88%;
-		height: 8px;
-		opacity: 0.6;
 	}
 	@media (max-width: 1000px) {
 		.lsk-row {

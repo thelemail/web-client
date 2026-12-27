@@ -1,20 +1,8 @@
 <script lang="ts">
+	import type { IconName } from '$core/icons/liaison';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faBadgeCheck,
-		faCheck,
-		faChevronRight,
-		faCircleCheck,
-		faCircleDashed,
-		faKey,
-		faLock,
-		faMinus,
-		faShieldCheck,
-		faShieldExclamation,
-		faXmark
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { portal } from '$core/actions/portal';
 	import TrustCheckDialog from './TrustCheckDialog.svelte';
 	import { deriveTrust, type MessageTrust, type TrustCheck, type TrustTier } from './trust';
@@ -30,15 +18,15 @@
 	const trust = $derived(source.facts ? deriveTrust(source.facts) : source);
 
 	const MARKS = {
-		official: faBadgeCheck,
-		verified: faShieldCheck,
-		encrypted: faLock,
-		delegated: faBadgeCheck,
-		authenticated: faCircleCheck,
-		none: faCircleDashed,
-		attention: faKey,
-		failed: faShieldExclamation
-	} satisfies Record<TrustTier, unknown>;
+		official: 'verified',
+		verified: 'privacy',
+		encrypted: 'secure',
+		delegated: 'verified',
+		authenticated: 'selected',
+		none: 'warning',
+		attention: 'passkey',
+		failed: 'spam'
+	} satisfies Record<TrustTier, IconName>;
 
 	const Mark = $derived(MARKS[trust.tier]);
 
@@ -128,9 +116,9 @@
 		bind:this={panel}
 		role="dialog"
 		aria-label={trust.headline}
-		style:left="{pos.left}px"
-		style:top="{pos.top}px"
-		style:visibility={pos.ready ? 'visible' : 'hidden'}
+		style:--tip-left="{pos.left}px"
+		style:--tip-top="{pos.top}px"
+		class:positioned={pos.ready}
 	>
 		<div class="tpop-h">
 			<span class="tpop-mark"><Icon icon={Mark} size={15} /></span>
@@ -142,15 +130,15 @@
 					<button class="tpop-row" onclick={() => (detail = check)}>
 						<span class="tpop-glyph">
 							{#if check.state === 'pass'}
-								<Icon icon={faCheck} size={13} />
+								<Icon icon="check" size={13} />
 							{:else if check.state === 'fail'}
-								<Icon icon={faXmark} size={13} />
+								<Icon icon="close" size={13} />
 							{:else}
-								<Icon icon={faMinus} size={13} />
+								<Icon icon="remove" size={13} />
 							{/if}
 						</span>
 						<span class="tpop-txt">{check.label}</span>
-						<Icon icon={faChevronRight} size={13} class="tpop-chev" />
+						<Icon icon="next" size={13} class="tpop-chev" />
 					</button>
 				</li>
 			{/each}
@@ -204,12 +192,12 @@
 	}
 
 	.tmark[data-variant='chip'] {
-		font-size: 11px;
-		font-weight: 560;
-		letter-spacing: 0.01em;
-		white-space: nowrap;
-		padding: 3px 9px 3px 7px;
-		border-radius: var(--radius-pill);
+		font: 560 12.5px/18px var(--font-sans);
+		min-height: var(--status-h);
+		overflow-wrap: anywhere;
+		padding: 4px 8px;
+		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 	}
 
 	.tmark :global(svg) {
@@ -220,6 +208,7 @@
 		@container msghead (max-width: 470px) {
 			.tmark[data-variant='chip'] {
 				width: 18px;
+				min-height: 18px;
 				height: 18px;
 				padding: 0;
 				border-radius: 50%;
@@ -237,38 +226,33 @@
 		border-color: color-mix(in oklab, var(--brass-600) 42%, transparent);
 	}
 	.tmark[data-tier='verified'] {
-		background: var(--success-700);
-		color: var(--primary-fg);
-		border-color: var(--success-700);
+		background: var(--success-100);
+		color: var(--success-700);
 	}
 	.tmark[data-tier='encrypted'] {
 		background: var(--success-100);
 		color: var(--success-700);
-		border-color: color-mix(in oklab, var(--success-500) 22%, transparent);
 	}
 	.tmark[data-tier='delegated'] {
 		background: var(--success-100);
 		color: var(--success-700);
-		border-color: color-mix(in oklab, var(--success-500) 30%, transparent);
 	}
 	.tmark[data-tier='authenticated'] {
 		color: var(--success-700);
 		border-color: color-mix(in oklab, var(--success-500) 38%, transparent);
 	}
-	.tmark[data-tier='none'] {
-		color: var(--fg-faint);
-		border-color: var(--border);
-	}
-	.tmark[data-tier='attention'] {
+	.tmark:is([data-tier='none'], [data-tier='attention']) {
 		background: var(--warning-100);
 		color: var(--warning-700);
-		border-color: color-mix(in oklab, var(--warning-500) 26%, transparent);
 	}
 	.tmark[data-tier='failed'] {
 		background: var(--danger-100);
 		color: var(--danger-700);
-		border-color: color-mix(in oklab, var(--danger-500) 26%, transparent);
 	}
+
+	.tmark:is([data-tier='verified'], [data-tier='encrypted'], [data-tier='delegated']) :global(svg) { color: var(--success-500); }
+	.tmark:is([data-tier='none'], [data-tier='attention']) :global(svg) { color: var(--warning-500); }
+	.tmark[data-tier='failed'] :global(svg) { color: var(--danger-500); }
 
 	button.tmark:hover {
 		border-color: color-mix(in oklab, currentColor 45%, transparent);
@@ -284,7 +268,11 @@
 		z-index: 80;
 	}
 
+	.tpop.positioned { visibility: visible; }
 	.tpop {
+		left: var(--tip-left);
+		top: var(--tip-top);
+		visibility: hidden;
 		position: fixed;
 		z-index: 81;
 		width: 320px;
@@ -295,6 +283,7 @@
 		background: var(--surface);
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-menu);
+		corner-shape: var(--corner-control);
 		box-shadow: var(--shadow-lg);
 		padding: 14px 16px 15px;
 		color: var(--fg);
@@ -332,11 +321,7 @@
 		color: var(--success-700);
 		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--success-500) 38%, transparent);
 	}
-	.tpop[data-tier='none'] .tpop-mark {
-		color: var(--fg-faint);
-		box-shadow: inset 0 0 0 1px var(--border);
-	}
-	.tpop[data-tier='attention'] .tpop-mark {
+	.tpop:is([data-tier='none'], [data-tier='attention']) .tpop-mark {
 		background: var(--warning-100);
 		color: var(--warning-700);
 	}
@@ -381,6 +366,7 @@
 		margin: 0 -6px;
 		border: none;
 		border-radius: var(--radius-control-compact);
+		corner-shape: var(--corner-control);
 		background: none;
 		color: inherit;
 		font: inherit;
@@ -420,10 +406,9 @@
 
 	.tpop-foot {
 		margin: 11px 0 0;
-		font-family: var(--font-mono);
 		font-size: 11px;
 		line-height: 1.45;
-		color: var(--fg-faint);
+		color: var(--fg-muted);
 	}
 
 	.tpop :global(.tpop-act) {

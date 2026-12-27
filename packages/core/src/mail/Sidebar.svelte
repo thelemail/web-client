@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { SearchField } from '$core/components/ui/search-field';
+	import { Progress } from '$core/components/ui/progress';
 	import Logo from '$core/components/Logo.svelte';
 	import { m } from '$paraglide/messages.js';
 	import { page } from '$app/state';
@@ -6,48 +8,13 @@
 	import { tick } from 'svelte';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import * as Popover from '$core/components/ui/popover';
-	import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
-	import {
-		faBoxArchive as faBoxArchiveSolid,
-		faClock as faClockSolid,
-		faEnvelope as faEnvelopeSolid,
-		faFileLines as faFileLinesSolid,
-		faFolder as faFolderSolid,
-		faPaperPlane as faPaperPlaneSolid,
-		faPaperPlaneTop as faPaperPlaneTopSolid,
-		faShieldExclamation as faShieldExclamationSolid,
-		faStar as faStarSolid,
-		faTrashCan as faTrashCanSolid
-	} from '@fortawesome/pro-solid-svg-icons';
-	import StateIcon, { type Gesture } from '$core/components/StateIcon.svelte';
-	import Toast from '$core/components/Toast.svelte';
+	import { NavItem } from '$core/components/ui/nav-item';
+	import { MotionIcon } from '$core/components/ui/motion-icon';
+	import { timings, type MotionIconName } from '$core/icons/motion';
+	import { Toast } from '$core/components/ui/toast';
 	import RailAccount from './RailAccount.svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faBoxArchive,
-		faChevronDown,
-		faChevronRight,
-		faClock,
-		faEnvelope,
-		faFileLines,
-		faFolder,
-		faFolderArrowDown,
-		faFolderPlus,
-		faListDropdown,
-		faListTree,
-		faMagnifyingGlass,
-		faPaperPlane,
-		faPaperPlaneTop,
-		faPenLine,
-		faPlus,
-		faShieldExclamation,
-		faSliders,
-		faStar,
-		faStarExclamation,
-		faTag,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { FOLDERS, customFolderId, customLabelId, customFolderRoute, customLabelRoute } from './data';
 	import type { CollectionUnread, MailCollectionKind } from '$core/api/types';
 	import { mailCollections } from '$core/stores/mailCollections.svelte';
@@ -135,21 +102,11 @@
 	const slot = $derived(page.params.slot ?? '0');
 	const slotBase = $derived(`/u/${slot}`);
 
-	type FolderIcon = { icon: IconDefinition; active: IconDefinition; gesture: Gesture };
+	let composeCount = $state(0);
 
-	const folderIcons: Record<string, FolderIcon> = {
-		inbox: { icon: faEnvelope, active: faEnvelopeSolid, gesture: 'drop' },
-		starred: { icon: faStar, active: faStarSolid, gesture: 'spin' },
-		sent: { icon: faPaperPlane, active: faPaperPlaneSolid, gesture: 'fly' },
-		drafts: { icon: faFileLines, active: faFileLinesSolid, gesture: 'tilt' },
-		archive: { icon: faBoxArchive, active: faBoxArchiveSolid, gesture: 'drop' },
-		snoozed: { icon: faClock, active: faClockSolid, gesture: 'ring' },
-		scheduled: { icon: faPaperPlaneTop, active: faPaperPlaneTopSolid, gesture: 'fly-level' },
-		spam: { icon: faShieldExclamation, active: faShieldExclamationSolid, gesture: 'pulse' },
-		trash: { icon: faTrashCan, active: faTrashCanSolid, gesture: 'shake' }
-	};
-
-	const FALLBACK_ICON: FolderIcon = { icon: faFolder, active: faFolderSolid, gesture: 'drop' };
+	function folderIcon(id: string): MotionIconName {
+		return Object.hasOwn(timings, id) ? id as MotionIconName : 'folder';
+	}
 
 	const primary = $derived(FOLDERS.filter((f) => !f.more));
 	const secondary = $derived(FOLDERS.filter((f) => f.more));
@@ -364,7 +321,6 @@
 	}
 </script>
 
-
 {#snippet sectionHead(section: MailSidebarSection, title: string, kind?: MailCollectionKind)}
 	<div class="fgroup fgroup-sec">
 		<button
@@ -374,7 +330,7 @@
 			aria-expanded={!collapsed.has(section)}
 			onclick={() => toggleSection(section)}
 		>
-			<Icon icon={faChevronRight} size={12} />
+			<Icon icon="next" size={12} />
 			<span>{title}</span>
 		</button>
 		{#if kind}
@@ -384,7 +340,7 @@
 				tooltip={kind === 'folder' ? m.mail_collection_new_folder() : m.mail_collection_new_label()}
 				onclick={(e) => startCreate(kind, null, e.currentTarget)}
 			>
-				<Icon icon={faPlus} size={14} />
+				<Icon icon="add" size={14} />
 			</Button>
 		{/if}
 	</div>
@@ -394,7 +350,7 @@
 	{#if collectionsFailed}
 		<div class="rail-state" role="alert">
 			<span>{m.mail_sidebar_collections_failed()}</span>
-			<button type="button" onclick={() => void mailCollections.load()}>{m.common_retry()}</button>
+			<Button variant="link" onclick={() => void mailCollections.load()}>{m.common_retry()}</Button>
 		</div>
 	{:else if collectionsWait.visible}
 		<div class="rail-skel" aria-busy="true" aria-label={m.common_loading()}>
@@ -427,70 +383,38 @@
 <aside class="rail" bind:this={rail} aria-label={m.mail_sidebar_navigation()}>
 	<a class="brand" href="/" aria-label="Thelemail"><Logo /></a>
 
-	<Button variant="primary" block class="compose" onclick={onCompose}>
-		<Icon icon={faPenLine} size={17} />{m.mail_sidebar_compose()}
+	<Button variant="primary" block class="compose" onclick={() => { composeCount++; onCompose(); }}>
+		<MotionIcon name="compose" size={17} replay={composeCount} />{m.mail_sidebar_compose()}
 	</Button>
 
 	<nav class="rail-nav" aria-label={m.mail_sidebar_navigation()}>
 		<div class="nav-list">
-			{#each primary as f (f.id)}
-				{@const fi = folderIcons[f.id] ?? FALLBACK_ICON}
-				{@const on = activeSystemFolder === f.id}
-				{@const c = counts[f.id]}
-				{@const isInbox = f.id === 'inbox'}
-				<a
-					class="fld"
-					class:active={on}
-					class:unread={isInbox && c}
+			{#each showMore ? [...primary, ...secondary] : primary as f (f.id)}
+				<NavItem
+					icon={folderIcon(f.id)}
+					label={f.label}
+					active={activeSystemFolder === f.id}
+					count={counts[f.id]}
 					href={`${slotBase}/mail/${f.id}`}
-					aria-current={on ? 'page' : undefined}
 					onclick={closeNav}
-				>
-					<StateIcon icon={fi.icon} activeIcon={fi.active} active={on} gesture={fi.gesture} size={16} />
-					<span class="lbl">{f.label}</span>
-					{#if c}<span class="ct">{c}</span>{/if}
-				</a>
+				/>
 			{/each}
-			{#if showMore}
-				{#each secondary as f (f.id)}
-					{@const fi = folderIcons[f.id] ?? FALLBACK_ICON}
-					{@const on = activeSystemFolder === f.id}
-					{@const c = counts[f.id]}
-					<a
-						class="fld"
-						class:active={on}
-						href={`${slotBase}/mail/${f.id}`}
-						aria-current={on ? 'page' : undefined}
-						onclick={closeNav}
-					>
-						<StateIcon icon={fi.icon} activeIcon={fi.active} active={on} gesture={fi.gesture} size={16} />
-						<span class="lbl">{f.label}</span>
-						{#if c}<span class="ct">{c}</span>{/if}
-					</a>
-				{/each}
-			{/if}
-			<button
-				type="button"
-				class="fld more-toggle"
-				aria-expanded={showMore}
+			<NavItem
+				class="more-toggle"
+				icon="more"
+				label={showMore ? m.mail_sidebar_less() : m.mail_sidebar_more()}
+				expanded={showMore}
 				onclick={() => persist({ showMore: !showMore })}
-			>
-				<Icon icon={faChevronDown} size={16} class="more-chev" />
-				<span class="lbl">{showMore ? m.mail_sidebar_less() : m.mail_sidebar_more()}</span>
-			</button>
+			/>
 		</div>
 
 		{#if showFilter}
-			<label class="rail-find">
-				<Icon icon={faMagnifyingGlass} size={14} />
-				<input
-					type="search"
+			<SearchField size="sm" class="rail-find"
 					bind:value={query}
 					placeholder={m.mail_sidebar_find()}
 					aria-label={m.mail_sidebar_find()}
 					onkeydown={onFilterKeydown}
 				/>
-			</label>
 		{/if}
 
 		<div class="rail-scroll">
@@ -532,7 +456,7 @@
 	{#if storageLimit > 0}
 		<div class="storage">
 			<div class="srow"><span>{m.mail_sidebar_storage()}</span><span><b>{fmtStorage(storageUsed)}</b> / {fmtStorage(storageLimit)}</span></div>
-			<div class="meter"><i style:width={`${storagePct}%`}></i></div>
+			<Progress class="meter" value={storagePct} aria-label={m.mail_sidebar_storage()} />
 		</div>
 	{/if}
 
@@ -575,31 +499,31 @@
 							void goto(`${slotBase}/mail/${routeOf(e)}?scope=direct`);
 						}}
 					>
-						<Icon icon={faFolderArrowDown} />{e.kind === 'folder' ? m.mail_view_only_folder() : m.mail_view_only_label()}
+						<Icon icon="folder-move" />{e.kind === 'folder' ? m.mail_view_only_folder() : m.mail_view_only_label()}
 					</DropdownMenu.Item>
 				{/if}
 				<DropdownMenu.Item onSelect={() => void toggleFavorite(e)}>
 					{#if e.favorite}
-						<Icon icon={faStarExclamation} />{m.mail_sidebar_remove_favorite()}
+						<Icon icon="important" />{m.mail_sidebar_remove_favorite()}
 					{:else}
-						<Icon icon={faStar} />{m.mail_sidebar_add_favorite()}
+						<Icon icon="starred" />{m.mail_sidebar_add_favorite()}
 					{/if}
 				</DropdownMenu.Item>
 				{#if e.depth < MAX_CREATE_DEPTH}
 					<DropdownMenu.Item onSelect={() => startCreate(e.kind, e.id, returnTo)}>
 						{#if e.kind === 'folder'}
-							<Icon icon={faFolderPlus} />{m.mail_sidebar_new_subfolder()}
+							<Icon icon="folder-add" />{m.mail_sidebar_new_subfolder()}
 						{:else}
-							<Icon icon={faTag} />{m.mail_sidebar_new_sublabel()}
+							<Icon icon="label" />{m.mail_sidebar_new_sublabel()}
 						{/if}
 					</DropdownMenu.Item>
 				{/if}
 				{#if menuHasKids}
 					<DropdownMenu.Item onSelect={() => setExpanded(parentIdsIn(e), true)}>
-						<Icon icon={faListTree} />{m.mail_sidebar_expand_all()}
+						<Icon icon="tree" />{m.mail_sidebar_expand_all()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => setExpanded(parentIdsIn(e), false)}>
-						<Icon icon={faListDropdown} />{m.mail_sidebar_collapse_all()}
+						<Icon icon="list-collapse" />{m.mail_sidebar_collapse_all()}
 					</DropdownMenu.Item>
 				{/if}
 				<DropdownMenu.Separator />
@@ -620,7 +544,7 @@
 						void goto(`${slotBase}/settings/collections`);
 					}}
 				>
-					<Icon icon={faSliders} />{m.mail_collection_manage()}
+					<Icon icon="settings" />{m.mail_collection_manage()}
 				</DropdownMenu.Item>
 			</DropdownMenu.Content>
 	{/if}

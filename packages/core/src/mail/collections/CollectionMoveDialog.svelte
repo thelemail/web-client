@@ -1,7 +1,8 @@
 <script lang="ts">
+	import * as RadioGroup from '$core/components/ui/radio-group';
+	import { SearchField } from '$core/components/ui/search-field';
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import { faFolderArrowDown, faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
 	import { mailCollections } from '$core/stores/mailCollections.svelte';
 	import { ambiguousNames, collectionErrorText, foldName, moveProblem, ruleText } from './rules';
@@ -16,7 +17,7 @@
 	let { entry, extraClass = '', onClose }: Props = $props();
 
 	const uid = $props.id();
-	const TOP = '';
+	const TOP = 'top';
 
 	let query = $state('');
 	let choice = $state<string | null>(null);
@@ -56,7 +57,7 @@
 
 	function focusFirst(node: HTMLElement) {
 		const el = node.querySelector<HTMLElement>(
-			'input[type="search"], input:checked:not(:disabled), input:not(:disabled), button:not(:disabled)'
+			'input[type="search"], [role="radio"][aria-checked="true"]:not(:disabled), [role="radio"]:not(:disabled), button:not(:disabled)'
 		);
 		(el ?? node.closest('.dialog')?.querySelector<HTMLElement>('.dialog-footer button'))?.focus();
 	}
@@ -64,19 +65,15 @@
 
 {#snippet option(value: string, title: string, depth: number, path: string | null, why: string | null)}
 	<label class="cm-opt" class:off={!!why} style:--depth={depth} title={path ?? title}>
-		<input
-			type="radio"
-			class="radio"
-			name={`${uid}-target`}
+		<RadioGroup.Item
 			{value}
-			bind:group={choice}
 			disabled={!!why || busy}
-			aria-describedby={why ? `${uid}-${value || 'top'}-why` : undefined}
+			aria-describedby={why ? `${uid}-${value}-why` : undefined}
 		/>
 		<span class="cm-txt">
 			<span class="cm-name">{title}</span>
 			{#if path && path !== title}<span class="cm-path">{path}</span>{/if}
-			{#if why}<span class="cm-why" id={`${uid}-${value || 'top'}-why`}>{why}</span>{/if}
+			{#if why}<span class="cm-why" id={`${uid}-${value}-why`}>{why}</span>{/if}
 		</span>
 	</label>
 {/snippet}
@@ -85,17 +82,13 @@
 	<div class="cc-body" {@attach focusFirst}>
 		<p class="dialog-p">{folder ? m.mail_collection_move_desc_folder() : m.mail_collection_move_desc_label()}</p>
 		{#if all.length > 8 || filtering}
-			<label class="cm-find">
-				<Icon icon={faMagnifyingGlass} size={14} />
-				<input
-					type="search"
+			<SearchField size="sm" class="cm-find"
 					bind:value={query}
 					placeholder={folder ? m.mail_collection_move_find_folder() : m.mail_collection_move_find_label()}
 					aria-label={folder ? m.mail_collection_move_find_folder() : m.mail_collection_move_find_label()}
 				/>
-			</label>
 		{/if}
-		<div class="cm-list" role="radiogroup" aria-label={m.mail_collection_move_where()}>
+		<RadioGroup.Root class="cm-list" bind:value={() => choice ?? '', (next) => (choice = next || null)} aria-label={m.mail_collection_move_where()}>
 			{#if !filtering}
 				{@render option(TOP, m.mail_collection_no_parent(), 0, null, topReason)}
 			{/if}
@@ -104,12 +97,12 @@
 			{:else}
 				<p class="cm-empty">{m.mail_sidebar_find_empty()}</p>
 			{/each}
-		</div>
+		</RadioGroup.Root>
 	</div>
 {/snippet}
 
 <ConfirmDialog
-	icon={faFolderArrowDown}
+	icon="folder-move"
 	title={folder ? m.mail_collection_move_folder_title() : m.mail_collection_move_label_title()}
 	sub={entry.path}
 	confirmLabel={m.mail_collection_move_confirm()}

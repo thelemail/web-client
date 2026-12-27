@@ -3,13 +3,6 @@
 	import { DropdownMenu as MenuPrimitive } from 'bits-ui';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowDown,
-		faArrowUp,
-		faFolderArrowDown,
-		faPencil,
-		faTrashCan
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { COLLECTION_COLOR_KEYS, COLLECTION_COLOR_NAMES, COLLECTION_COLORS } from './palette';
 	import type { CollectionEntry } from './tree';
 
@@ -39,7 +32,7 @@
 </script>
 
 <DropdownMenu.Item onSelect={onEdit}>
-	<Icon icon={faPencil} />{m.mail_collection_rename()}
+	<Icon icon="edit" />{m.mail_collection_rename()}
 </DropdownMenu.Item>
 <MenuPrimitive.RadioGroup
 	class="coll-swatches"
@@ -60,26 +53,26 @@
 			<span
 				class="coll-swatch-dot"
 				class:none={key === NONE}
-				style:background={key === NONE ? undefined : COLLECTION_COLORS[key as keyof typeof COLLECTION_COLORS]}
+				style:--swatch={key === NONE ? undefined : COLLECTION_COLORS[key as keyof typeof COLLECTION_COLORS]}
 			></span>
 		</MenuPrimitive.RadioItem>
 	{/each}
 </MenuPrimitive.RadioGroup>
 <DropdownMenu.Item onSelect={onMove}>
-	<Icon icon={faFolderArrowDown} />{m.mail_collection_move_to()}
+	<Icon icon="folder-move" />{m.mail_collection_move_to()}
 </DropdownMenu.Item>
 {#if siblings > 1}
 	<DropdownMenu.Item disabled={index <= 0} onSelect={() => onShift(-1)}>
-		<Icon icon={faArrowUp} />{m.mail_sidebar_move_up()}
+		<Icon icon="up" />{m.mail_sidebar_move_up()}
 	</DropdownMenu.Item>
 	<DropdownMenu.Item
 		disabled={index < 0 || index >= siblings - 1}
 		onSelect={() => onShift(1)}
 	>
-		<Icon icon={faArrowDown} />{m.mail_sidebar_move_down()}
+		<Icon icon="down" />{m.mail_sidebar_move_down()}
 	</DropdownMenu.Item>
 {/if}
 <DropdownMenu.Separator />
 <DropdownMenu.Item variant="danger" onSelect={onDelete}>
-	<Icon icon={faTrashCan} />{folder ? m.mail_collection_delete_folder_item() : m.mail_collection_delete_label_item()}
+	<Icon icon="trash" />{folder ? m.mail_collection_delete_folder_item() : m.mail_collection_delete_label_item()}
 </DropdownMenu.Item>

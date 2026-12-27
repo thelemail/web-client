@@ -2,12 +2,26 @@
 	import { goto } from '$app/navigation';
 	import LoginFlow from '$core/auth/LoginFlow.svelte';
 	import { requestPersistence } from '$core/auth/storage-persistence';
-	import { hasPendingAuthorize } from '$core/producthandoff/authorize';
+	import { hasPendingAuthorize, otherAccountUrl, setAuthorizeAccount } from '$core/producthandoff/pending';
+	import { accounts } from '$core/stores/accounts.svelte';
+
+	async function intercept(identifier: string): Promise<boolean> {
+		const url = otherAccountUrl(identifier);
+		if (!url) return false;
+		window.location.assign(url);
+		return true;
+	}
 
 	async function afterSignIn(slot: number) {
 		await requestPersistence();
-		await goto(hasPendingAuthorize() ? '/authorize' : `/u/${slot}`);
+		if (!hasPendingAuthorize()) {
+			await goto(`/u/${slot}`);
+			return;
+		}
+		const accountId = accounts.bySlot(slot)?.accountId;
+		if (accountId) setAuthorizeAccount(accountId);
+		await goto('/authorize');
 	}
 </script>
 
-<LoginFlow {afterSignIn} />
+<LoginFlow {afterSignIn} {intercept} />

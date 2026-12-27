@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
+	import { NativeSelect } from '$core/components/ui/native-select';
 	import Icon from '$core/components/Icon.svelte';
-	import { faCalendarPlus, faKey, faTrashCan, faUsers } from '@fortawesome/pro-regular-svg-icons';
 	import {
 		createCalendar,
 		rotateCalendarMembers,
@@ -12,6 +13,7 @@
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import * as Dialog from '$core/components/ui/dialog';
 	import { Segmented } from '$core/components/ui/segmented';
+	import { Swatches } from '$core/components/ui/swatches';
 	import { keystore } from '$core/keystore/keystore-client';
 	import { bytesToB64 } from '$core/keys/encode';
 	import { addresses } from '$core/stores/addresses.svelte';
@@ -240,7 +242,7 @@
 
 <Dialog.Content size="lg" class="cal-surface">
 	<Dialog.Header
-		icon={request.mode === 'delete' ? faTrashCan : request.mode === 'share' ? faKey : faCalendarPlus}
+		icon={request.mode === 'delete' ? 'trash' : request.mode === 'share' ? 'passkey' : 'calendar-add'}
 		tone={request.mode === 'delete' ? 'danger' : 'brand'}
 	>
 		<Dialog.Title>{title}</Dialog.Title>
@@ -253,26 +255,24 @@
 			{#if request.mode === 'create' || request.mode === 'edit'}
 				<label class="cal-field">
 					<span>{m.cal_caldlg_name()}</span>
-					<input class="field-input" type="text" bind:value={name} maxlength="120" placeholder={m.cal_caldlg_name_placeholder()} />
+					<Input type="text" bind:value={name} maxlength={120} placeholder={m.cal_caldlg_name_placeholder()} />
 				</label>
 				<div class="cal-field">
 					<span>{m.cal_caldlg_colour()}</span>
-					<div class="swatches">
-						{#each PALETTE as c (c)}
-							<button
-								type="button"
-								class="swatch"
-								class:on={color === c}
-								style:--c={c}
-								aria-label={m.cal_caldlg_use_colour_aria({ color: c })}
-								onclick={() => (color = c)}
-							></button>
-						{/each}
-					</div>
+					<Swatches
+						bind:value={color}
+						label={m.cal_caldlg_colour()}
+						options={PALETTE.map((c) => ({
+							value: c,
+							label: m.cal_caldlg_use_colour_aria({ color: c }),
+							color: c,
+							ink: '#FFFFFF'
+						}))}
+					/>
 				</div>
 				<label class="cal-field">
 					<span>{m.cal_caldlg_description()}</span>
-					<input class="field-input" type="text" bind:value={description} maxlength="240" placeholder={m.cal_caldlg_optional()} />
+					<Input type="text" bind:value={description} maxlength={240} placeholder={m.cal_caldlg_optional()} />
 				</label>
 				<div class="cal-field">
 					<span>{m.cal_caldlg_default_privacy()}</span>
@@ -308,18 +308,18 @@
 			{#if request.mode === 'create' && kind === 'role'}
 				<label class="cal-field">
 					<span>{m.cal_caldlg_shared_address()}</span>
-					<select class="field-input" bind:value={aliasAddressId}>
+					<NativeSelect bind:value={aliasAddressId}>
 						<option value="">{m.cal_caldlg_choose_address()}</option>
 						{#each sharedAddresses as addr (addr.id)}
 							<option value={addr.id}>{addr.email}</option>
 						{/each}
-					</select>
+					</NativeSelect>
 				</label>
 			{/if}
 
 			{#if (request.mode === 'create' && kind === 'shared') || request.mode === 'share'}
 				<div class="cal-field">
-					<span><Icon icon={faUsers} size={14} /> {m.cal_caldlg_members()}</span>
+					<span><Icon icon="team" size={14} /> {m.cal_caldlg_members()}</span>
 					<div class="member-list">
 						{#each members as member (member.accountId)}
 							{@const role = roles[member.accountId] ?? null}
@@ -335,11 +335,11 @@
 									<span class="member-mail">{member.email}</span>
 								</label>
 								{#if role}
-									<select class="field-input" value={role} onchange={(e) => setRole(member.accountId, (e.currentTarget as HTMLSelectElement).value as CalendarRole)}>
+									<NativeSelect value={role} onchange={(e) => setRole(member.accountId, (e.currentTarget as HTMLSelectElement).value as CalendarRole)}>
 										<option value="owner">{m.cal_role_owner()}</option>
 										<option value="editor">{m.cal_role_editor()}</option>
 										<option value="viewer">{m.cal_role_viewer()}</option>
-									</select>
+									</NativeSelect>
 								{/if}
 							</div>
 						{/each}

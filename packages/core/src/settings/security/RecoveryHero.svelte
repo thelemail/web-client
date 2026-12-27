@@ -1,14 +1,6 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
-	import {
-		faArrowsRotate,
-		faCircleExclamation,
-		faKey,
-		faLifeRing,
-		faShieldCheck,
-		faTriangleExclamation
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Button } from '$core/components/ui/button';
 	import Rich from '$core/i18n/Rich.svelte';
 	import Card from '../Card.svelte';
@@ -38,9 +30,9 @@
 {#snippet bold(t: string)}<b>{t}</b>{/snippet}
 
 {#if auth.recoveryState === 'unset'}
-	<div class="recovery-hero">
+	<div class="recovery-hero" id="recovery">
 		<div class="rh-left">
-			<span class="rh-ic"><Icon icon={faLifeRing} size={26} /></span>
+			<span class="rh-ic"><Icon icon="support" size={26} /></span>
 		</div>
 		<div class="rh-body">
 			<div class="rh-eyebrow">{m.settings_security_recovery_recommended()}</div>
@@ -50,16 +42,16 @@
 			</p>
 			<div class="rh-acts on-inverse">
 				<Button variant="primary" onclick={() => launch('recovery')}>
-					<Icon icon={faKey} size={15} />{m.settings_security_recovery_setup()}
+					<Icon icon="passkey" size={15} />{m.settings_security_recovery_setup()}
 				</Button>
 			</div>
 		</div>
-		<span class="rh-flag"><Icon icon={faTriangleExclamation} size={13} />{m.settings_security_recovery_not_set()}</span>
+		<span class="rh-flag"><Icon icon="warning" size={13} />{m.settings_security_recovery_not_set()}</span>
 	</div>
 {:else if auth.recoveryState === 'set'}
-	<Card>
+	<Card id="recovery">
 		<CeremonyRow
-			icon={faShieldCheck}
+			icon="privacy"
 			title={m.settings_security_recovery_title()}
 			status={m.settings_security_on()}
 			statusKind="ok"
@@ -71,10 +63,10 @@
 {:else if auth.recoveryState === 'error'}
 	<Card>
 		<div class="setrow set-loaderr" role="alert">
-			<Icon icon={faCircleExclamation} size={16} />
+			<Icon icon="error" size={16} />
 			<p>{m.settings_security_recovery_load_failed()}</p>
 			<Button variant="neutral" size="sm" disabled={retrying} onclick={retry}>
-				<Icon icon={faArrowsRotate} />{m.common_retry()}
+				<Icon icon="sync" />{m.common_retry()}
 			</Button>
 		</div>
 	</Card>

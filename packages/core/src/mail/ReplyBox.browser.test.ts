@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/svelte';
 import { userEvent } from 'vitest/browser';
+import MailFixture from './MailFixture.test.svelte';
 import ReplyBox from './ReplyBox.svelte';
 import type { Message } from './data';
 
@@ -49,8 +50,6 @@ vi.mock('$core/stores/drafts.svelte', () => ({
 vi.mock('$core/stores/personAvatars.svelte', () => ({
 	personAvatars: { avatarUrl: () => null }
 }));
-vi.mock('$core/stores/restartGuard', () => ({ holdRestart: () => () => {} }));
-vi.mock('$core/stores/leaveGuard', () => ({ holdLeave: () => () => {} }));
 
 const source = {
 	id: 'msg-1',
@@ -91,23 +90,25 @@ describe('ReplyBox expand', () => {
 
 	it('keeps every draft field and the caret when it moves into the workspace and back', async () => {
 		let expanded = false;
-		const view = render(ReplyBox, {
-			props: {
-				m: source,
-				mode: 'reply',
-				expanded,
-				onClose: () => {},
-				onMode: () => {},
-				onPane: () => {},
-				onExpand: (next: boolean) => {
-					expanded = next;
-					void view.rerender({ expanded: next });
-				}
+		const props = {
+			m: source,
+			mode: 'reply',
+			expanded,
+			onClose: () => {},
+			onMode: () => {},
+			onPane: () => {},
+			onExpand: (next: boolean) => {
+				expanded = next;
+				void view.rerender({ inputs: { ...props, expanded: next } });
 			}
-		});
+		};
+		const view = render(MailFixture, { subject: ReplyBox, inputs: props });
 		const box = view.container.querySelector<HTMLElement>('.replybox')!;
-		const editor = box.querySelector<HTMLElement>('.ProseMirror')!;
-		await vi.waitFor(() => expect(editor.getAttribute('contenteditable')).toBe('true'));
+		const editor = await vi.waitFor(() => {
+			const editable = box.querySelector<HTMLElement>('.ProseMirror[contenteditable="true"]');
+			if (!editable) throw new Error('Waiting for the draft editor');
+			return editable;
+		});
 
 		await userEvent.click(editor);
 		await userEvent.keyboard('Hello world');
@@ -123,10 +124,16 @@ describe('ReplyBox expand', () => {
 		input.files = files.files;
 		input.dispatchEvent(new Event('change', { bubbles: true }));
 
-		await userEvent.click(editor);
-		for (let i = 0; i < 5; i++) await userEvent.keyboard('{ArrowLeft}');
-
 		await vi.waitFor(() => expect(snapshot(box).files).toEqual(['floor-plan.pdf']));
+		await userEvent.click(editor);
+		const text = editor.querySelector('p')!.firstChild!;
+		expect(text.textContent).toBe('Hello world');
+		const moved = new Promise<void>((resolve) => {
+			document.addEventListener('selectionchange', () => resolve(), { once: true });
+		});
+		document.getSelection()!.collapse(text, 'Hello '.length);
+		await moved;
+		expect(document.getSelection()?.focusOffset).toBe('Hello '.length);
 		const before = snapshot(box);
 		expect(before.to).toEqual(['Mira Costa']);
 		expect(before.bcc).toEqual(['ledger@thelemail.com']);

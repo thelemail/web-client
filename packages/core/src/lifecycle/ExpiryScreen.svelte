@@ -1,17 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import Wordmark from '$core/components/Wordmark.svelte';
-	import Icon from '$core/components/Icon.svelte';
-	import {
-		faCircleArrowDown,
-		faClock,
-		faDownload,
-		faPaperPlane,
-		faShare,
-		faShieldCheck,
-		faSparkles
-	} from '@fortawesome/pro-regular-svg-icons';
 	import PersonalTimeline from './PersonalTimeline.svelte';
 	import { lifecycle } from './lifecycle.svelte';
 	import { markExpiryScreenShown } from '$core/api/lifecycle';
@@ -22,6 +11,10 @@
 	import { m } from '$paraglide/messages.js';
 	import Rich from '$core/i18n/Rich.svelte';
 	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import FormError from '$core/auth/form/FormError.svelte';
+	import Note from '$core/auth/form/Note.svelte';
 
 	let { ctx }: { ctx: LifecycleContext } = $props();
 
@@ -63,48 +56,18 @@
 
 {#snippet bold(text: string)}<b>{text}</b>{/snippet}
 
-<div class="card lc-mid">
-	<div class="card-surface">
-		<Wordmark size="large" class="lc-mark" />
-		<div class="card-head">
-			<p class="eyebrow">{m.lc_expiry_eyebrow()}</p>
-			<h1>{m.lc_expiry_title()}</h1>
-		</div>
-		<div class="lc-reassure">
-			<Icon icon={faShieldCheck} size={16} />{m.lc_expiry_reassure({ count: ctx.retentionDays })}
-		</div>
-		<PersonalTimeline {ctx} />
-		<ul class="lc-changed">
-			<li class="ch-h">{m.lc_expiry_changed_heading()}</li>
-			<li>
-				<Icon icon={faPaperPlane} size={16} /><span
-					><Rich text={m.lc_expiry_changed_sending()} tags={{ b: bold }} /></span
-				>
-			</li>
-			<li>
-				<Icon icon={faShare} size={16} /><span><b>{m.lc_expiry_changed_forwarding()}</b></span>
-			</li>
-			<li>
-				<Icon icon={faClock} size={16} /><span><Rich text={m.lc_expiry_changed_scheduled()} tags={{ b: bold }} /></span>
-			</li>
-		</ul>
-		<div class="lc-cta">
-			<Button variant="primary" size="lg" disabled={busy} onclick={choosePlan}><Icon icon={faSparkles} size={17} />{m.lc_expiry_choose_plan()}</Button>
-			{#if canMoveToFree}
-				<Button variant="tonal" size="lg" disabled={busy} onclick={moveToFree}>
-					<Icon icon={faCircleArrowDown} size={17} />{m.lc_expiry_move_to_free()}
-				</Button>
-			{/if}
-			<Button variant="neutral" size="lg" disabled={busy} onclick={downloadData}>
-				<Icon icon={faDownload} size={17} />{m.lc_download_my_data()}
-			</Button>
-			<Button variant="ghost" size="lg" disabled={busy} onclick={continueReadOnly}>{m.lc_expiry_continue_read_only()}</Button>
-		</div>
-		{#if failed}
-			<p class="errtext" role="alert">{m.lc_expiry_failed()}</p>
-		{/if}
-		<p class="lc-cta-note">
-			{m.lc_expiry_note()}
-		</p>
-	</div>
-</div>
+<AuthStep title={m.lc_expiry_title()} lede={m.lc_expiry_reassure({ count: ctx.retentionDays })} width="plan" gate="ajar">
+	<PersonalTimeline {ctx} />
+	<h2 class="af-head">{m.lc_expiry_changed_heading()}</h2>
+	<Note icon="sent"><Rich text={m.lc_expiry_changed_sending()} tags={{ b: bold }} /></Note>
+	<Note icon="reply"><b>{m.lc_expiry_changed_forwarding()}</b></Note>
+	<Note icon="scheduled"><Rich text={m.lc_expiry_changed_scheduled()} tags={{ b: bold }} /></Note>
+	{#if failed}<FormError>{m.lc_expiry_failed()}</FormError>{/if}
+	<AuthPrimary disabled={busy} onclick={choosePlan}>{m.lc_expiry_choose_plan()}</AuthPrimary>
+	<Button variant="outline" size="lg" block disabled={busy} onclick={downloadData}>{m.lc_download_my_data()}</Button>
+	<p class="af-row">
+		{#if canMoveToFree}<Button variant="link" disabled={busy} onclick={moveToFree}>{m.lc_expiry_move_to_free()}</Button>{/if}
+		<Button variant="linkMuted" disabled={busy} onclick={continueReadOnly}>{m.lc_expiry_continue_read_only()}</Button>
+	</p>
+	<p class="af-fine">{m.lc_expiry_note()}</p>
+</AuthStep>

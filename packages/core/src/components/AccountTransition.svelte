@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { Spinner } from '$core/components/ui/spinner';
 	import { m } from '$paraglide/messages.js';
 	import { accountTransition } from '$core/stores/accountTransition.svelte';
 	import { delayed } from '$core/async/delayed.svelte';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 
 	const current = $derived(accountTransition.current);
 	const status = delayed(() => current !== null, { minVisible: 0 });
@@ -16,7 +17,7 @@
 	<div class="acct-transition" aria-busy="true">
 		{#if status.visible}
 			<div class="at-status" role="status">
-				<span class="at-spin"></span>
+				<Spinner size={15} />
 				<span>
 					{current.kind === 'signout'
 						? m.account_transition_signing_out()
@@ -46,23 +47,5 @@
 		font-family: var(--font-sans);
 		font-size: 13.5px;
 		color: var(--fg-muted);
-	}
-	.at-spin {
-		width: 16px;
-		height: 16px;
-		border-radius: 50%;
-		border: 2px solid var(--pine-100);
-		border-top-color: var(--pine-600);
-		animation: at-spin 0.8s linear infinite;
-	}
-	@keyframes at-spin {
-		to {
-			transform: rotate(360deg);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.at-spin {
-			animation: none;
-		}
 	}
 </style>

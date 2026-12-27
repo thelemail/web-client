@@ -1,10 +1,10 @@
 <script lang="ts">
-	import {
-		faCalendarDays,
-		faListCheck,
-		faLock,
-		faShieldCheck
-	} from '@fortawesome/pro-regular-svg-icons';
+	import { Checkbox } from '$core/components/ui/checkbox';
+	import { DatePicker } from '$core/components/ui/date-picker';
+	import { i18n } from '$core/i18n/locale.svelte';
+	import { Input } from '$core/components/ui/input';
+	import { NativeSelect } from '$core/components/ui/native-select';
+	import { Textarea } from '$core/components/ui/textarea';
 	import { Button } from '$core/components/ui/button';
 	import { Chip } from '$core/components/ui/chip';
 	import * as Dialog from '$core/components/ui/dialog';
@@ -337,7 +337,7 @@
 </script>
 
 <Dialog.Content size="lg" class="cal-surface">
-	<Dialog.Header icon={kind === 'task' ? faListCheck : kind === 'hold' ? faLock : faCalendarDays}>
+	<Dialog.Header icon={kind === 'task' ? 'tasks' : kind === 'hold' ? 'secure' : 'calendar-days'}>
 		<Dialog.Title>
 			{thisOnly ? m.cal_editor_title_this_only({ title: dialogTitle }) : dialogTitle}
 		</Dialog.Title>
@@ -359,85 +359,85 @@
 
 		<label class="cal-field">
 			<span>{kind === 'hold' ? m.cal_editor_hold_label() : m.cal_editor_title()}</span>
-			<input class="field-input" type="text" bind:value={title} maxlength="200" placeholder={kind === 'hold' ? m.cal_editor_placeholder_hold() : kind === 'task' ? m.cal_editor_placeholder_task() : m.cal_editor_placeholder_event()} />
+			<Input type="text" bind:value={title} maxlength={200} placeholder={kind === 'hold' ? m.cal_editor_placeholder_hold() : kind === 'task' ? m.cal_editor_placeholder_task() : m.cal_editor_placeholder_event()} />
 		</label>
 
 		<label class="cal-field">
 			<span>{m.cal_editor_calendar()}</span>
-			<select class="field-input" bind:value={calendarId} disabled={isEdit && !!source?.attendees?.length}>
+			<NativeSelect bind:value={calendarId} disabled={isEdit && !!source?.attendees?.length}>
 				{#each writable as c (c.id)}
 					<option value={c.id}>{c.name}</option>
 				{/each}
-			</select>
+			</NativeSelect>
 		</label>
 
 		{#if kind === 'task'}
 			<div class="cal-field two">
-				<label>
+				<div class="cal-date-field">
 					<span>{m.cal_editor_due_date()}</span>
-					<input class="field-input" type="date" bind:value={dueDate} />
-				</label>
+					<DatePicker locale={i18n.tag} aria-label={m.cal_editor_due_date()} triggerLabel={m.cal_editor_due_date()} bind:value={dueDate} />
+				</div>
 				<label>
 					<span>{m.cal_editor_time()}</span>
-					<input class="field-input" type="time" bind:value={dueTime} />
+					<Input type="time" bind:value={dueTime} />
 				</label>
 			</div>
 			<div class="cal-field two">
 				<label>
 					<span>{m.cal_editor_estimate()}</span>
-					<input class="field-input" type="number" min="0" step="5" bind:value={estimate} placeholder="30" />
+					<Input type="number" min="0" step="5" bind:value={estimate} placeholder="30" />
 				</label>
 				<label>
 					<span>{m.cal_editor_owner()}</span>
-					<select class="field-input" bind:value={ownerEmail}>
+					<NativeSelect bind:value={ownerEmail}>
 						<option value="">{m.cal_editor_unassigned()}</option>
 						{#each members as member (member.accountId)}
 							<option value={member.email}>{member.fullName || member.email}</option>
 						{/each}
-					</select>
+					</NativeSelect>
 				</label>
 			</div>
 			<label class="cal-check">
-				<input type="checkbox" class="check" bind:checked={scheduled} />
+				<Checkbox bind:checked={scheduled} />
 				{m.cal_editor_timebox()}
 			</label>
 		{/if}
 
 		{#if kind !== 'task' || scheduled}
 			<div class="cal-field two">
-				<label>
+				<div class="cal-date-field">
 					<span>{m.cal_editor_starts()}</span>
-					<input class="field-input" type="date" bind:value={startDate} onchange={() => { if (!endDate || endDate < startDate) endDate = startDate; }} />
-				</label>
+					<DatePicker locale={i18n.tag} aria-label={m.cal_editor_starts()} triggerLabel={m.cal_editor_starts()} bind:value={startDate} onchange={() => { if (!endDate || endDate < startDate) endDate = startDate; }} />
+				</div>
 				{#if !allDay}
 					<label>
 						<span>&nbsp;</span>
-						<input class="field-input" type="time" bind:value={startTime} />
+						<Input type="time" bind:value={startTime} />
 					</label>
 				{/if}
 			</div>
 			<div class="cal-field two">
-				<label>
+				<div class="cal-date-field">
 					<span>{m.cal_editor_ends()}</span>
-					<input class="field-input" type="date" bind:value={endDate} min={startDate} />
-				</label>
+					<DatePicker locale={i18n.tag} aria-label={m.cal_editor_ends()} triggerLabel={m.cal_editor_ends()} bind:value={endDate} min={startDate} />
+				</div>
 				{#if !allDay}
 					<label>
 						<span>&nbsp;</span>
-						<input class="field-input" type="time" bind:value={endTime} />
+						<Input type="time" bind:value={endTime} />
 					</label>
 				{/if}
 			</div>
 			<div class="cal-inline">
-				<label class="cal-check"><input type="checkbox" class="check" bind:checked={allDay} />{m.cal_editor_all_day()}</label>
+				<label class="cal-check"><Checkbox bind:checked={allDay} />{m.cal_editor_all_day()}</label>
 				{#if !allDay}
-					<label class="cal-check"><input type="checkbox" class="check" bind:checked={floating} />{m.cal_editor_floating()}</label>
+					<label class="cal-check"><Checkbox bind:checked={floating} />{m.cal_editor_floating()}</label>
 					{#if !floating}
-						<select class="field-input tz" bind:value={timeZone} aria-label={m.cal_editor_time_zone_aria()}>
+						<NativeSelect class="tz" bind:value={timeZone} aria-label={m.cal_editor_time_zone_aria()}>
 							{#each zones as z (z)}
 								<option value={z}>{z}</option>
 							{/each}
-						</select>
+						</NativeSelect>
 					{/if}
 				{/if}
 			</div>
@@ -457,11 +457,11 @@
 			<div class="cal-field two">
 				<label>
 					<span>{m.cal_editor_location()}</span>
-					<input class="field-input" type="text" bind:value={location} maxlength="240" placeholder={m.cal_editor_location_placeholder()} />
+					<Input type="text" bind:value={location} maxlength={240} placeholder={m.cal_editor_location_placeholder()} />
 				</label>
 				<label>
 					<span>{m.cal_editor_video()}</span>
-					<input class="field-input" type="url" bind:value={videoUrl} maxlength="500" placeholder="https://" />
+					<Input type="url" bind:value={videoUrl} maxlength={500} placeholder="https://" />
 				</label>
 			</div>
 		{/if}
@@ -469,7 +469,7 @@
 		{#if kind !== 'hold'}
 			<label class="cal-field">
 				<span>{m.cal_editor_notes()}</span>
-				<textarea class="field-input" rows="3" bind:value={notes} maxlength="8000"></textarea>
+				<Textarea rows={3} bind:value={notes} maxlength={8000} />
 			</label>
 		{/if}
 
@@ -485,12 +485,12 @@
 						{reminderLabel(minutes)}
 					</Chip>
 				{/each}
-				<select class="field-input" bind:value={reminderPick} onchange={addReminder} aria-label={m.cal_editor_add_reminder_aria()}>
+				<NativeSelect bind:value={reminderPick} onchange={addReminder} aria-label={m.cal_editor_add_reminder_aria()}>
 					<option value="">{m.cal_editor_add_reminder()}</option>
 					{#each REMINDER_PRESETS as value (value)}
 						<option value={String(value)}>{reminderLabel(value)}</option>
 					{/each}
-				</select>
+				</NativeSelect>
 			</div>
 		</div>
 
@@ -504,7 +504,7 @@
 			/>
 		</div>
 
-		<DisclosureBoundary heading={m.cal_boundary_heading_device()} headingIcon={faShieldCheck} lines={boundary} />
+		<DisclosureBoundary heading={m.cal_boundary_heading_device()} headingIcon="privacy" lines={boundary} />
 
 		{#if error}<div class="cal-error" role="alert">{error}</div>{/if}
 	</div>

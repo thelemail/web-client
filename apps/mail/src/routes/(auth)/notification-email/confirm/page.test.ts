@@ -22,8 +22,14 @@ function text() {
 	return document.body.textContent ?? '';
 }
 
+function shown(el: Element) {
+	const copy = el.cloneNode(true) as Element;
+	copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+	return copy.textContent?.trim();
+}
+
 function button(label: string) {
-	return [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+	return [...document.querySelectorAll('button')].find((b) => shown(b) === label);
 }
 
 async function confirm() {
@@ -62,7 +68,7 @@ describe('notification email confirm page', () => {
 		api.confirmNotificationEmail.mockReturnValue(new Promise(() => {}));
 		await confirm();
 
-		await vi.waitFor(() => expect(button('Confirming…')?.disabled).toBe(true));
+		await vi.waitFor(() => expect(button('Confirming…')?.getAttribute('aria-disabled')).toBe('true'));
 	});
 
 	it('reports an address confirmed earlier', async () => {

@@ -4,6 +4,6 @@
 	import { settingsDraft } from '$core/stores/settingsDraft.svelte';
 </script>
 
-<svelte:head><title>{m.settings_page_title({ page: m.settings_nav_security() })}</title></svelte:head>
+<svelte:head><title>{m.settings_page_title({ page: m.settings_nav_signin() })}</title></svelte:head>
 
-<Security s={settingsDraft.s} set={settingsDraft.set} launch={settingsDraft.launch} />
+<Security launch={settingsDraft.launch} />

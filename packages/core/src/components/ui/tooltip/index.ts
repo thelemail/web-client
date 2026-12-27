@@ -12,7 +12,6 @@ export {
 	Provider,
 	Portal,
 	Shared,
-	//
 	Root as Tooltip,
 	Content as TooltipContent,
 	Trigger as TooltipTrigger,

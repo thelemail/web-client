@@ -2,7 +2,6 @@
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faMinus, faPlus } from '@fortawesome/pro-regular-svg-icons';
 	import { tick } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
@@ -192,7 +191,7 @@
 				disabled={zoomIndex === 0}
 				onclick={() => setZoom(zoomIndex - 1)}
 			>
-				<Icon icon={faMinus} size={15} />
+				<Icon icon="remove" size={15} />
 			</Button>
 			<span class="apx-pdf-pos">{m.mail_preview_page({ page: current, total: doc.numPages })}</span>
 			<Button
@@ -202,7 +201,7 @@
 				disabled={zoomIndex === ZOOMS.length - 1}
 				onclick={() => setZoom(zoomIndex + 1)}
 			>
-				<Icon icon={faPlus} size={15} />
+				<Icon icon="add" size={15} />
 			</Button>
 		</div>
 	{/if}

@@ -1,11 +1,17 @@
 <script lang="ts">
+	import { Checkbox } from '$core/components/ui/checkbox';
 	import { onDestroy, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import TextField from '$core/auth/form/TextField.svelte';
 	import PasswordField from '$core/auth/PasswordField.svelte';
 	import Status from '$core/auth/form/Status.svelte';
-	import Icon from '$core/components/Icon.svelte';
-	import { faCircleExclamation } from '@fortawesome/pro-regular-svg-icons';
+	import FormError from '$core/auth/form/FormError.svelte';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
+	import AccountSwitch from '$core/auth/AccountSwitch.svelte';
+	import AddressRow from '$core/auth/AddressRow.svelte';
+	import { currentStage } from '$core/auth/stage.svelte';
+	import { advance } from '$core/auth/advance';
 	import { ApiCallError } from '$core/api/types';
 	import {
 		abandonTwoFactorLogin,
@@ -34,14 +40,6 @@
 	}: { afterSignIn: (slot: number) => Promise<unknown>; intercept?: (identifier: string) => Promise<boolean> } = $props();
 
 	const addMode = $derived(page.url.searchParams.get('addAccount') === '1');
-	const returnTo = $derived(page.url.searchParams.get('redirect'));
-	const registerHref = $derived.by(() => {
-		const q = new URLSearchParams();
-		if (addMode) q.set('addAccount', '1');
-		if (returnTo) q.set('redirect', returnTo);
-		const s = q.toString();
-		return s ? `/register?${s}` : '/register';
-	});
 	const targetSlot = $derived(page.url.searchParams.get('slot'));
 	const hintEmail = $derived(page.url.searchParams.get('hint'));
 	const resumeEmail = $derived.by(() => {
@@ -100,8 +98,12 @@
 		addMode ? m.auth_s_add_note() : unlocking && step === 'password' ? m.auth_login_unlock_sub() : m.auth_login_sub()
 	);
 
-	function continueToPassword(e?: SubmitEvent) {
-		e?.preventDefault();
+	const stage = currentStage();
+	$effect.pre(() => {
+		if (stage) stage.signingIn = busy || sealed;
+	});
+
+	function continueToPassword() {
 		touched = true;
 		if (!isLoginIdentifier(email)) {
 			identifyError = m.auth_login_email_invalid();
@@ -115,11 +117,11 @@
 			void intercept(identifier)
 				.catch(() => false)
 				.then((handled) => {
-					if (!handled && identifier === loginIdentifier(email)) step = 'password';
+					if (!handled && identifier === loginIdentifier(email)) advance(() => (step = 'password'));
 				});
 			return;
 		}
-		step = 'password';
+		advance(() => (step = 'password'));
 	}
 
 	async function changeEmail() {
@@ -130,7 +132,7 @@
 		pw = '';
 		await resetToPasswordStep(null);
 		identifyError = null;
-		step = 'identify';
+		advance(() => (step = 'identify'));
 	}
 
 	onDestroy(() => {
@@ -161,8 +163,7 @@
 		return err instanceof Error ? err.message : m.auth_login_failed();
 	}
 
-	async function submit(e?: SubmitEvent) {
-		e?.preventDefault();
+	async function submit() {
 		if (!canSignIn || busy) return;
 		const current = new AbortController();
 		attempt = current;
@@ -186,11 +187,13 @@
 			if (outcome.status === 'twoFactorRequired') {
 				pw = '';
 				heldTwoFactor = outcome.pending;
-				pendingTwoFactor = outcome.pending;
 				twoFaError = null;
 				twoFaKeyNotice = null;
 				twoFaFailures = 0;
-				busy = false;
+				advance(() => {
+					pendingTwoFactor = outcome.pending;
+					busy = false;
+				});
 				return;
 			}
 			await navigateAfterLogin(outcome.result.slot);
@@ -209,13 +212,17 @@
 		const held = heldTwoFactor;
 		heldTwoFactor = null;
 		if (held) await abandonTwoFactorLogin(held);
-		pendingTwoFactor = null;
-		twoFaError = null;
-		twoFaKeyNotice = null;
-		twoFaFailures = 0;
-		twoFaAgain = false;
-		twoFaBusy = false;
-		loginError = message;
+		const reset = () => {
+			pendingTwoFactor = null;
+			twoFaError = null;
+			twoFaKeyNotice = null;
+			twoFaFailures = 0;
+			twoFaAgain = false;
+			twoFaBusy = false;
+			loginError = message;
+		};
+		if (pendingTwoFactor) advance(reset);
+		else reset();
 	}
 
 	async function runTwoFactor(fn: (pending: PendingTwoFactorLogin) => Promise<PerformLoginOutcome>) {
@@ -289,9 +296,7 @@
 </script>
 
 {#snippet addr(t: string)}<span class="mono">{t}</span>{/snippet}
-{#snippet registerLink(t: string)}<a href={registerHref}>{t}</a>{/snippet}
-{#snippet changeLink()}<button type="button" class="aux" disabled={busy} onclick={changeEmail}>{m.auth_login_change_email()}</button>{/snippet}
-{#snippet forgotLink()}<a class="aux" href={`/recover?email=${encodeURIComponent(identifier)}`}>{m.auth_login_forgot_password()}</a>{/snippet}
+{#snippet forgotLink()}<Button variant="link" href={`/recover?email=${encodeURIComponent(identifier)}`}>{m.auth_login_forgot_password()}</Button>{/snippet}
 
 <svelte:head>
 	<title>{m.auth_login_page_title()}</title>
@@ -319,14 +324,14 @@
 		</TwoFactorChallenge>
 	{/key}
 {:else}
-	<form class="card-surface" novalidate onsubmit={step === 'identify' ? continueToPassword : submit}>
-		<div class="card-head">
-			<h1>{heading}</h1>
-			<p>{lede}</p>
-		</div>
-		{#if loginError}
-			<p class="af-error" id="login-err" role="alert" transition:unfold><Icon icon={faCircleExclamation} size={16} /><span>{loginError}</span></p>
-		{/if}
+	<AuthStep
+		title={heading}
+		{lede}
+		prominent
+		gate={step === 'password' ? 'ajar' : 'closed'}
+		headerSwitch={addMode || unlocking}
+		onsubmit={step === 'identify' ? continueToPassword : submit}
+	>
 		{#if step === 'identify'}
 			<TextField
 				id="login-email"
@@ -346,21 +351,10 @@
 				}}
 			/>
 			<Status id="login-email-err" tone={identifyError ? 'bad' : 'hint'} reserve>{identifyError ?? ''}</Status>
-			<Button type="submit" variant="primary" size="lg" block disabled={email.trim().length === 0}>
-				{m.common_continue()}
-			</Button>
+			{#if loginError}<FormError id="login-err">{loginError}</FormError>{/if}
+			<AuthPrimary type="submit" disabled={email.trim().length === 0}>{m.common_continue()}</AuthPrimary>
 		{:else}
-			<TextField
-				id="login-identifier"
-				value={identifier}
-				type="email"
-				label={m.common_email_address()}
-				mono
-				autocomplete="username"
-				readonly
-				aux={changeLink}
-			/>
-			<div class="form" in:unfold>
+			<AddressRow id="login-identifier" address={identifier} disabled={busy} onchange={changeEmail} />
 			<PasswordField
 				id="login-password"
 				label={m.common_password()}
@@ -373,25 +367,22 @@
 				aux={forgotLink}
 			/>
 			<label class="af-tick">
-				<input type="checkbox" class="check" bind:checked={rememberMe} disabled={busy} />
+				<Checkbox bind:checked={rememberMe} disabled={busy} />
 				<span>{m.auth_login_remember_me()}<small>{m.auth_login_remember_hint()}</small></span>
 			</label>
-			</div>
+			{#if loginError}<FormError id="login-err">{loginError}</FormError>{/if}
 			{#if sealed}
 				<div transition:unfold><Status tone="ok">{m.auth_login_signed_in()}</Status></div>
 			{/if}
-			<Button
+			<AuthPrimary
 				type="submit"
-				variant="primary"
-				size="lg"
-				block
 				disabled={!canSignIn || sealed}
 				busy={busy && !sealed}
 				busyLabel={verifying ? m.auth_login_verifying() : m.auth_login_signing_in()}
 			>
 				{m.auth_sign_in()}
-			</Button>
+			</AuthPrimary>
 		{/if}
-		<p class="af-row"><Rich text={m.auth_login_new_to()} tags={{ link: registerLink }} /></p>
-	</form>
+		{#if !addMode && !unlocking}<AccountSwitch />{/if}
+	</AuthStep>
 {/if}

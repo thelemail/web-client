@@ -1,9 +1,8 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
-	import { faChevronDown, faEnvelope, faGear, faUser } from '@fortawesome/pro-regular-svg-icons';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { auth } from '$core/stores/auth.svelte';
 	import { initialsFor } from '$core/mail/initials';
@@ -23,17 +22,17 @@
 				<span class="acct-nm" title={displayName}>{displayName}</span>
 				<span class="acct-em" title={displayEmail}>{displayEmail}</span>
 			</span>
-			<span class="uchev"><Icon icon={faChevronDown} size={15} /></span>
+			<span class="uchev"><Icon icon="expand" size={15} /></span>
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content class="w-64" align="start" side="top">
 			<DropdownMenu.Item onSelect={() => goto(`/u/${slot}/mail/inbox`)}>
-				<Icon icon={faEnvelope} size={17} />{m.cal_account_go_to_mail()}
+				<Icon icon="inbox" size={17} />{m.cal_account_go_to_mail()}
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={() => goto(`/u/${slot}/settings/profile`)}>
-				<Icon icon={faUser} size={17} />{m.cal_account_profile()}
+				<Icon icon="profile" size={17} />{m.cal_account_profile()}
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={() => goto(`/u/${slot}/settings/account`)}>
-				<Icon icon={faGear} size={17} />{m.cal_account_settings()}
+				<Icon icon="gear" size={17} />{m.cal_account_settings()}
 			</DropdownMenu.Item>
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>

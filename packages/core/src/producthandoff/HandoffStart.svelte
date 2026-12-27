@@ -3,18 +3,21 @@
 	import { goto } from '$app/navigation';
 	import AuthShell from '$core/auth/AuthShell.svelte';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
-	import { Button } from '$core/components/ui/button';
+	import AuthStep from '$core/auth/AuthStep.svelte';
+	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
 	import { signInAtAuth, unlockAtAuth } from '$core/custody/unlock';
 	import { localForkPath } from '$core/fork';
 	import { appOrigin, productHost } from '$core/products';
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { m } from '$paraglide/messages.js';
 	import { startFor } from './fallback';
+	import { addressHint } from './pending';
 	import { markAuthTab } from './tab';
 
 	const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
 	history.replaceState(null, '', window.location.pathname);
 	let error = $state<string | null>(null);
+	const hint = addressHint(params.get('hint'));
 	const registering = params.get('intent') === 'register';
 
 	async function inTab(accountId: string | null, route: string): Promise<never> {
@@ -26,6 +29,7 @@
 
 	async function open(accountId: string | null, route: string): Promise<void> {
 		if (params.get('tab') === '1') return inTab(accountId, route);
+		if (!accountId && hint) return signInAtAuth(route, hint);
 		if (accountId) {
 			await accounts.load();
 			const known = accounts.byId(accountId);
@@ -44,24 +48,18 @@
 </script>
 
 <AuthShell>
-	<div class="card" aria-live="polite">
-		{#if error}
-			<div class="card-surface">
-				<div class="card-head">
-					<h1>{m.handoff_title()}</h1>
-					<p>{error}</p>
-				</div>
-				<Button variant="primary" size="lg" block href={appOrigin()}>{m.cal_fork_back()}</Button>
-			</div>
-		{:else}
-			<HandoffCard
-				title={registering ? m.handoff_to_auth_register_title() : m.handoff_start_title()}
-				lede={registering
-					? m.handoff_to_auth_register_lede({ host: productHost('auth') })
-					: m.handoff_start_lede({ host: productHost('auth') })}
-				to={productHost('auth')}
-				retry={() => location.assign(appOrigin())}
-			/>
-		{/if}
-	</div>
+	{#if error}
+		<AuthStep title={m.handoff_title()} lede={error} gate="closed" alert>
+			<AuthPrimary href={appOrigin()}>{m.cal_fork_back()}</AuthPrimary>
+		</AuthStep>
+	{:else}
+		<HandoffCard
+			title={registering ? m.handoff_to_auth_register_title() : m.handoff_start_title()}
+			lede={registering
+				? m.handoff_to_auth_register_lede({ host: productHost('auth') })
+				: m.handoff_start_lede({ host: productHost('auth') })}
+			to={productHost('auth')}
+			retry={() => location.assign(appOrigin())}
+		/>
+	{/if}
 </AuthShell>

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 	import * as DropdownMenu from '$core/components/ui/dropdown-menu';
 	import { Segmented } from '$core/components/ui/segmented';
 	import { m } from '$paraglide/messages.js';
@@ -30,7 +29,7 @@
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
 			<Button {...props} variant="neutral" size="sm" class="viewdrop">
-				{current?.label() ?? m.cal_view_fallback()}<Icon icon={faChevronDown} size={15} />
+				{current?.label() ?? m.cal_view_fallback()}<Icon icon="expand" size={15} />
 			</Button>
 		{/snippet}
 	</DropdownMenu.Trigger>

@@ -1,0 +1,20 @@
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+@import './fonts.css';
+@import './tokens.css';
+@import './shapes.css';
+@import './type.css';
+@import './button.css';
+@import './field.css';
+@import './controls.css';
+@import './overlays.css';
+@import './display.css';
+@import './navigation.css';
+@import './feedback.css';
+@import './data.css';
+@import './theme.css';
+@import './base.css';
+
+@custom-variant dark (&:is([data-theme='dark'] *));
+@plugin '@tailwindcss/forms';
+@plugin '@tailwindcss/typography';

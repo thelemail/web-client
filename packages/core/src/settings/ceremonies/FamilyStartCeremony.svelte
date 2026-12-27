@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
-	import { faArrowRight, faCircleExclamation, faUsers } from '@fortawesome/pro-regular-svg-icons';
 	import CeremonyShell from '../CeremonyShell.svelte';
 	import type { CeremonyKind } from '../data';
 	import { auth } from '$core/stores/auth.svelte';
@@ -56,7 +56,7 @@
 </script>
 
 <CeremonyShell
-	icon={faUsers}
+	icon="team"
 	eyebrow={m.settings_ceremony_family_eyebrow()}
 	title={m.settings_ceremony_family_start_title()}
 	{onClose}
@@ -70,23 +70,23 @@
 
 		<div class="field">
 			<label for="fam-start-name">{m.settings_ceremony_family_start_name_label()}</label>
-			<input
+			<Input
 				id="fam-start-name"
-				class="field-input tin"
+				class="tin"
 				bind:value={name}
-				maxlength="120"
+				maxlength={120}
 				autocomplete="off"
 			/>
 			<div class="field-hint">{m.settings_ceremony_family_start_name_hint()}</div>
 		</div>
 
 		{#if error}
-			<div class="field-hint bad" role="alert"><Icon icon={faCircleExclamation} size={13} />{error}</div>
+			<div class="field-hint bad" role="alert"><Icon icon="error" size={13} />{error}</div>
 		{/if}
 
 		{#if freeFamily?.maxSeats}
 			<div class="seat-callout ok">
-				<Icon icon={faUsers} size={17} />
+				<Icon icon="team" size={17} />
 				<div>
 					<b>{m.settings_ceremony_family_start_callout_title({
 						seats: freeFamily.maxSeats,
@@ -103,7 +103,7 @@
 		<Button variant="primary" disabled={!ready} onclick={submit}>
 			{busy
 				? m.settings_ceremony_family_start_creating()
-				: m.settings_ceremony_family_start_submit()}<Icon icon={faArrowRight} size={15} />
+				: m.settings_ceremony_family_start_submit()}<Icon icon="right" size={15} />
 		</Button>
 	{/snippet}
 </CeremonyShell>

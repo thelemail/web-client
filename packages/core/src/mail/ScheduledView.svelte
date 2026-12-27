@@ -5,27 +5,20 @@
 	import { Button } from '$core/components/ui/button';
 	import LoadState from '$core/components/LoadState.svelte';
 	import { EmptyState } from '$core/components/ui/empty-state';
-	import {
-		faArrowsRotate,
-		faCircleExclamation,
-		faClock,
-		faMagnifyingGlass,
-		faPaperPlaneTop,
-		faPenLine
-	} from '@fortawesome/pro-regular-svg-icons';
 	import SystemAlerts from './SystemAlerts.svelte';
 	import LifecycleBanners from '$core/lifecycle/LifecycleBanners.svelte';
 	import { lifecycle } from '$core/lifecycle/lifecycle.svelte';
-	import Avatar from '$core/components/Avatar.svelte';
+	import { Avatar } from '$core/components/ui/avatar';
 	import { mailSearch } from '$core/stores/search.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
-	import Toast from '$core/components/Toast.svelte';
+	import { Toast } from '$core/components/ui/toast';
 	import { scheduled, type ScheduledRow } from '$core/stores/scheduled.svelte';
 	import { composeStore } from '$core/stores/compose.svelte';
 	import { mailbox } from '$core/stores/mailbox.svelte';
 	import { DEFAULT_QUERY } from './url';
 	import { auth } from '$core/stores/auth.svelte';
 	import { formatWhenLong } from './data';
+	import { mailIllustrations } from './illustrations';
 
 	onMount(() => mailSearch.clear());
 
@@ -106,7 +99,7 @@
 					tooltip={m.mail_refresh()}
 					onclick={() => scheduled.refresh()}
 				>
-					<Icon icon={faArrowsRotate} size={16} />
+					<Icon icon="sync" size={16} />
 				</Button>
 			</div>
 		</div>
@@ -114,16 +107,18 @@
 			{#if scheduled.loading && list.length === 0}
 				<LoadState kind="loading" label={m.common_loading()} rows={4} />
 			{:else if scheduled.loadError && list.length === 0}
-				<EmptyState tone="error" icon={faCircleExclamation} title={m.mail_scheduled_load_failed()} description={scheduled.loadError}>
+				<EmptyState tone="error" icon="error" title={m.mail_scheduled_load_failed()} description={scheduled.loadError}>
 					{#snippet action()}
 						<Button variant="neutral" size="sm" onclick={() => scheduled.refresh()}>{m.mail_retry()}</Button>
 					{/snippet}
 				</EmptyState>
 			{:else if list.length === 0}
+				{@const searching = !!mailSearch.text.trim()}
 				<EmptyState
-					icon={mailSearch.text.trim() ? faMagnifyingGlass : faClock}
-					title={mailSearch.text.trim() ? m.mail_no_matches() : m.mail_scheduled_empty()}
-					description={mailSearch.text.trim() ? m.mail_scheduled_no_matches() : m.mail_scheduled_empty_detail()}
+					illustration={scheduled.loaded && scheduled.exhausted ? mailIllustrations[searching ? 'search' : 'scheduled'] : undefined}
+					icon={searching ? 'search' : 'scheduled-send'}
+					title={searching ? m.mail_no_matches() : m.mail_scheduled_empty()}
+					description={searching ? m.mail_scheduled_no_matches() : m.mail_scheduled_empty_detail()}
 				/>
 			{:else}
 				{#each list as r (r.id)}
@@ -184,8 +179,8 @@
 			{/if}
 		</div>
 	</section>
-	<div class="sch-side">
-		<EmptyState icon={faPaperPlaneTop} title={m.mail_scheduled_side()} />
+	<div class="mail-side">
+		<EmptyState icon="scheduled-send" title={m.mail_scheduled_side()} />
 	</div>
 </div>
 
@@ -195,7 +190,7 @@
 
 {#if pendingCancel}
 	<ConfirmDialog
-		icon={faClock}
+		icon="snoozed"
 		title={m.mail_scheduled_cancel_title()}
 		sub={pendingCancel.subject}
 		tone="danger"
@@ -212,9 +207,9 @@
 {/if}
 
 {#if !composeStore.active}
-	<button class="fab" title={m.mail_compose()} onclick={() => composeStore.openNew()}>
-		<Icon icon={faPenLine} size={22} />
-	</button>
+	<Button variant="primary" size="icon-lg" class="fab" title={m.mail_compose()} onclick={() => composeStore.openNew()}>
+		<Icon icon="compose" size={22} />
+	</Button>
 {/if}
 {#if toast}
 	<Toast text={toast.text} shift={131} />
@@ -252,7 +247,7 @@
 	}
 	.sch-time {
 		flex: 0 0 auto;
-		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
 		font-size: 11px;
 		color: var(--brass-600);
 	}
@@ -265,7 +260,6 @@
 		text-overflow: ellipsis;
 	}
 	.sch-tag {
-		font-family: var(--font-mono);
 		font-size: 10.5px;
 		color: var(--pine-700);
 		margin-right: 4px;
@@ -288,12 +282,5 @@
 		display: flex;
 		justify-content: center;
 		padding: 14px;
-	}
-	.sch-side {
-		flex: 1;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--bg-raised);
 	}
 </style>

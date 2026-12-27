@@ -1,44 +1,44 @@
 <script lang="ts" module>
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
-	import { type VariantProps, tv } from "tailwind-variants";
 	import { cn, type WithElementRef } from "$core/utils.js";
 	import type { TipTether } from "$core/components/ui/tooltip/shared";
 
-	export const buttonVariants = tv({
-		base: "btn",
-		variants: {
-			variant: {
-				primary: "btn-primary",
-				tonal: "btn-tonal",
-				neutral: "btn-neutral",
-				ghost: "btn-ghost",
-				ghostDanger: "btn-ghost-danger",
-				danger: "btn-danger",
-				dangerSolid: "btn-danger-solid",
-				caution: "btn-caution"
-			},
-			size: {
-				sm: "btn-sm",
-				md: "",
-				lg: "btn-lg",
-				"icon-xs": "btn-xs btn-icon",
-				"icon-sm": "btn-sm btn-icon",
-				icon: "btn-icon",
-				"icon-lg": "btn-lg btn-icon"
-			},
-			block: {
-				true: "btn-block"
-			}
-		},
-		defaultVariants: {
-			variant: "neutral",
-			size: "md",
-			block: false
-		}
-	});
+	const variants = {
+		primary: "btn-primary",
+		secondary: "btn-neutral",
+		outline: "btn-outline",
+		link: "btn-link",
+		linkMuted: "btn-link-muted",
+		tonal: "btn-tonal",
+		neutral: "btn-neutral",
+		ghost: "btn-ghost",
+		ghostDanger: "btn-ghost-danger",
+		danger: "btn-danger",
+		dangerSolid: "btn-danger-solid",
+		caution: "btn-caution"
+	} as const;
 
-	export type ButtonVariant = VariantProps<typeof buttonVariants>["variant"];
-	export type ButtonSize = VariantProps<typeof buttonVariants>["size"];
+	const sizes = {
+		xs: "btn-xs",
+		sm: "btn-sm",
+		md: "",
+		lg: "btn-lg",
+		"icon-xs": "btn-xs btn-icon",
+		"icon-sm": "btn-sm btn-icon",
+		icon: "btn-icon",
+		"icon-lg": "btn-lg btn-icon"
+	} as const;
+
+	export type ButtonVariant = keyof typeof variants;
+	export type ButtonSize = keyof typeof sizes;
+
+	export function buttonVariants({
+		variant = "neutral",
+		size = "md",
+		block = false
+	}: { variant?: ButtonVariant; size?: ButtonSize; block?: boolean } = {}) {
+		return cn("btn", variants[variant], sizes[size], block && "btn-block");
+	}
 
 	export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
 		WithElementRef<HTMLAnchorAttributes> & {
@@ -47,6 +47,7 @@
 			block?: boolean;
 			busy?: boolean;
 			busyLabel?: string;
+			feedback?: { state?: "success" | "error"; success: string; error: string };
 			tooltip?: string;
 			tooltipSide?: "top" | "bottom" | "left" | "right";
 			tooltipTether?: TipTether;
@@ -55,6 +56,9 @@
 </script>
 
 <script lang="ts">
+	import { delayed } from "$core/async/delayed.svelte";
+	import Icon from "$core/components/Icon.svelte";
+	import { Spinner } from "$core/components/ui/spinner";
 	import * as Tooltip from "$core/components/ui/tooltip/index.js";
 
 	let {
@@ -65,6 +69,7 @@
 		block = false,
 		busy = false,
 		busyLabel = undefined,
+		feedback,
 		href = undefined,
 		type = "button",
 		disabled = false,
@@ -77,7 +82,10 @@
 		...restProps
 	}: ButtonProps = $props();
 
-	const stacked = $derived(busyLabel !== undefined);
+	const waiting = delayed(() => busy, { minVisible: 0 });
+	const visible = $derived(busy && waiting.visible);
+	const result = $derived(busy ? undefined : feedback?.state);
+	const stacked = $derived(busyLabel !== undefined || busy || !!feedback);
 	const passthrough = $derived(restProps as Record<string, unknown>);
 	const expanded = $derived(passthrough["aria-expanded"] === true || passthrough["aria-expanded"] === "true");
 	let tipOpen = $state(false);
@@ -87,7 +95,7 @@
 	});
 
 	function guard(e: MouseEvent & { currentTarget: EventTarget & (HTMLButtonElement | HTMLAnchorElement) }) {
-		if (busy) {
+		if (busy || disabled) {
 			e.preventDefault();
 			return;
 		}
@@ -98,8 +106,15 @@
 {#snippet content()}
 	{#if stacked}
 		<span class="btn-stack">
-			<span class="btn-idle" aria-hidden={busy || undefined}>{@render children?.()}</span>
-			<span class="btn-busy" aria-hidden={!busy || undefined}><span class="btn-spin"></span>{busyLabel}</span>
+			<span class:conceal={visible || !!result} aria-hidden={!!result || (visible && !!busyLabel) || undefined}>{@render children?.()}</span>
+			<span class="btn-busy" aria-hidden={!visible || undefined}>
+				<span class="btn-indicator">{#if visible}<Spinner />{/if}</span>
+				{busyLabel ?? ""}
+			</span>
+			{#if feedback}
+				<span aria-hidden={result !== "success" || undefined}><Icon icon="check" />{feedback.success}</span>
+				<span aria-hidden={result !== "error" || undefined}><Icon icon="sync" />{feedback.error}</span>
+			{/if}
 		</span>
 	{:else}
 		{@render children?.()}
@@ -111,12 +126,13 @@
 		<a
 			bind:this={ref}
 			data-slot="button"
+			data-result={result}
 			class={cn(buttonVariants({ variant, size, block }), className)}
-			href={disabled ? undefined : href}
+			href={disabled || busy ? undefined : href}
 			aria-disabled={disabled || busy || undefined}
 			aria-busy={busy || undefined}
-			role={disabled ? "link" : undefined}
-			tabindex={disabled ? -1 : undefined}
+			role={disabled || busy ? "link" : undefined}
+			tabindex={disabled ? -1 : busy ? 0 : undefined}
 			{...attrs}
 		>
 			{@render content()}
@@ -125,10 +141,11 @@
 		<button
 			bind:this={ref}
 			data-slot="button"
+			data-result={result}
 			class={cn(buttonVariants({ variant, size, block }), className)}
 			{type}
 			{disabled}
-			aria-disabled={busy || undefined}
+			aria-disabled={busy || disabled || undefined}
 			aria-busy={busy || undefined}
 			{...attrs}
 		>
@@ -169,7 +186,6 @@
 	</Tooltip.Root>
 {:else}
 	{@render element({ ...restProps, onclick: guard })}
-{/if}
-{#if stacked}
-	<span class="sr-only" role="status">{busy ? busyLabel : ""}</span>
+{/if}{#if busyLabel || feedback}
+	<span class="sr-only" role="status">{visible ? busyLabel : result ? feedback?.[result] : ""}</span>
 {/if}

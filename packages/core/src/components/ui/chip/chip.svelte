@@ -2,7 +2,6 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import Icon from "$core/components/Icon.svelte";
-	import { faCheck, faXmark } from "@fortawesome/pro-regular-svg-icons";
 	import { cn } from "$core/utils.js";
 
 	let {
@@ -31,10 +30,11 @@
 	} = $props();
 
 	const toggle = $derived(pressed !== undefined);
-	const action = $derived(!toggle && !href && !onremove && onclick !== undefined);
+	const interactive = $derived(toggle || !!href || !!onclick);
 	const classes = $derived(cn("chip", size === "sm" && "chip-sm", onremove && "chip-removable", className));
 
 	function flip(e: MouseEvent & { currentTarget: EventTarget & HTMLElement }) {
+		if (disabled) return;
 		pressed = !pressed;
 		onPressedChange?.(pressed);
 		onclick?.(e);
@@ -42,25 +42,29 @@
 </script>
 
 {#snippet body()}
-	{#if toggle}<Icon icon={faCheck} size={13} class="chip-check" />{/if}
+	{#if toggle}<Icon icon="check" size={13} class="chip-check" />{/if}
 	{#if leading}<span class="chip-lead">{@render leading()}</span>{/if}
 	<span class="chip-label">{@render children()}</span>
 {/snippet}
 
-{#if toggle}
-	<button type="button" data-slot="chip" class={classes} aria-pressed={pressed} {disabled} onclick={flip} {...restProps}>
-		{@render body()}
-	</button>
-{:else if action}
-	<button type="button" data-slot="chip" class={classes} {disabled} {onclick} {...restProps}>{@render body()}</button>
-{:else if href}
-	<a data-slot="chip" class={classes} {href} {onclick} {...restProps}>{@render body()}</a>
+{#snippet primary(face: string, slot?: string)}
+	{#if href && !toggle}
+		<a data-slot={slot} class={face} href={disabled ? undefined : href} aria-disabled={disabled || undefined} onclick={disabled ? undefined : onclick} {...restProps}>{@render body()}</a>
+	{:else}
+		<button type="button" data-slot={slot} class={face} aria-pressed={pressed} {disabled} onclick={toggle ? flip : onclick} {...restProps}>
+			{@render body()}
+		</button>
+	{/if}
+{/snippet}
+
+{#if interactive && !onremove}
+	{@render primary(classes, "chip")}
 {:else}
-	<span data-slot="chip" class={classes} {...restProps}>
-		{@render body()}
+	<span data-slot="chip" class={classes} data-pressed={pressed} data-disabled={disabled || undefined} {...interactive ? {} : restProps}>
+		{#if interactive}{@render primary("chip-action")}{:else}{@render body()}{/if}
 		{#if onremove}
-			<button type="button" class="chip-remove" aria-label={removeLabel} title={removeLabel} {disabled} onclick={onremove}>
-				<Icon icon={faXmark} size={12} />
+			<button type="button" class="chip-remove" {disabled} aria-label={removeLabel} title={removeLabel} onclick={onremove}>
+				<Icon icon="close" size={12} />
 			</button>
 		{/if}
 	</span>

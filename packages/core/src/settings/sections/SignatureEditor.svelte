@@ -1,17 +1,9 @@
 <script lang="ts">
+	import { Spinner } from '$core/components/ui/spinner';
 	import { m } from '$paraglide/messages.js';
 	import { onDestroy, untrack } from 'svelte';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
-	import {
-		faBold,
-		faCode,
-		faImage,
-		faItalic,
-		faLink,
-		faLockKeyhole,
-		faSpinnerThird
-	} from '@fortawesome/pro-regular-svg-icons';
 	import { Editor } from '@tiptap/core';
 	import LinkDialog from '$core/mail/editor/LinkDialog.svelte';
 	import { applyLink, currentLink } from '$core/mail/editor/link';
@@ -318,15 +310,15 @@
 
 {#if locked}
 	<div class="sig-locked">
-		<Icon icon={faLockKeyhole} size={14} />{m.settings_signature_locked()}
+		<Icon icon="secure" size={14} />{m.settings_signature_locked()}
 	</div>
 {/if}
 
 {#if mode === 'rich'}
 	<div class="sig-tools">
-		<Button variant="ghost" size="icon-sm" tooltip={m.settings_signature_bold()} onclick={toggleBold} disabled={locked}><Icon icon={faBold} size={16} /></Button>
-		<Button variant="ghost" size="icon-sm" tooltip={m.settings_signature_italic()} onclick={toggleItalic} disabled={locked}><Icon icon={faItalic} size={16} /></Button>
-		<Button variant="ghost" size="icon-sm" tooltip={m.settings_signature_link()} onclick={setLink} disabled={locked}><Icon icon={faLink} size={16} /></Button>
+		<Button variant="ghost" size="icon-sm" tooltip={m.settings_signature_bold()} onclick={toggleBold} disabled={locked}><Icon icon="bold" size={16} /></Button>
+		<Button variant="ghost" size="icon-sm" tooltip={m.settings_signature_italic()} onclick={toggleItalic} disabled={locked}><Icon icon="italic" size={16} /></Button>
+		<Button variant="ghost" size="icon-sm" tooltip={m.settings_signature_link()} onclick={setLink} disabled={locked}><Icon icon="link" size={16} /></Button>
 		<span class="divr"></span>
 		<Button
 			variant="ghost"
@@ -336,9 +328,9 @@
 			busy={imageBusy}
 			disabled={locked}
 		>
-			{#if imageBusy}<Icon icon={faSpinnerThird} size={16} class="spin" />{:else}<Icon icon={faImage} size={16} />{/if}
+			{#if imageBusy}<Spinner size={16} />{:else}<Icon icon="image" size={16} />{/if}
 		</Button>
-		<Button variant="ghost" size="icon-sm" tooltip={m.settings_signature_inline_code()} onclick={toggleCode} disabled={locked}><Icon icon={faCode} size={16} /></Button>
+		<Button variant="ghost" size="icon-sm" tooltip={m.settings_signature_inline_code()} onclick={toggleCode} disabled={locked}><Icon icon="code" size={16} /></Button>
 	</div>
 	<div bind:this={mountEl} class="sig-edit-mount"></div>
 {:else}
@@ -351,7 +343,7 @@
 			busy={imageBusy}
 			disabled={locked}
 		>
-			{#if imageBusy}<Icon icon={faSpinnerThird} size={16} class="spin" />{:else}<Icon icon={faImage} size={16} />{/if}
+			{#if imageBusy}<Spinner size={16} />{:else}<Icon icon="image" size={16} />{/if}
 		</Button>
 	</div>
 	<SignatureSource
@@ -376,7 +368,7 @@
 {#if pasteUndo !== null}
 	<div class="sig-note">
 		{m.settings_signature_pasted()}
-		<button type="button" class="linky" onclick={undoPaste}>{m.settings_signature_undo()}</button>
+		<Button variant="link" onclick={undoPaste}>{m.settings_signature_undo()}</Button>
 	</div>
 {/if}
 {#if notice}
@@ -397,6 +389,7 @@
 		background: var(--bg-raised);
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
 		font-size: 14px;
 		line-height: 1.55;
 	}
@@ -433,14 +426,5 @@
 		margin-top: 8px;
 		font-size: 12.5px;
 		color: var(--fg-muted);
-	}
-	.linky {
-		background: none;
-		border: none;
-		padding: 0 0 0 4px;
-		color: var(--link);
-		text-decoration: underline;
-		cursor: pointer;
-		font: inherit;
 	}
 </style>
