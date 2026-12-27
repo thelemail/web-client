@@ -1,1 +1,1 @@
-export { default as Root, default as StatusBadge } from './status-badge.svelte';
+export { default as Root, default as StatusBadge, type StatusBadgeState } from './status-badge.svelte';

@@ -344,14 +344,9 @@
 .mail-app .letterhead .prov { margin-left: auto; flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .mail-app .letterhead .prov .tmark-slot { display: grid; justify-items: end; align-items: center; min-width: 182px; min-height: var(--status-h); }
 .mail-app .tmark-slot > * { grid-area: 1 / 1; display: inline-flex; }
-.mail-app .tmark-wait .ui-verdict > .badge > * { transition: opacity 100ms var(--ease); }
-.mail-app .tmark-wait[inert] .ui-verdict > .badge > * { opacity: 0; }
 @media (min-width: 641px) {
 	@container msghead (max-width: 470px) {
 		.mail-app .letterhead .prov .tmark-slot { min-width: 18px; }
-		.mail-app .tmark-wait .ui-verdict { width: auto; }
-		.mail-app .tmark-wait .ui-verdict .badge { grid-template-columns: 15px; }
-		.mail-app .tmark-wait .ui-verdict-label { display: none; }
 	}
 }
 .mail-app .letterhead .when { font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--fg-muted); white-space: nowrap; }

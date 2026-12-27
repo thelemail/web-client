@@ -3,19 +3,21 @@
 	import { m } from '$paraglide/messages.js';
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
+	import { StatusBadge } from '$core/components/ui/status-badge';
 	import { portal } from '$core/actions/portal';
 	import TrustCheckDialog from './TrustCheckDialog.svelte';
 	import { deriveTrust, type MessageTrust, type TrustCheck, type TrustTier } from './trust';
 
 	interface Props {
-		trust: MessageTrust;
+		trust?: MessageTrust | null;
+		pending?: { state: 'checking' | 'unverified'; label: string };
 		variant?: 'chip' | 'icon' | 'static';
 		onConfirmKeyChange?: () => void | Promise<void>;
 	}
 
-	let { trust: source, variant = 'icon', onConfirmKeyChange }: Props = $props();
+	let { trust: source = null, pending, variant = 'icon', onConfirmKeyChange }: Props = $props();
 
-	const trust = $derived(source.facts ? deriveTrust(source.facts) : source);
+	const trust = $derived(source?.facts ? deriveTrust(source.facts) : source);
 
 	const MARKS = {
 		official: 'verified',
@@ -28,12 +30,12 @@
 		failed: 'spam'
 	} satisfies Record<TrustTier, IconName>;
 
-	const Mark = $derived(MARKS[trust.tier]);
+	const Mark = $derived(MARKS[trust?.tier ?? 'none']);
 
 	let open = $state(false);
 	let detail = $state<TrustCheck | null>(null);
 	let busy = $state(false);
-	let anchor: HTMLButtonElement | undefined = $state();
+	let anchor: HTMLElement | undefined = $state();
 	let panel: HTMLDivElement | undefined = $state();
 	let pos = $state({ left: -9999, top: -9999, ready: false });
 
@@ -84,15 +86,34 @@
 	onresize={() => open && place()}
 />
 
-{#if variant === 'static'}
-	<span class="tmark" data-tier={trust.tier} data-variant="icon" title={trust.label}>
+{#if variant === 'chip'}
+	<span class="tmark-field" bind:this={anchor}>
+		<StatusBadge
+			reserve="sender"
+			state={trust ? `trust-${trust.tier}` : (pending?.state ?? 'checking')}
+			label={trust?.label ?? pending?.label ?? ''}
+			widest={m.trust_sender_domain_authenticated()}
+		/>
+		{#if trust}
+			<button
+				class="tmark-hit"
+				aria-expanded={open}
+				aria-label={trust.label}
+				onclick={(e) => {
+					e.stopPropagation();
+					toggle();
+				}}
+			></button>
+		{/if}
+	</span>
+{:else if trust && variant === 'static'}
+	<span class="tmark" data-tier={trust.tier} title={trust.label}>
 		<Icon icon={Mark} size={13} />
 	</span>
-{:else}
+{:else if trust}
 	<button
 		class="tmark"
 		data-tier={trust.tier}
-		data-variant={variant}
 		bind:this={anchor}
 		aria-expanded={open}
 		aria-label={trust.label}
@@ -101,12 +122,11 @@
 			toggle();
 		}}
 	>
-		<Icon icon={Mark} size={variant === 'chip' ? 12 : 13} />
-		{#if variant === 'chip'}<span class="tmark-label">{trust.label}</span>{/if}
+		<Icon icon={Mark} size={13} />
 	</button>
 {/if}
 
-{#if open}
+{#if open && trust}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div class="tpop-scrim" use:portal onclick={() => (open = false)}></div>
 	<div
@@ -182,7 +202,7 @@
 			border-color var(--dur-fast) var(--ease);
 	}
 
-	.tmark[data-variant='icon'] {
+	.tmark {
 		width: 18px;
 		height: 18px;
 		border-radius: 50%;
@@ -191,31 +211,60 @@
 		flex: 0 0 auto;
 	}
 
-	.tmark[data-variant='chip'] {
-		font: 560 12.5px/18px var(--font-sans);
-		min-height: var(--status-h);
-		overflow-wrap: anywhere;
-		padding: 4px 8px;
-		border-radius: var(--radius-control);
-		corner-shape: var(--corner-control);
-	}
-
 	.tmark :global(svg) {
 		flex: 0 0 auto;
 	}
 
+	.tmark-field {
+		position: relative;
+		display: inline-flex;
+		max-width: 100%;
+	}
+
+	.tmark-hit {
+		position: absolute;
+		inset: 0;
+		border: 1px solid transparent;
+		border-radius: var(--radius-control);
+		corner-shape: var(--corner-control);
+		background: none;
+		padding: 0;
+		cursor: pointer;
+		transition: border-color var(--dur-fast) var(--ease);
+	}
+	.tmark-hit:hover {
+		border-color: color-mix(in oklab, var(--fg) 30%, transparent);
+	}
+	.tmark-hit:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+
 	@media (min-width: 641px) {
 		@container msghead (max-width: 470px) {
-			.tmark[data-variant='chip'] {
+			.tmark-field :global(.ui-verdict) {
+				min-width: 0;
+				min-height: 18px;
+			}
+			.tmark-field :global(.ui-verdict .badge) {
+				grid-template-columns: 1fr;
 				width: 18px;
 				min-height: 18px;
 				height: 18px;
 				padding: 0;
 				border-radius: 50%;
+				corner-shape: round;
 			}
-
-			.tmark-label {
+			.tmark-field :global(.ui-verdict svg) {
+				width: 13px;
+				height: 13px;
+			}
+			.tmark-field :global(:is(.ui-verdict-label, .ui-verdict-size)) {
 				display: none;
+			}
+			.tmark-hit {
+				border-radius: 50%;
+				corner-shape: round;
 			}
 		}
 	}
