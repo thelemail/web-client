@@ -221,7 +221,7 @@
 		align-items: flex-start;
 		gap: 12px;
 		padding: 12px 16px;
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--border-row);
 		background: var(--surface);
 	}
 	.sch-row:hover {

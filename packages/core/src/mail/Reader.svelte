@@ -18,7 +18,6 @@
 	import Thread from './Thread.svelte';
 	import BodyPending from './BodyPending.svelte';
 	import LetterBody from './LetterBody.svelte';
-	import { StatusBadge } from '$core/components/ui/status-badge';
 	import { fade } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import LoadState from '$core/components/LoadState.svelte';
@@ -413,7 +412,12 @@
 				return msg.mail_reader_checking_sender();
 		}
 	});
-	const verdictSwap = $derived(prefersReducedMotion.current ? { duration: 0 } : { duration: 160, delay: 100 });
+	const verdictIn = $derived(prefersReducedMotion.current ? 0 : 160);
+	const senderShown = $derived(
+		(session?.sender === 'known' && !!session.trust) ||
+			session?.sender === 'unchecked' ||
+			(session?.sender === 'checking' && session.slow)
+	);
 
 	async function refreshPointer(attachmentId: string) {
 		const id = m?.id;
@@ -759,23 +763,20 @@
 								<div class="when">{formatWhenLong(new Date(m.epoch))}</div>
 								{#if m.direction === 'received'}
 									<div class="tmark-slot">
-										{#if session?.sender === 'known' && session.trust}
-											<span class="tmark-result" in:fade={verdictSwap}>
-												<TrustMark
-													trust={session.trust}
-													variant="chip"
-													onConfirmKeyChange={() => confirmKeyChange(m.fromAddr)}
-												/>
-											</span>
-										{:else if session?.sender === 'unchecked'}
-											<span class="tmark-result" in:fade={verdictSwap}>
-												<StatusBadge state="unverified" reserve="sender" label={msg.mail_reader_sender_unverified()} />
-											</span>
-										{:else if session?.sender === 'checking' && session.slow}
-											<span class="tmark-wait" in:fade={{ duration: verdictSwap.duration }} out:fade={verdictSwap}>
-												<StatusBadge state="checking" reserve="sender" label={waitLabel} />
-											</span>
-										{/if}
+										{#key m.id}
+											{#if senderShown}
+												<span in:fade={{ duration: session?.sender === 'checking' ? verdictIn : 0 }}>
+													<TrustMark
+														trust={session?.sender === 'known' ? session.trust : null}
+														pending={session?.sender === 'unchecked'
+															? { state: 'unverified', label: msg.mail_reader_sender_unverified() }
+															: { state: 'checking', label: waitLabel }}
+														variant="chip"
+														onConfirmKeyChange={() => confirmKeyChange(m.fromAddr)}
+													/>
+												</span>
+											{/if}
+										{/key}
 									</div>
 								{/if}
 							</div>

@@ -187,6 +187,6 @@
 		display: flex;
 		justify-content: center;
 		padding: 6px 0 10px;
-		border-top: 1px dashed var(--border);
+		border-top: 1px dashed var(--border-row);
 	}
 </style>

@@ -147,15 +147,25 @@
 .ui-verdict[data-reserve] { width: min(var(--verdict-w, 182px), 100%); }
 .ui-verdict[data-reserve='delivery'] { --verdict-w: 128px; }
 .ui-verdict[data-reserve='privacy'] { --verdict-w: 186px; }
-.ui-verdict .badge { display: inline-grid; grid-template-columns: 15px minmax(0, 1fr); }
+.ui-verdict .badge { display: inline-grid; grid-template-columns: minmax(0, 1fr); }
+.ui-verdict-content { grid-area: 1 / 1; display: grid; grid-template-columns: 15px minmax(0, 1fr); align-items: center; column-gap: 5px; }
 .ui-verdict[data-reserve] .badge { width: 100%; }
 .ui-verdict-icon { grid-area: 1 / 1; display: grid; place-items: center; }
 .ui-verdict-label { grid-area: 1 / 2; text-align: start; }
+.ui-verdict-size { grid-area: 1 / 2; height: 0; overflow: hidden; visibility: hidden; }
+.ui-verdict[data-fit] .badge { width: calc(var(--verdict-fit) + 2px); padding: 0; border: 1px solid transparent; justify-items: var(--verdict-side, end); overflow: clip; white-space: nowrap; }
+.ui-verdict[data-fit] .ui-verdict-content { width: max-content; padding: 3px 7px; }
+.ui-verdict .badge[data-look='edge'] { border-color: color-mix(in oklab, var(--brass-600) 42%, transparent); }
+.ui-verdict .badge[data-look='outline'] { --badge-bg: transparent; border-color: color-mix(in oklab, var(--success-500) 38%, transparent); }
+.ui-verdict-content[data-tone='info'] svg { color: var(--info-500); }
+.ui-verdict-content[data-tone='success'] svg { color: var(--success-500); }
+.ui-verdict-content[data-tone='warning'] svg { color: var(--warning-500); }
+.ui-verdict-content[data-tone='danger'] svg { color: var(--danger-500); }
 [data-combobox-input], [data-command-input] { font: 475 14px/1.35 var(--font-sans); }
 [data-combobox-input]:focus { box-shadow: none; border-color: var(--primary); }
 @media (prefers-reduced-motion: no-preference) {
 	.ui-message-avatar > * { transition: opacity var(--dur) var(--ease); }
-	.ui-verdict .badge { transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+	.ui-verdict .badge { transition: background-color 160ms linear 100ms, border-color 160ms linear 100ms, width 160ms linear 100ms, color 0s linear 100ms; }
 }
 
 .ui-scroller > [role='region']:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-gap); }

@@ -32,7 +32,7 @@
 [data-slot='table'] :is(th, td) { padding: 11px 12px; color: var(--fg); font: 470 14px/20px var(--font-sans); text-align: start; vertical-align: middle; white-space: nowrap; }
 [data-slot='table'] th { color: var(--fg-muted); font-size: 13px; font-weight: 550; }
 [data-slot='table'] :is(th, td):has([role='checkbox']) { padding-inline-end: 0; }
-[data-slot='table-row'] { border-bottom: 1px solid var(--border-soft); transition: background-color var(--dur) var(--ease); }
+[data-slot='table-row'] { border-bottom: 1px solid var(--border-row); transition: background-color var(--dur) var(--ease); }
 [data-slot='table-body'] > [data-slot='table-row']:last-child { border-bottom: 0; }
 [data-slot='table-row'][data-state='selected'] { background: var(--pine-100); }
 [data-slot='table-footer'] { border-top: 1px solid var(--border-soft); background: var(--bg-raised); }

@@ -38,7 +38,7 @@
 .coll-swatches .coll-swatch[data-state='checked'] .coll-swatch-dot { outline: 2px solid var(--pine-600); outline-offset: 2px; }
 
 .settings-app .coll-set-list { list-style: none; margin: 0; padding: 0; }
-.settings-app .coll-set-row { display: flex; align-items: center; gap: 11px; min-height: 48px; padding: 7px 12px 7px calc(18px + var(--depth, 0) * 20px); border-bottom: 1px solid var(--border); }
+.settings-app .coll-set-row { display: flex; align-items: center; gap: 11px; min-height: 48px; padding: 7px 12px 7px calc(18px + var(--depth, 0) * 20px); border-bottom: 1px solid var(--border-row); }
 .settings-app .coll-set-row:last-child { border-bottom: none; }
 .settings-app .coll-set-row.sealed { opacity: .62; }
 .settings-app .coll-set-ico { display: flex; flex: 0 0 auto; color: var(--swatch, var(--fg-faint)); }
@@ -49,7 +49,7 @@
 .settings-app .coll-set-path { margin-top: 2px; font-size: 12px; color: var(--fg-muted); overflow-wrap: anywhere; }
 .settings-app .coll-set-locked { display: flex; padding: 0 9px; color: var(--fg-faint); }
 .settings-app .coll-set-row .rowmenu:focus-visible { outline: 2px solid var(--pine-600); outline-offset: -2px; }
-.settings-app .coll-set-create { display: flex; flex-direction: column; gap: 4px; padding: 10px 7px 12px; border-top: 1px solid var(--border); background: var(--bg-raised); }
+.settings-app .coll-set-create { display: flex; flex-direction: column; gap: 4px; padding: 10px 7px 12px; border-top: 1px solid var(--border-row); background: var(--bg-raised); }
 .settings-app .coll-set-create .cc-form { max-width: 420px; }
 .settings-app .coll-set-create > .btn { align-self: flex-start; margin-left: 11px; }
 .settings-app .coll-set-note { display: flex; gap: 9px; align-items: flex-start; margin-bottom: 14px; padding: 11px 14px; font-size: 12.5px; line-height: 1.5; color: var(--fg-muted); background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius-control); corner-shape: var(--corner-control); }

@@ -1,12 +1,6 @@
-<script lang="ts">
-	import { cn, type PassThrough } from '$core/utils.js';
-	import '$core/styles/patterns.css';
-	import { Badge, type BadgeTone } from '../badge';
+<script lang="ts" module>
 	import type { IconName } from '$core/icons/liaison';
-	import { fade } from 'svelte/transition';
-	import { prefersReducedMotion } from 'svelte/motion';
-	import { Spinner } from '../spinner';
-	import Icon from '$core/components/Icon.svelte';
+	import type { BadgeTone } from '../badge';
 
 	const variants = {
 		checking: ['info'],
@@ -19,31 +13,90 @@
 		unavailable: ['neutral', 'info'],
 		encrypted: ['brand', 'secure'],
 		external: ['warning', 'external'],
-		changed: ['danger', 'passkey']
-	} satisfies Record<string, [BadgeTone, IconName?]>;
+		changed: ['danger', 'passkey'],
+		'trust-official': ['caution', 'verified', 'edge'],
+		'trust-verified': ['success', 'privacy'],
+		'trust-encrypted': ['success', 'secure'],
+		'trust-delegated': ['success', 'verified'],
+		'trust-authenticated': ['success', 'selected', 'outline'],
+		'trust-none': ['warning', 'warning'],
+		'trust-attention': ['warning', 'passkey'],
+		'trust-failed': ['danger', 'spam']
+	} satisfies Record<string, [BadgeTone, IconName?, ('edge' | 'outline')?]>;
 
-	let {
-		state,
-		label,
-		reserve,
-		class: className,
-		...rest
-	}: PassThrough<{ reserve?: 'sender' | 'delivery' | 'privacy'; state: keyof typeof variants; label: string }> = $props();
-
-	const enter = $derived(prefersReducedMotion.current ? { duration: 0 } : { duration: 160, delay: 100 });
-	const leave = $derived({ duration: prefersReducedMotion.current ? 0 : 100 });
+	export type StatusBadgeState = keyof typeof variants;
 </script>
 
-<span class={cn("ui-verdict", className)} data-reserve={reserve} role="status" aria-atomic="true" {...rest}>
+<script lang="ts">
+	import { cn, type PassThrough } from '$core/utils.js';
+	import '$core/styles/patterns.css';
+	import { Badge } from '../badge';
+	import { fade } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { Spinner } from '../spinner';
+	import Icon from '$core/components/Icon.svelte';
+
+	let {
+		state: kind,
+		label,
+		reserve,
+		fit,
+		class: className,
+		...rest
+	}: PassThrough<{
+		reserve?: 'sender' | 'delivery' | 'privacy';
+		state: StatusBadgeState;
+		label: string;
+		fit?: string[];
+	}> = $props();
+
+	const look = $derived<[BadgeTone, IconName?, ('edge' | 'outline')?]>(variants[kind]);
+	const enter = $derived(prefersReducedMotion.current ? { duration: 0 } : { duration: 160, delay: 100 });
+	const leave = $derived({ duration: prefersReducedMotion.current ? 0 : 100 });
+
+	const sizes = $state<Partial<Record<StatusBadgeState, ResizeObserverSize[]>>>({});
+	let width = $state<number>();
+	$effect(() => {
+		const measured = sizes[kind]?.[0]?.inlineSize;
+		if (measured) width = measured;
+	});
+</script>
+
+<span
+	class={cn('ui-verdict', className)}
+	data-reserve={reserve}
+	data-fit={fit ? '' : undefined}
+	role="status"
+	aria-atomic="true"
+	{...rest}
+>
 	<span class="sr-only">{label}</span>
-	<Badge tone={variants[state][0]} icon={false} status aria-hidden="true">
-		{#each [variants[state][1]] as glyph (glyph)}
-			<span class="ui-verdict-icon" in:fade={enter} out:fade={leave}>
-				{#if glyph}<Icon icon={glyph} size={15} />{:else}<Spinner size={15} />{/if}
+	<Badge
+		tone={look[0]}
+		icon={false}
+		status
+		data-look={look[2]}
+		aria-hidden="true"
+		style={fit && width ? `--verdict-fit: ${width}px` : undefined}
+	>
+		{#each [{ kind, label, glyph: look[1], tone: look[0], fit: fit ?? [] }] as mark (mark.kind)}
+			<span
+				class="ui-verdict-content"
+				data-tone={mark.tone}
+				bind:borderBoxSize={sizes[mark.kind]}
+				in:fade={enter}
+				out:fade={leave}
+			>
+				<span class="ui-verdict-icon">
+					{#if mark.glyph}<Icon icon={mark.glyph} size={15} />{:else}<Spinner size={15} />{/if}
+				</span>
+				{#each [mark.label] as text (text)}
+					<span class="ui-verdict-label" in:fade={enter} out:fade={leave}>{text}</span>
+				{/each}
+				{#each mark.fit as text (text)}
+					<span class="ui-verdict-size">{text}</span>
+				{/each}
 			</span>
-		{/each}
-		{#each [label] as text (text)}
-			<span class="ui-verdict-label" in:fade={enter} out:fade={leave}>{text}</span>
 		{/each}
 	</Badge>
 </span>
