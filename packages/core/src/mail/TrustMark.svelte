@@ -89,10 +89,11 @@
 {#if variant === 'chip'}
 	<span class="tmark-field" bind:this={anchor}>
 		<StatusBadge
-			reserve="sender"
 			state={trust ? `trust-${trust.tier}` : (pending?.state ?? 'checking')}
 			label={trust?.label ?? pending?.label ?? ''}
-			widest={m.trust_sender_domain_authenticated()}
+			fit={trust || pending?.state === 'unverified'
+				? []
+				: [m.mail_reader_fetching(), m.mail_reader_retrying(), m.mail_reader_decrypting(), m.mail_reader_checking_sender()]}
 		/>
 		{#if trust}
 			<button
@@ -240,20 +241,28 @@
 		outline-offset: 2px;
 	}
 
+	@media (max-width: 640px) {
+		.tmark-field {
+			--verdict-side: start;
+		}
+	}
+
 	@media (min-width: 641px) {
 		@container msghead (max-width: 470px) {
 			.tmark-field :global(.ui-verdict) {
-				min-width: 0;
 				min-height: 18px;
 			}
 			.tmark-field :global(.ui-verdict .badge) {
-				grid-template-columns: 1fr;
 				width: 18px;
 				min-height: 18px;
 				height: 18px;
-				padding: 0;
+				justify-items: center;
 				border-radius: 50%;
 				corner-shape: round;
+			}
+			.tmark-field :global(.ui-verdict .ui-verdict-content) {
+				grid-template-columns: 13px;
+				padding: 0;
 			}
 			.tmark-field :global(.ui-verdict svg) {
 				width: 13px;
