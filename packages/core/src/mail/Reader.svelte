@@ -39,6 +39,7 @@
 	import { getMessage } from '$core/api/messages';
 	import AttachmentList from '$core/mail/AttachmentList.svelte';
 	import { canTakeFocus } from './readerFocus';
+	import { mailIllustrations } from './illustrations';
 	import TrustMark from './TrustMark.svelte';
 	import { acceptSenderKeyChange } from './senderVerify';
 	import type { CalendarEvent } from '$core/mail/render';
@@ -438,7 +439,7 @@
 	{#if !m}
 		<EmptyState
 			class="reader-empty"
-			icon="read"
+			illustration={mailIllustrations.reader}
 			title={msg.mail_reader_empty_title()}
 			description={msg.mail_reader_empty_detail()}
 		>

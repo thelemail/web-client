@@ -1678,10 +1678,7 @@
 		if (searchView) {
 			if (searchView.phase !== 'ready' || !mailSearch.exhausted || mailSearch.moreFailed) return;
 			if (searchView.related && searchView.related.status !== 'ready') return;
-			if (searchView.mode === 'desktop' || (searchView.final && searchView.coverage?.complete)) {
-				return mailIllustrations.search;
-			}
-			return;
+			return searchView.mode === 'desktop' || searchView.final ? mailIllustrations.search : undefined;
 		}
 		if (!snapshot.loaded || !snapshot.exhausted || snapshot.refreshing || snapshot.loadingMore || pendingCount) return;
 		if (snapshot.offline || snapshot.missing || snapshot.loadError || snapshot.moreError) return;
