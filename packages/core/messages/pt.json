@@ -5353,5 +5353,7 @@
 				"count=*": "{count} bloqueados"
 			}
 		}
-	]
+	],
+	"mail_starred_empty": "Nenhuma mensagem com estrela",
+	"mail_starred_empty_detail": "Marque uma mensagem com estrela para a encontrar aqui."
 }

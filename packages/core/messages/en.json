@@ -5353,5 +5353,7 @@
 				"countPlural=*": "{count} results"
 			}
 		}
-	]
+	],
+	"mail_starred_empty": "No starred messages",
+	"mail_starred_empty_detail": "Star a message to find it here."
 }

@@ -117,7 +117,7 @@
 
 	const filters = $derived<ListFilters>({
 		unread: query.unread,
-		starred: query.folder === 'starred' || query.starred,
+		starred: query.starred,
 		attach: query.attach,
 		labels: query.labels,
 		direct: query.direct

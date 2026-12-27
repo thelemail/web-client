@@ -5353,5 +5353,7 @@
 				"countPlural=*": "{count} Ergebnisse"
 			}
 		}
-	]
+	],
+	"mail_starred_empty": "Keine Nachrichten mit Stern",
+	"mail_starred_empty_detail": "Markieren Sie eine Nachricht mit einem Stern, um sie hier wiederzufinden."
 }

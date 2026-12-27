@@ -5353,5 +5353,7 @@
         "countPlural=*": "{count} r\u00e9sultats"
       }
     }
-  ]
+  ],
+  "mail_starred_empty": "Aucun message favori",
+  "mail_starred_empty_detail": "Ajoutez un message aux favoris pour le retrouver ici."
 }

@@ -193,10 +193,17 @@
 		if (!search?.error || !r || r.end <= r.start || r.start >= q.length) return null;
 		return { before: q.slice(0, r.start), bad: q.slice(r.start, r.end), after: q.slice(r.end) };
 	});
-	const emptyTitle = $derived(
-		searchEmpty ? searchEmpty.title : activeFilters > 0 ? msg.mail_list_nothing_matches() : msg.mail_list_folder_empty({ folder: viewName })
+	const folderEmpty = $derived(
+		viewFolder === 'starred'
+			? { title: msg.mail_starred_empty(), detail: msg.mail_starred_empty_detail() }
+			: { title: msg.mail_list_folder_empty({ folder: viewName }), detail: msg.mail_list_empty_detail() }
 	);
-	const emptyDetail = $derived(searchEmpty ? searchEmpty.detail : activeFilters > 0 ? msg.mail_list_filters_none() : msg.mail_list_empty_detail());
+	const emptyTitle = $derived(
+		searchEmpty ? searchEmpty.title : activeFilters > 0 ? msg.mail_list_nothing_matches() : folderEmpty.title
+	);
+	const emptyDetail = $derived(
+		searchEmpty ? searchEmpty.detail : activeFilters > 0 ? msg.mail_list_filters_none() : folderEmpty.detail
+	);
 
 	let refreshing = $state(false);
 	const SPIN_MS = 800;
@@ -733,10 +740,12 @@
 								{#snippet leading()}<Icon icon="inbox" size={15} />{/snippet}
 								{msg.mail_list_filter_unread()}
 							</Chip>
-							<Chip bind:pressed={() => filters.starred, () => toggleFlag('starred')}>
-								{#snippet leading()}<Icon icon="starred" size={15} />{/snippet}
-								{msg.mail_list_filter_starred()}
-							</Chip>
+							{#if viewFolder !== 'starred'}
+								<Chip bind:pressed={() => filters.starred, () => toggleFlag('starred')}>
+									{#snippet leading()}<Icon icon="starred" size={15} />{/snippet}
+									{msg.mail_list_filter_starred()}
+								</Chip>
+							{/if}
 							<Chip bind:pressed={() => filters.attach, () => toggleFlag('attach')}>
 								{#snippet leading()}<Icon icon="attach" size={15} />{/snippet}
 								{msg.mail_list_filter_attach()}
