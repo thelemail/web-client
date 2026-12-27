@@ -142,7 +142,6 @@
 .mail-app .mail-top .mt-rule { flex: 0 0 auto; width: 1px; height: 22px; margin: 0 6px 0 auto; background: var(--border); }
 .mail-app .view-strip { display: flex; align-items: center; gap: 6px; padding: 6px 15px; background: var(--bg-raised); border-bottom: 1px solid var(--border); overflow: hidden; }
 .mail-app .view-strip .chip { flex: 0 1 auto; min-width: 0; }
-.mail-app .lh-btn.refreshing svg { animation: mail-svspin .8s linear infinite; }
 
 .mail-app .sort-menu { width: 226px; }
 
@@ -658,8 +657,7 @@
 :is(.compose-layer, .mail-app .replybox) .cnote svg { width: 14px; height: 14px; flex: 0 0 auto; }
 
 .mail-app .send-veil { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 13px; padding: 32px; background: var(--surface); animation: mail-fade var(--dur); }
-.mail-app .sv-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--pine-100); border-top-color: var(--primary); animation: mail-svspin .8s linear infinite; }
-@keyframes mail-svspin { to { transform: rotate(360deg); } }
+.mail-app .sv-spinner { color: var(--primary); }
 .mail-app .sv-t { font-family: var(--font-sans); font-weight: 600; font-size: 16px; color: var(--fg-strong); }
 .mail-app .sv-d { font-size: 12.5px; color: var(--fg-muted); max-width: 40ch; line-height: 1.55; }
 
@@ -811,10 +809,6 @@
 .mail-app .quoted { margin-top: 13px; padding-left: 14px; border-left: 2px solid var(--border-strong); }
 .mail-app .quoted p { font-size: 13.5px; line-height: 1.62; margin: 0 0 10px; color: var(--fg-muted); }
 .mail-app .quoted p:last-child { margin-bottom: 0; }
-
-@media (prefers-reduced-motion: reduce) {
-	.compose-layer .sv-ring { animation: none; }
-}
 
 .compose-layer .att-hidden-input { display: none; }
 .compose-layer .att-list { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 0; }
@@ -996,7 +990,6 @@
 .dialog .sch-input { margin-bottom: 10px; }
 
 @media (prefers-reduced-motion: reduce) {
-	.mail-app .lh-btn.refreshing svg { animation: none; opacity: .5; }
 	.mail-app .qa { transition: opacity var(--dur-fast) var(--ease); transform: translate(0, -50%); }
 	.mail-app .mrow .row-ck { transform: none; }
 }

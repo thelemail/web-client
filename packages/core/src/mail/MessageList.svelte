@@ -206,17 +206,15 @@
 	);
 
 	let refreshing = $state(false);
-	const SPIN_MS = 800;
+	const REFRESH_MIN_MS = 800;
 	async function doRefresh() {
 		if (!onRefresh || refreshing) return;
 		refreshing = true;
-		const start = performance.now();
+		const settled = new Promise((r) => setTimeout(r, REFRESH_MIN_MS));
 		try {
 			await onRefresh();
 		} finally {
-			const elapsed = performance.now() - start;
-			const target = Math.max(SPIN_MS, Math.ceil(elapsed / SPIN_MS) * SPIN_MS);
-			await new Promise((r) => setTimeout(r, target - elapsed));
+			await settled;
 			refreshing = false;
 		}
 	}
@@ -679,9 +677,9 @@
 					<Button
 						variant="ghost"
 						size="icon-sm"
-						class={['lh-btn', { refreshing }]}
+						class="lh-btn"
 						tooltip={msg.mail_refresh()}
-						disabled={refreshing}
+						busy={refreshing}
 						onclick={doRefresh}
 					>
 						<Icon icon="sync" size={16} />
