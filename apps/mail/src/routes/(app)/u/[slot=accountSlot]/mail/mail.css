@@ -205,7 +205,7 @@
 .mail-app .daygrp .l { font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--fg-muted); flex: 0 0 auto; }
 .mail-app .daygrp .rule { flex: 1; height: 1px; background: var(--border-soft); }
 
-.mail-app .mrow { min-height: var(--row-h); display: grid; grid-template-columns: 22px minmax(0,1fr); gap: 0 10px; padding: 9px 14px 10px 13px; border-bottom: 1px solid var(--border); cursor: pointer; align-items: start; position: relative; transition: background var(--dur-fast) var(--ease); }
+.mail-app .mrow { min-height: var(--row-h); display: grid; grid-template-columns: 22px minmax(0,1fr); gap: 0 10px; padding: 9px 14px 10px 13px; border-bottom: 1px solid var(--border-row); cursor: pointer; align-items: start; position: relative; transition: background var(--dur-fast) var(--ease); }
 .mail-app .mrow:hover { background: var(--bg-raised); }
 .mail-app .mrow.active { background: var(--pine-100); }
 .mail-app .mrow.sel { background: var(--pine-100); }
@@ -360,7 +360,7 @@
 .mail-app .email-frame { display: block; width: 100%; border: none; background: transparent; height: 60px; }
 [data-theme='dark'] .mail-app .email-frame.paper { background: #fff; border-radius: var(--radius-control); corner-shape: var(--corner-control); }
 
-.mail-app .att-row { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); }
+.mail-app .att-row { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-row); }
 .mail-app .att-h { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 500; color: var(--fg-muted); text-transform: uppercase; letter-spacing: var(--track-caps); margin-bottom: 11px; }
 .mail-app .att-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .mail-app .att-card { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: var(--radius-surface); corner-shape: var(--corner-control); padding: 8px 10px; background: var(--bg-raised); flex: 1 1 200px; min-width: 0; max-width: 280px; margin: 0; transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
@@ -751,7 +751,7 @@
 .mail-app .thread-top .thr-exp:hover { background: var(--bg-sunken); }
 
 .mail-app .thread { display: flex; flex-direction: column; }
-.mail-app .thr-fold { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; width: 100%; padding: 11px 4px 12px; border: none; border-top: 1px solid var(--border); background: none; text-align: left; cursor: pointer; transition: background var(--dur-fast) var(--ease); }
+.mail-app .thr-fold { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; width: 100%; padding: 11px 4px 12px; border: none; border-top: 1px solid var(--border-row); background: none; text-align: left; cursor: pointer; transition: background var(--dur-fast) var(--ease); }
 .mail-app .thread > .thr-fold:first-child { border-top: none; }
 .mail-app .thr-fold:hover { background: var(--bg-raised); }
 .mail-app .thr-fold:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
@@ -764,7 +764,7 @@
 .mail-app .thr-fold:focus-visible .thr-fold-n { color: var(--link); }
 .mail-app .thread-note { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 9px 12px; border-radius: var(--radius-control); corner-shape: var(--corner-control); font-size: 12.5px; color: var(--danger-700); background: var(--danger-100); }
 .mail-app .thread-note .btn { margin-left: auto; color: inherit; }
-.mail-app .tmsg { border-top: 1px solid var(--border); transition: background var(--dur-fast) var(--ease); }
+.mail-app .tmsg { border-top: 1px solid var(--border-row); transition: background var(--dur-fast) var(--ease); }
 .mail-app .tmsg.collapsed { cursor: pointer; }
 .mail-app .tmsg.collapsed:hover { background: var(--bg-raised); }
 .mail-app .tmsg.collapsed:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }

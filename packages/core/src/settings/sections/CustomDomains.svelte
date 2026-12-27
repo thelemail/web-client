@@ -310,6 +310,6 @@
 	.cd-card-foot {
 		display: flex;
 		padding: 14px 0;
-		border-top: 1px solid var(--border);
+		border-top: 1px solid var(--border-row);
 	}
 </style>

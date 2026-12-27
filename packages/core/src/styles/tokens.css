@@ -70,6 +70,7 @@
 	--destructive:            var(--danger-500);
 	--destructive-foreground: var(--primary-fg);
 	--border:                 var(--border-soft);
+	--border-row:              color-mix(in oklab, var(--border-soft) 60%, transparent);
 	--input:                  var(--border-control);
 	--ring:                   var(--pine-500);
 

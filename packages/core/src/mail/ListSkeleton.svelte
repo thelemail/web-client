@@ -34,7 +34,7 @@
 		min-height: var(--row-h);
 		gap: 0 10px;
 		padding: 9px 14px 10px 13px;
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--border-row);
 	}
 	.lsk-tx {
 		display: flex;

@@ -268,7 +268,7 @@
 		align-items: center;
 		gap: 10px;
 		padding: 9px 12px;
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--border-row);
 	}
 	.imp-row:last-child {
 		border-bottom: none;
