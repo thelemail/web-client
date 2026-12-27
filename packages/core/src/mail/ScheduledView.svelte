@@ -18,6 +18,7 @@
 	import { DEFAULT_QUERY } from './url';
 	import { auth } from '$core/stores/auth.svelte';
 	import { formatWhenLong } from './data';
+	import { mailIllustrations } from './illustrations';
 
 	onMount(() => mailSearch.clear());
 
@@ -112,10 +113,12 @@
 					{/snippet}
 				</EmptyState>
 			{:else if list.length === 0}
+				{@const searching = !!mailSearch.text.trim()}
 				<EmptyState
-					icon={mailSearch.text.trim() ? 'search' : 'snoozed'}
-					title={mailSearch.text.trim() ? m.mail_no_matches() : m.mail_scheduled_empty()}
-					description={mailSearch.text.trim() ? m.mail_scheduled_no_matches() : m.mail_scheduled_empty_detail()}
+					illustration={scheduled.loaded && scheduled.exhausted ? mailIllustrations[searching ? 'search' : 'scheduled'] : undefined}
+					icon={searching ? 'search' : 'scheduled-send'}
+					title={searching ? m.mail_no_matches() : m.mail_scheduled_empty()}
+					description={searching ? m.mail_scheduled_no_matches() : m.mail_scheduled_empty_detail()}
 				/>
 			{:else}
 				{#each list as r (r.id)}

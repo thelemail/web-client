@@ -91,6 +91,7 @@
 		onFlushPending?: () => void;
 		onAtTopChange?: (atTop: boolean) => void;
 		search?: SearchView | null;
+		emptyIllustration?: string;
 		collectionKind?: 'folder' | 'label' | null;
 		showScope?: boolean;
 	}
@@ -144,6 +145,7 @@
 		onFlushPending,
 		onAtTopChange,
 		search = null,
+		emptyIllustration,
 		collectionKind = null,
 		showScope = false
 	}: Props = $props();
@@ -872,6 +874,7 @@
 		{:else if list.length === 0 && relatedRows.length === 0}
 			<EmptyState
 				class="empty-list"
+				illustration={emptyIllustration}
 				icon={search ? 'search' : activeFilters > 0 ? 'filter' : 'inbox'}
 				title={emptyTitle}
 				description={emptyDetail}

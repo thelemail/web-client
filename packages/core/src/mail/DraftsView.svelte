@@ -17,6 +17,7 @@
 	import { deleteDraft } from '$core/api/drafts';
 	import { auth } from '$core/stores/auth.svelte';
 	import { formatRowTime } from './data';
+	import { mailIllustrations } from './illustrations';
 
 	onMount(() => mailSearch.clear());
 
@@ -99,10 +100,12 @@
 					{/snippet}
 				</EmptyState>
 			{:else if list.length === 0}
+				{@const searching = !!mailSearch.text.trim()}
 				<EmptyState
-					icon={mailSearch.text.trim() ? 'search' : 'drafts'}
-					title={mailSearch.text.trim() ? m.mail_no_matches() : m.mail_drafts_empty()}
-					description={mailSearch.text.trim() ? m.mail_drafts_no_matches() : m.mail_drafts_empty_detail()}
+					illustration={drafts.loaded && drafts.exhausted ? mailIllustrations[searching ? 'search' : 'drafts'] : undefined}
+					icon={searching ? 'search' : 'drafts'}
+					title={searching ? m.mail_no_matches() : m.mail_drafts_empty()}
+					description={searching ? m.mail_drafts_no_matches() : m.mail_drafts_empty_detail()}
 				/>
 			{:else}
 				{#each list as d (d.id)}

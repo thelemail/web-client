@@ -20,6 +20,7 @@
 	import { mailSearch } from '$core/stores/search.svelte';
 	import { searchRuntime } from '$core/search/lazy';
 	import type { SearchView } from './searchView';
+	import { mailIllustrations } from './illustrations';
 	import { Toast } from '$core/components/ui/toast';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import MovePicker, { type SystemTarget, type SystemTargetId } from './MovePicker.svelte';
@@ -41,6 +42,7 @@
 		customLabelId,
 		folderFromServer,
 		formatWhenLong,
+		isRouteFolder,
 		type ListFilters,
 		type Message,
 		type SortId,
@@ -1671,6 +1673,23 @@
 		};
 	});
 
+	const emptyIllustration = $derived.by(() => {
+		if (list.length || mailSearch.draft !== mailSearch.committed) return;
+		if (searchView) {
+			if (searchView.phase !== 'ready' || !mailSearch.exhausted || mailSearch.moreFailed) return;
+			if (searchView.related && searchView.related.status !== 'ready') return;
+			if (searchView.mode === 'desktop' || (searchView.final && searchView.coverage?.complete)) {
+				return mailIllustrations.search;
+			}
+			return;
+		}
+		if (!snapshot.loaded || !snapshot.exhausted || snapshot.refreshing || snapshot.loadingMore || pendingCount) return;
+		if (snapshot.offline || snapshot.missing || snapshot.loadError || snapshot.moreError) return;
+		if (countActiveFilters(query)) return mailIllustrations.search;
+		if (collectionKind) return mailIllustrations[collectionKind];
+		if (isRouteFolder(query.folder)) return mailIllustrations[query.folder];
+	});
+
 	function isTypingTarget(target: EventTarget | null): boolean {
 		if (!(target instanceof HTMLElement)) return false;
 		const tag = target.tagName;
@@ -1824,6 +1843,7 @@
 			onFlushPending={() => mailbox.flushPending(query)}
 			onAtTopChange={(v) => (atTop = v)}
 			search={searchView}
+			{emptyIllustration}
 			{collectionKind}
 			{showScope}
 		/>
