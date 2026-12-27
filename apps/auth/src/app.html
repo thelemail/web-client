@@ -76,32 +76,49 @@
 					display: none;
 				}
 			}
-			#boot span {
-				width: 30px;
-				height: 30px;
-				border: 2px solid #d6f1e2;
-				border-top-color: #005c3b;
-				border-radius: 50%;
-				animation: bootspin 900ms linear infinite;
+			#boot svg {
+				color: #005c3b;
 			}
-			html[data-theme='dark'] #boot span {
-				border-color: #393c3f;
-				border-top-color: #8dcfab;
-			}
-			@keyframes bootspin {
-				to {
-					transform: rotate(360deg);
-				}
-			}
-			@media (prefers-reduced-motion: reduce) {
-				#boot span {
-					animation-duration: 2.4s;
-				}
+			html[data-theme='dark'] #boot svg {
+				color: #8dcfab;
 			}
 		</style>
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		<div id="svroot" style="display: contents">%sveltekit.body%</div>
-		<div id="boot" role="status" aria-label="Loading Thelemail"><span></span></div>
+		<div id="boot" role="status" aria-label="Loading Thelemail">
+			<svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+				<path transform="rotate(0 12 12)" d="M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z" opacity="1">
+					<animate attributeName="d" dur="1.5s" begin="-1.5s" values="M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z;M12 9.5C9.36 7.7 9.835 5.9 12 4.2C14.165 5.9 14.64 7.7 12 9.5Z;M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+					<animate attributeName="opacity" dur="1.5s" begin="-1.5s" values="1;.29;1" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+				</path>
+				<path transform="rotate(60 12 12)" d="M12 9.5C8.871 7.191 9.434 4.424 12 2.724C14.566 4.424 15.129 7.191 12 9.5Z" opacity="0.651">
+					<animate attributeName="d" dur="1.5s" begin="-1.25s" values="M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z;M12 9.5C9.36 7.7 9.835 5.9 12 4.2C14.165 5.9 14.64 7.7 12 9.5Z;M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+					<animate attributeName="opacity" dur="1.5s" begin="-1.25s" values="1;.29;1" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+				</path>
+				<path transform="rotate(120 12 12)" d="M12 9.5C9.323 7.661 9.804 5.787 12 4.087C14.196 5.787 14.677 7.661 12 9.5Z" opacity="0.318">
+					<animate attributeName="d" dur="1.5s" begin="-1s" values="M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z;M12 9.5C9.36 7.7 9.835 5.9 12 4.2C14.165 5.9 14.64 7.7 12 9.5Z;M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+					<animate attributeName="opacity" dur="1.5s" begin="-1s" values="1;.29;1" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+				</path>
+				<path transform="rotate(180 12 12)" d="M12 9.5C9.36 7.7 9.835 5.9 12 4.2C14.165 5.9 14.64 7.7 12 9.5Z" opacity="0.29">
+					<animate attributeName="d" dur="1.5s" begin="-0.75s" values="M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z;M12 9.5C9.36 7.7 9.835 5.9 12 4.2C14.165 5.9 14.64 7.7 12 9.5Z;M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+					<animate attributeName="opacity" dur="1.5s" begin="-0.75s" values="1;.29;1" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+				</path>
+				<path transform="rotate(240 12 12)" d="M12 9.5C9.323 7.661 9.804 5.787 12 4.087C14.196 5.787 14.677 7.661 12 9.5Z" opacity="0.318">
+					<animate attributeName="d" dur="1.5s" begin="-0.5s" values="M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z;M12 9.5C9.36 7.7 9.835 5.9 12 4.2C14.165 5.9 14.64 7.7 12 9.5Z;M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+					<animate attributeName="opacity" dur="1.5s" begin="-0.5s" values="1;.29;1" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+				</path>
+				<path transform="rotate(300 12 12)" d="M12 9.5C8.871 7.191 9.434 4.424 12 2.724C14.566 4.424 15.129 7.191 12 9.5Z" opacity="0.651">
+					<animate attributeName="d" dur="1.5s" begin="-0.25s" values="M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z;M12 9.5C9.36 7.7 9.835 5.9 12 4.2C14.165 5.9 14.64 7.7 12 9.5Z;M12 9.5C8.4 6.7 9.048 3 12 1.3C14.952 3 15.6 6.7 12 9.5Z" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+					<animate attributeName="opacity" dur="1.5s" begin="-0.25s" values="1;.29;1" calcMode="spline" keySplines=".39 .13 .2 1;.8 0 .61 .87" repeatCount="indefinite" />
+				</path>
+				<circle cx="12" cy="12" r="1.32" />
+			</svg>
+		</div>
+		<script>
+			if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				document.querySelector('#boot svg').pauseAnimations();
+			}
+		</script>
 	</body>
 </html>
