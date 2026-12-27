@@ -166,7 +166,7 @@
 			{/if}
 		</div>
 	</section>
-	<div class="drafts-side">
+	<div class="mail-side">
 		<EmptyState icon="drafts" title={m.mail_drafts_side()} />
 	</div>
 </div>
@@ -265,12 +265,5 @@
 		display: flex;
 		justify-content: center;
 		padding: 14px;
-	}
-	.drafts-side {
-		flex: 1;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--bg-raised);
 	}
 </style>

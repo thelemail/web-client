@@ -114,6 +114,7 @@
 .mail-app .acct-list::-webkit-scrollbar-thumb { background: var(--border-strong); border: none; }
 
 .mail-app .mailbody { flex: 1; display: flex; min-height: 0; }
+.mail-app .mail-side { flex: 1; display: flex; align-items: center; justify-content: center; background: var(--bg-raised); }
 
 .mail-app .list { width: clamp(300px, var(--mail-list-w, min(34%, 480px)), calc(100% - 520px)); flex: 0 0 auto; border-right: 1px solid var(--border); background: var(--bg); display: flex; flex-direction: column; min-width: 0; }
 .mail-app .list-h { min-height: var(--pane-bar-h); flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 6px 9px 6px 10px; border-bottom: 1px solid var(--border); background: var(--bg); }
@@ -870,7 +871,7 @@
 @media (max-width: 860px) {
 	.mail-app .list { width: auto; flex: 1 1 auto; border-right: none; }
 	.mail-app .pane-divider { display: none; }
-	.mail-app .mailbody > .reader { display: none; }
+	.mail-app .mailbody > :is(.reader, .mail-side) { display: none; }
 	.mail-app .mailbody.show-reader > .list { display: none; }
 	.mail-app .mailbody.show-reader > .reader { display: flex; }
 	.mail-app .rb-back { display: inline-flex; flex: 0 0 auto; }

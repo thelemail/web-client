@@ -179,7 +179,7 @@
 			{/if}
 		</div>
 	</section>
-	<div class="sch-side">
+	<div class="mail-side">
 		<EmptyState icon="scheduled-send" title={m.mail_scheduled_side()} />
 	</div>
 </div>
@@ -282,12 +282,5 @@
 		display: flex;
 		justify-content: center;
 		padding: 14px;
-	}
-	.sch-side {
-		flex: 1;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--bg-raised);
 	}
 </style>
