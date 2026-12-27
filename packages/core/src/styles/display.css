@@ -63,6 +63,18 @@
 	padding: 40px 20px;
 	text-align: center;
 }
+.empty-state-illustration {
+	width: min(148px, 100%);
+	aspect-ratio: 500 / 344;
+	margin-bottom: 4px;
+	background: var(--primary);
+	mask: var(--art) center / contain no-repeat;
+}
+@media (max-width: 640px) {
+	.empty-state-illustration {
+		width: min(144px, 100%);
+	}
+}
 .empty-state-icon {
 	display: grid;
 	place-items: center;

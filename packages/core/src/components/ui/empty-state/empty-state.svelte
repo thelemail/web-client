@@ -6,6 +6,7 @@
 
 	let {
 		icon,
+		illustration,
 		title,
 		description,
 		tone = "neutral",
@@ -16,6 +17,7 @@
 		...rest
 	}: PassThrough<{
 		icon?: IconName;
+		illustration?: string;
 		title: string;
 		description?: string;
 		tone?: "neutral" | "error";
@@ -33,7 +35,11 @@
 	data-slot="empty-state"
 	{...rest}
 >
-	{#if icon}<span class="empty-state-icon" aria-hidden="true"><Icon {icon} size={22} /></span>{/if}
+	{#if illustration}
+		<span class="empty-state-illustration" aria-hidden="true" style:--art="url({illustration})"></span>
+	{:else if icon}
+		<span class="empty-state-icon" aria-hidden="true"><Icon {icon} size={22} /></span>
+	{/if}
 	<p class="empty-state-title">{title}</p>
 	{#if description}<p class="empty-state-text">{description}</p>{/if}
 	{@render children?.()}
