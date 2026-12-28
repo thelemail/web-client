@@ -111,6 +111,7 @@ export class LogClient {
 	}
 
 	async check(input: LoggedStatement): Promise<TlogProofDetails> {
+		if (!input.tlogProof) await this.sync(SYNC_EVERY_MS);
 		const proof = readLogProof(this.#policy, input.tlogProof);
 		const matches = await this.#withFreshLeaves((index) => index.matches(input.label, proof, this.#seconds()));
 		let verdict = await checkCurrent(matches, input.label, input.statement, null);

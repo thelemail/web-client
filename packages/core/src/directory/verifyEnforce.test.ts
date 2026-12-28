@@ -27,7 +27,8 @@ vi.mock('./seen-idb', () => ({
 vi.mock('./tlog/policy', () => ({
 	get TLOG_POLICY() {
 		return h.policy.value;
-	}
+	},
+	SYNC_EVERY_MS: 300_000
 }));
 vi.mock('./tlog/state-idb', () => ({ tlogStateStore: {} }));
 vi.mock('$core/api/accounts', () => ({ lookupAccount: vi.fn() }));
@@ -93,10 +94,10 @@ beforeEach(() => {
 });
 
 describe('transparency log policy mode', () => {
-	it('enforce rejects a lookup that carries no log proof', async () => {
+	it('enforce rejects a lookup without a log proof while the log is down', async () => {
 		h.policy.value = { ...PINNED, mode: 'enforce' };
 		expect(await failure(verifyDirectoryLookup(await signedLookup(), 'vlad@thelemail.test'))).toBe(
-			'tlog_proof_missing'
+			'tlog_index_unavailable'
 		);
 		expect(h.seen.size).toBe(0);
 	});
@@ -112,7 +113,7 @@ describe('transparency log policy mode', () => {
 		h.policy.value = { ...PINNED, mode: 'monitor' };
 		const res = await verifyDirectoryLookup(await signedLookup(), 'vlad@thelemail.test');
 		expect(res.statement.address).toBe('vlad@thelemail.test');
-		expect(res.tlog).toMatchObject({ state: 'failed', code: 'tlog_proof_missing' });
+		expect(res.tlog).toMatchObject({ state: 'failed', code: 'tlog_index_unavailable' });
 		expect(h.seen.has('vlad@thelemail.test')).toBe(true);
 	});
 

@@ -161,10 +161,16 @@ describe('log client', () => {
 		await expect(client().check(statementOf(latest, records))).rejects.toMatchObject({ code: 'tlog_index_unavailable' });
 	});
 
-	it('reports a missing proof without reading the log', async () => {
+	it('reports a missing proof while the log can be read', async () => {
 		await expect(client().check({ ...statementOf(single), tlogProof: null })).rejects.toMatchObject({
 			code: 'tlog_proof_missing'
 		});
-		expect(source.checkpoint).not.toHaveBeenCalled();
+	});
+
+	it('says the log is unavailable when it is down and the proof is missing', async () => {
+		source.checkpoint.mockRejectedValue(new TypeError('fetch failed'));
+		await expect(client().check({ ...statementOf(single), tlogProof: null })).rejects.toMatchObject({
+			code: 'tlog_index_unavailable'
+		});
 	});
 });

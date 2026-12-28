@@ -12,8 +12,10 @@ vi.mock('./signing-key', () => ({
 		return h.signerFingerprint;
 	}
 }));
-vi.mock('./tlog/policy', () => ({ TLOG_POLICY: null }));
-vi.mock('./tlog/state-idb', () => ({ tlogStateStore: {} }));
+vi.mock('./tlog/policy', () => ({ TLOG_POLICY: null, SYNC_EVERY_MS: 300_000 }));
+vi.mock('./tlog/state-idb', () => ({
+	tlogStateStore: { exclusive: () => Promise.reject(new Error('log is down')) }
+}));
 vi.mock('$core/api/accounts', () => ({ lookupAccount: vi.fn() }));
 
 import vectors from '../interop/vectors/statements.json';
@@ -162,14 +164,14 @@ describe('verifyReadDelegate', () => {
 		await expectCode(verifyReadDelegate(d, 'contact@example.com'), 'delegation_mismatch');
 	});
 
-	it('rejects a delegate without a log proof when the policy enforces', async () => {
+	it('rejects a delegate without a log proof while the log is down and the policy enforces', async () => {
 		const d = await delegate('contact@example.com');
 		const err = await verifyReadDelegate(d, 'contact@example.com', { tlogPolicy: PINNED_LOG }).then(
 			() => null,
 			(e: unknown) => e
 		);
 		expect(err).toBeInstanceOf(DirectoryVerificationError);
-		expect((err as DirectoryVerificationError).code).toBe('tlog_proof_missing');
+		expect((err as DirectoryVerificationError).code).toBe('tlog_index_unavailable');
 	});
 
 	it('accepts a delegate without a log proof when the policy only monitors', async () => {
