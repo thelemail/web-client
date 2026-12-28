@@ -6,6 +6,7 @@ const KEY_PATH = 'trust-roots/directory-signing-key.asc';
 const POLICY_PATH = 'trust-roots/tlog-policy.json';
 const OFFICIAL_PATH = 'trust-roots/official-sender.json';
 const ADDRESS = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+const ANCHOR_PATH = 'trust-roots/policy-anchor.json';
 const MODES = new Set(['monitor', 'enforce']);
 
 const failures = [];
@@ -149,6 +150,25 @@ try {
 	}
 } catch (err) {
 	failures.push(`${OFFICIAL_PATH}: ${err.message}`);
+}
+
+try {
+	const anchor = JSON.parse(read(ANCHOR_PATH));
+	if (typeof anchor.domain !== 'string' || anchor.domain.length === 0) {
+		failures.push(`${ANCHOR_PATH}: domain is missing or empty`);
+	}
+	if (!Number.isInteger(anchor.minPolicyVersion) || anchor.minPolicyVersion < 1) {
+		failures.push(`${ANCHOR_PATH}: minPolicyVersion must be a positive integer`);
+	}
+	if (anchor.root !== null) {
+		const { signed } = JSON.parse(Buffer.from(String(anchor.root), 'base64').toString('utf8'));
+		if (signed?._type !== 'root') failures.push(`${ANCHOR_PATH}: root is not root metadata`);
+		if (!(Date.parse(signed?.expires) > Date.now())) failures.push(`${ANCHOR_PATH}: root is expired`);
+		if ((signed?.roles?.root?.threshold ?? 0) < 2) failures.push(`${ANCHOR_PATH}: root needs two signatures or more`);
+	}
+	console.log(`crypto policy: ${anchor.domain} (${anchor.root === null ? 'off' : 'on'})`);
+} catch (err) {
+	failures.push(`${ANCHOR_PATH}: ${err.message}`);
 }
 
 if (failures.length > 0) {

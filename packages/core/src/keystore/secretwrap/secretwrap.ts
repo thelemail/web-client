@@ -4,6 +4,7 @@ import { decodeCanonical, encodeCanonical } from '../productkeys/canonical';
 import { b64encode, bytesEqual, requireUuid } from '../productkeys/encoding';
 import { checkCipher, open, randomBytes, seal } from '../productkeys/envelope';
 import { fail } from '../productkeys/errors';
+import { requireAllowed } from '../restrictions';
 import type { Obj } from '../productkeys/fields';
 import { bin, exact, id, int, str } from '../productkeys/fields';
 
@@ -97,6 +98,7 @@ function cipherFields(p: WrapParams): Obj {
 }
 
 async function sealWrapper(ikm: Uint8Array, purpose: string, w: Obj, p: WrapParams, plaintext: Uint8Array): Promise<Uint8Array> {
+	requireAllowed('secret-wrap-v2');
 	const aad = encodeCanonical(w);
 	if (aad.length > SECRET_WRAP.maxBytes) fail('too-large');
 	const ct = await seal(ikm, label(purpose), aad, p.salt, p.nonce, plaintext);

@@ -1,14 +1,15 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { DirectoryVerificationError, type DirectoryVerificationCode } from '../errors';
 import { bytesEqual, bytesFromBase64, bytesToBase64, bytesToHex, concatBytes, utf8 } from './bytes';
-import { FORWARD_SKEW_SECONDS, logSignedCheckpoint, verifyCheckpoint, type VerifiedCheckpoint } from './checkpoint-policy';
+import { FORWARD_SKEW_SECONDS, logSignedCheckpoint, type VerifiedCheckpoint } from './checkpoint-policy';
 import { entryTile, type EntryTile, LEAF_SIZE, parseEntryBundle, TILE_WIDTH } from './entries';
+import { framed } from './epoch-id';
+import { verifyEpochCheckpoint, type LogEpoch } from './epochs';
 import { ByteLog, HASH_SIZE, MerkleTree } from './merkle';
 import type { TlogPolicy } from './policy';
 import { parseTlogProof, type TlogProofBundle } from './proof';
 import { vrfVerify } from './vrf';
 
-const LEAF_FORMAT = 'thelemail-leaf/vrf-r255-beta64-sha256-record32/v1';
 const BETA_SIZE = 64;
 const MAX_LEAVES = 1 << 24;
 const YIELD_EVERY_MS = 25;
@@ -20,6 +21,7 @@ export interface LogTree {
 
 export interface Leaf {
 	index: number;
+	epoch?: string;
 	recordHash: Uint8Array;
 }
 
@@ -28,8 +30,8 @@ export interface LeafMatches extends VerifiedCheckpoint {
 }
 
 export interface IndexHead {
-	origin: string;
 	epoch: string;
+	origin: string;
 	floor: number;
 	checkpoint: string;
 	treeSize: number;
@@ -37,28 +39,12 @@ export interface IndexHead {
 }
 
 export interface IndexStore {
-	head(origin: string): Promise<IndexHead | null>;
-	tiles(origin: string): Promise<Uint8Array[]>;
+	head(epoch: string): Promise<IndexHead | null>;
+	tiles(epoch: string): Promise<Uint8Array[]>;
 	save(head: IndexHead, firstTile: number, tiles: Uint8Array[]): Promise<void>;
 }
 
 export type FetchTile = (path: string) => Promise<Uint8Array | null>;
-
-function framed(...parts: Uint8Array[]): Uint8Array {
-	return sha256(
-		concatBytes(
-			...parts.flatMap((part) => {
-				const length = new Uint8Array(4);
-				new DataView(length.buffer).setUint32(0, part.length);
-				return [length, part];
-			})
-		)
-	);
-}
-
-export function epochId(policy: TlogPolicy): string {
-	return bytesToHex(framed(...[policy.origin, policy.logVerifierKey, policy.vrfPublicKey, LEAF_FORMAT].map(utf8)));
-}
 
 function headDigest(head: Omit<IndexHead, 'digest'>): string {
 	return bytesToBase64(
@@ -92,7 +78,7 @@ export function readLogProof(policy: TlogPolicy, tlogProof: string | null | unde
 export class LeafIndex {
 	readonly #policy: TlogPolicy;
 	readonly #store: IndexStore;
-	readonly #epoch: string;
+	readonly #epoch: LogEpoch;
 	#leaves = new ByteLog();
 	#merkle = new MerkleTree();
 	#tree: LogTree = { treeSize: 0, rootHash: new Uint8Array(HASH_SIZE) };
@@ -101,20 +87,20 @@ export class LeafIndex {
 	#floor = 0;
 	#rebuild = false;
 
-	private constructor(policy: TlogPolicy, store: IndexStore) {
-		this.#policy = policy;
+	private constructor(epoch: LogEpoch, store: IndexStore) {
+		this.#policy = epoch.policy;
 		this.#store = store;
-		this.#epoch = epochId(policy);
+		this.#epoch = epoch;
 	}
 
-	static async open(policy: TlogPolicy, store: IndexStore): Promise<LeafIndex> {
-		const index = new LeafIndex(policy, store);
+	static async open(epoch: LogEpoch, store: IndexStore): Promise<LeafIndex> {
+		const index = new LeafIndex(epoch, store);
 		try {
 			await index.#load();
 			return index;
 		} catch (e) {
 			console.warn('transparency log index is rebuilt', e);
-			return new LeafIndex(policy, store);
+			return new LeafIndex(epoch, store);
 		}
 	}
 
@@ -122,16 +108,20 @@ export class LeafIndex {
 		return this.#tree.treeSize;
 	}
 
+	get isComplete(): boolean {
+		return !this.#rebuild && this.#epoch.final !== null && this.#tree.treeSize === this.#epoch.final.treeSize;
+	}
+
 	#failure(code: DirectoryVerificationCode, message: string, details = {}): DirectoryVerificationError {
 		return new DirectoryVerificationError(code, message, { logOrigin: this.#policy.origin, ...details });
 	}
 
 	#ownHead(head: IndexHead | null): head is IndexHead {
-		return head !== null && head.epoch === this.#epoch && head.digest === headDigest(head);
+		return head !== null && head.epoch === this.#epoch.id && head.digest === headDigest(head);
 	}
 
 	async #load(): Promise<void> {
-		const head = await this.#store.head(this.#policy.origin);
+		const head = await this.#store.head(this.#epoch.id);
 		if (!head) return;
 		if (!this.#ownHead(head)) throw new Error('stored index belongs to another epoch or is damaged');
 		const checkpoint = logSignedCheckpoint(head.checkpoint, this.#policy);
@@ -139,7 +129,7 @@ export class LeafIndex {
 			throw new Error('stored index does not match its checkpoint');
 		}
 		const pause = pacer();
-		for (const tile of await this.#store.tiles(this.#policy.origin)) {
+		for (const tile of await this.#store.tiles(this.#epoch.id)) {
 			if (tile.length % LEAF_SIZE !== 0) throw new Error('stored tile is truncated');
 			this.#stage(tile);
 			await pause();
@@ -206,11 +196,11 @@ export class LeafIndex {
 	}
 
 	async sync(signed: string, fetchTile: FetchTile, previous: LogTree | null, nowSeconds: number): Promise<LogTree> {
-		const stored = await this.#store.head(this.#policy.origin).catch(() => null);
+		const stored = await this.#store.head(this.#epoch.id).catch(() => null);
 		const own = this.#ownHead(stored) ? stored : null;
 		if (own) this.#floor = Math.max(this.#floor, own.floor);
 		this.#checkClock(nowSeconds);
-		const { checkpoint, quorumCosignature } = verifyCheckpoint(signed, this.#policy, nowSeconds);
+		const { checkpoint, quorumCosignature } = verifyEpochCheckpoint(signed, this.#epoch, nowSeconds);
 		const target: LogTree = { treeSize: checkpoint.treeSize, rootHash: checkpoint.rootHash };
 		if (target.treeSize < 1 || target.treeSize > MAX_LEAVES) {
 			throw this.#failure('tlog_index_unavailable', 'checkpoint tree size is out of range');
@@ -224,7 +214,7 @@ export class LeafIndex {
 		if (!bytesEqual(this.#merkle.root(target.treeSize), target.rootHash)) {
 			throw this.#abort('leaves do not match the checkpoint root', held > 0);
 		}
-		for (const known of accepted) {
+		for (const known of [...accepted, ...(this.#epoch.first ? [this.#epoch.first] : [])]) {
 			if (bytesEqual(this.#merkle.root(known.treeSize), known.rootHash)) continue;
 			this.#truncate(held);
 			throw this.#failure('tlog_consistency_invalid', 'the accepted tree is not a prefix of the offered one', {
@@ -269,7 +259,7 @@ export class LeafIndex {
 	async #save(firstTile: number): Promise<void> {
 		const head = {
 			origin: this.#policy.origin,
-			epoch: this.#epoch,
+			epoch: this.#epoch.id,
 			floor: this.#floor,
 			checkpoint: this.#checkpoint,
 			treeSize: this.#tree.treeSize
@@ -290,7 +280,7 @@ export class LeafIndex {
 			throw this.#failure('tlog_index_unavailable', 'no verified leaves are held');
 		}
 		this.#checkClock(nowSeconds);
-		return verifyCheckpoint(this.#checkpoint, this.#policy, nowSeconds);
+		return verifyEpochCheckpoint(this.#checkpoint, this.#epoch, nowSeconds);
 	}
 
 	#isLost(leaf: Leaf): boolean {
@@ -327,10 +317,14 @@ export class LeafIndex {
 		return { ...held, leaves };
 	}
 
-	checkAbsent(label: string, vrfProof: Uint8Array | null | undefined, nowSeconds: number): void {
-		this.#held(nowSeconds);
+	labelLeaves(label: string, vrfProof: Uint8Array | null | undefined, nowSeconds: number): LeafMatches {
+		const held = this.#held(nowSeconds);
 		if (!vrfProof?.length) throw this.#failure('tlog_proof_missing', 'the response has no label proof');
-		if (this.#leavesOf(label, vrfProof).length > 0) {
+		return { ...held, leaves: this.#leavesOf(label, vrfProof) };
+	}
+
+	checkAbsent(label: string, vrfProof: Uint8Array | null | undefined, nowSeconds: number): void {
+		if (this.labelLeaves(label, vrfProof, nowSeconds).leaves.length > 0) {
 			throw this.#failure('tlog_not_current', 'the label has log entries', { treeSize: this.#tree.treeSize });
 		}
 	}

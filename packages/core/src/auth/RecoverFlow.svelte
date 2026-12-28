@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cryptoPolicyMessage } from '$core/policy/messages';
 	import '$core/recovery/phrase.css';
 	import { platform } from '$platform';
 	import { goto } from '$app/navigation';
@@ -323,9 +324,10 @@
 		} catch (err) {
 			platform.reportError?.('recover', err);
 			workError =
-				err instanceof RecoveryResetExpiredError
+				cryptoPolicyMessage(err) ??
+				(err instanceof RecoveryResetExpiredError
 					? m.auth_recover_reset_expired()
-					: m.auth_recover_reset_failed();
+					: m.auth_recover_reset_failed());
 		}
 	}
 </script>

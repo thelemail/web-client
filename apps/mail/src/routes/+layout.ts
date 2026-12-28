@@ -3,6 +3,7 @@ import { accounts } from '$core/stores/accounts.svelte';
 import { boot } from '$core/stores/boot.svelte';
 import { keystore } from '$core/keystore/keystore-client';
 import { initLocale } from '$core/i18n/locale.svelte';
+import { policyReady } from '$core/policy/status.svelte';
 import { startMailCustody } from '$core/custody/runtime';
 import { platform } from '$platform';
 
@@ -17,6 +18,7 @@ let localeReady: Promise<void> | null = null;
 let attempts = 0;
 
 async function bootstrap() {
+	await policyReady();
 	startMailCustody();
 	await auth.hydrate();
 

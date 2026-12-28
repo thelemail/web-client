@@ -6,6 +6,7 @@ import { fail } from './errors';
 import type { Obj } from './fields';
 import { array, bin, exact, id, int, MAX_RECORD_BYTES, optBin, profileId, sortedUnique, str } from './fields';
 import { isMailKeyProfile, PROFILE } from './profiles';
+import { requireAllowed } from '../restrictions';
 
 export const PRODUCTS = ['app', 'calendar'] as const;
 export type Product = (typeof PRODUCTS)[number];
@@ -133,6 +134,7 @@ export async function sealProductBundle(
 	entries: Entry[],
 	forbidden: Uint8Array[]
 ): Promise<Uint8Array> {
+	requireAllowed(PROFILE.productBundleV1);
 	if (root.length !== SECRET_LEN) fail('malformed', 'product root length');
 	checkHeader(h);
 	checkEntries(h.product, entries, [root, ...forbidden]);

@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { requirePolicy } from '../policy/live';
 import type {
 	AttachmentBytesArgs,
 	AttachmentHeaderArgs,
@@ -181,6 +182,7 @@ async function dispatch(port: MessagePort, msg: RequestMessage, transferred: rea
 			respondError(port, msg.id, new Error('command unavailable'));
 			return;
 		}
+		await requirePolicy(msg.cmd);
 		switch (msg.cmd) {
 			case 'status':
 				respond(port, msg.id, await handleStatus());

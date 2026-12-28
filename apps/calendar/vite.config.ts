@@ -7,6 +7,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { inlineScriptHashes, loadBuildEnv, resolveOrigins } from '../../scripts/csp.ts';
 import { i18nOptions } from '../../scripts/i18n.ts';
 import { devEdge } from '../../scripts/dev-edge.ts';
+import { tufMetadata } from '../../scripts/tuf-metadata.ts';
 import { modelAssets, ortRuntimeUrl } from '../../scripts/model-assets.ts';
 import { defineConfig } from 'vite';
 
@@ -23,6 +24,7 @@ const scriptHashes = inlineScriptHashes(readFileSync('src/app.html', 'utf8')).ma
 
 export default defineConfig({
 	plugins: [
+		tufMetadata(),
 		paraglideVitePlugin(i18nOptions('./src/lib/paraglide')),
 		tailwindcss(),
 		sveltekit({
@@ -87,6 +89,6 @@ export default defineConfig({
 	},
 	worker: {
 		format: 'es',
-		plugins: () => [modelAssets({ emit: false }), ortRuntimeUrl()]
+		plugins: () => [tufMetadata(), modelAssets({ emit: false }), ortRuntimeUrl()]
 	}
 });

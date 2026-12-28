@@ -33,6 +33,8 @@ export interface Profile {
 	readonly attackPath: readonly string[];
 }
 
+export const REGISTRY_DIGEST = '7ebc8f8719e0df1c398d4ec5972026ec3a701cb28c7f0635cc1816707ea9a05e';
+
 export const PROFILES: Readonly<Record<ProfileId, Profile>> = Object.freeze({
 	'account-authority-ed25519-v1': Object.freeze({
 		"id": "account-authority-ed25519-v1",

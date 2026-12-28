@@ -7,6 +7,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { inlineScriptHashes, loadBuildEnv, parserOriginOf, resolveOrigins } from '../../scripts/csp.ts';
 import { i18nOptions } from '../../scripts/i18n.ts';
 import { devEdge } from '../../scripts/dev-edge.ts';
+import { tufMetadata } from '../../scripts/tuf-metadata.ts';
 import { chunkGraph } from '../../scripts/chunk-graph.ts';
 import { modelAssets, modelWorkerModules, ortRuntimeUrl } from '../../scripts/model-assets.ts';
 import { pdfjsAssets } from '../../scripts/pdfjs-assets.ts';
@@ -27,6 +28,7 @@ const scriptHashes = inlineScriptHashes(readFileSync('src/app.html', 'utf8')).ma
 
 export default defineConfig({
 	plugins: [
+		tufMetadata(),
 		paraglideVitePlugin(i18nOptions('./src/lib/paraglide')),
 		tailwindcss(),
 		sveltekit({
@@ -109,6 +111,6 @@ export default defineConfig({
 	},
 	worker: {
 		format: 'es',
-		plugins: () => [modelAssets({ emit: false }), ortRuntimeUrl(), modelWorkerModules(import.meta.dirname)]
+		plugins: () => [tufMetadata(), modelAssets({ emit: false }), ortRuntimeUrl(), modelWorkerModules(import.meta.dirname)]
 	}
 });

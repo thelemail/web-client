@@ -1,3 +1,5 @@
+import { maySend } from '$core/policy/gate';
+import { cryptoPolicyMessage } from '$core/policy/messages';
 import {
 	sendInternalMessage,
 	SendError,
@@ -228,6 +230,15 @@ export async function dispatchSend(
 }
 
 async function dispatchOnce(input: DispatchInput, opts: DispatchOptions): Promise<void> {
+	try {
+		await maySend();
+		await dispatch(input, opts);
+	} catch (e) {
+		throw cryptoPolicyMessage(e) ? sendErrorFromApi(e, '') : e;
+	}
+}
+
+async function dispatch(input: DispatchInput, opts: DispatchOptions): Promise<void> {
 	const all = [...input.to, ...(input.cc ?? []), ...(input.bcc ?? [])];
 	if (all.length === 0) {
 		throw new SendError('no_account', m.send_error_no_recipients());

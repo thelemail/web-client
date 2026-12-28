@@ -20,6 +20,7 @@
 	import { outdatedDevices, type OutdatedDevice } from './outdatedDevices';
 	import { securityActivity } from './activity.svelte';
 	import { securityActionError } from './errors';
+	import { policyMonitor } from '$core/policy/status.svelte';
 	import type { CeremonyKind } from '../data';
 
 	interface Props {
@@ -27,6 +28,19 @@
 	}
 
 	let { launch }: Props = $props();
+
+	let checking = $state(false);
+
+	async function checkPolicy() {
+		checking = true;
+		try {
+			await policyMonitor.refresh();
+		} catch (e) {
+			console.warn('crypto policy unavailable', e);
+		} finally {
+			checking = false;
+		}
+	}
 
 	const ownKey = $derived(accountKeys.current);
 	const earlierKeys = $derived(accountKeys.history);
@@ -136,6 +150,15 @@
 				</div>
 				<p>{mismatch ? m.settings_security_key_unverified() : m.settings_security_key_unchecked()}</p>
 				<Button variant="neutral" size="sm" onclick={() => accountKeys.load(accountId)}>{m.common_retry()}</Button>
+			</div>
+		</div>
+	{/if}
+	{#if policyMonitor.keyChangesPaused}
+		<div class="key-unverified paused" role="status">
+			<Icon icon="timer" size={16} />
+			<div class="key-unverified-body">
+				<p>{m.crypto_key_changes_paused()}</p>
+				<Button variant="neutral" size="sm" busy={checking} busyLabel={m.common_retry()} onclick={checkPolicy}>{m.common_retry()}</Button>
 			</div>
 		</div>
 	{/if}
@@ -376,6 +399,11 @@
 		color: var(--danger-700);
 		font-size: 13px;
 		line-height: 1.5;
+	}
+
+	.key-unverified.paused {
+		background: var(--warning-100);
+		color: var(--warning-700);
 	}
 
 	.key-unverified :global(svg) {

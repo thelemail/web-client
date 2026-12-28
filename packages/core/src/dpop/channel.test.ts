@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { DecryptArgs } from '$core/keystore/protocol';
 
-vi.mock('$app/env', () => ({ browser: true, version: '0.0.0-test' }));
+vi.mock('$app/env', () => ({ browser: true, dev: true, version: '0.0.0-test' }));
 
 const workers = vi.hoisted(() => ({ keystoreSeen: [] as string[], channels: [] as MessageChannel[] }));
 
@@ -57,8 +57,7 @@ describe('proof signing', () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 		const busy = keystore.decrypt({ accountId: 'acct-busy' } as DecryptArgs);
 		busy.catch(() => undefined);
-		await new Promise((r) => setTimeout(r, 0));
-		expect(workers.keystoreSeen).toEqual(['decrypt']);
+		await vi.waitFor(() => expect(workers.keystoreSeen).toEqual(['decrypt']));
 
 		const settled = vi.fn();
 		void busy.then(settled, settled);

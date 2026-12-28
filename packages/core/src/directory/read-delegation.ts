@@ -10,7 +10,7 @@ import {
 	type ReadDelegationStatement
 } from './read-delegation-statement';
 import { signedByDirectory } from './signature';
-import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from './signing-key';
+import { isDirectorySigner } from './signers';
 import { verifyLogged } from './tlog/log-client';
 import type { TlogRuntimePolicy } from './tlog/policy';
 
@@ -43,10 +43,7 @@ export async function verifyReadDelegate(
 	const raw = base64ToBytes(delegate.statement);
 	const statement = parseReadDelegationStatement(raw);
 
-	if (
-		statement.signingKeyFingerprint.toLowerCase() !==
-		DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX.toLowerCase()
-	) {
+	if (!isDirectorySigner(statement.signingKeyFingerprint)) {
 		throw new ReadDelegationVerificationError(
 			'signing_key_mismatch',
 			'read delegation was signed by an unknown directory key'

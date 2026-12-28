@@ -20,6 +20,7 @@
     "@tiptap/extension-placeholder": "^3.31.3",
     "@tiptap/extension-underline": "^3.31.3",
     "@tiptap/starter-kit": "^3.31.3",
+    "@tufjs/models": "5.0.3",
     "@zip.js/zip.js": "2.24.0",
     "altcha": "3.2.2",
     "dompurify": "^3.4.17",
@@ -32,6 +33,7 @@
     "postal-mime": "^2.7.4",
     "sax": "1.6.1",
     "tesseract.js-core": "7.0.0",
+    "tuf-js": "6.0.3",
     "turndown": "^7.2.4"
   },
   "devDependencies": {

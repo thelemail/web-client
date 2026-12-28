@@ -1,3 +1,4 @@
+import { isPaused } from '$core/policy/messages';
 import { apiBlobPut } from '$core/api/client';
 import { bytesToB64 } from '$core/keys/encode';
 import { issueAttachmentUploadUrls } from '$core/api/messages';
@@ -307,7 +308,14 @@ export class UploadOrchestrator {
 		const recipientCiphers = new Map<string, { cipher: Uint8Array; sha: string; fp: string }>();
 		for (const [, rec] of env.recipients) {
 			if (recipientCiphers.has(rec.accountId)) continue;
-			const cipher = await encryptTo(this.accountId, framed, rec.key.publicKeyArmored);
+			let cipher: Uint8Array;
+			try {
+				cipher = await encryptTo(this.accountId, framed, rec.key.publicKeyArmored);
+			} catch (err) {
+				if (!isPaused(err)) throw err;
+				recipientCiphers.clear();
+				break;
+			}
 			const sha = await sha256B64(cipher);
 			recipientCiphers.set(rec.accountId, { cipher, sha, fp: rec.key.fingerprintB64 });
 		}

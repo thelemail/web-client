@@ -2,15 +2,15 @@ import { listHeadPublications, type CryptoStateResponse } from '$core/api/produc
 import { accountStateLabel, parseAccountState } from '$core/directory/accountState';
 import { DirectoryVerificationError, LOG_UNREACHABLE_CODES } from '$core/directory/errors';
 import { logClient } from '$core/directory/tlog/log-client';
-import { TLOG_POLICY } from '$core/directory/tlog/policy';
+import { logPolicy } from '$core/directory/tlog/live-policy';
+import type { TlogRuntimePolicy } from '$core/directory/tlog/policy';
 import { verifyDirectoryRecord } from '$core/directory/verify';
 import { b64ToBytes, bytesToHex } from '$core/keys/encode';
 import { headHash } from '$core/keystore/productkeys/head';
 
 export type LoggedHeadStatus = 'verified' | 'held' | 'superseded' | 'refused';
 
-async function requireNewestHead(accountId: string, state: CryptoStateResponse): Promise<void> {
-	const policy = TLOG_POLICY!;
+async function requireNewestHead(policy: TlogRuntimePolicy, accountId: string, state: CryptoStateResponse): Promise<void> {
 	const label = accountStateLabel(accountId);
 	const evidence = state.publicationEvidence;
 	if (!evidence) {
@@ -39,13 +39,14 @@ async function requireNewestHead(accountId: string, state: CryptoStateResponse):
 }
 
 export async function checkLoggedHead(accountId: string, state: CryptoStateResponse): Promise<LoggedHeadStatus> {
-	if (!TLOG_POLICY) return 'verified';
+	const policy = logPolicy();
+	if (!policy) return 'verified';
 	try {
-		await requireNewestHead(accountId, state);
+		await requireNewestHead(policy, accountId, state);
 		return 'verified';
 	} catch (err) {
 		console.warn('account head was not confirmed by the log', err);
-		if (TLOG_POLICY.mode !== 'enforce') return 'verified';
+		if (policy.mode !== 'enforce') return 'verified';
 		if (!(err instanceof DirectoryVerificationError)) return 'held';
 		if (err.code === 'tlog_proof_missing' || LOG_UNREACHABLE_CODES.has(err.code)) return 'held';
 		return err.code === 'tlog_not_current' ? 'superseded' : 'refused';

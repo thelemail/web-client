@@ -1,7 +1,8 @@
 import * as openpgp from 'openpgp';
-import { LIMITS, lookupProfile } from '../registry';
+import { canDecrypt, LIMITS, lookupProfile, requireCreate } from '../registry';
 import { ALGO_MLDSA65_ED25519, ALGO_MLKEM768_X25519 } from '../../keys/mailShapes';
 import { PgpProfileError, conforms, scanOuter, violation, type Outer, type ScanPolicy, type Suite } from './packets';
+import type { ProfileId } from '../../interop/generated/profile-ids';
 import { arrayBufferBytes } from '../../keys/bytes';
 
 export { PgpProfileError } from './packets';
@@ -185,6 +186,7 @@ export async function seal(args: SealArgs & { format?: 'binary' }): Promise<Uint
 export async function seal(args: SealArgs & { format?: 'binary' | 'armored' }): Promise<Uint8Array | string> {
 	if (args.recipients.length === 0) throw new PgpProfileError('malformed', 'no recipients');
 	const s = suiteFor(args.profileId ?? (await profileForRecipients(args.recipients)).profile);
+	requireCreate(s.profile as ProfileId);
 	const seen = new Map<string, openpgp.PublicKey>();
 	for (const [index, key] of args.recipients.entries()) {
 		const sub = await key.getEncryptionKey();
@@ -353,6 +355,9 @@ function historicalProfile(outer: Outer, keys: openpgp.PrivateKey[]): string {
 }
 
 async function openWith(raw: Uint8Array, policy: ReadPolicy, profile: string, args: OpenArgs): Promise<Opened> {
+	if (policy.strict && !canDecrypt(profile)) {
+		throw new PgpProfileError('profile_violation', `${profile} is withdrawn`, { field: 'profile' });
+	}
 	const outer = scanOuter(raw, policy);
 	const config = readConfig();
 	const keys = Array.isArray(args.decryptionKeys) ? args.decryptionKeys : [args.decryptionKeys];

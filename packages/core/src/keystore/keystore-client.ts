@@ -1,6 +1,8 @@
 import { browser } from '$app/env';
 import { platform } from '$platform';
 import type { KeystoreChannel } from '$core/platform/types';
+import { cryptoPolicyError } from '$core/policy/messages';
+import { needsPolicy, requirePolicy } from '$core/policy/live';
 import { serverClockOffsetMs } from '$core/api/serverclock';
 import type {
 	AttachmentBytesArgs,
@@ -227,7 +229,7 @@ function getSingleton(): KeystoreSingleton {
 			const p = settle(pending, data.id);
 			if (!p) return;
 			if (data.error) {
-				p.reject(new Error(data.error));
+				p.reject(cryptoPolicyError(data.error) ?? new Error(data.error));
 			} else {
 				p.resolve(data.value);
 			}
@@ -253,7 +255,7 @@ function getSingleton(): KeystoreSingleton {
 	return singleton;
 }
 
-function call<T>(
+function send<T>(
 	cmd: string,
 	args?: unknown,
 	timeoutMs?: number,
@@ -274,6 +276,16 @@ function call<T>(
 		s.pending.set(id, entry);
 		s.port.postMessage({ id, cmd, args }, transfer);
 	});
+}
+
+function call<T>(cmd: string, args?: unknown, timeoutMs?: number, transfer?: Transferable[]): Promise<T> {
+	if (platform.keystoreChannel || !needsPolicy(cmd)) return send<T>(cmd, args, timeoutMs, transfer);
+	return requirePolicy(cmd).then(
+		() => send<T>(cmd, args, timeoutMs, transfer),
+		(e: unknown) => {
+			throw (e instanceof Error && cryptoPolicyError(e.message)) || e;
+		}
+	);
 }
 
 function forgetDeviceKey(b: Broadcast): void {

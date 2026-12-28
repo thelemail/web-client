@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cryptoPolicyMessage } from '$core/policy/messages';
 	import { ButtonGroup } from '$core/components/ui/button-group';
 	import { m as msg } from '$paraglide/messages.js';
 	import { onMount, untrack } from 'svelte';
@@ -20,7 +21,7 @@
 	import TofuModal from './TofuModal.svelte';
 	import RichEditor from './editor/RichEditor.svelte';
 	import EditorToolbar from './editor/EditorToolbar.svelte';
-	import { SendError, type ApprovedModes } from './send';
+	import { SendError, sendErrorFromApi, type ApprovedModes } from './send';
 	import { DeliveredLeg, dispatchSend } from './sendDispatch';
 	import { acceptExternalKey } from '$core/api/externalKeys';
 	import { getMessage } from '$core/api/messages';
@@ -745,6 +746,8 @@
 		'rate_limited',
 		'malware_blocked',
 		'update_required',
+		'sending_paused',
+		'profile_stopped',
 		'rejected',
 		'server_error',
 		'network'
@@ -914,7 +917,8 @@
 			forgetDraft();
 			if (after === 'archive' && canArchive) onSentAndArchive?.();
 			else onSent?.();
-		} catch (e) {
+		} catch (cause) {
+			const e = cryptoPolicyMessage(cause) ? sendErrorFromApi(cause, '') : cause;
 			status = 'idle';
 			if (e instanceof SendError) {
 				err = e;

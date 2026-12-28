@@ -5,13 +5,14 @@ import { DirectoryVerificationError, type DirectoryVerificationCode } from '../e
 import { parseProductStatement, productLabel } from '../productStatement';
 import { canonicaliseReadDelegation, parseReadDelegationStatement } from '../read-delegation-statement';
 import { signedByDirectory } from '../signature';
-import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from '../signing-key';
+import { wasDirectorySigner } from '../signers';
 import { parseStatementBytes } from '../statement';
 import { bytesEqual, bytesToHex } from './bytes';
 import type { LeafMatches } from './leaf-index';
 
 export interface LoggedRecord {
 	index: number;
+	epoch?: string;
 	record: Uint8Array;
 	signature: Uint8Array;
 }
@@ -26,6 +27,8 @@ interface StreamRecord {
 	head?: string;
 	previousHead?: string | null;
 }
+
+const entryOf = ({ epoch, index }: { epoch?: string; index: number }) => `${epoch ?? ''}/${index}`;
 
 type HashedRecord = StreamRecord & { hash: string; index: number };
 
@@ -47,11 +50,11 @@ export async function checkCurrent(
 	if (matches.leaves.length === 1) return { recordsNeeded: false, leafIndex: leaf.index, trustReset: false };
 	if (!records) return { recordsNeeded: true };
 
-	const covered = new Map<number, LoggedRecord>();
+	const covered = new Map<string, LoggedRecord>();
 	for (const r of records) {
-		if (r.index >= matches.checkpoint.treeSize) continue;
-		if (covered.has(r.index)) throw refuse('tlog_records_incomplete', 'a log entry is served twice');
-		covered.set(r.index, r);
+		if (!r.epoch && r.index >= matches.checkpoint.treeSize) continue;
+		if (covered.has(entryOf(r))) throw refuse('tlog_records_incomplete', 'a log entry is served twice');
+		covered.set(entryOf(r), r);
 	}
 	if (covered.size !== matches.leaves.length) {
 		throw refuse('tlog_records_incomplete', 'the served records do not cover the log entries');
@@ -59,7 +62,7 @@ export async function checkCurrent(
 
 	const name = label.trim().toLowerCase();
 	const ordered = matches.leaves.map((l) => {
-		const record = covered.get(l.index);
+		const record = covered.get(entryOf(l));
 		if (!record || !bytesEqual(sha256(record.record), l.recordHash)) {
 			throw refuse('tlog_records_incomplete', 'a served record differs from its log entry');
 		}
@@ -69,8 +72,7 @@ export async function checkCurrent(
 	for (const record of ordered) {
 		const known = parseRecord(name, record.record);
 		const signed =
-			known?.signer.toLowerCase() === DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX.toLowerCase() &&
-			(await signedByDirectory(record.record, record.signature).catch(() => false));
+			!!known && wasDirectorySigner(known.signer) && (await signedByDirectory(record.record, record.signature, 'history').catch(() => false));
 		if (!known || !signed) throw refuse('tlog_record_unknown', `log entry ${record.index} cannot be verified`);
 		parsed.push({ ...known, hash: bytesToHex(sha256(record.record)), index: record.index });
 	}

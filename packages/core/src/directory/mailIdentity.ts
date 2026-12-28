@@ -9,7 +9,7 @@ import { fingerprintBytes, parsePublicKey, validateProfile, verifyTranscript } f
 import { PROFILE } from '$core/keystore/productkeys/profiles';
 import { DirectoryVerificationError } from './errors';
 import { parseProductStatement } from './productStatement';
-import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from './signing-key';
+import { isDirectorySigner } from './signers';
 
 export interface MailIdentityInput {
 	authorityKey: string;
@@ -41,7 +41,7 @@ export function mailIdentityStatement(input: MailIdentityInput, accountId: strin
 	const raw = bytes(requested, input.statement);
 	const s = parseProductStatement(raw);
 	if (!s) return invalid(requested, 'mail identity statement is not canonical');
-	if (s.signingKeyFingerprint !== DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX.toLowerCase() || s.accountId !== accountId || s.product !== 'app') {
+	if (!isDirectorySigner(s.signingKeyFingerprint) || s.accountId !== accountId || s.product !== 'app') {
 		invalid(requested, 'mail identity statement does not name this account');
 	}
 	return raw;

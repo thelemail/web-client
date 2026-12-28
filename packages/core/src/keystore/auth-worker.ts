@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { requirePolicy } from '../policy/live';
 import type {
 	CheckAccountHeadArgs,
 	ClearArgs,
@@ -142,6 +143,7 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 			respondError(port, msg.id, new Error('account head is not verified'));
 			return;
 		}
+		await requirePolicy(msg.cmd);
 		switch (msg.cmd) {
 			case 'status':
 				respond(port, msg.id, await handleStatus());

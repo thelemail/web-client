@@ -14,6 +14,7 @@ vi.mock('../signing-key', async () => {
 
 import { DirectoryVerificationError } from '../errors';
 import { checkCurrent } from './current';
+import { singleEpoch } from './epochs';
 import { LeafIndex, readLogProof, type IndexHead, type IndexStore } from './leaf-index';
 import type { TlogPolicy } from './policy';
 
@@ -57,7 +58,7 @@ describe('leaf index agrees with trust', () => {
 		it(c.name, async () => {
 			const { store, corrupt } = memoryStore();
 			vi.spyOn(console, 'warn').mockImplementation(() => {});
-			let index = await LeafIndex.open(policies[c.policy], store);
+			let index = await LeafIndex.open(singleEpoch(policies[c.policy]), store);
 
 			const run = async (step: Step): Promise<void> => {
 				if (step.op === 'sync') {
@@ -89,7 +90,7 @@ describe('leaf index agrees with trust', () => {
 				if (step.op === 'corrupt') {
 					corrupt();
 				} else if (step.op === 'reopen') {
-					index = await LeafIndex.open(policies[step.policy ?? c.policy], store);
+					index = await LeafIndex.open(singleEpoch(policies[step.policy ?? c.policy]), store);
 				} else if (step.expect === 'ok') {
 					await run(step);
 				} else {

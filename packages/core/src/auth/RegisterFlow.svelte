@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cryptoPolicyMessage } from '$core/policy/messages';
 	import { Checkbox } from '$core/components/ui/checkbox';
 	import { goto } from '$app/navigation';
 	import { onDestroy, untrack } from 'svelte';
@@ -224,6 +225,8 @@
 	}
 
 	function registerErrorMessage(err: unknown): string {
+		const refused = cryptoPolicyMessage(err);
+		if (refused) return refused;
 		if (err instanceof ApiCallError && (err.status === 503 || err.status === 429)) {
 			return m.auth_register_busy_error();
 		}
