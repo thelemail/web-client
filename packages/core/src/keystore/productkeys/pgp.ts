@@ -3,7 +3,7 @@ import { bytesEqual, sha256 } from './encoding';
 import { transcript } from './envelope';
 import { fail } from './errors';
 import { PROFILE } from './profiles';
-import { requireCreate } from '../registry';
+import { requireAllowed } from '../restrictions';
 import { arrayBufferBytes } from '../../keys/bytes';
 
 const MAX_PUBLIC_KEY_BYTES = 256 << 10;
@@ -108,13 +108,13 @@ export async function verifyTranscript(domain: string, raw: Uint8Array, signatur
 }
 
 export async function generateAuthorityKey(): Promise<openpgp.PrivateKey> {
-	requireCreate(PROFILE.accountAuthority);
+	requireAllowed(PROFILE.accountAuthority);
 	const { privateKey } = await openpgp.generateKey({ type: 'curve25519', userIDs: [], subkeys: [], format: 'object', config: { v6Keys: true } });
 	return privateKey;
 }
 
 export async function generateCalendarIdentity(): Promise<openpgp.PrivateKey> {
-	requireCreate(PROFILE.calendarIdentity);
+	requireAllowed(PROFILE.calendarIdentity);
 	const { privateKey } = await openpgp.generateKey({ type: 'curve25519', userIDs: [], format: 'object', config: { v6Keys: true } });
 	return privateKey;
 }

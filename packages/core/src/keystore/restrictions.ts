@@ -54,3 +54,7 @@ export function readAllowed(id: ProfileId, use: 'decrypt' | 'verify'): boolean {
 	const r = active?.profiles.get(id);
 	return !active || !r || (r[use] && !passed(r.activeReadCutoff, active.nowSeconds()));
 }
+
+export function requireAllowed(id: ProfileId): void {
+	if (!createAllowed(id)) throw new ProfileStoppedError();
+}
