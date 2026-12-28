@@ -39,6 +39,37 @@
         }
       ]
     },
+    "lost": {
+      "origin": "log.thelemail.test/keys",
+      "logVerifierKey": "log.thelemail.test/keys+ee567779+AZJQCKW2tzgC27bX1/Sp3lkIDOAgnKra+9c5GTY2tfZO",
+      "vrfPublicKey": "wm7gYtDNcR/yy/Ajgbt1dVq2VUEObYepaesqiEEyAHY=",
+      "witnessVerifierKeys": [
+        "witness1.thelemail.test+7e4b7b5f+BHYaqIMg8xoXmwPTJ6TICIgwbhKFALApJmQ02MnXIeOL",
+        "witness2.thelemail.test+afbc26e5+BGfSzQTJAwv9P46+Oy2EN98rrhViQAWvUrnlvWrZq/z/",
+        "witness3.thelemail.test+3af76ab8+BE7dpZmI9dQmpXkE/MuT7c3VL0YNQB46xV6tA6Bnyfbu",
+        "witness4.thelemail.test+d21f4753+BJJEBCtdSMTy1v24IasoP2a/9rxgFtXCLBI/vmZGn+vI"
+      ],
+      "witnessThreshold": 3,
+      "maxCosignatureAgeSeconds": 900,
+      "lost": [
+        {
+          "index": 10,
+          "recordHash": "21bXG792KIpbGrARA22cYbDPg4ND8WdgPJ3imbjyB8I="
+        },
+        {
+          "index": 14,
+          "recordHash": "i0CRHRmeYbIuMmVwPX6AatP+Opu5ZqkVJ1brfz1vjmQ="
+        },
+        {
+          "index": 1,
+          "recordHash": "y5uzWkQQcT97a/tamqzxhVEYcXWWI57IippkJfjKvq8="
+        },
+        {
+          "index": 103,
+          "recordHash": "ca87dIWeca6lOPFgBskbkDJtxl1n3A5Jy3xfZ+LCXNI="
+        }
+      ]
+    },
     "lowered": {
       "origin": "log.thelemail.test/keys",
       "logVerifierKey": "log.thelemail.test/keys+ee567779+AZJQCKW2tzgC27bX1/Sp3lkIDOAgnKra+9c5GTY2tfZO",
@@ -1370,6 +1401,223 @@
           "tlogProof": "c2sp.org/tlog-proof@v1\nextra 3lrkRij/3eStY0zStSFDiaaiwL3TF6cB/PwBFlBQAEtNAGim9Rk3x96WaHCld0cEljOnb5gaxyQNFHQuelVmpM8UOZgkUKo0L/fDuRYFGQQ=\nindex 302\nXCqqOwUDVKLNr5/ckGtTXb0SQbyiLX/ZttRSMTyAQn0=\n/n9B/KZ8Leh5FLhmtrc+qZR7hkSsXoUM6f+ZEFxQ4Rw=\nQPS2aZj9BbAqigZokaqvs0iHkP/Lsvlo33l+iNL1yZc=\n9jvJeiOOPOk5boy30JEVdBp5NgBGHJXcLcAziqXE574=\nB8hfyt4N58U/v5jrr7F15XljplTi0H0KuEVJdETNW4s=\nhHLnsBd1GrqsPrwgP7WKUTNWztHfP7YLOAUL5kwA3f8=\nwbKq4+hv9BqQgn710Z7hN2UZNy9Xpbv1H5YSTJ7CrpM=\n\nlog.thelemail.test/keys\n310\nZdWnJjhOF2zKACY8iUM5F7ZNM8hoF/R7uXSsTxTSAWw=\n\n— log.thelemail.test/keys 7lZ3eZUHOXOi0ZnK5ftQRBo/TKkeaICSA88kb96Djl1/Thfut0e8l7po0iHaPTvXMc2/BR6GrTgG7v4CJMHAg9AE7wA=\n— witness1.thelemail.test fkt7XwAAAABqvksEXDg5hVYwzgVroNZdHmEe6HmVPTcy7wkv2IOryjx2eTEz0toQHfTWTY+F2x11dk6Kk+7RfjqlAJe3b5FJf8GyAg==\n— witness2.thelemail.test r7wm5QAAAABqvksEBCArhOBWCuf1lVQay/EWgzjPm8wOPSZY+jWlEuSYb6BdUQyXeVZWxlz9sV4h7v+5fb/7rhVHIt1VNyOPBHyGCw==\n— witness3.thelemail.test OvdquAAAAABqvksESuDlEqaoyMfBX0pE2aEbxD5w/xmcMFoAlHLszXNHGWHBYw44YqKbYvhDNKBlJCs1nQOQ+IpEOr/Yae3RH+P7Dw==\n",
           "statement": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoiZ3Jvd25AdGhlbGVtYWlsLnRlc3QiLCJpc3N1ZWRBdCI6IjIwMjYtMTAtMDFUMTE6MDA6MDBaIiwia2V5QWxnb3JpdGhtIjoib3BlbnBncC1jdXJ2ZTI1NTE5LXY2Iiwia2V5RmluZ2VycHJpbnQiOiI3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxNzE3MTcxIiwic2lnbmluZ0tleUZpbmdlcnByaW50IjoiMzZjNjk5ZjZjNDc3ZDBmYmU3ODAzYWZjMzdjMWMwY2E4MTE0YmNkOTk1NmUyOTEwZWJmZjBlYjA5NjhhMjU0MCIsInZlcnNpb24iOjF9",
           "expect": "ok"
+        }
+      ]
+    },
+    {
+      "name": "only other entry is lost",
+      "policy": "lost",
+      "steps": [
+        {
+          "op": "sync",
+          "nowUnix": 1790856000,
+          "checkpoint": "log.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "tiles": "main",
+          "expect": "ok",
+          "treeSize": 300
+        },
+        {
+          "op": "check",
+          "nowUnix": 1790856000,
+          "label": "ivan@thelemail.test",
+          "tlogProof": "c2sp.org/tlog-proof@v1\nextra 6oP/svSUV5tVe5HhXN0OntsdULEdZmGAj6UZc+Dt0kePRLs8VEF1cR/Q5OJSa/GeM/sjGw3sQc4hvj06ekxHT0/eAWpURWtWtREUMD0iUAY=\nindex 11\nwXDBjW1JcjuiEsQOx2xAFJJh8MX8VAVic98k2GoZemk=\nGTZE6Oa4WK2MZXiZmD7lHY7FEADWeQHA79w7FFjncJg=\nuihYIa2Z4tvRUJyAz+QmKpy3ao+VjspwaQfAahJuS2s=\nZ86dYsSbZowvery0JRh9wz2Hmm6IUlWvxG/gd2ndcx4=\nxCTYBDnP9aYyGvEXN2VKPujUdbkkWQVOzn/0sBgGA1M=\n0WKvqoby9wnwpbO5z8zhMYATx3bl23MLLsMzmqYQRv0=\nLTMzZVVKe+suIQCRsQQ3vD1hJBiHqDpoMFwovwwm0Ko=\nqs5C4OGcqU8SROBjCchHQm717JPQsNF6LJBgkyyGg1s=\n+J+RZ/UU9a4N9a5jiWuG9vyscaowDViJVStBqLLONic=\n\nlog.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "statement": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoiaXZhbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImMyYzJjMmMyYzJjMmMyYzJjMmMyYzJjMmMyYzJjMmMyYzJjMmMyYzJjMmMyYzJjMmMyYzJjMmMyYzJjMmMyYzIiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+          "expect": "ok"
+        }
+      ]
+    },
+    {
+      "name": "lost entry is skipped",
+      "policy": "lost",
+      "steps": [
+        {
+          "op": "sync",
+          "nowUnix": 1790856000,
+          "checkpoint": "log.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "tiles": "main",
+          "expect": "ok",
+          "treeSize": 300
+        },
+        {
+          "op": "check",
+          "nowUnix": 1790856000,
+          "label": "twin@thelemail.test",
+          "tlogProof": "c2sp.org/tlog-proof@v1\nextra rij7wk++1/ftmUVrqlpq9LiGavKxzg3anVfpFzFuMwHdnYEEmbT+TSXttK2r2vm+OMLNnJDjCXI7wOhI3/7Sd+yJRZ78LMTLGxvYJ+wpzwk=\nindex 13\ntoC6F8LseIIUHZkFKmjL5SF6v2Z1DcE4OM4qK1SyYIg=\nJSVRfcukAzWgn20aB1nzabSgUmgDLlqpTTbFcT3DADg=\nMLm9DmflDELkWhydlqJ9d91TQNgWYDtllgwQtygua9s=\nZ86dYsSbZowvery0JRh9wz2Hmm6IUlWvxG/gd2ndcx4=\nxCTYBDnP9aYyGvEXN2VKPujUdbkkWQVOzn/0sBgGA1M=\n0WKvqoby9wnwpbO5z8zhMYATx3bl23MLLsMzmqYQRv0=\nLTMzZVVKe+suIQCRsQQ3vD1hJBiHqDpoMFwovwwm0Ko=\nqs5C4OGcqU8SROBjCchHQm717JPQsNF6LJBgkyyGg1s=\n+J+RZ/UU9a4N9a5jiWuG9vyscaowDViJVStBqLLONic=\n\nlog.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "statement": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDIiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+          "records": [
+            {
+              "index": 12,
+              "record": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDEiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6MX0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAGmDIM9aGQ8ti9OBtwjnMrN49a6qDRUIJLe9vWSlQFZApatZNE/SAnVGsqL9CX/RIn5X/WOTeOvdOQSyrw14Ksd1Qf9NGQ8mtEe1SSOMT1VMR1dZWsQDASbfJbbkbIFIGrItDg=="
+            },
+            {
+              "index": 13,
+              "record": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDIiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAGnCIHTk5WyHwVI7QlTKzxE2fqSK1QEx1G98sJRHFaMsqwHLRJxLd4jCy5YkbK3Wu9mKakzG56jan5TjBFwGHTzNH/xTSN/gaSUCG0CzgT8QbTIXFMinbWLJDV5D6wTTPZP8CQ=="
+            }
+          ],
+          "expect": "ok"
+        }
+      ]
+    },
+    {
+      "name": "lost entry served as current",
+      "policy": "lost",
+      "steps": [
+        {
+          "op": "sync",
+          "nowUnix": 1790856000,
+          "checkpoint": "log.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "tiles": "main",
+          "expect": "ok",
+          "treeSize": 300
+        },
+        {
+          "op": "check",
+          "nowUnix": 1790856000,
+          "label": "twin@thelemail.test",
+          "tlogProof": "c2sp.org/tlog-proof@v1\nextra rij7wk++1/ftmUVrqlpq9LiGavKxzg3anVfpFzFuMwHdnYEEmbT+TSXttK2r2vm+OMLNnJDjCXI7wOhI3/7Sd+yJRZ78LMTLGxvYJ+wpzwk=\nindex 14\nDXC5VCJU8sNueYt+9HfaWoi18hQJ/pMGJqBm0I8DR6Y=\nnUOSVSitESNh8JIBsHsUJUUs7lAIxyQosABvWD6F+E8=\nMLm9DmflDELkWhydlqJ9d91TQNgWYDtllgwQtygua9s=\nZ86dYsSbZowvery0JRh9wz2Hmm6IUlWvxG/gd2ndcx4=\nxCTYBDnP9aYyGvEXN2VKPujUdbkkWQVOzn/0sBgGA1M=\n0WKvqoby9wnwpbO5z8zhMYATx3bl23MLLsMzmqYQRv0=\nLTMzZVVKe+suIQCRsQQ3vD1hJBiHqDpoMFwovwwm0Ko=\nqs5C4OGcqU8SROBjCchHQm717JPQsNF6LJBgkyyGg1s=\n+J+RZ/UU9a4N9a5jiWuG9vyscaowDViJVStBqLLONic=\n\nlog.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "statement": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDMiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+          "records": [
+            {
+              "index": 12,
+              "record": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDEiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6MX0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAGmDIM9aGQ8ti9OBtwjnMrN49a6qDRUIJLe9vWSlQFZApatZNE/SAnVGsqL9CX/RIn5X/WOTeOvdOQSyrw14Ksd1Qf9NGQ8mtEe1SSOMT1VMR1dZWsQDASbfJbbkbIFIGrItDg=="
+            },
+            {
+              "index": 13,
+              "record": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDIiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAGnCIHTk5WyHwVI7QlTKzxE2fqSK1QEx1G98sJRHFaMsqwHLRJxLd4jCy5YkbK3Wu9mKakzG56jan5TjBFwGHTzNH/xTSN/gaSUCG0CzgT8QbTIXFMinbWLJDV5D6wTTPZP8CQ=="
+            }
+          ],
+          "expect": "tlog_not_current"
+        }
+      ]
+    },
+    {
+      "name": "record served for a lost entry",
+      "policy": "lost",
+      "steps": [
+        {
+          "op": "sync",
+          "nowUnix": 1790856000,
+          "checkpoint": "log.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "tiles": "main",
+          "expect": "ok",
+          "treeSize": 300
+        },
+        {
+          "op": "check",
+          "nowUnix": 1790856000,
+          "label": "twin@thelemail.test",
+          "tlogProof": "c2sp.org/tlog-proof@v1\nextra rij7wk++1/ftmUVrqlpq9LiGavKxzg3anVfpFzFuMwHdnYEEmbT+TSXttK2r2vm+OMLNnJDjCXI7wOhI3/7Sd+yJRZ78LMTLGxvYJ+wpzwk=\nindex 13\ntoC6F8LseIIUHZkFKmjL5SF6v2Z1DcE4OM4qK1SyYIg=\nJSVRfcukAzWgn20aB1nzabSgUmgDLlqpTTbFcT3DADg=\nMLm9DmflDELkWhydlqJ9d91TQNgWYDtllgwQtygua9s=\nZ86dYsSbZowvery0JRh9wz2Hmm6IUlWvxG/gd2ndcx4=\nxCTYBDnP9aYyGvEXN2VKPujUdbkkWQVOzn/0sBgGA1M=\n0WKvqoby9wnwpbO5z8zhMYATx3bl23MLLsMzmqYQRv0=\nLTMzZVVKe+suIQCRsQQ3vD1hJBiHqDpoMFwovwwm0Ko=\nqs5C4OGcqU8SROBjCchHQm717JPQsNF6LJBgkyyGg1s=\n+J+RZ/UU9a4N9a5jiWuG9vyscaowDViJVStBqLLONic=\n\nlog.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "statement": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDIiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+          "records": [
+            {
+              "index": 12,
+              "record": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDEiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6MX0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAGmDIM9aGQ8ti9OBtwjnMrN49a6qDRUIJLe9vWSlQFZApatZNE/SAnVGsqL9CX/RIn5X/WOTeOvdOQSyrw14Ksd1Qf9NGQ8mtEe1SSOMT1VMR1dZWsQDASbfJbbkbIFIGrItDg=="
+            },
+            {
+              "index": 13,
+              "record": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDIiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAGnCIHTk5WyHwVI7QlTKzxE2fqSK1QEx1G98sJRHFaMsqwHLRJxLd4jCy5YkbK3Wu9mKakzG56jan5TjBFwGHTzNH/xTSN/gaSUCG0CzgT8QbTIXFMinbWLJDV5D6wTTPZP8CQ=="
+            },
+            {
+              "index": 14,
+              "record": "eyJhY2NvdW50SWQiOiI3ZTBjMWQ1YS01MmE0LTRiOWUtOGQzMy0yZjZmMWYwYTdiMTAiLCJhZGRyZXNzIjoidHdpbkB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImQzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDNkM2QzZDMiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAMXqICID8Fj5fbv8h0Oo1c7IL6Psj2JTk1piibqZ4oETWPxW2+T+HkGWJQTztW7NOnhq6zRXUScHB0dLMX/GX5mpN+2P4T//nX/sr+SLDUDPWqtKOvlsQjQFlcYD/uBZCVGNCw=="
+            }
+          ],
+          "expect": "tlog_records_incomplete"
+        }
+      ]
+    },
+    {
+      "name": "lost entry with another hash",
+      "policy": "lost",
+      "steps": [
+        {
+          "op": "sync",
+          "nowUnix": 1790856000,
+          "checkpoint": "log.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "tiles": "main",
+          "expect": "ok",
+          "treeSize": 300
+        },
+        {
+          "op": "check",
+          "nowUnix": 1790856000,
+          "label": "nora@thelemail.test",
+          "tlogProof": "c2sp.org/tlog-proof@v1\nextra EpTKITfbEhc2y6ivO0YTAQgFAmG9Zi8bUWkfkK83I1l8qzDppuiTkTnrQiUUzu/FBUsD6Rrxoig5lHsJFXdA1gT4ZMkjH8haBUaVw1cj3gQ=\nindex 3\nJfA6QPcjcsbQKRTp5Gntk1nkH9RvlxEXDhBGJThdpD8=\nDmWxGz6fBNb3xx6C35K5nr4Yf2vu5YWuitZxVGdHOhQ=\nFmvXK1/I+5Z0GxWmcjiZ/4wtfo/0F0+WLc9HekZ0/uk=\nJYDeaHnw09TBCQ5m7RnQFPEhU2dKwj+LNL3Ijyw+9dU=\nxCTYBDnP9aYyGvEXN2VKPujUdbkkWQVOzn/0sBgGA1M=\n0WKvqoby9wnwpbO5z8zhMYATx3bl23MLLsMzmqYQRv0=\nLTMzZVVKe+suIQCRsQQ3vD1hJBiHqDpoMFwovwwm0Ko=\nqs5C4OGcqU8SROBjCchHQm717JPQsNF6LJBgkyyGg1s=\n+J+RZ/UU9a4N9a5jiWuG9vyscaowDViJVStBqLLONic=\n\nlog.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "statement": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjIiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+          "records": [
+            {
+              "index": 2,
+              "record": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImRlbGVnYXRpb25JZCI6IjViMWY2YTUyLTBkN2ItNGYwZS05ZjM4LTFmMWYwZjdmNmEwMSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJub3RBZnRlciI6IjIwMjYtMTAtMDJUMTI6MDA6MDBaIiwibm90QmVmb3JlIjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJyZXZva2VkQXQiOm51bGwsInNpZ25lckZpbmdlcnByaW50IjoiZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMSIsInNpZ25pbmdLZXlGaW5nZXJwcmludCI6IjM2YzY5OWY2YzQ3N2QwZmJlNzgwM2FmYzM3YzFjMGNhODExNGJjZDk5NTZlMjkxMGViZmYwZWIwOTY4YTI1NDAiLCJ2ZXJzaW9uIjoxfQ==",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAKK2IBZRPzG+yvMfzs//a/8mtUJKamB48uL+puccJt7cSMPmLIUvJ39mnYD2Lf6ZAygv7f1aQbDyb5/5HvUxHWFghkwdPq3wwACw/3LPylKILHAgxCKlSIz39vZaAFXyAjFjCA=="
+            },
+            {
+              "index": 3,
+              "record": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjJiMmIyYjIiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6Mn0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAIX6IJpn8r5DC9LQBoaVRzOmuKyBrsvNUeTLQBF5a5p/ffEVJiz1D/KNkAk+wDZ6l3uRl47qohLqyVHt5/BQkcdJ/5QisIZqbNiBUkNiOSzDZFqLPeg0t6fLLp4LyIQsAIIfBw=="
+            },
+            {
+              "index": 4,
+              "record": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImVuY3J5cHRpb25LZXlGaW5nZXJwcmludCI6ImQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDIiLCJpc3N1ZWRBdCI6IjIwMjYtMTAtMDFUMTE6MDA6MDBaIiwia2V5QWxnb3JpdGhtIjoib3BlbnBncC1jdXJ2ZTI1NTE5LXY2Iiwibm90QmVmb3JlIjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJwZXJtaXNzaW9ucyI6WyJkZWNyeXB0LWZvcndhcmRlZCJdLCJyZWFkRGVsZWdhdGlvbklkIjoiNWIxZjZhNTItMGQ3Yi00ZjBlLTlmMzgtMWYxZjBmN2Y2YTAyIiwicmV2b2tlZEF0IjpudWxsLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6MX0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAP2FII6hmu6i3LWfgPmhGCqkGeosoHsqrqCtdSxBrTfWzA2+0+ZnJ3gEsKfv6GRqH5b8RU1SIRizjf3GYAW/4Fb22IUU/HAshe1qQyYegXFkFCvQoTF1gaRx29Z9fRoEgDKKAA=="
+            },
+            {
+              "index": 5,
+              "record": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImRlbGVnYXRpb25JZCI6IjViMWY2YTUyLTBkN2ItNGYwZS05ZjM4LTFmMWYwZjdmNmEwMSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJub3RBZnRlciI6IjIwMjYtMTAtMDJUMTI6MDA6MDBaIiwibm90QmVmb3JlIjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJyZXZva2VkQXQiOm51bGwsInNpZ25lckZpbmdlcnByaW50IjoiZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMSIsInNpZ25pbmdLZXlGaW5nZXJwcmludCI6IjM2YzY5OWY2YzQ3N2QwZmJlNzgwM2FmYzM3YzFjMGNhODExNGJjZDk5NTZlMjkxMGViZmYwZWIwOTY4YTI1NDAiLCJ2ZXJzaW9uIjozfQ==",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAM/2IHb39bO/tNk3HXJLwxKt13pI5lCQU/Oi+DWZMqwrh7Iu7N5ZLGtG06vSPg7VkOt3vdGyWRDST367rLf4LOXwX/7dWmKTj5NsZxbWwl8PBqUX2zaMmz5UTt/9trDovWPSBA=="
+            }
+          ],
+          "expect": "tlog_records_incomplete"
+        }
+      ]
+    },
+    {
+      "name": "lost entry with another index",
+      "policy": "lost",
+      "steps": [
+        {
+          "op": "sync",
+          "nowUnix": 1790856000,
+          "checkpoint": "log.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "tiles": "main",
+          "expect": "ok",
+          "treeSize": 300
+        },
+        {
+          "op": "check",
+          "nowUnix": 1790856000,
+          "label": "nora@thelemail.test",
+          "tlogProof": "c2sp.org/tlog-proof@v1\nextra EpTKITfbEhc2y6ivO0YTAQgFAmG9Zi8bUWkfkK83I1l8qzDppuiTkTnrQiUUzu/FBUsD6Rrxoig5lHsJFXdA1gT4ZMkjH8haBUaVw1cj3gQ=\nindex 1\n1MeuMreG2izV4cvzSJXqcRTref+cdzwJFvK9XFG/Tg4=\n8/7N3QGlOrWJZUx304cufqnEaqmcTXfJGNsuivRJuwI=\nFmvXK1/I+5Z0GxWmcjiZ/4wtfo/0F0+WLc9HekZ0/uk=\nJYDeaHnw09TBCQ5m7RnQFPEhU2dKwj+LNL3Ijyw+9dU=\nxCTYBDnP9aYyGvEXN2VKPujUdbkkWQVOzn/0sBgGA1M=\n0WKvqoby9wnwpbO5z8zhMYATx3bl23MLLsMzmqYQRv0=\nLTMzZVVKe+suIQCRsQQ3vD1hJBiHqDpoMFwovwwm0Ko=\nqs5C4OGcqU8SROBjCchHQm717JPQsNF6LJBgkyyGg1s=\n+J+RZ/UU9a4N9a5jiWuG9vyscaowDViJVStBqLLONic=\n\nlog.thelemail.test/keys\n300\nJaiSxgCAF3nrOQTZXZpwyNEmUJwjpFrjMcYSPMLc3bk=\n\n— log.thelemail.test/keys 7lZ3eX7QsSDWncIQL55FCDCcAgCMuS5GSLTVIuGlRheoxXEdcdGyIoZzeaUF5o1iz0LuOAk3bb8UapyZOEBnZmyBfQ4=\n— witness1.thelemail.test fkt7XwAAAABqvksEfPz3ElCMXhQdprytzSwOntdCqRMAgbSEUkb5/Xn63SV1Erj00hTEVDkBU0428fMdpoCsSxdvriw19mfRv251BA==\n— witness2.thelemail.test r7wm5QAAAABqvksEYG7wgL/OIoTO2QLaa5xbl9t5JgCU6a2Fep5Q/IhFKZ5TvCKHzOjIxP8ErlcG0ZTQimLWuXR1Cl67/UZwS7wgCg==\n— witness3.thelemail.test OvdquAAAAABqvksEmqywdzd1xZOhJKHJMrfVUC2nHj2mhHQRddpvtoVU4Xa0dBhLqYEsjeI86YXfO32TYOXVJ5z7ylcL6gFg+z9NCg==\n",
+          "statement": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjEiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6MX0=",
+          "records": [
+            {
+              "index": 1,
+              "record": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJrZXlGaW5nZXJwcmludCI6ImIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjFiMWIxYjEiLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6MX0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAMlQIJpWjRXumESCfspZkljFgVMIPDNrCdxe4osRhSX3HMhpGYZHlf0W+O3KPV8OY4A6laJpRL3mwltJLRqXcUow9kAK3H8cNF7Y41GvXEg8YgduhHCPrvSjHokgP3MR9JV9Dg=="
+            },
+            {
+              "index": 2,
+              "record": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImRlbGVnYXRpb25JZCI6IjViMWY2YTUyLTBkN2ItNGYwZS05ZjM4LTFmMWYwZjdmNmEwMSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJub3RBZnRlciI6IjIwMjYtMTAtMDJUMTI6MDA6MDBaIiwibm90QmVmb3JlIjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJyZXZva2VkQXQiOm51bGwsInNpZ25lckZpbmdlcnByaW50IjoiZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMSIsInNpZ25pbmdLZXlGaW5nZXJwcmludCI6IjM2YzY5OWY2YzQ3N2QwZmJlNzgwM2FmYzM3YzFjMGNhODExNGJjZDk5NTZlMjkxMGViZmYwZWIwOTY4YTI1NDAiLCJ2ZXJzaW9uIjoxfQ==",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAKK2IBZRPzG+yvMfzs//a/8mtUJKamB48uL+puccJt7cSMPmLIUvJ39mnYD2Lf6ZAygv7f1aQbDyb5/5HvUxHWFghkwdPq3wwACw/3LPylKILHAgxCKlSIz39vZaAFXyAjFjCA=="
+            },
+            {
+              "index": 4,
+              "record": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImVuY3J5cHRpb25LZXlGaW5nZXJwcmludCI6ImQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDJkMmQyZDIiLCJpc3N1ZWRBdCI6IjIwMjYtMTAtMDFUMTE6MDA6MDBaIiwia2V5QWxnb3JpdGhtIjoib3BlbnBncC1jdXJ2ZTI1NTE5LXY2Iiwibm90QmVmb3JlIjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJwZXJtaXNzaW9ucyI6WyJkZWNyeXB0LWZvcndhcmRlZCJdLCJyZWFkRGVsZWdhdGlvbklkIjoiNWIxZjZhNTItMGQ3Yi00ZjBlLTlmMzgtMWYxZjBmN2Y2YTAyIiwicmV2b2tlZEF0IjpudWxsLCJzaWduaW5nS2V5RmluZ2VycHJpbnQiOiIzNmM2OTlmNmM0NzdkMGZiZTc4MDNhZmMzN2MxYzBjYTgxMTRiY2Q5OTU2ZTI5MTBlYmZmMGViMDk2OGEyNTQwIiwidmVyc2lvbiI6MX0=",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAP2FII6hmu6i3LWfgPmhGCqkGeosoHsqrqCtdSxBrTfWzA2+0+ZnJ3gEsKfv6GRqH5b8RU1SIRizjf3GYAW/4Fb22IUU/HAshe1qQyYegXFkFCvQoTF1gaRx29Z9fRoEgDKKAA=="
+            },
+            {
+              "index": 5,
+              "record": "eyJhY2NvdW50SWQiOiI2ZjFjMmE3ZS0zYjlkLTRjNTgtYTFlMC05ZDJmNGI3YzhlMTUiLCJhZGRyZXNzIjoibm9yYUB0aGVsZW1haWwudGVzdCIsImRlbGVnYXRpb25JZCI6IjViMWY2YTUyLTBkN2ItNGYwZS05ZjM4LTFmMWYwZjdmNmEwMSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJrZXlBbGdvcml0aG0iOiJvcGVucGdwLWN1cnZlMjU1MTktdjYiLCJub3RBZnRlciI6IjIwMjYtMTAtMDJUMTI6MDA6MDBaIiwibm90QmVmb3JlIjoiMjAyNi0xMC0wMVQxMTowMDowMFoiLCJyZXZva2VkQXQiOm51bGwsInNpZ25lckZpbmdlcnByaW50IjoiZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMWQxZDFkMSIsInNpZ25pbmdLZXlGaW5nZXJwcmludCI6IjM2YzY5OWY2YzQ3N2QwZmJlNzgwM2FmYzM3YzFjMGNhODExNGJjZDk5NTZlMjkxMGViZmYwZWIwOTY4YTI1NDAiLCJ2ZXJzaW9uIjozfQ==",
+              "signature": "wpgGABsKAAAAKQWCar49MCKhBjbGmfbEd9D754A6/DfBwMqBFLzZlW4pEOv/DrCWiiVAAAAAAM/2IHb39bO/tNk3HXJLwxKt13pI5lCQU/Oi+DWZMqwrh7Iu7N5ZLGtG06vSPg7VkOt3vdGyWRDST367rLf4LOXwX/7dWmKTj5NsZxbWwl8PBqUX2zaMmz5UTt/9trDovWPSBA=="
+            }
+          ],
+          "expect": "tlog_records_incomplete"
         }
       ]
     },

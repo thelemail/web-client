@@ -293,6 +293,12 @@ export class LeafIndex {
 		return verifyCheckpoint(this.#checkpoint, this.#policy, nowSeconds);
 	}
 
+	#isLost(leaf: Leaf): boolean {
+		return !!this.#policy.lost?.some(
+			(l) => l.index === leaf.index && bytesEqual(bytesFromBase64(l.recordHash), leaf.recordHash)
+		);
+	}
+
 	#leavesOf(label: string, vrfProof: Uint8Array | null): Leaf[] {
 		const name = label.trim().toLowerCase();
 		const beta = vrfProof ? vrfVerify(bytesFromBase64(this.#policy.vrfPublicKey), vrfProof, utf8(name)) : null;
@@ -304,7 +310,8 @@ export class LeafIndex {
 		for (let at = 0; at < held.length; at += LEAF_SIZE) {
 			if (held[at] !== beta[0] || held[at + 1] !== beta[1]) continue;
 			if (!bytesEqual(held.subarray(at, at + BETA_SIZE), beta)) continue;
-			leaves.push({ index: at / LEAF_SIZE, recordHash: held.slice(at + BETA_SIZE, at + LEAF_SIZE) });
+			const leaf = { index: at / LEAF_SIZE, recordHash: held.slice(at + BETA_SIZE, at + LEAF_SIZE) };
+			if (!this.#isLost(leaf)) leaves.push(leaf);
 		}
 		return leaves;
 	}

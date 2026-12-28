@@ -12,12 +12,18 @@ export interface WitnessSet {
 	witnessThreshold: number;
 }
 
+export interface LostEntry {
+	index: number;
+	recordHash: string;
+}
+
 export interface TlogPolicy extends WitnessSet {
 	origin: string;
 	logVerifierKey: string;
 	vrfPublicKey: string;
 	maxCosignatureAgeSeconds: number;
 	joint?: WitnessSet[];
+	lost?: LostEntry[];
 }
 
 export interface TlogRuntimePolicy extends TlogPolicy {
@@ -42,6 +48,20 @@ function loadWitnessSet(p: Record<string, unknown>): WitnessSet {
 		throw new Error(`PUBLIC_TLOG_POLICY: ${e instanceof Error ? e.message : 'invalid witness policy'}`);
 	}
 	return { witnessVerifierKeys, witnessThreshold };
+}
+
+function loadLostEntry(entry: unknown): LostEntry {
+	const { index, recordHash } = (entry ?? {}) as Record<string, unknown>;
+	if (
+		typeof index !== 'number' ||
+		!Number.isSafeInteger(index) ||
+		index < 0 ||
+		typeof recordHash !== 'string' ||
+		bytesFromBase64(recordHash).length !== 32
+	) {
+		throw new Error('PUBLIC_TLOG_POLICY: a lost entry needs an index and a record hash');
+	}
+	return { index, recordHash };
 }
 
 function loadPolicy(): TlogRuntimePolicy | null {
@@ -73,6 +93,8 @@ function loadPolicy(): TlogRuntimePolicy | null {
 	if (joint.some((set) => set.witnessThreshold > current.witnessThreshold)) {
 		throw new Error('PUBLIC_TLOG_POLICY: witnessThreshold is below the one it replaces');
 	}
+	if (p.lost != null && !Array.isArray(p.lost)) throw new Error('PUBLIC_TLOG_POLICY: lost must be an array');
+	const lost = ((p.lost ?? []) as unknown[]).map(loadLostEntry);
 	if (
 		typeof p.maxCosignatureAgeSeconds !== 'number' ||
 		!Number.isFinite(p.maxCosignatureAgeSeconds) ||
@@ -90,7 +112,8 @@ function loadPolicy(): TlogRuntimePolicy | null {
 		...current,
 		maxCosignatureAgeSeconds: p.maxCosignatureAgeSeconds,
 		mode: p.mode,
-		...(joint.length > 0 ? { joint } : {})
+		...(joint.length > 0 ? { joint } : {}),
+		...(lost.length > 0 ? { lost } : {})
 	};
 }
 
