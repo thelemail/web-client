@@ -7,6 +7,7 @@ import { LABEL_PQ_V6 } from './labels';
 import { isProductIdentity } from '$core/keys/productIdentity';
 import {
 	DirectoryVerificationError,
+	LOG_UNREACHABLE_CODES,
 	type DirectoryVerificationCode,
 	type DirectoryVerificationDetails,
 	type TlogOutcome
@@ -187,6 +188,7 @@ async function checkTlog(
 }
 
 const PENDING_TLOG_CODES: ReadonlySet<DirectoryVerificationCode> = new Set(['tlog_proof_missing']);
+const OWN_PENDING_TLOG_CODES: ReadonlySet<DirectoryVerificationCode> = new Set([...PENDING_TLOG_CODES, ...LOG_UNREACHABLE_CODES]);
 
 async function previousFromDirectory(
 	requested: string,
@@ -265,7 +267,8 @@ async function checkMailIdentityOf(
 	lookup: LookupInputForVerification,
 	stmt: DirectoryStatement,
 	servedKey: openpgp.Key,
-	requested: string
+	requested: string,
+	pendingCodes: ReadonlySet<DirectoryVerificationCode>
 ): Promise<MailIdentityMark | null> {
 	const input = lookup.mailIdentity;
 	if (!input) return null;
@@ -278,7 +281,7 @@ async function checkMailIdentityOf(
 			tlogProof: input.statementTlogProof
 		});
 	} catch (e) {
-		if (e instanceof DirectoryVerificationError && PENDING_TLOG_CODES.has(e.code)) return null;
+		if (e instanceof DirectoryVerificationError && pendingCodes.has(e.code)) return null;
 		throw e;
 	}
 	return checkMailIdentity(input, stmt.accountId, raw, servedKey, lookup.publicKeyArmored, requested);
@@ -286,7 +289,8 @@ async function checkMailIdentityOf(
 
 async function checkStatement(
 	lookup: LookupInputForVerification,
-	requested: string
+	requested: string,
+	pendingCodes = PENDING_TLOG_CODES
 ): Promise<CheckedStatement> {
 	const { bytes: raw, statement: stmt } = parseRaw(lookup.directoryStatementRaw, requested);
 
@@ -350,7 +354,7 @@ async function checkStatement(
 	}
 	await checkPQKey(lookup, stmt, requested);
 
-	const mailIdentity = await checkMailIdentityOf(lookup, stmt, servedKey, requested);
+	const mailIdentity = await checkMailIdentityOf(lookup, stmt, servedKey, requested, pendingCodes);
 	const { outcome: tlog, enforced } = await checkTlog({ label: address, statement: raw, tlogProof: lookup.tlogProof });
 	return { stmt, address, tlog, enforced, mailIdentity };
 }
@@ -459,7 +463,7 @@ export async function verifyOwnStatement(
 	expected: OwnKeyExpectation
 ): Promise<OwnStatementResult> {
 	const requested = requestedAddressNormalised;
-	const { stmt, address, tlog, enforced } = await checkStatement(lookup, requested);
+	const { stmt, address, tlog, enforced } = await checkStatement(lookup, requested, OWN_PENDING_TLOG_CODES);
 	if (stmt.accountId !== expected.accountId || stmt.keyFingerprint !== expected.keyFingerprint.toLowerCase()) {
 		return { state: 'unverified', statement: stmt, code: 'fingerprint_changed' };
 	}
@@ -476,7 +480,7 @@ export async function verifyOwnStatement(
 	if (listedPQ && listedPQ !== expectedPQ) {
 		return { state: 'unverified', statement: stmt, code: 'pq_key_changed' };
 	}
-	if (tlog.state === 'failed' && PENDING_TLOG_CODES.has(tlog.code)) {
+	if (tlog.state === 'failed' && (enforced ? OWN_PENDING_TLOG_CODES : PENDING_TLOG_CODES).has(tlog.code)) {
 		return { state: 'pending', statement: stmt, code: tlog.code };
 	}
 	if (enforced) throw enforced;

@@ -383,6 +383,16 @@ describe('checking the account its own statement', () => {
 		expect(baseline()).toBeUndefined();
 	});
 
+	it('treats a matching statement as pending while the log cannot be reached', async () => {
+		h.policy.value = { ...POLICY, mode: 'enforce' };
+		h.tlogFailure.value = new DirectoryVerificationError('tlog_index_unavailable', 'log is down');
+		const res = await verifyOwnStatement(await lookup(statement()), ADDRESS, own);
+		expect(res).toMatchObject({ state: 'pending', code: 'tlog_index_unavailable' });
+		expect(baseline()).toBeUndefined();
+		h.policy.value = { ...POLICY, mode: 'monitor' };
+		expect((await verifyOwnStatement(await lookup(statement()), ADDRESS, own)).state).toBe('verified');
+	});
+
 	it('refuses an older statement replayed after a newer one was seen', async () => {
 		await verifyOwnStatement(await lookup(statement({ version: rotated.version + 1 })), ADDRESS, own);
 		const replay = await verifyOwnStatement(await lookup(statement()), ADDRESS, own);

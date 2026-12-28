@@ -148,7 +148,8 @@ describe('own directory check against signed statements', () => {
 		await serve(CURRENT, { keyTransitions: rotated.keyTransitions });
 		h.tlogFailure.value = new DirectoryVerificationError('tlog_index_unavailable', 'down');
 		await accountKeys.load(ACCOUNT);
-		expect(accountKeys.verification).toBe('unreachable');
+		expect(accountKeys.verification).toBe('pending');
+		expect(await accountKeys.confirm(ACCOUNT)).toBeNull();
 	});
 
 	it('blocks an older statement for a retired key once a newer one was seen, across a sign-out', async () => {
