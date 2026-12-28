@@ -11,7 +11,7 @@ import { vrfVerify } from './vrf';
 const LEAF_FORMAT = 'thelemail-leaf/vrf-r255-beta64-sha256-record32/v1';
 const BETA_SIZE = 64;
 const MAX_LEAVES = 1 << 24;
-const YIELD_EVERY_MS = 10;
+const YIELD_EVERY_MS = 25;
 
 export interface LogTree {
 	treeSize: number;
@@ -66,10 +66,6 @@ function headDigest(head: Omit<IndexHead, 'digest'>): string {
 	);
 }
 
-function betaKey(beta: Uint8Array): string {
-	return String.fromCharCode(...beta);
-}
-
 function pacer(): () => Promise<void> {
 	let since = performance.now();
 	return async () => {
@@ -99,7 +95,6 @@ export class LeafIndex {
 	readonly #epoch: string;
 	#leaves = new ByteLog();
 	#merkle = new MerkleTree();
-	#byBeta = new Map<string, number[]>();
 	#tree: LogTree = { treeSize: 0, rootHash: new Uint8Array(HASH_SIZE) };
 	#accepted: LogTree | null = null;
 	#checkpoint = '';
@@ -169,19 +164,12 @@ export class LeafIndex {
 	}
 
 	#commit(tree: LogTree): void {
-		for (let i = this.#tree.treeSize; i < tree.treeSize; i++) {
-			const key = betaKey(this.#leaves.view(i * LEAF_SIZE, i * LEAF_SIZE + BETA_SIZE));
-			const indexes = this.#byBeta.get(key);
-			if (indexes) indexes.push(i);
-			else this.#byBeta.set(key, [i]);
-		}
 		this.#tree = tree;
 		this.#accepted = tree;
 	}
 
 	#discard(): void {
 		this.#truncate(0);
-		this.#byBeta.clear();
 		this.#tree = { treeSize: 0, rootHash: new Uint8Array(HASH_SIZE) };
 		this.#checkpoint = '';
 		this.#rebuild = false;
@@ -311,10 +299,14 @@ export class LeafIndex {
 		if (!beta) {
 			throw this.#failure('tlog_vrf_invalid', `VRF proof does not verify for ${name}`, { requestedAddress: name });
 		}
-		return (this.#byBeta.get(betaKey(beta)) ?? []).map((index) => ({
-			index,
-			recordHash: this.#leaves.view(index * LEAF_SIZE + BETA_SIZE, (index + 1) * LEAF_SIZE).slice()
-		}));
+		const held = this.#leaves.view(0, this.#tree.treeSize * LEAF_SIZE);
+		const leaves: Leaf[] = [];
+		for (let at = 0; at < held.length; at += LEAF_SIZE) {
+			if (held[at] !== beta[0] || held[at + 1] !== beta[1]) continue;
+			if (!bytesEqual(held.subarray(at, at + BETA_SIZE), beta)) continue;
+			leaves.push({ index: at / LEAF_SIZE, recordHash: held.slice(at + BETA_SIZE, at + LEAF_SIZE) });
+		}
+		return leaves;
 	}
 
 	matches(label: string, proof: TlogProofBundle, nowSeconds: number): LeafMatches {
