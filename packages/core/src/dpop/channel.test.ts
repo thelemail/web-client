@@ -57,8 +57,7 @@ describe('proof signing', () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 		const busy = keystore.decrypt({ accountId: 'acct-busy' } as DecryptArgs);
 		busy.catch(() => undefined);
-		await new Promise((r) => setTimeout(r, 0));
-		expect(workers.keystoreSeen).toEqual(['decrypt']);
+		await vi.waitFor(() => expect(workers.keystoreSeen).toEqual(['decrypt']));
 
 		const settled = vi.fn();
 		void busy.then(settled, settled);
