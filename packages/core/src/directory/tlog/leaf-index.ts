@@ -3,12 +3,12 @@ import { DirectoryVerificationError, type DirectoryVerificationCode } from '../e
 import { bytesEqual, bytesFromBase64, bytesToBase64, bytesToHex, concatBytes, utf8 } from './bytes';
 import { FORWARD_SKEW_SECONDS, logSignedCheckpoint, verifyCheckpoint, type VerifiedCheckpoint } from './checkpoint-policy';
 import { entryTile, type EntryTile, LEAF_SIZE, parseEntryBundle, TILE_WIDTH } from './entries';
+import { epochId, framed } from './epoch-id';
 import { ByteLog, HASH_SIZE, MerkleTree } from './merkle';
 import type { TlogPolicy } from './policy';
 import { parseTlogProof, type TlogProofBundle } from './proof';
 import { vrfVerify } from './vrf';
 
-const LEAF_FORMAT = 'thelemail-leaf/vrf-r255-beta64-sha256-record32/v1';
 const BETA_SIZE = 64;
 const MAX_LEAVES = 1 << 24;
 const YIELD_EVERY_MS = 25;
@@ -43,22 +43,6 @@ export interface IndexStore {
 }
 
 export type FetchTile = (path: string) => Promise<Uint8Array | null>;
-
-function framed(...parts: Uint8Array[]): Uint8Array {
-	return sha256(
-		concatBytes(
-			...parts.flatMap((part) => {
-				const length = new Uint8Array(4);
-				new DataView(length.buffer).setUint32(0, part.length);
-				return [length, part];
-			})
-		)
-	);
-}
-
-export function epochId(policy: TlogPolicy): string {
-	return bytesToHex(framed(...[policy.origin, policy.logVerifierKey, policy.vrfPublicKey, LEAF_FORMAT].map(utf8)));
-}
 
 function headDigest(head: Omit<IndexHead, 'digest'>): string {
 	return bytesToBase64(

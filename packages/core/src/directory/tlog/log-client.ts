@@ -2,7 +2,8 @@ import { DirectoryVerificationError, type DirectoryVerificationCode } from '../e
 import { bytesFromBase64, bytesToBase64 } from './bytes';
 import { checkCurrent, type LoggedRecord } from './current';
 import { tlogIndexStore } from './index-idb';
-import { epochId, LeafIndex, readLogProof, type IndexStore, type LogTree } from './leaf-index';
+import { epochId } from './epoch-id';
+import { LeafIndex, readLogProof, type IndexStore, type LogTree } from './leaf-index';
 import { SYNC_EVERY_MS, TLOG_POLICY, type TlogPolicy, type TlogRuntimePolicy } from './policy';
 import { labelRecords } from './records';
 import { tlogStateStore, type TlogLogState, type TlogStateStore } from './state-idb';
