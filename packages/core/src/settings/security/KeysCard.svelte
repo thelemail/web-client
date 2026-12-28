@@ -154,7 +154,7 @@
 		</div>
 	{/if}
 	{#if policyMonitor.keyChangesPaused}
-		<div class="key-unverified" role="status">
+		<div class="key-unverified paused" role="status">
 			<Icon icon="timer" size={16} />
 			<div class="key-unverified-body">
 				<p>{m.crypto_key_changes_paused()}</p>
@@ -399,6 +399,11 @@
 		color: var(--danger-700);
 		font-size: 13px;
 		line-height: 1.5;
+	}
+
+	.key-unverified.paused {
+		background: var(--warning-100);
+		color: var(--warning-700);
 	}
 
 	.key-unverified :global(svg) {
