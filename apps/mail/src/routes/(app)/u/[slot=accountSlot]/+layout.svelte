@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { lifecycle } from '$core/lifecycle/lifecycle.svelte';
+	import { keepLogSynced } from '$core/directory/tlog/background-sync';
 	import { realtime } from '$core/realtime/realtime.svelte';
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { followAccountSlot } from '$core/stores/follow-slot.svelte';
@@ -36,6 +37,8 @@
 	});
 
 	onMount(() => realtime.start());
+
+	onMount(keepLogSynced);
 
 	$effect(() => mailSearch.start(accountId));
 
