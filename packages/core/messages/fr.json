@@ -520,6 +520,7 @@
   "mail_unsub_body_one_click": "Thelemail demandera à <mono>{domain}</mono> de vous retirer de cette liste. La demande part de nos serveurs : l’expéditeur ne voit pas votre adresse IP.",
   "mail_unsub_body_mailto": "Thelemail enverra un e-mail de désabonnement de <mono>{from}</mono> à <mono>{to}</mono>.",
   "mail_unsub_body_page": "La page de désabonnement de l’expéditeur sur <mono>{host}</mono> s’ouvre dans un nouvel onglet. Terminez le désabonnement là-bas.",
+  "mail_unsub_body_expired": "Ce message est trop ancien pour le désabonnement en un clic. Ouvrez la page de l’expéditeur sur <mono>{host}</mono> pour terminer.",
   "mail_unsub_rejected": "{name} n’a pas accepté la demande. Réessayez plus tard.",
   "mail_unsub_unreachable": "{name} est injoignable. Réessayez plus tard.",
   "mail_unsub_rate_limited": "Trop de demandes de désabonnement. Réessayez dans un moment.",
