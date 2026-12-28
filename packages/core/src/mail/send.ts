@@ -16,7 +16,7 @@ import type {
 	SendEnvelope
 } from '$core/api/types';
 import type { Attachment as ComposeAttachment } from './attachmentUpload';
-import { DirectoryVerificationError } from '$core/directory/errors';
+import { DirectoryVerificationError, LOG_UNREACHABLE_CODES } from '$core/directory/errors';
 import type { DirectoryVerificationCode } from '$core/directory/verify';
 import { formatDay, formatFingerprintHex, formatVerifiedAt } from '$core/directory/format';
 import type { MessagePreview, MessagePreviewRecipient } from './preview';
@@ -369,6 +369,8 @@ interface VerifiedReadDelegate {
 	publicKeyArmored: string;
 }
 
+const SEND_LOG_AGE_MS = 30_000;
+
 export interface ResolvedRecipient {
 	accountId: string;
 	key: KeyMaterial;
@@ -409,10 +411,12 @@ export async function resolveRecipient(
 		throw sendErrorFromApi(e, m.send_error_recipient_lookup_failed());
 	}
 
-	const [{ verifyDirectoryLookup }, { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX: signer }] = await Promise.all([
+	const [{ verifyDirectoryLookup }, { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX: signer }, { syncLog }] = await Promise.all([
 		import('$core/directory/verify'),
-		import('$core/directory/signing-key')
+		import('$core/directory/signing-key'),
+		import('$core/directory/tlog/background-sync')
 	]);
+	await syncLog(SEND_LOG_AGE_MS);
 	let verified;
 	try {
 		verified = await verifyDirectoryLookup(lookup, normalised, {
@@ -426,6 +430,15 @@ export async function resolveRecipient(
 					m.send_error_recipient_key_changed(),
 					e.code,
 					tofuPayload(e, normalised, lookup.shared === true)
+				);
+			}
+			if (LOG_UNREACHABLE_CODES.has(e.code)) {
+				throw new SendError(
+					'server_error',
+					e.code === 'tlog_clock_behind'
+						? m.send_error_clock_behind()
+						: m.send_error_newest_key_unconfirmed({ address: emailAddress }),
+					e.code
 				);
 			}
 			throw new SendError(

@@ -1238,7 +1238,6 @@
 	"trust_failure_tlog_witness_policy_unmet": "Não houve testemunhas suficientes a confirmar o ponto de controlo",
 	"trust_failure_tlog_policy_invalid": "As definições de testemunhas do registo de transparência são inválidas",
 	"trust_failure_tlog_checkpoint_stale": "O ponto de controlo do registo de transparência está desatualizado",
-	"trust_failure_tlog_inclusion_invalid": "A chave não consta do registo de transparência",
 	"trust_failure_tlog_vrf_invalid": "A entrada do registo de transparência não corresponde a este endereço",
 	"trust_failure_tlog_tree_rolled_back": "O registo de transparência retrocedeu",
 	"trust_failure_tlog_checkpoint_conflict": "O registo de transparência mostrou dois históricos diferentes a este dispositivo",
@@ -5355,5 +5354,15 @@
 		}
 	],
 	"mail_starred_empty": "Nenhuma mensagem com estrela",
-	"mail_starred_empty_detail": "Marque uma mensagem com estrela para a encontrar aqui."
+	"mail_starred_empty_detail": "Marque uma mensagem com estrela para a encontrar aqui.",
+	"trust_failure_tlog_not_current": "O registo de transparência tem uma chave mais recente do que a fornecida",
+	"trust_failure_tlog_records_incomplete": "O servidor omitiu parte do histórico de chaves deste endereço",
+	"trust_failure_tlog_equivocation": "O registo de transparência contém duas versões diferentes desta entrada",
+	"trust_failure_tlog_record_unknown": "O histórico de chaves deste endereço contém uma entrada que não foi possível verificar",
+	"trust_failure_tlog_index_unavailable": "Não foi possível contactar o registo de transparência",
+	"trust_failure_tlog_clock_behind": "O relógio deste dispositivo está atrasado",
+	"trust_failure_tlog_checkpoint_behind": "O registo de transparência ainda não está atualizado",
+	"mail_dirfail_plain_tlog_not_current": "O registo de transparência tem uma entrada mais recente para este destinatário do que a enviada pelo servidor, ou o servidor omitiu parte do histórico. A chave fornecida pode estar desatualizada.",
+	"send_error_newest_key_unconfirmed": "Não foi possível confirmar a chave mais recente de {address}. A sua mensagem não foi enviada.",
+	"send_error_clock_behind": "O relógio deste dispositivo está atrasado, por isso não é possível verificar as chaves. Acerte a hora e tente novamente."
 }

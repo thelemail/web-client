@@ -129,7 +129,7 @@ describe('deriveTrust', () => {
 	it('never shows a green tier above a failed check', () => {
 		const trust = deriveTrust(
 			internal({
-				directory: directory({ tlog: { state: 'failed', code: 'tlog_inclusion_invalid', details: {} } })
+				directory: directory({ tlog: { state: 'failed', code: 'tlog_not_current', details: {} } })
 			})
 		);
 		expect(trust.checks.some((c) => c.state === 'fail')).toBe(true);

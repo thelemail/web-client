@@ -94,6 +94,9 @@
 				return m.mail_dirfail_plain_key_transition_invalid();
 			case 'tlog_pending':
 				return m.mail_dirfail_plain_tlog_pending();
+			case 'tlog_not_current':
+			case 'tlog_records_incomplete':
+				return m.mail_dirfail_plain_tlog_not_current();
 			case 'statement_malformed':
 				return m.mail_dirfail_plain_statement_malformed();
 			case 'unknown':

@@ -71,7 +71,10 @@ const BLOCKING_TLOG_CODES = new Set([
 	'tlog_tree_rolled_back',
 	'tlog_checkpoint_conflict',
 	'tlog_consistency_invalid',
-	'tlog_inclusion_invalid',
+	'tlog_not_current',
+	'tlog_records_incomplete',
+	'tlog_equivocation',
+	'tlog_record_unknown',
 	'tlog_vrf_invalid',
 	'tlog_checkpoint_unverified'
 ]);
@@ -87,7 +90,10 @@ const BLOCKING_DIRECTORY_CODES = new Set([
 	'tlog_tree_rolled_back',
 	'tlog_checkpoint_conflict',
 	'tlog_consistency_invalid',
-	'tlog_inclusion_invalid',
+	'tlog_not_current',
+	'tlog_records_incomplete',
+	'tlog_equivocation',
+	'tlog_record_unknown',
 	'tlog_checkpoint_unverified',
 	'tlog_vrf_invalid'
 ]);
@@ -108,7 +114,13 @@ const FAILURE_HEADLINES: Record<string, () => string> = {
 	tlog_witness_policy_unmet: () => m.trust_failure_tlog_witness_policy_unmet(),
 	tlog_policy_invalid: () => m.trust_failure_tlog_policy_invalid(),
 	tlog_checkpoint_stale: () => m.trust_failure_tlog_checkpoint_stale(),
-	tlog_inclusion_invalid: () => m.trust_failure_tlog_inclusion_invalid(),
+	tlog_not_current: () => m.trust_failure_tlog_not_current(),
+	tlog_records_incomplete: () => m.trust_failure_tlog_records_incomplete(),
+	tlog_equivocation: () => m.trust_failure_tlog_equivocation(),
+	tlog_record_unknown: () => m.trust_failure_tlog_record_unknown(),
+	tlog_index_unavailable: () => m.trust_failure_tlog_index_unavailable(),
+	tlog_clock_behind: () => m.trust_failure_tlog_clock_behind(),
+	tlog_checkpoint_behind: () => m.trust_failure_tlog_checkpoint_behind(),
 	tlog_vrf_invalid: () => m.trust_failure_tlog_vrf_invalid(),
 	tlog_tree_rolled_back: () => m.trust_failure_tlog_tree_rolled_back(),
 	tlog_checkpoint_conflict: () => m.trust_failure_tlog_checkpoint_conflict(),
