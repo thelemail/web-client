@@ -2,6 +2,7 @@
 	import './layout.css';
 	import * as Tooltip from '$core/components/ui/tooltip';
 	import BrowserIcons from '$core/components/brand/BrowserIcons.svelte';
+	import PolicyGuard from '$core/policy/PolicyGuard.svelte';
 	import { trackActivity } from '$core/auth/activity';
 
 	let { children } = $props();
@@ -14,3 +15,4 @@
 <Tooltip.Provider delayDuration={350} disableHoverableContent>
 	<div data-app-ready>{@render children()}</div>
 </Tooltip.Provider>
+<PolicyGuard />

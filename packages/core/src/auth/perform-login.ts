@@ -1,3 +1,4 @@
+import { cryptoPolicyMessage } from '$core/policy/messages';
 import {
 	getMe,
 	getMigrationStatus,
@@ -469,6 +470,7 @@ async function upgradeAtAuth(
 	try {
 		if (grant.migrationStageGrant) staged = await stageMigration(grant.migrationStageGrant, accountId, password);
 	} catch (err) {
+		if (cryptoPolicyMessage(err)) throw err;
 		console.error('login: migration stage failed', err);
 	} finally {
 		await keystore.lock({ accountId });

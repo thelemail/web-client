@@ -9,6 +9,7 @@
 	import { platform } from '$platform';
 	import type { NotificationTarget } from '$core/platform/types';
 	import { accountTransition } from '$core/stores/accountTransition.svelte';
+	import PolicyGuard from '$core/policy/PolicyGuard.svelte';
 	import AccountTransition from '$core/components/AccountTransition.svelte';
 
 	let { children } = $props();
@@ -48,3 +49,4 @@
 	<div data-app-ready>{@render children()}</div>
 </Tooltip.Provider>
 <AccountTransition />
+<PolicyGuard />
