@@ -1,6 +1,6 @@
 import type { StatementErrorKind } from './statement';
 import type { KeyTransitionErrorCode } from './key-transition';
-import type { TlogProofDetails } from './tlog/verify-tlog';
+import type { TlogProofDetails } from './tlog/log-client';
 
 export type DirectoryVerificationCode =
 	| 'signature_invalid'
@@ -19,12 +19,18 @@ export type DirectoryVerificationCode =
 	| 'tlog_witness_policy_unmet'
 	| 'tlog_policy_invalid'
 	| 'tlog_checkpoint_stale'
-	| 'tlog_inclusion_invalid'
 	| 'tlog_vrf_invalid'
 	| 'tlog_tree_rolled_back'
 	| 'tlog_checkpoint_conflict'
 	| 'tlog_consistency_unavailable'
 	| 'tlog_consistency_invalid'
+	| 'tlog_checkpoint_behind'
+	| 'tlog_not_current'
+	| 'tlog_records_incomplete'
+	| 'tlog_equivocation'
+	| 'tlog_record_unknown'
+	| 'tlog_index_unavailable'
+	| 'tlog_clock_behind'
 	| 'key_material_mismatch'
 	| 'mail_identity_invalid'
 	| 'mail_identity_rolled_back'
@@ -33,6 +39,15 @@ export type DirectoryVerificationCode =
 	| 'pq_key_unbound'
 	| 'pq_key_removed'
 	| 'pq_key_changed';
+
+export const LOG_UNREACHABLE_CODES: ReadonlySet<DirectoryVerificationCode> = new Set([
+	'tlog_index_unavailable',
+	'tlog_checkpoint_stale',
+	'tlog_checkpoint_behind',
+	'tlog_witness_policy_unmet',
+	'tlog_consistency_unavailable',
+	'tlog_clock_behind'
+]);
 
 export type KeyTransitionState =
 	| 'absent'

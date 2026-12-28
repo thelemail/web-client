@@ -1,80 +1,78 @@
 import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesEqual, concatBytes } from './bytes';
 
-export function leafHash(entry: Uint8Array): Uint8Array {
-	return sha256(concatBytes(new Uint8Array([0x00]), entry));
-}
+export const HASH_SIZE = 32;
 
-function nodeHash(left: Uint8Array, right: Uint8Array): Uint8Array {
-	return sha256(concatBytes(new Uint8Array([0x01]), left, right));
-}
+export class ByteLog {
+	#buffer = new Uint8Array(0);
+	length = 0;
 
-export function verifyInclusion(
-	index: bigint,
-	treeSize: bigint,
-	leaf: Uint8Array,
-	path: Uint8Array[],
-	rootHash: Uint8Array
-): boolean {
-	if (index < 0n || index >= treeSize) return false;
-	let fn = index;
-	let sn = treeSize - 1n;
-	let hash = leaf;
-	for (const sibling of path) {
-		if (sn === 0n) return false;
-		if ((fn & 1n) === 1n || fn === sn) {
-			hash = nodeHash(sibling, hash);
-			if ((fn & 1n) === 0n) {
-				while (true) {
-					fn >>= 1n;
-					sn >>= 1n;
-					if ((fn & 1n) === 1n || fn === 0n) break;
-				}
-			}
-		} else {
-			hash = nodeHash(hash, sibling);
+	push(bytes: Uint8Array): void {
+		const needed = this.length + bytes.length;
+		if (needed > this.#buffer.length) {
+			const grown = new Uint8Array(Math.max(needed, this.#buffer.length * 2, 8192));
+			grown.set(this.#buffer.subarray(0, this.length));
+			this.#buffer = grown;
 		}
-		fn >>= 1n;
-		sn >>= 1n;
+		this.#buffer.set(bytes, this.length);
+		this.length = needed;
 	}
-	return sn === 0n && bytesEqual(hash, rootHash);
+
+	truncate(length: number): void {
+		this.length = length;
+	}
+
+	view(from: number, to: number): Uint8Array {
+		return this.#buffer.subarray(from, to);
+	}
 }
 
-export function verifyConsistency(
-	oldSize: bigint,
-	oldRoot: Uint8Array,
-	newSize: bigint,
-	newRoot: Uint8Array,
-	proof: Uint8Array[]
-): boolean {
-	if (oldSize < 1n || oldSize >= newSize) return false;
-	const path = (oldSize & (oldSize - 1n)) === 0n ? [oldRoot, ...proof] : proof;
-	if (path.length === 0) return false;
-	let fn = oldSize - 1n;
-	let sn = newSize - 1n;
-	while ((fn & 1n) === 1n) {
-		fn >>= 1n;
-		sn >>= 1n;
+export class MerkleTree {
+	#levels: ByteLog[] = [new ByteLog()];
+	#pair = new Uint8Array(1 + 2 * HASH_SIZE).fill(1, 0, 1);
+
+	get size(): number {
+		return this.#levels[0].length / HASH_SIZE;
 	}
-	let fr = path[0];
-	let sr = path[0];
-	for (const c of path.slice(1)) {
-		if (sn === 0n) return false;
-		if ((fn & 1n) === 1n || fn === sn) {
-			fr = nodeHash(c, fr);
-			sr = nodeHash(c, sr);
-			if ((fn & 1n) === 0n) {
-				while (true) {
-					fn >>= 1n;
-					sn >>= 1n;
-					if ((fn & 1n) === 1n || fn === 0n) break;
-				}
-			}
-		} else {
-			sr = nodeHash(sr, c);
+
+	append(entry: Uint8Array): void {
+		const input = new Uint8Array(1 + entry.length);
+		input.set(entry, 1);
+		let hash: Uint8Array = sha256(input);
+		let index = this.size;
+		this.#levels[0].push(hash);
+		for (let level = 0; index % 2 === 1; level++) {
+			hash = this.#node(this.#at(level, index - 1), hash);
+			this.#levels[level + 1] ??= new ByteLog();
+			this.#levels[level + 1].push(hash);
+			index = (index - 1) / 2;
 		}
-		fn >>= 1n;
-		sn >>= 1n;
 	}
-	return sn === 0n && bytesEqual(fr, oldRoot) && bytesEqual(sr, newRoot);
+
+	truncate(size: number): void {
+		this.#levels.forEach((level, i) => level.truncate(Math.floor(size / 2 ** i) * HASH_SIZE));
+	}
+
+	root(size: number): Uint8Array {
+		if (size < 1 || size > this.size) throw new Error(`no root for tree size ${size}`);
+		let root: Uint8Array | null = null;
+		let rest = size;
+		for (let level = 0; rest > 0; level++) {
+			if (rest % 2 === 1) {
+				const peak = this.#at(level, rest - 1);
+				root = root ? this.#node(peak, root) : peak.slice();
+			}
+			rest = Math.floor(rest / 2);
+		}
+		return root!;
+	}
+
+	#at(level: number, index: number): Uint8Array {
+		return this.#levels[level].view(index * HASH_SIZE, (index + 1) * HASH_SIZE);
+	}
+
+	#node(left: Uint8Array, right: Uint8Array): Uint8Array {
+		this.#pair.set(left, 1);
+		this.#pair.set(right, 1 + HASH_SIZE);
+		return sha256(this.#pair);
+	}
 }

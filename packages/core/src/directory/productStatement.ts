@@ -22,6 +22,7 @@ export interface ProductStatement {
 	product: string;
 	signingKeyDigest: string;
 	signingKeyFingerprint: string;
+	version: number;
 }
 
 export function parseProductStatement(raw: Uint8Array): ProductStatement | null {
