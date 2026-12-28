@@ -1,4 +1,4 @@
-import { addBlockedSender } from '$core/api/blockedSenders';
+import { addBlockedSender, listBlockedSenders, reindexBlockedSender } from '$core/api/blockedSenders';
 import type { BlockedSender } from '$core/api/types';
 import { b64ToBytes, bytesToB64 } from '$core/keys/encode';
 import { keystore } from '$core/keystore/keystore-client';
@@ -47,4 +47,21 @@ export async function blockSender(accountId: string, address: string): Promise<B
 	const normalized = normalizeAddress(address);
 	const sealedLabel = await sealAddress(accountId, normalized);
 	return addBlockedSender({ address: normalized, sealedLabel });
+}
+
+const reindexed = new Set<string>();
+
+export async function reindexBlockedSenders(accountId: string): Promise<void> {
+	if (reindexed.has(accountId)) return;
+	reindexed.add(accountId);
+	try {
+		const { blockedSenders } = await listBlockedSenders(accountId);
+		for (const row of blockedSenders ?? []) {
+			if (!row.needsReindex) continue;
+			const address = await unsealAddress(accountId, row.sealedLabel);
+			if (address) await reindexBlockedSender(accountId, row.id, address).catch(() => {});
+		}
+	} catch {
+		return;
+	}
 }

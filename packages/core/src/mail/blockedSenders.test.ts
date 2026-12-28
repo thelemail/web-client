@@ -4,7 +4,9 @@ vi.mock('openpgp', () => ({}));
 vi.mock('hash-wasm', () => ({ argon2id: vi.fn() }));
 
 vi.mock('$core/api/blockedSenders', () => ({
-	addBlockedSender: vi.fn()
+	addBlockedSender: vi.fn(),
+	listBlockedSenders: vi.fn(),
+	reindexBlockedSender: vi.fn()
 }));
 
 const own = vi.hoisted(() => ({ require: vi.fn() }));
@@ -20,11 +22,13 @@ vi.mock('$core/keystore/keystore-client', () => ({
 	}
 }));
 
-import { addBlockedSender } from '$core/api/blockedSenders';
+import { addBlockedSender, listBlockedSenders, reindexBlockedSender } from '$core/api/blockedSenders';
 import { keystore } from '$core/keystore/keystore-client';
-import { blockSender, normalizeAddress, sealAddress, unsealAddress } from './blockedSenders';
+import { blockSender, normalizeAddress, reindexBlockedSenders, sealAddress, unsealAddress } from './blockedSenders';
 
 const add = vi.mocked(addBlockedSender);
+const list = vi.mocked(listBlockedSenders);
+const reindex = vi.mocked(reindexBlockedSender);
 const getPublicKey = vi.mocked(keystore.getPublicKey);
 const encrypt = vi.mocked(keystore.encrypt);
 const decrypt = vi.mocked(keystore.decrypt);
@@ -98,5 +102,36 @@ describe('an unconfirmed own key', () => {
 		expect(own.require).toHaveBeenCalledWith('acc');
 		expect(encrypt).not.toHaveBeenCalled();
 		expect(add).not.toHaveBeenCalled();
+	});
+});
+
+describe('reindexBlockedSenders', () => {
+	const row = (id: string, needsReindex?: boolean, sealedLabel: string | null = 'CQgH') => ({
+		id,
+		createdAt: '2026-08-07T10:00:00Z',
+		needsReindex,
+		sealedLabel
+	});
+
+	it('sends back only the addresses that need it, once per account', async () => {
+		list.mockResolvedValue({ blockedSenders: [row('old', true), row('current', false), row('bare', true, null), row('older', true)] });
+		decrypt.mockResolvedValue({ ok: true, plaintext: 'spoof@evil.example' });
+		reindex.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+		await reindexBlockedSenders('acc-1');
+		await reindexBlockedSenders('acc-1');
+		expect(list).toHaveBeenCalledTimes(1);
+		expect(reindex.mock.calls).toEqual([
+			['acc-1', 'old', 'spoof@evil.example'],
+			['acc-1', 'older', 'spoof@evil.example']
+		]);
+	});
+
+	it('stays silent when the list cannot be read or a label cannot be opened', async () => {
+		list.mockRejectedValueOnce(new Error('offline'));
+		await expect(reindexBlockedSenders('acc-2')).resolves.toBeUndefined();
+		list.mockResolvedValue({ blockedSenders: [row('old', true)] });
+		decrypt.mockResolvedValue({ ok: false, code: 'locked' });
+		await reindexBlockedSenders('acc-3');
+		expect(reindex).not.toHaveBeenCalled();
 	});
 });
