@@ -8,6 +8,7 @@ import { inlineScriptHashes, loadBuildEnv } from '../../scripts/csp.ts';
 import { i18nOptions } from '../../scripts/i18n.ts';
 import { moduleInventory } from '../../scripts/module-inventory.ts';
 import { devEdge } from '../../scripts/dev-edge.ts';
+import { tufMetadata } from '../../scripts/tuf-metadata.ts';
 import { defineConfig } from 'vite';
 
 const workspaceRoot = '../..';
@@ -39,6 +40,7 @@ const scriptHashes = inlineScriptHashes(readFileSync('src/app.html', 'utf8')).ma
 
 export default defineConfig({
 	plugins: [
+		tufMetadata(),
 		paraglideVitePlugin(i18nOptions('./src/lib/paraglide')),
 		tailwindcss(),
 		sveltekit({
@@ -110,6 +112,6 @@ export default defineConfig({
 	},
 	worker: {
 		format: 'es',
-		plugins: () => [moduleInventory(import.meta.dirname, 'worker')]
+		plugins: () => [tufMetadata(), moduleInventory(import.meta.dirname, 'worker')]
 	}
 });
