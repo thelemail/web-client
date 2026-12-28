@@ -11,13 +11,13 @@ vi.mock('../signing-key', async () => {
 		DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX: (await readKey({ armoredKey: file.directorySigningKey })).getFingerprint()
 	};
 });
-vi.mock('./policy', () => ({ TLOG_POLICY: null }));
+vi.mock('./policy', () => ({ TLOG_POLICY: null, SYNC_EVERY_MS: 300_000 }));
 vi.mock('$core/api/accounts', () => ({ lookupLogRecords: vi.fn() }));
 
 import type { LoggedRecord } from './current';
 import type { IndexHead, IndexStore } from './leaf-index';
-import { LogClient, SYNC_EVERY_MS, type LogSource } from './log-client';
-import type { TlogPolicy } from './policy';
+import { LogClient, type LogSource } from './log-client';
+import { SYNC_EVERY_MS, type TlogPolicy } from './policy';
 import { exclusiveInTab, type TlogLogState, type TlogStateStore } from './state-idb';
 
 interface Step {

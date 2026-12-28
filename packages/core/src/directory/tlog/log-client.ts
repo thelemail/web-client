@@ -3,11 +3,10 @@ import { bytesFromBase64, bytesToBase64 } from './bytes';
 import { checkCurrent, type LoggedRecord } from './current';
 import { tlogIndexStore } from './index-idb';
 import { epochId, LeafIndex, readLogProof, type IndexStore, type LogTree } from './leaf-index';
-import { TLOG_POLICY, type TlogPolicy, type TlogRuntimePolicy } from './policy';
+import { SYNC_EVERY_MS, TLOG_POLICY, type TlogPolicy, type TlogRuntimePolicy } from './policy';
 import { labelRecords } from './records';
 import { tlogStateStore, type TlogLogState, type TlogStateStore } from './state-idb';
 
-export const SYNC_EVERY_MS = 5 * 60_000;
 const FETCH_TIMEOUT_MS = 15_000;
 
 export interface TlogProofDetails {

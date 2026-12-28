@@ -2,7 +2,6 @@ import { getCryptoState } from '$core/api/productKeys';
 import { keystore } from '$core/keystore/keystore-client';
 import type { CheckAccountHeadResponse } from '$core/keystore/protocol';
 import { b64ToBytes } from '$core/keys/encode';
-import { checkLoggedHead } from './logged-head';
 
 export type AccountHeadStatus = 'verified' | 'held' | 'refused';
 
@@ -22,7 +21,7 @@ type HeadCheck =
 	| { status: 'superseded'; pending: boolean };
 
 async function check(accountId: string): Promise<HeadCheck> {
-	const state = await getCryptoState(accountId);
+	const [state, { checkLoggedHead }] = await Promise.all([getCryptoState(accountId), import('./logged-head')]);
 	const logged = await checkLoggedHead(accountId, state);
 	if (logged === 'superseded') return { status: 'superseded', pending: !!state.pendingHead };
 	if (logged === 'refused') return { status: 'refused', reason: 'log', enforced: true };

@@ -5,6 +5,8 @@ import { parseVerifierKey } from './note';
 
 export type TlogMode = 'monitor' | 'enforce';
 
+export const SYNC_EVERY_MS = 5 * 60_000;
+
 export interface WitnessSet {
 	witnessVerifierKeys: string[] | null;
 	witnessThreshold: number;
