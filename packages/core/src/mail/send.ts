@@ -411,11 +411,12 @@ export async function resolveRecipient(
 		throw sendErrorFromApi(e, m.send_error_recipient_lookup_failed());
 	}
 
-	const [{ verifyDirectoryLookup }, { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX: signer }, { syncLog }] = await Promise.all([
+	const [{ verifyDirectoryLookup }, { directorySignerFingerprint }, { syncLog }] = await Promise.all([
 		import('$core/directory/verify'),
-		import('$core/directory/signing-key'),
+		import('$core/directory/signers'),
 		import('$core/directory/tlog/background-sync')
 	]);
+	const signer = directorySignerFingerprint();
 	await syncLog(SEND_LOG_AGE_MS);
 	let verified;
 	try {

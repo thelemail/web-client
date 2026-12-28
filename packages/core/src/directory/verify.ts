@@ -1,6 +1,6 @@
 import * as openpgp from 'openpgp';
 import { signedByDirectory } from './signature';
-import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from './signing-key';
+import { directorySignerFingerprint, isDirectorySigner } from './signers';
 import { getSeen, ownPostQuantumSeen, upsertSeen } from './seen-idb';
 import { keyLabel, labelMatchesKey } from './keyLabel';
 import { LABEL_PQ_V6 } from './labels';
@@ -22,7 +22,7 @@ import {
 	type StatementKeyTransition
 } from './statement';
 import { fingerprintHexOf, KeyTransitionError, verifyKeyTransition } from './key-transition';
-import { TLOG_POLICY } from './tlog/policy';
+import { logPolicy } from './tlog/live-policy';
 import { logClient, type LoggedStatement } from './tlog/log-client';
 import { lookupAccount } from '$core/api/accounts';
 import { checkMailIdentity, mailIdentityStatement, markBefore, type MailIdentityInput, type MailIdentityMark } from './mailIdentity';
@@ -109,7 +109,7 @@ async function verifyDirectorySignature(
 ): Promise<void> {
 	const details = {
 		requestedAddress,
-		expectedSignerFingerprint: DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX.toLowerCase()
+		expectedSignerFingerprint: directorySignerFingerprint()
 	};
 	const signatureBytes = decodeStrictBase64(signatureB64);
 	if (!signatureBytes) {
@@ -168,8 +168,8 @@ export async function verifyDirectoryRecord(input: DirectoryRecordInput): Promis
 async function checkTlog(
 	input: LoggedStatement
 ): Promise<{ outcome: TlogOutcome; enforced: DirectoryVerificationError | null }> {
-	if (!TLOG_POLICY) return { outcome: { state: 'not_configured' }, enforced: null };
-	const policy = TLOG_POLICY;
+	const policy = logPolicy();
+	if (!policy) return { outcome: { state: 'not_configured' }, enforced: null };
 	try {
 		const details = await logClient(policy).check(input);
 		return { outcome: { state: 'verified', ...details }, enforced: null };
@@ -294,13 +294,13 @@ async function checkStatement(
 ): Promise<CheckedStatement> {
 	const { bytes: raw, statement: stmt } = parseRaw(lookup.directoryStatementRaw, requested);
 
-	if (stmt.signingKeyFingerprint !== DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX.toLowerCase()) {
+	if (!isDirectorySigner(stmt.signingKeyFingerprint)) {
 		throw new DirectoryVerificationError(
 			'signing_key_mismatch',
-			`statement signed by ${stmt.signingKeyFingerprint} but pinned key is ${DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX}`,
+			`statement signed by ${stmt.signingKeyFingerprint} but pinned key is ${directorySignerFingerprint()}`,
 			{
 				requestedAddress: requested,
-				expectedSignerFingerprint: DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX.toLowerCase(),
+				expectedSignerFingerprint: directorySignerFingerprint(),
 				actualSignerFingerprint: stmt.signingKeyFingerprint
 			}
 		);

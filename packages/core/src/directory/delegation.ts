@@ -7,7 +7,7 @@ import {
 	type DelegationStatement
 } from './delegation-statement';
 import { signedByDirectory } from './signature';
-import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from './signing-key';
+import { isDirectorySigner } from './signers';
 import { verifyLogged } from './tlog/log-client';
 
 export * from './delegation-statement';
@@ -49,10 +49,7 @@ export async function verifyDelegation(
 	const raw = base64ToBytes(delegation.statement);
 	const statement = parseDelegationStatement(raw);
 
-	if (
-		statement.signingKeyFingerprint.toLowerCase() !==
-		DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX.toLowerCase()
-	) {
+	if (!isDirectorySigner(statement.signingKeyFingerprint)) {
 		throw new DelegationVerificationError(
 			'signing_key_mismatch',
 			'delegation was signed by an unknown directory key'

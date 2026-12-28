@@ -1,17 +1,19 @@
-import { SYNC_EVERY_MS, TLOG_POLICY } from './policy';
+import { logPolicy } from './live-policy';
+import { SYNC_EVERY_MS } from './policy';
 
 export async function syncLog(maxAgeMs: number): Promise<void> {
-	if (!TLOG_POLICY) return;
+	const policy = logPolicy();
+	if (!policy) return;
 	try {
 		const { logClient } = await import('./log-client');
-		await logClient(TLOG_POLICY).sync(maxAgeMs);
+		await logClient(policy).sync(maxAgeMs);
 	} catch (e) {
 		console.warn('transparency log sync failed', e);
 	}
 }
 
 export function keepLogSynced(): () => void {
-	if (!TLOG_POLICY) return () => {};
+	if (!logPolicy()) return () => {};
 	const run = () => {
 		if (document.visibilityState === 'visible') void syncLog(SYNC_EVERY_MS - 1000);
 	};

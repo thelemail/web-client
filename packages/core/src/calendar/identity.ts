@@ -2,7 +2,7 @@ import { ApiCallError } from '$core/api/types';
 import type { CalendarIdentityResponse } from '$core/api/calendars';
 import { lookupCalendarIdentity } from '$core/api/calendars';
 import { bytesToHex } from '$core/keys/encode';
-import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from '$core/directory/signing-key';
+import { isDirectorySigner } from '$core/directory/signers';
 import { parseStatementBytes } from '$core/directory/statement';
 import type { ProductStatement } from '$core/directory/productStatement';
 import { parseProductStatement as parseStatement } from '$core/directory/productStatement';
@@ -38,8 +38,6 @@ function parseProductStatement(raw: Uint8Array): ProductStatement {
 	return parseStatement(raw) ?? unverified('identity statement is not canonical');
 }
 
-const pinned = () => DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX.toLowerCase();
-
 async function verifyAddress(res: CalendarIdentityResponse, address: string): Promise<void> {
 	const addressRaw = b64decode(res.addressStatement);
 	await verifyDirectoryRecord({
@@ -49,7 +47,7 @@ async function verifyAddress(res: CalendarIdentityResponse, address: string): Pr
 		tlogProof: res.addressTlogProof
 	});
 	const stmt = parseStatementBytes(addressRaw);
-	if (stmt.signingKeyFingerprint !== pinned() || stmt.address.toLowerCase() !== address || stmt.accountId !== res.accountId) {
+	if (!isDirectorySigner(stmt.signingKeyFingerprint) || stmt.address.toLowerCase() !== address || stmt.accountId !== res.accountId) {
 		unverified('address statement does not bind this account');
 	}
 }
@@ -62,7 +60,7 @@ export async function verifyCalendarIdentity(res: CalendarIdentityResponse, emai
 	}
 	const productRaw = b64decode(res.statement);
 	const ps = parseProductStatement(productRaw);
-	if (ps.signingKeyFingerprint !== pinned() || ps.accountId !== res.accountId || ps.product !== 'calendar') {
+	if (!isDirectorySigner(ps.signingKeyFingerprint) || ps.accountId !== res.accountId || ps.product !== 'calendar') {
 		unverified('identity statement does not name this account');
 	}
 	await verifyDirectoryRecord({

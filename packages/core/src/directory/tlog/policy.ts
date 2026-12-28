@@ -1,6 +1,7 @@
 import { PUBLIC_TLOG_POLICY } from '$app/env/public';
 import { bytesFromBase64 } from './bytes';
 import { parseWitnessPolicy } from './cosignature';
+import type { LogEpoch } from './epochs';
 import { parseVerifierKey } from './note';
 
 export type TlogMode = 'monitor' | 'enforce';
@@ -24,6 +25,7 @@ export interface TlogPolicy extends WitnessSet {
 	maxCosignatureAgeSeconds: number;
 	joint?: WitnessSet[];
 	lost?: LostEntry[];
+	epochs?: LogEpoch[];
 }
 
 export interface TlogRuntimePolicy extends TlogPolicy {
