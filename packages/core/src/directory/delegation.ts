@@ -6,11 +6,9 @@ import {
 	parseDelegationStatement,
 	type DelegationStatement
 } from './delegation-statement';
-import {
-	DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX,
-	DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED
-} from './signing-key';
-import { arrayBufferBytes } from '../keys/bytes';
+import { signedByDirectory } from './signature';
+import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from './signing-key';
+import { verifyLogged } from './tlog/log-client';
 
 export * from './delegation-statement';
 
@@ -38,6 +36,7 @@ export interface DelegationForVerification {
 	publicKeyArmored: string;
 	statement?: string;
 	statementSignature?: string;
+	tlogProof?: string;
 }
 
 export async function verifyDelegation(
@@ -98,24 +97,15 @@ export async function verifyDelegation(
 		);
 	}
 
-	const signingKey = await openpgp.readKey({ armoredKey: DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED });
-	const signature = await openpgp.readSignature({
-		binarySignature: arrayBufferBytes(base64ToBytes(delegation.statementSignature))
-	});
-	const message = await openpgp.createMessage({ binary: arrayBufferBytes(canonicaliseDelegation(statement)) });
-	const result = await openpgp.verify({
-		message,
-		signature,
-		verificationKeys: signingKey as openpgp.PublicKey
-	});
-	try {
-		await result.signatures[0].verified;
-	} catch {
+	const signature = base64ToBytes(delegation.statementSignature);
+	const canonical = canonicaliseDelegation(statement);
+	if (!(await signedByDirectory(canonical, signature).catch(() => false))) {
 		throw new DelegationVerificationError(
 			'signature_invalid',
 			'the delegation signature did not verify'
 		);
 	}
+	await verifyLogged({ label: requestedAddress.toLowerCase(), statement: canonical, tlogProof: delegation.tlogProof });
 	return statement;
 }
 

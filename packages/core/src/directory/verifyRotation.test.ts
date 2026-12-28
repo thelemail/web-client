@@ -43,18 +43,19 @@ vi.mock('./tlog/policy', () => ({
 		return h.policy.value;
 	}
 }));
-vi.mock('./tlog/state-idb', () => ({ tlogStateStore: {} }));
-vi.mock('./tlog/verify-tlog', () => ({
-	verifyTlogProof: async () => {
-		if (h.tlogFailure.value) throw h.tlogFailure.value;
-		return {
-			origin: 'thelemail.com/keys',
-			treeSize: 10,
-			leafIndex: 9,
-			validWitnessCount: 2,
-			witnessThreshold: 2
-		};
-	}
+vi.mock('./tlog/log-client', () => ({
+	logClient: () => ({
+		check: async () => {
+			if (h.tlogFailure.value) throw h.tlogFailure.value;
+			return {
+				origin: 'thelemail.com/keys',
+				treeSize: 10,
+				leafIndex: 9,
+				validWitnessCount: 2,
+				witnessThreshold: 2
+			};
+		}
+	})
 }));
 vi.mock('$core/api/accounts', () => ({ lookupAccount: vi.fn() }));
 
@@ -207,7 +208,7 @@ describe('signed key rotation', () => {
 		vi.mocked(lookupAccount).mockResolvedValueOnce({ previousKey: served(V6_B) } as Awaited<ReturnType<typeof lookupAccount>>);
 		const res = await verifyDirectoryLookup(await lookup(statement()), ADDRESS);
 		expect(res.transition?.previousFingerprint).toBe(V6_B.fingerprint);
-		expect(lookupAccount).toHaveBeenCalledWith(ADDRESS, undefined, V6_B.fingerprint);
+		expect(lookupAccount).toHaveBeenCalledWith(ADDRESS, V6_B.fingerprint);
 	});
 
 	it('prompts when the served previous key is another key', async () => {
@@ -282,26 +283,26 @@ describe('signed key rotation', () => {
 
 	it('prompts on a broken log proof in monitor mode', async () => {
 		pin(V6_B.fingerprint, 6);
-		h.tlogFailure.value = new DirectoryVerificationError('tlog_inclusion_invalid', 'bad path');
+		h.tlogFailure.value = new DirectoryVerificationError('tlog_not_current', 'bad path');
 		const err = await failure(verifyDirectoryLookup(await lookup(statement(), served(V6_B)), ADDRESS));
 		expect(err.code).toBe('fingerprint_changed');
 		expect(err.details.transition).toBe('log_unverified');
-		expect(err.details.tlogCode).toBe('tlog_inclusion_invalid');
+		expect(err.details.tlogCode).toBe('tlog_not_current');
 		expect(h.seen.get(ADDRESS)?.keyFingerprint).toBe(V6_B.fingerprint);
 	});
 
 	it('fails on a broken log proof in enforce mode', async () => {
 		pin(V6_B.fingerprint, 6);
 		h.policy.value = { ...POLICY, mode: 'enforce' };
-		h.tlogFailure.value = new DirectoryVerificationError('tlog_inclusion_invalid', 'bad path');
+		h.tlogFailure.value = new DirectoryVerificationError('tlog_not_current', 'bad path');
 		const err = await failure(verifyDirectoryLookup(await lookup(statement(), served(V6_B)), ADDRESS));
-		expect(err.code).toBe('tlog_inclusion_invalid');
+		expect(err.code).toBe('tlog_not_current');
 		expect(h.seen.get(ADDRESS)?.keyFingerprint).toBe(V6_B.fingerprint);
 	});
 
 	it('lets the user accept a change the log could not confirm', async () => {
 		pin(V6_B.fingerprint, 6);
-		h.tlogFailure.value = new DirectoryVerificationError('tlog_inclusion_invalid', 'bad path');
+		h.tlogFailure.value = new DirectoryVerificationError('tlog_not_current', 'bad path');
 		const res = await verifyDirectoryLookup(await lookup(statement(), served(V6_B)), ADDRESS, {
 			acceptFingerprint: CURRENT.fingerprint
 		});
@@ -419,8 +420,8 @@ describe('checking the account its own statement', () => {
 
 	it('fails an enforced log check that is not a missing proof', async () => {
 		h.policy.value = { ...POLICY, mode: 'enforce' };
-		h.tlogFailure.value = new DirectoryVerificationError('tlog_inclusion_invalid', 'bad proof');
+		h.tlogFailure.value = new DirectoryVerificationError('tlog_not_current', 'bad proof');
 		const err = await failure(verifyOwnStatement(await lookup(statement()), ADDRESS, own));
-		expect(err.code).toBe('tlog_inclusion_invalid');
+		expect(err.code).toBe('tlog_not_current');
 	});
 });

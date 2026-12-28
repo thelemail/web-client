@@ -1606,7 +1606,6 @@ export interface AccountLookupResponse {
 	keyTransitionPages?: string[];
 	pqKey?: AccountLookupPQKey;
 	tlogProof?: string;
-	tlogConsistency?: TlogConsistencyProof;
 	delegations?: SigningDelegation[];
 	readDelegates?: ReadDelegate[];
 	mailIdentity?: MailIdentity;
@@ -1619,7 +1618,6 @@ export interface MailIdentity {
 	statement: string;
 	statementSignature: string;
 	statementTlogProof?: string;
-	statementTlogConsistency?: TlogConsistencyProof;
 }
 
 export interface ReadDelegate {
@@ -1630,10 +1628,14 @@ export interface ReadDelegate {
 	tlogProof?: string;
 }
 
-export interface TlogConsistencyProof {
-	fromSize: number;
-	toSize: number;
-	hashes: string[];
+export interface DirectoryLogRecord {
+	index: number;
+	record: string;
+	signature: string;
+}
+
+export interface DirectoryLogRecordsResponse {
+	records: DirectoryLogRecord[];
 }
 
 export interface AddressAvatar {

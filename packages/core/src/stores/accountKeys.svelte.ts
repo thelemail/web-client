@@ -7,7 +7,7 @@ import type { AccountKeySummary } from '$core/keystore/protocol';
 import { bytesToHex } from '$core/keys/encode';
 import { isAuthOrigin, isProductVault } from '$core/products';
 import { decodeStrictBase64 } from '$core/directory/statement';
-import { DirectoryVerificationError } from '$core/directory/errors';
+import { DirectoryVerificationError, LOG_UNREACHABLE_CODES } from '$core/directory/errors';
 import { m } from '$paraglide/messages.js';
 
 export interface CurrentAccountKey {
@@ -315,7 +315,7 @@ class AccountKeysStore {
 			});
 			return res.state;
 		} catch (err) {
-			return err instanceof DirectoryVerificationError ? 'unverified' : 'unreachable';
+			return err instanceof DirectoryVerificationError && !LOG_UNREACHABLE_CODES.has(err.code) ? 'unverified' : 'unreachable';
 		}
 	}
 

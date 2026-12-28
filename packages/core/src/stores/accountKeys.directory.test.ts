@@ -42,12 +42,13 @@ vi.mock('$core/directory/tlog/policy', () => ({
 		return h.policy.value;
 	}
 }));
-vi.mock('$core/directory/tlog/state-idb', () => ({ tlogStateStore: {} }));
-vi.mock('$core/directory/tlog/verify-tlog', () => ({
-	verifyTlogProof: async () => {
-		if (h.tlogFailure.value) throw h.tlogFailure.value;
-		return { origin: 'thelemail.com/keys', treeSize: 10, leafIndex: 9, validWitnessCount: 2, witnessThreshold: 2 };
-	}
+vi.mock('$core/directory/tlog/log-client', () => ({
+	logClient: () => ({
+		check: async () => {
+			if (h.tlogFailure.value) throw h.tlogFailure.value;
+			return { origin: 'thelemail.com/keys', treeSize: 10, leafIndex: 9, validWitnessCount: 2, witnessThreshold: 2 };
+		}
+	})
 }));
 vi.mock('$core/directory/lookup', () => ({ lookupDirectory: async () => h.lookup.value }));
 vi.mock('$core/keystore/keystore-client', () => ({
@@ -140,6 +141,14 @@ describe('own directory check against signed statements', () => {
 		await accountKeys.load(ACCOUNT);
 		expect(accountKeys.verification).toBe('unverified');
 		expect(await accountKeys.confirm(ACCOUNT)).toBe('unverified');
+	});
+
+	it('raises no alarm about the own key while the log cannot be read', async () => {
+		h.current.value = CURRENT.fingerprint;
+		await serve(CURRENT, { keyTransitions: rotated.keyTransitions });
+		h.tlogFailure.value = new DirectoryVerificationError('tlog_index_unavailable', 'down');
+		await accountKeys.load(ACCOUNT);
+		expect(accountKeys.verification).toBe('unreachable');
 	});
 
 	it('blocks an older statement for a retired key once a newer one was seen, across a sign-out', async () => {
