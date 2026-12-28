@@ -3,6 +3,7 @@ import { COUNTERS, LIMITS, MAX_COUNTER } from '../interop/generated/profile-ids'
 import type { Profile } from '../interop/generated/profiles';
 import { PROFILES } from '../interop/generated/profiles';
 import { isProfileId } from './profileIds';
+import { createAllowed, readAllowed } from './restrictions';
 
 export type { CounterName, KeyUse, Profile, ProfileId };
 export { COUNTERS, LIMITS, MAX_COUNTER, PROFILES };
@@ -14,17 +15,17 @@ export function lookupProfile(id: string): Profile | undefined {
 
 export function canCreate(id: string): boolean {
 	const p = lookupProfile(id);
-	return p !== undefined && p.status === 'admitted' && p.permissions.create;
+	return p !== undefined && p.status === 'admitted' && p.permissions.create && createAllowed(p.id);
 }
 
 export function canDecrypt(id: string): boolean {
 	const p = lookupProfile(id);
-	return p !== undefined && p.status !== 'recognized' && p.permissions.decrypt;
+	return p !== undefined && p.status !== 'recognized' && p.permissions.decrypt && readAllowed(p.id, 'decrypt');
 }
 
 export function canVerify(id: string): boolean {
 	const p = lookupProfile(id);
-	return p !== undefined && p.status !== 'recognized' && p.permissions.verify;
+	return p !== undefined && p.status !== 'recognized' && p.permissions.verify && readAllowed(p.id, 'verify');
 }
 
 export function admits(id: string, use: KeyUse): boolean {
