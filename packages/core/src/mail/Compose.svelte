@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cryptoPolicyMessage } from '$core/policy/messages';
 	import { ButtonGroup } from '$core/components/ui/button-group';
 	import { m } from '$paraglide/messages.js';
 	import { goto } from '$app/navigation';
@@ -37,7 +38,7 @@
 	import { auth } from '$core/stores/auth.svelte';
 	import { addresses } from '$core/stores/addresses.svelte';
 	import { signatures } from '$core/stores/signatures.svelte';
-	import { SendError, type ApprovedModes } from './send';
+	import { SendError, sendErrorFromApi, type ApprovedModes } from './send';
 	import { DeliveredLeg, dispatchSend } from './sendDispatch';
 	import { acceptExternalKey } from '$core/api/externalKeys';
 	import type { RecipientEncStatus } from './RecipientField.svelte';
@@ -690,6 +691,8 @@
 		'schedule_unsupported',
 		'malware_blocked',
 		'update_required',
+		'sending_paused',
+		'profile_stopped',
 		'rejected',
 		'server_error',
 		'network'
@@ -834,7 +837,8 @@
 				...(when ? { scheduledAt: when } : {}),
 				...(fwd ? { forwardOf: fwd.source } : {})
 			});
-		} catch (e) {
+		} catch (cause) {
+			const e = cryptoPolicyMessage(cause) ? sendErrorFromApi(cause, '') : cause;
 			status = 'idle';
 			platform.reportError?.('send', e);
 			if (e instanceof SendError) {

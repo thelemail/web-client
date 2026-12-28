@@ -1,3 +1,4 @@
+import { cryptoPolicyMessage, isProfileStopped } from '$core/policy/messages';
 import { auth } from '$core/stores/auth.svelte';
 import { keystore } from '$core/keystore/keystore-client';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
@@ -73,6 +74,8 @@ export type SendErrorCode =
 	| 'schedule_unsupported'
 	| 'malware_blocked'
 	| 'update_required'
+	| 'sending_paused'
+	| 'profile_stopped'
 	| 'rejected'
 	| 'server_error'
 	| 'network'
@@ -162,6 +165,8 @@ const SENDER_REFUSALS: Partial<Record<ErrorCode, () => string>> = {
 
 export function sendErrorFromApi(e: unknown, fallback: string): SendError {
 	if (e instanceof SendError) return e;
+	const refused = cryptoPolicyMessage(e);
+	if (refused) return new SendError(isProfileStopped(e) ? 'profile_stopped' : 'sending_paused', refused);
 	if (e instanceof ApiCallError) {
 		if (isClientUpdateRequired(e)) {
 			return new SendError('update_required', m.send_error_update_required());

@@ -18,6 +18,8 @@
 		| 'schedule_unsupported'
 		| 'malware_blocked'
 		| 'update_required'
+		| 'sending_paused'
+		| 'profile_stopped'
 		| 'rejected'
 		| 'server_error'
 		| 'account_key_stale'
@@ -184,6 +186,16 @@
 					actionIcon: 'edit',
 					onAction: onDismiss
 				};
+			case 'sending_paused':
+				return {
+					tone: 'warn',
+					ic: 'timer',
+					title: msg.crypto_not_sent_title(),
+					actionLabel: msg.common_retry(),
+					actionIcon: 'sync',
+					onAction: onRetry
+				};
+			case 'profile_stopped':
 			case 'update_required':
 				return {
 					tone: 'pine',
@@ -284,6 +296,8 @@
 				{msg.mail_send_err_malware_text({ server: serverText })}
 			{:else if code === 'update_required'}
 				{updatesInApp() ? msg.mail_send_err_update_text_desktop() : msg.mail_send_err_update_text()}
+			{:else if code === 'sending_paused' || code === 'profile_stopped'}
+				{message}
 			{:else if code === 'rejected'}
 				{msg.mail_send_err_not_sent_text({ server: serverText })}
 			{:else if code === 'server_error'}
