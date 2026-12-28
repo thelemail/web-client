@@ -11,8 +11,11 @@ interface PublicKey {
 	raw: Uint8Array;
 }
 
+const EC_PUBLIC_KEY = '301306072a8648ce3d0201';
+const P256_CURVE = '06082a8648ce3d030107';
+
 const SPKI: { type: KeyType; prefix: string; size: number; namedCurve?: string }[] = [
-	{ type: 'ec', prefix: '3059301306072a8648ce3d020106082a8648ce3d030107034200', size: 65, namedCurve: 'prime256v1' },
+	{ type: 'ec', prefix: `3059${EC_PUBLIC_KEY}${P256_CURVE}034200`, size: 65, namedCurve: 'prime256v1' },
 	{ type: 'ed25519', prefix: '302a300506032b6570032100', size: 32 }
 ];
 

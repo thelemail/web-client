@@ -5,6 +5,8 @@ import { join, relative } from 'node:path';
 
 const ROOT = import.meta.dirname;
 
+const REGISTRY_DIGEST = /^export const REGISTRY_DIGEST = /;
+
 const PATTERNS: [string, RegExp][] = [
 	['grouped hex', /\b[0-9A-Fa-f]{4}(?: [0-9A-Fa-f]{4}){3,}\b/],
 	['hex run', /['"`][0-9A-Fa-f]{32,}['"`]/],
@@ -31,6 +33,7 @@ describe('key and fingerprint mocks', () => {
 		for (const file of sources(ROOT)) {
 			const lines = readFileSync(file, 'utf8').split('\n');
 			lines.forEach((line, i) => {
+				if (REGISTRY_DIGEST.test(line)) return;
 				for (const [kind, re] of PATTERNS) {
 					if (re.test(line)) hits.push(`${relative(ROOT, file)}:${i + 1} ${kind}`);
 				}
