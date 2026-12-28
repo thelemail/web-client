@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { DecryptArgs } from '$core/keystore/protocol';
 
-vi.mock('$app/env', () => ({ browser: true, version: '0.0.0-test' }));
+vi.mock('$app/env', () => ({ browser: true, dev: true, version: '0.0.0-test' }));
 
 const workers = vi.hoisted(() => ({ keystoreSeen: [] as string[], channels: [] as MessageChannel[] }));
 

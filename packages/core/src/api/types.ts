@@ -31,6 +31,7 @@ export type ErrorCode =
 	| 'shared_alias_key_stale'
 	| 'account_key_stale'
 	| 'crypto_generation_stale'
+	| 'crypto_profile_stopped'
 	| 'key_rotation_unavailable'
 	| 'key_transition_invalid'
 	| 'invitee_not_found'

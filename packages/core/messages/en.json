@@ -5364,5 +5364,14 @@
 	"trust_failure_tlog_checkpoint_behind": "The transparency log has not caught up yet",
 	"mail_dirfail_plain_tlog_not_current": "The transparency log has a newer record for this recipient than the one the server sent, or the server left out part of the history. The key you were given may be out of date.",
 	"send_error_newest_key_unconfirmed": "The newest key for {address} could not be confirmed. Your message was not sent.",
-	"send_error_clock_behind": "This device’s clock is behind, so keys can’t be checked. Set the correct time and try again."
+	"send_error_clock_behind": "This device’s clock is behind, so keys can’t be checked. Set the correct time and try again.",
+	"crypto_sending_paused": "Sending is paused. Thelemail could not check its security settings for 7 days. Check your connection and try again. You can still read your mail.",
+	"crypto_key_changes_paused": "Key changes are paused until Thelemail can check its security settings. Check your connection and try again.",
+	"crypto_profile_stopped": "This version of Thelemail can no longer send this kind of message. Update Thelemail and try again.",
+	"crypto_not_sent_title": "Message not sent",
+	"crypto_trust_reset_title": "New security root",
+	"crypto_trust_reset_body": "This version of Thelemail trusts a new security root. Continue only if you updated Thelemail from an official source.",
+	"crypto_trust_reset_continue": "Continue",
+	"crypto_trust_reset_later": "Not now",
+	"crypto_trust_reset_failed": "The security settings could not be loaded. Check your connection and try again."
 }

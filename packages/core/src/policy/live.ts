@@ -1,11 +1,15 @@
 import { POLICY_ENABLED } from './anchor';
+import { keyChangeCommands, sendCommands } from '../keystore/protocol';
+import { denyNewWrites } from '../keystore/restrictions';
 import type { PolicyClient } from './client';
-import { keyChangesAllowed, PolicyFailure, REFRESH_EVERY_MS, sendsAllowed, type PolicyLevel } from './state';
+import { keyChangesAllowed, REFRESH_EVERY_MS, sendsAllowed, type PolicyLevel } from './state';
 
 const CHANNEL = 'thelemail-crypto-policy';
 const RETRY_AFTER_MS = 30_000;
 
 export type PolicyStatus = PolicyLevel | 'off' | 'reset_required';
+
+if (POLICY_ENABLED) denyNewWrites();
 
 let client: Promise<PolicyClient> | null = null;
 let failedAt = -Infinity;
@@ -62,7 +66,7 @@ async function requireLevel(allowed: (level: PolicyLevel) => boolean, code: stri
 	const held = await policyClient();
 	if (held.level() !== 'current' && (!allowed(held.level()) || Date.now() - failedAt >= RETRY_AFTER_MS)) await refresh(held);
 	else if (!held.checkedWithin(REFRESH_EVERY_MS) && Date.now() - failedAt >= RETRY_AFTER_MS) void refresh(held);
-	if (held.resetRequired) throw new PolicyFailure('policy_trust_reset_required');
+	if (held.resetRequired) throw new PolicyPausedError(TRUST_RESET);
 	if (!allowed(held.level())) throw new PolicyPausedError(code);
 }
 
@@ -75,9 +79,16 @@ export class PolicyPausedError extends Error {
 
 export const SENDING_PAUSED = 'crypto_sending_paused';
 export const KEY_CHANGES_PAUSED = 'crypto_key_changes_paused';
+export const TRUST_RESET = 'crypto_trust_reset_required';
 
 export const requireSending = () => requireLevel(sendsAllowed, SENDING_PAUSED);
-export const requireKeyChanges = () => requireLevel(keyChangesAllowed, KEY_CHANGES_PAUSED);
+
+export const needsPolicy = (cmd: string) => POLICY_ENABLED && (sendCommands.has(cmd) || keyChangeCommands.has(cmd));
+
+export async function requirePolicy(cmd: string): Promise<void> {
+	if (sendCommands.has(cmd)) await requireSending();
+	else if (keyChangeCommands.has(cmd)) await requireLevel(keyChangesAllowed, KEY_CHANGES_PAUSED);
+}
 
 export async function acceptNewTrustRoot(): Promise<PolicyStatus> {
 	const held = await policyClient();

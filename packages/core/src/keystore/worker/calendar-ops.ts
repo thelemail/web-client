@@ -1,5 +1,7 @@
 /// <reference lib="webworker" />
 
+import { requireCreate } from '../registry';
+import { passStopped } from '../restrictions';
 import * as openpgp from 'openpgp';
 import { open, seal } from '../pgp/profileAdapter';
 import { generateMailKey } from '$core/keys/pgpKeys';
@@ -45,9 +47,11 @@ async function signStatement(accountId: string, type: CalendarStatementType, bui
 		return { ok: false, code: 'invalid' };
 	}
 	try {
+		requireCreate(PROFILE.calendarIdentity);
 		const signature = await signTranscript(CALENDAR_DOMAIN[type], raw, vault.v.privateKey);
 		return { ok: true, statement: raw, signature, signerFingerprint: fingerprintBytes(vault.v.privateKey) };
 	} catch (err) {
+		passStopped(err);
 		console.warn('keystore: calendar signature failed', err);
 		return { ok: false, code: 'unknown' };
 	}
@@ -196,6 +200,7 @@ export async function handleCreateCalendarKey(a: CreateCalendarKeyArgs): Promise
 		}
 		return { ok: true, publicKeyArmored: generated.publicKey.armor(), keyFingerprint, grants };
 	} catch (err) {
+		passStopped(err);
 		console.warn('keystore: calendar key generation failed', err);
 		return { ok: false, code: 'unknown' };
 	}

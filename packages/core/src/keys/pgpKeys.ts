@@ -1,4 +1,5 @@
 import * as openpgp from 'openpgp';
+import { requireCreate } from '../keystore/registry';
 import type { MailProfileId } from './mailShapes';
 
 export const V6_KEY_CONFIG: openpgp.PartialConfig = { v6Keys: true, aeadProtect: true };
@@ -10,7 +11,8 @@ export interface GenerateKeyOptions {
 	keyExpirationTime?: number;
 }
 
-export function generateMailKey(profile: MailProfileId, options: GenerateKeyOptions) {
+export async function generateMailKey(profile: MailProfileId, options: GenerateKeyOptions) {
+	requireCreate(profile);
 	return openpgp.generateKey({
 		type: profile === 'mail-pq-v1' ? 'pqc' : 'curve25519',
 		...options,

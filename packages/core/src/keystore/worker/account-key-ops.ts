@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { passStopped } from '../restrictions';
 import { planUids } from '$core/keys/uidPlan';
 import * as openpgp from 'openpgp';
 import { generateMailKey, lockKey } from '$core/keys/pgpKeys';
@@ -462,6 +463,7 @@ async function prepareRotation(
 		});
 		return { ok: true, scope, publicKeyArmored, encryptedPrivateKey: armoredEncrypted, fingerprintHex, keyVersion, transitions, proofOfPossession, pqEndorsement };
 	} catch (err) {
+		passStopped(err);
 		console.warn('keystore: prepareKeyRotation failed', err);
 		return { ok: false, code: 'unknown' };
 	}

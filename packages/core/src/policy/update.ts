@@ -1,3 +1,5 @@
+/// <reference path="./tuf/virtual.d.ts" />
+
 import { sha256 } from '@noble/hashes/sha2.js';
 import {
 	BadVersionError,

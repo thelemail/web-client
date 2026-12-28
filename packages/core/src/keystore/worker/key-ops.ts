@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { passStopped } from '../restrictions';
 import * as openpgp from 'openpgp';
 import { profileForRecipients, seal } from '../pgp/profileAdapter';
 import { generateDelegationKey } from '$core/keys/delegationKey';
@@ -130,6 +131,7 @@ export async function handleCreateAliasKey(args: CreateAliasKeyArgs): Promise<Cr
 			...(chosen.reason ? { profileReason: chosen.reason } : {})
 		};
 	} catch (err) {
+		passStopped(err);
 		console.warn('keystore: alias key generation failed', err);
 		return { ok: false, code: 'unknown' };
 	}
@@ -153,6 +155,7 @@ export async function handleCreateSigningDelegationKey(
 		});
 		return { ok: true, ...generated };
 	} catch (err) {
+		passStopped(err);
 		console.warn('keystore: delegation key generation failed', err);
 		return { ok: false, code: 'unknown' };
 	}

@@ -3,7 +3,7 @@ import { prepareDirectorySigners } from '../directory/signers';
 import { heldLogFloor } from '../directory/tlog/index-idb';
 import { trustLogEpochs } from '../directory/tlog/live-policy';
 import { TLOG_POLICY } from '../directory/tlog/policy';
-import { denyNewWrites, restrictProfiles } from '../keystore/restrictions';
+import { restrictProfiles } from '../keystore/restrictions';
 import { POLICY_ANCHOR } from './anchor';
 import { PolicyClient } from './client';
 import { policyStore } from './store';
@@ -28,7 +28,6 @@ export function createPolicyClient(): PolicyClient {
 	const { root } = POLICY_ANCHOR;
 	if (root === null) throw new Error('this build has no policy root');
 	if (!TLOG_POLICY) throw new Error('a policy root needs PUBLIC_TLOG_POLICY');
-	denyNewWrites();
 	return new PolicyClient({
 		anchor: decodeAnchor({ ...POLICY_ANCHOR, root }, DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED, TLOG_POLICY),
 		store: policyStore,

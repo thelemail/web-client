@@ -13,6 +13,19 @@ interface Restrictions {
 	nowSeconds: () => number;
 }
 
+export const PROFILE_STOPPED = 'crypto_profile_stopped';
+
+export class ProfileStoppedError extends Error {
+	constructor() {
+		super(PROFILE_STOPPED);
+		this.name = 'ProfileStoppedError';
+	}
+}
+
+export function passStopped(err: unknown): void {
+	if (err instanceof ProfileStoppedError) throw err;
+}
+
 let active: Restrictions | null = null;
 
 export function restrictProfiles(profiles: Record<string, Restriction>, nowSeconds: () => number): void {

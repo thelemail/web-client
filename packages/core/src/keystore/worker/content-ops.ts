@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { passStopped } from '../restrictions';
 import * as openpgp from 'openpgp';
 import { isProductIdentity } from '$core/keys/productIdentity';
 import { ALGO_MLDSA65_ED25519 } from '$core/keys/mailShapes';
@@ -174,6 +175,7 @@ export async function handleEncrypt(args: EncryptArgs): Promise<EncryptResponse>
 		});
 		return { ok: true, ciphertext };
 	} catch (err) {
+		passStopped(err);
 		if (err instanceof PgpProfileError && (err.reason === 'profile_violation' || err.reason === 'too_many_recipients')) {
 			console.warn('keystore: encrypt refused', err);
 			return { ok: false, code: err.reason };
@@ -246,6 +248,7 @@ export async function handleEncryptToKeys(args: EncryptToKeysArgs): Promise<Encr
 		});
 		return { ok: true, armored };
 	} catch (err) {
+		passStopped(err);
 		if (err instanceof PgpProfileError) {
 			if (err.reason === 'external_profile_required') {
 				return { ok: false, code: err.reason, recipientIndex: err.index ?? 0 };
