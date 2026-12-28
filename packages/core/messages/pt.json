@@ -5365,7 +5365,7 @@
 	"mail_dirfail_plain_tlog_not_current": "O registo de transparência tem uma entrada mais recente para este destinatário do que a enviada pelo servidor, ou o servidor omitiu parte do histórico. A chave fornecida pode estar desatualizada.",
 	"send_error_newest_key_unconfirmed": "Não foi possível confirmar a chave mais recente de {address}. A sua mensagem não foi enviada.",
 	"send_error_clock_behind": "O relógio deste dispositivo está atrasado, por isso não é possível verificar as chaves. Acerte a hora e tente novamente.",
-	"crypto_sending_paused": "O envio está em pausa. O Thelemail não conseguiu verificar as suas definições de segurança durante 7 dias. Verifique a ligação e tente novamente. Pode continuar a ler o seu correio.",
+	"crypto_sending_paused": "O envio está em pausa. O Thelemail não conseguiu verificar as definições de segurança. Verifique a sua ligação e tente novamente. Pode continuar a ler o seu correio.",
 	"crypto_key_changes_paused": "As alterações de chaves estão em pausa até o Thelemail conseguir verificar as suas definições de segurança. Verifique a ligação e tente novamente.",
 	"crypto_profile_stopped": "Esta versão do Thelemail já não pode enviar este tipo de mensagem. Atualize o Thelemail e tente novamente.",
 	"crypto_not_sent_title": "Mensagem não enviada",

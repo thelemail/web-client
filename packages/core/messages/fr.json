@@ -5365,7 +5365,7 @@
   "mail_dirfail_plain_tlog_not_current": "Le journal de transparence contient pour ce destinataire une entrée plus récente que celle envoyée par le serveur, ou le serveur a omis une partie de l’historique. La clé fournie est peut-être périmée.",
   "send_error_newest_key_unconfirmed": "La clé la plus récente de {address} n’a pas pu être confirmée. Votre message n’a pas été envoyé.",
   "send_error_clock_behind": "L’horloge de cet appareil est en retard, les clés ne peuvent donc pas être vérifiées. Réglez l’heure correcte et réessayez.",
-  "crypto_sending_paused": "L’envoi est suspendu. Thelemail n’a pas pu vérifier ses paramètres de sécurité depuis 7 jours. Vérifiez votre connexion et réessayez. Vous pouvez toujours lire vos messages.",
+  "crypto_sending_paused": "L’envoi est en pause. Thelemail n’a pas pu vérifier ses paramètres de sécurité. Vérifiez votre connexion et réessayez. Vous pouvez toujours lire vos messages.",
   "crypto_key_changes_paused": "Les changements de clés sont suspendus jusqu’à ce que Thelemail puisse vérifier ses paramètres de sécurité. Vérifiez votre connexion et réessayez.",
   "crypto_profile_stopped": "Cette version de Thelemail ne peut plus envoyer ce type de message. Mettez Thelemail à jour et réessayez.",
   "crypto_not_sent_title": "Message non envoyé",
