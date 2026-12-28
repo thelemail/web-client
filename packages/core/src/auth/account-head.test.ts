@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ getCryptoState: vi.fn() }));
 const keystore = vi.hoisted(() => ({ checkAccountHead: vi.fn() }));
+const logged = vi.hoisted(() => ({ checkLoggedHead: vi.fn() }));
 vi.mock('$core/api/productKeys', () => api);
+vi.mock('./logged-head', () => logged);
 vi.mock('$core/keystore/keystore-client', () => ({ keystore }));
 vi.mock('$core/products', () => ({ isAuthOrigin: true }));
 
@@ -15,6 +17,7 @@ const accountId = '5d2a8f3e-1c4b-4e7a-9f60-3b8d2c1e0a47';
 beforeEach(() => {
 	api.getCryptoState.mockReset().mockResolvedValue({ head: { version: 2, head: 'AQ==', mac: 'Ag==' } });
 	keystore.checkAccountHead.mockReset();
+	logged.checkLoggedHead.mockReset().mockResolvedValue('verified');
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -47,5 +50,25 @@ describe('account head check', () => {
 		keystore.checkAccountHead.mockResolvedValue({ status: 'verified' });
 		await checkAccountHead(accountId);
 		expect(keystore.checkAccountHead).toHaveBeenCalledWith({ accountId, head: null });
+	});
+});
+
+describe('account head in the log', () => {
+	it('reads the state again when the log has a newer head, then refuses', async () => {
+		logged.checkLoggedHead.mockResolvedValue('superseded');
+		expect(await checkAccountHead(accountId)).toBe('refused');
+		expect(api.getCryptoState).toHaveBeenCalledTimes(2);
+		expect(keystore.checkAccountHead).not.toHaveBeenCalled();
+	});
+
+	it('holds while the newer head is being activated', async () => {
+		api.getCryptoState.mockResolvedValue({ head: null, pendingHead: { stateRevision: 4 } });
+		logged.checkLoggedHead.mockResolvedValue('superseded');
+		expect(await checkAccountHead(accountId)).toBe('held');
+	});
+
+	it('refuses on a device that never accepted a head', async () => {
+		logged.checkLoggedHead.mockResolvedValue('refused');
+		expect(await checkAccountHead(accountId)).toBe('refused');
 	});
 });
