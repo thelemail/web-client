@@ -12,6 +12,7 @@ import { b64ToHex } from '$core/keys/encode';
 import { keystore } from '$core/keystore/keystore-client';
 import {
 	DirectoryVerificationError,
+	LOG_UNREACHABLE_CODES,
 	type DirectoryVerificationCode,
 	type DirectoryVerificationDetails
 } from '$core/directory/errors';
@@ -142,7 +143,7 @@ export async function directoryTrust(
 			return null;
 		}
 	}
-	directoryCache.set(key, { value, at: Date.now() });
+	if (!value.code || !LOG_UNREACHABLE_CODES.has(value.code)) directoryCache.set(key, { value, at: Date.now() });
 	return value;
 }
 

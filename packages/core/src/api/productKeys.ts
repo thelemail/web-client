@@ -23,6 +23,15 @@ export interface PendingCryptoHead {
 	delayed: boolean;
 }
 
+export interface CryptoHeadPublication {
+	stateRevision: number;
+	headHash: string;
+	record: string;
+	signature: string;
+	logIndex: number;
+	inclusionProof: string;
+}
+
 export interface CryptoStateResponse {
 	scope: {
 		scopeType: string;
@@ -41,6 +50,8 @@ export interface CryptoStateResponse {
 	credentialGeneration: number;
 	head: CryptoAccountHead | null;
 	pendingHead?: PendingCryptoHead | null;
+	publicationEvidence?: CryptoHeadPublication | null;
+	logLabelProof?: string;
 	credentials: { credentialId: string; method: string; state: string; recordHash: string | null }[];
 	slots: { slotId: string; kind: string; state: string; wrapperHash: string }[];
 	bundles: { bundleId: string; bundleRevision: number; amkEpoch: number; profileId: string; kind: string | null; sizeBytes: number; bytesHash: string }[];
@@ -90,6 +101,19 @@ export function getCryptoState(accountId: string, cursor?: string, keyScope: 'ex
 	if (cursor) params.set('cursor', cursor);
 	if (keyScope !== 'external') params.set('keyScope', keyScope);
 	return apiFetch(`/v1/me/crypto-state?${params.toString()}`, { accountId });
+}
+
+export async function listHeadPublications(accountId: string): Promise<CryptoHeadPublication[]> {
+	const all: CryptoHeadPublication[] = [];
+	for (;;) {
+		const params = new URLSearchParams({ limit: '100', afterRevision: String(all.at(-1)?.stateRevision ?? 0) });
+		const page: { publications: CryptoHeadPublication[]; hasMore: boolean } = await apiFetch(
+			`/v1/me/crypto-state/publications?${params.toString()}`,
+			{ accountId }
+		);
+		all.push(...page.publications);
+		if (!page.hasMore || page.publications.length === 0) return all;
+	}
 }
 
 export function getSecretBundle(accountId: string, bundleId: string, revision: number): Promise<{ bundleId: string; bundleRevision: number; kind: string | null; bundle: string }> {

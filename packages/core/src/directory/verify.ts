@@ -1,14 +1,13 @@
 import * as openpgp from 'openpgp';
-import {
-	DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX,
-	DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED
-} from './signing-key';
+import { signedByDirectory } from './signature';
+import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from './signing-key';
 import { getSeen, ownPostQuantumSeen, upsertSeen } from './seen-idb';
 import { keyLabel, labelMatchesKey } from './keyLabel';
 import { LABEL_PQ_V6 } from './labels';
 import { isProductIdentity } from '$core/keys/productIdentity';
 import {
 	DirectoryVerificationError,
+	LOG_UNREACHABLE_CODES,
 	type DirectoryVerificationCode,
 	type DirectoryVerificationDetails,
 	type TlogOutcome
@@ -24,12 +23,10 @@ import {
 } from './statement';
 import { fingerprintHexOf, KeyTransitionError, verifyKeyTransition } from './key-transition';
 import { TLOG_POLICY } from './tlog/policy';
-import { tlogStateStore } from './tlog/state-idb';
+import { logClient, type LoggedStatement } from './tlog/log-client';
 import { lookupAccount } from '$core/api/accounts';
-import { verifyTlogProof, type TlogConsistencyProof } from './tlog/verify-tlog';
 import { checkMailIdentity, mailIdentityStatement, markBefore, type MailIdentityInput, type MailIdentityMark } from './mailIdentity';
 import { productLabel } from './productStatement';
-import { arrayBufferBytes } from '../keys/bytes';
 import { transitionFrom } from './transitions';
 
 export { transitionFrom } from './transitions';
@@ -55,22 +52,10 @@ export interface LookupInputForVerification {
 	directoryStatementRaw?: string;
 	directorySignature: string;
 	tlogProof?: string;
-	tlogConsistency?: TlogConsistencyProof;
 	previousKey?: PreviousKeyInput;
 	keyTransitionPages?: string[];
 	mailIdentity?: MailIdentityInput;
 }
-
-let cachedSigningKey: openpgp.PublicKey | null = null;
-
-async function loadSigningKey(): Promise<openpgp.PublicKey> {
-	if (cachedSigningKey) return cachedSigningKey;
-	cachedSigningKey = (await openpgp.readKey({
-		armoredKey: DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED
-	})) as openpgp.PublicKey;
-	return cachedSigningKey;
-}
-
 
 export interface KeyTransitionResult {
 	previousFingerprint: string;
@@ -130,9 +115,9 @@ async function verifyDirectorySignature(
 	if (!signatureBytes) {
 		throw new DirectoryVerificationError('signature_invalid', 'directory signature is not base64', details);
 	}
-	let signature;
+	let signed: boolean;
 	try {
-		signature = await openpgp.readSignature({ binarySignature: arrayBufferBytes(signatureBytes) });
+		signed = await signedByDirectory(raw, signatureBytes);
 	} catch (e) {
 		throw new DirectoryVerificationError(
 			'signature_invalid',
@@ -140,28 +125,7 @@ async function verifyDirectorySignature(
 			details
 		);
 	}
-	let verifyResult;
-	try {
-		verifyResult = await openpgp.verify({
-			message: await openpgp.createMessage({ binary: arrayBufferBytes(raw) }),
-			signature,
-			verificationKeys: await loadSigningKey()
-		});
-	} catch (e) {
-		throw new DirectoryVerificationError(
-			'signature_invalid',
-			e instanceof Error ? e.message : 'verify threw',
-			details
-		);
-	}
-	for (const sig of verifyResult.signatures) {
-		try {
-			await sig.verified;
-			return;
-		} catch {
-			continue;
-		}
-	}
+	if (signed) return;
 	throw new DirectoryVerificationError('signature_invalid', 'no valid signature on statement', details);
 }
 
@@ -186,59 +150,36 @@ export interface DirectoryRecordInput {
 	signatureB64: string;
 	label: string;
 	tlogProof?: string;
-	tlogConsistency?: TlogConsistencyProof;
-	refetchConsistency: (since: number) => Promise<TlogConsistencyProof | undefined>;
+	records?: LoggedStatement['records'];
 }
 
 export async function verifyDirectoryRecord(input: DirectoryRecordInput): Promise<TlogOutcome> {
 	await verifyDirectorySignature(input.raw, input.signatureB64, input.label);
-	if (!TLOG_POLICY) return { state: 'not_configured' };
-	const policy = TLOG_POLICY;
-	try {
-		const details = await verifyTlogProof(input.tlogProof, input.raw, input.label, policy, {
-			nowMillis: Date.now(),
-			store: tlogStateStore,
-			consistency: input.tlogConsistency,
-			refetchConsistency: input.refetchConsistency
-		});
-		return { state: 'verified', ...details };
-	} catch (e) {
-		const err =
-			e instanceof DirectoryVerificationError
-				? e
-				: new DirectoryVerificationError('tlog_proof_malformed', e instanceof Error ? e.message : 'tlog check failed', {
-						logOrigin: policy.origin
-					});
-		if (policy.mode === 'enforce') throw err;
-		return { state: 'failed', code: err.code, details: err.details };
-	}
+	const { outcome, enforced } = await checkTlog({
+		label: input.label,
+		statement: input.raw,
+		tlogProof: input.tlogProof,
+		records: input.records
+	});
+	if (enforced) throw enforced;
+	return outcome;
 }
 
 async function checkTlog(
-	lookup: LookupInputForVerification,
-	raw: Uint8Array,
-	requestedAddress: string
+	input: LoggedStatement
 ): Promise<{ outcome: TlogOutcome; enforced: DirectoryVerificationError | null }> {
 	if (!TLOG_POLICY) return { outcome: { state: 'not_configured' }, enforced: null };
 	const policy = TLOG_POLICY;
 	try {
-		const details = await verifyTlogProof(lookup.tlogProof, raw, requestedAddress.toLowerCase(), policy, {
-			nowMillis: Date.now(),
-			store: tlogStateStore,
-			consistency: lookup.tlogConsistency,
-			refetchConsistency: async (since) =>
-				(await lookupAccount(requestedAddress, since)).tlogConsistency
-		});
+		const details = await logClient(policy).check(input);
 		return { outcome: { state: 'verified', ...details }, enforced: null };
 	} catch (e) {
 		const err =
 			e instanceof DirectoryVerificationError
 				? e
-				: new DirectoryVerificationError(
-						'tlog_proof_malformed',
-						e instanceof Error ? e.message : 'tlog check failed',
-						{ logOrigin: policy.origin }
-					);
+				: new DirectoryVerificationError('tlog_index_unavailable', e instanceof Error ? e.message : 'tlog check failed', {
+						logOrigin: policy.origin
+					});
 		return {
 			outcome: { state: 'failed', code: err.code, details: err.details },
 			enforced: policy.mode === 'enforce' ? err : null
@@ -247,6 +188,7 @@ async function checkTlog(
 }
 
 const PENDING_TLOG_CODES: ReadonlySet<DirectoryVerificationCode> = new Set(['tlog_proof_missing']);
+const OWN_PENDING_TLOG_CODES: ReadonlySet<DirectoryVerificationCode> = new Set([...PENDING_TLOG_CODES, ...LOG_UNREACHABLE_CODES]);
 
 async function previousFromDirectory(
 	requested: string,
@@ -256,8 +198,8 @@ async function previousFromDirectory(
 	try {
 		const res =
 			scope === 'external'
-				? await lookupAccount(requested, undefined, fingerprint)
-				: await lookupAccount(requested, undefined, undefined, fingerprint);
+				? await lookupAccount(requested, fingerprint)
+				: await lookupAccount(requested, undefined, fingerprint);
 		return scope === 'external' ? res.previousKey : res.pqKey?.previousKey;
 	} catch {
 		return undefined;
@@ -325,7 +267,8 @@ async function checkMailIdentityOf(
 	lookup: LookupInputForVerification,
 	stmt: DirectoryStatement,
 	servedKey: openpgp.Key,
-	requested: string
+	requested: string,
+	pendingCodes: ReadonlySet<DirectoryVerificationCode>
 ): Promise<MailIdentityMark | null> {
 	const input = lookup.mailIdentity;
 	if (!input) return null;
@@ -335,12 +278,10 @@ async function checkMailIdentityOf(
 			raw,
 			signatureB64: input.statementSignature,
 			label: productLabel('app', stmt.accountId),
-			tlogProof: input.statementTlogProof,
-			tlogConsistency: input.statementTlogConsistency,
-			refetchConsistency: async (since) => (await lookupAccount(requested, since)).mailIdentity?.statementTlogConsistency
+			tlogProof: input.statementTlogProof
 		});
 	} catch (e) {
-		if (e instanceof DirectoryVerificationError && PENDING_TLOG_CODES.has(e.code)) return null;
+		if (e instanceof DirectoryVerificationError && pendingCodes.has(e.code)) return null;
 		throw e;
 	}
 	return checkMailIdentity(input, stmt.accountId, raw, servedKey, lookup.publicKeyArmored, requested);
@@ -348,7 +289,8 @@ async function checkMailIdentityOf(
 
 async function checkStatement(
 	lookup: LookupInputForVerification,
-	requested: string
+	requested: string,
+	pendingCodes = PENDING_TLOG_CODES
 ): Promise<CheckedStatement> {
 	const { bytes: raw, statement: stmt } = parseRaw(lookup.directoryStatementRaw, requested);
 
@@ -412,8 +354,8 @@ async function checkStatement(
 	}
 	await checkPQKey(lookup, stmt, requested);
 
-	const mailIdentity = await checkMailIdentityOf(lookup, stmt, servedKey, requested);
-	const { outcome: tlog, enforced } = await checkTlog(lookup, raw, requested);
+	const mailIdentity = await checkMailIdentityOf(lookup, stmt, servedKey, requested, pendingCodes);
+	const { outcome: tlog, enforced } = await checkTlog({ label: address, statement: raw, tlogProof: lookup.tlogProof });
 	return { stmt, address, tlog, enforced, mailIdentity };
 }
 
@@ -521,7 +463,7 @@ export async function verifyOwnStatement(
 	expected: OwnKeyExpectation
 ): Promise<OwnStatementResult> {
 	const requested = requestedAddressNormalised;
-	const { stmt, address, tlog, enforced } = await checkStatement(lookup, requested);
+	const { stmt, address, tlog, enforced } = await checkStatement(lookup, requested, OWN_PENDING_TLOG_CODES);
 	if (stmt.accountId !== expected.accountId || stmt.keyFingerprint !== expected.keyFingerprint.toLowerCase()) {
 		return { state: 'unverified', statement: stmt, code: 'fingerprint_changed' };
 	}
@@ -538,7 +480,7 @@ export async function verifyOwnStatement(
 	if (listedPQ && listedPQ !== expectedPQ) {
 		return { state: 'unverified', statement: stmt, code: 'pq_key_changed' };
 	}
-	if (tlog.state === 'failed' && PENDING_TLOG_CODES.has(tlog.code)) {
+	if (tlog.state === 'failed' && (enforced ? OWN_PENDING_TLOG_CODES : PENDING_TLOG_CODES).has(tlog.code)) {
 		return { state: 'pending', statement: stmt, code: tlog.code };
 	}
 	if (enforced) throw enforced;

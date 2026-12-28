@@ -1,5 +1,9 @@
 {
   "logVerifierKey": "thelemail.com/keys+76ead63c+ASduViYkPgYHzuTuDnuTdEkjR/DIprnavuFA3vom4YZT",
+  "lost": [
+    { "index": 9, "recordHash": "YngwvCYdGj9rgGeQPmw0r2A0XeEkgoTrQAnjoSk7eDY=" },
+    { "index": 54, "recordHash": "/hBW8OPgJVpxzDhJvUsW3XqNCJWC7HCYVuChBy2+VKY=" }
+  ],
   "maxCosignatureAgeSeconds": 86400,
   "mode": "enforce",
   "origin": "thelemail.com/keys",

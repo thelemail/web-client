@@ -387,6 +387,10 @@ export async function ensureProductKeys(accountId: string): Promise<ProductKeysO
 	return read.status === 'active' ? { status: 'activated', result: read.result } : read;
 }
 
+export async function hasProductKeys(accountId: string): Promise<boolean> {
+	return (await getCryptoState(accountId)).head?.version === 2;
+}
+
 export async function ensureConverted(accountId: string): Promise<boolean> {
 	let { state, events } = await loadCryptoState(accountId);
 	if (!state.features.productKeys) return false;

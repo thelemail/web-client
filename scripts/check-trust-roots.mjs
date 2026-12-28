@@ -87,6 +87,17 @@ try {
 	if (!Number.isInteger(policy.maxCosignatureAgeSeconds) || policy.maxCosignatureAgeSeconds <= 0) {
 		failures.push(`${POLICY_PATH}: maxCosignatureAgeSeconds must be a positive integer`);
 	}
+	const lost = policy.lost ?? [];
+	if (!Array.isArray(lost)) {
+		failures.push(`${POLICY_PATH}: lost must be an array`);
+	} else {
+		for (const entry of lost) {
+			const hash = Buffer.from(String(entry?.recordHash), 'base64');
+			if (!Number.isInteger(entry?.index) || entry.index < 0 || hash.length !== 32) {
+				failures.push(`${POLICY_PATH}: ${JSON.stringify(entry)} is not a lost entry`);
+			}
+		}
+	}
 	console.log(`transparency log: ${policy.origin} (${policy.mode})`);
 } catch (err) {
 	failures.push(`${POLICY_PATH}: ${err.message}`);

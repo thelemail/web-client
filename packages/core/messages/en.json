@@ -1238,7 +1238,6 @@
 	"trust_failure_tlog_witness_policy_unmet": "Not enough witnesses confirmed the checkpoint",
 	"trust_failure_tlog_policy_invalid": "The transparency log witness settings are invalid",
 	"trust_failure_tlog_checkpoint_stale": "The transparency log checkpoint is out of date",
-	"trust_failure_tlog_inclusion_invalid": "The key is not included in the transparency log",
 	"trust_failure_tlog_vrf_invalid": "The transparency log entry does not match this address",
 	"trust_failure_tlog_tree_rolled_back": "The transparency log went backwards",
 	"trust_failure_tlog_checkpoint_conflict": "The transparency log showed this device two different histories",
@@ -5355,5 +5354,15 @@
 		}
 	],
 	"mail_starred_empty": "No starred messages",
-	"mail_starred_empty_detail": "Star a message to find it here."
+	"mail_starred_empty_detail": "Star a message to find it here.",
+	"trust_failure_tlog_not_current": "The transparency log has a newer key than the one served",
+	"trust_failure_tlog_records_incomplete": "The server left out part of this address’s key history",
+	"trust_failure_tlog_equivocation": "The transparency log holds two different versions of this record",
+	"trust_failure_tlog_record_unknown": "This address’s key history contains a record that could not be verified",
+	"trust_failure_tlog_index_unavailable": "The transparency log could not be reached",
+	"trust_failure_tlog_clock_behind": "This device’s clock is behind",
+	"trust_failure_tlog_checkpoint_behind": "The transparency log has not caught up yet",
+	"mail_dirfail_plain_tlog_not_current": "The transparency log has a newer record for this recipient than the one the server sent, or the server left out part of the history. The key you were given may be out of date.",
+	"send_error_newest_key_unconfirmed": "The newest key for {address} could not be confirmed. Your message was not sent.",
+	"send_error_clock_behind": "This device’s clock is behind, so keys can’t be checked. Set the correct time and try again."
 }

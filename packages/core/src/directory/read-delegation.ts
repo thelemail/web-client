@@ -1,7 +1,6 @@
 import * as openpgp from 'openpgp';
 
 import type { ReadDelegate } from '$core/api/types';
-import { lookupAccount } from '$core/api/accounts';
 import { serverNow } from '$core/api/serverclock';
 import {
 	canonicaliseReadDelegation,
@@ -10,14 +9,10 @@ import {
 	ReadDelegationVerificationError,
 	type ReadDelegationStatement
 } from './read-delegation-statement';
-import {
-	DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX,
-	DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED
-} from './signing-key';
-import { TLOG_POLICY, type TlogRuntimePolicy } from './tlog/policy';
-import { tlogStateStore } from './tlog/state-idb';
-import { verifyTlogProof } from './tlog/verify-tlog';
-import { arrayBufferBytes } from '../keys/bytes';
+import { signedByDirectory } from './signature';
+import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from './signing-key';
+import { verifyLogged } from './tlog/log-client';
+import type { TlogRuntimePolicy } from './tlog/policy';
 
 export * from './read-delegation-statement';
 
@@ -101,20 +96,9 @@ export async function verifyReadDelegate(
 		throw new ReadDelegationVerificationError('not_encryption_only', 'read delegation key cannot encrypt');
 	}
 
-	const signingKey = await openpgp.readKey({ armoredKey: DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED });
-	const signature = await openpgp.readSignature({
-		binarySignature: arrayBufferBytes(base64ToBytes(delegate.statementSignature))
-	});
 	const canonical = canonicaliseReadDelegation(statement);
-	const message = await openpgp.createMessage({ binary: arrayBufferBytes(canonical) });
-	const result = await openpgp.verify({
-		message,
-		signature,
-		verificationKeys: signingKey as openpgp.PublicKey
-	});
-	try {
-		await result.signatures[0].verified;
-	} catch {
+	const signature = base64ToBytes(delegate.statementSignature);
+	if (!(await signedByDirectory(canonical, signature).catch(() => false))) {
 		throw new ReadDelegationVerificationError('signature_invalid', 'the read delegation signature did not verify');
 	}
 
@@ -123,17 +107,6 @@ export async function verifyReadDelegate(
 		throw new ReadDelegationVerificationError('not_yet_valid', 'read delegation is not valid yet');
 	}
 
-	const policy = opts.tlogPolicy === undefined ? TLOG_POLICY : opts.tlogPolicy;
-	if (policy) {
-		try {
-			await verifyTlogProof(delegate.tlogProof, canonical, address, policy, {
-				nowMillis: opts.nowMillis ?? Date.now(),
-				store: tlogStateStore,
-				refetchConsistency: async (since) => (await lookupAccount(address, since)).tlogConsistency
-			});
-		} catch (e) {
-			if (policy.mode === 'enforce') throw e;
-		}
-	}
+	await verifyLogged({ label: address, statement: canonical, tlogProof: delegate.tlogProof }, opts.tlogPolicy);
 	return statement;
 }

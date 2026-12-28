@@ -46,9 +46,7 @@ async function verifyAddress(res: CalendarIdentityResponse, address: string): Pr
 		raw: addressRaw,
 		signatureB64: res.addressSignature,
 		label: address,
-		tlogProof: res.addressTlogProof,
-		tlogConsistency: res.addressTlogConsistency,
-		refetchConsistency: async (since) => (await lookupCalendarIdentity(address, since)).addressTlogConsistency
+		tlogProof: res.addressTlogProof
 	});
 	const stmt = parseStatementBytes(addressRaw);
 	if (stmt.signingKeyFingerprint !== pinned() || stmt.address.toLowerCase() !== address || stmt.accountId !== res.accountId) {
@@ -71,9 +69,7 @@ export async function verifyCalendarIdentity(res: CalendarIdentityResponse, emai
 		raw: productRaw,
 		signatureB64: res.statementSignature,
 		label: `product:calendar:${res.accountId}`,
-		tlogProof: res.statementTlogProof,
-		tlogConsistency: res.statementTlogConsistency,
-		refetchConsistency: async (since) => (await lookupCalendarIdentity(address, since)).statementTlogConsistency
+		tlogProof: res.statementTlogProof
 	});
 
 	const chain = [...res.delegations].sort((a, b) => a.revision - b.revision);

@@ -1238,7 +1238,6 @@
   "trust_failure_tlog_witness_policy_unmet": "Le nombre de témoins ayant confirmé le point de contrôle est insuffisant",
   "trust_failure_tlog_policy_invalid": "Les paramètres des témoins du journal de transparence sont invalides",
   "trust_failure_tlog_checkpoint_stale": "Le point de contrôle du journal de transparence est périmé",
-  "trust_failure_tlog_inclusion_invalid": "La clé ne figure pas dans le journal de transparence",
   "trust_failure_tlog_vrf_invalid": "L’entrée du journal de transparence ne correspond pas à cette adresse",
   "trust_failure_tlog_tree_rolled_back": "Le journal de transparence est revenu à un état antérieur",
   "trust_failure_tlog_checkpoint_conflict": "Le journal de transparence a présenté deux historiques différents à cet appareil",
@@ -5355,5 +5354,15 @@
     }
   ],
   "mail_starred_empty": "Aucun message favori",
-  "mail_starred_empty_detail": "Ajoutez un message aux favoris pour le retrouver ici."
+  "mail_starred_empty_detail": "Ajoutez un message aux favoris pour le retrouver ici.",
+  "trust_failure_tlog_not_current": "Le journal de transparence contient une clé plus récente que celle fournie",
+  "trust_failure_tlog_records_incomplete": "Le serveur a omis une partie de l’historique des clés de cette adresse",
+  "trust_failure_tlog_equivocation": "Le journal de transparence contient deux versions différentes de cette entrée",
+  "trust_failure_tlog_record_unknown": "L’historique des clés de cette adresse contient une entrée qui n’a pas pu être vérifiée",
+  "trust_failure_tlog_index_unavailable": "Le journal de transparence est injoignable",
+  "trust_failure_tlog_clock_behind": "L’horloge de cet appareil est en retard",
+  "trust_failure_tlog_checkpoint_behind": "Le journal de transparence n’est pas encore à jour",
+  "mail_dirfail_plain_tlog_not_current": "Le journal de transparence contient pour ce destinataire une entrée plus récente que celle envoyée par le serveur, ou le serveur a omis une partie de l’historique. La clé fournie est peut-être périmée.",
+  "send_error_newest_key_unconfirmed": "La clé la plus récente de {address} n’a pas pu être confirmée. Votre message n’a pas été envoyé.",
+  "send_error_clock_behind": "L’horloge de cet appareil est en retard, les clés ne peuvent donc pas être vérifiées. Réglez l’heure correcte et réessayez."
 }

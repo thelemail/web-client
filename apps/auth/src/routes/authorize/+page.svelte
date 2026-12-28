@@ -12,7 +12,7 @@
 	import ReauthDialog from '$core/auth/ReauthDialog.svelte';
 	import { ApiCallError } from '$core/api/types';
 	import { checkAccountHead } from '$core/auth/account-head';
-	import { ensureConverted } from '$core/auth/product-keys';
+	import { ensureConverted, hasProductKeys } from '$core/auth/product-keys';
 	import { settlePostQuantum } from '$core/keys/pqActivation';
 	import { syncAddressUids } from '$core/keys/uid-sync';
 	import { accounts } from '$core/stores/accounts.svelte';
@@ -109,17 +109,19 @@
 				return;
 			}
 			const head = await checkAccountHead(rec.accountId);
-			if (head !== 'verified') {
+			if (head === 'refused' || head === 'held' || (head === 'unconfirmed' && !(await hasProductKeys(rec.accountId)))) {
 				fail(head === 'refused' ? m.account_head_refused_body() : m.account_head_held());
 				return;
 			}
-			await settlePostQuantum(rec.accountId);
-			converting = rec.accountId;
-			if (!(await ensureConverted(rec.accountId))) {
-				fail(m.handoff_auth_unavailable());
-				return;
+			if (head === 'verified') {
+				await settlePostQuantum(rec.accountId);
+				converting = rec.accountId;
+				if (!(await ensureConverted(rec.accountId))) {
+					fail(m.handoff_auth_unavailable());
+					return;
+				}
+				await Promise.race([syncAddressUids(rec.accountId), new Promise((resolve) => setTimeout(resolve, UID_SYNC_WAIT_MS))]);
 			}
-			await Promise.race([syncAddressUids(rec.accountId), new Promise((resolve) => setTimeout(resolve, UID_SYNC_WAIT_MS))]);
 			const callback = await grantRequest(rec.accountId, req);
 			const route = authorizeRoute();
 			clearPendingAuthorize();

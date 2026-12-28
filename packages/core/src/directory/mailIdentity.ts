@@ -10,7 +10,6 @@ import { PROFILE } from '$core/keystore/productkeys/profiles';
 import { DirectoryVerificationError } from './errors';
 import { parseProductStatement } from './productStatement';
 import { DIRECTORY_SIGNING_KEY_FINGERPRINT_HEX } from './signing-key';
-import type { TlogConsistencyProof } from './tlog/verify-tlog';
 
 export interface MailIdentityInput {
 	authorityKey: string;
@@ -19,7 +18,6 @@ export interface MailIdentityInput {
 	statement: string;
 	statementSignature: string;
 	statementTlogProof?: string;
-	statementTlogConsistency?: TlogConsistencyProof;
 }
 
 export interface MailIdentityMark {

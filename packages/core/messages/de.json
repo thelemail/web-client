@@ -1238,7 +1238,6 @@
 	"trust_failure_tlog_witness_policy_unmet": "Zu wenige unabhängige Zeugen haben den Prüfpunkt bestätigt",
 	"trust_failure_tlog_policy_invalid": "Die Zeugeneinstellungen des Transparenzprotokolls sind ungültig",
 	"trust_failure_tlog_checkpoint_stale": "Der Prüfpunkt des Transparenzprotokolls ist veraltet",
-	"trust_failure_tlog_inclusion_invalid": "Der Schlüssel ist nicht im Transparenzprotokoll enthalten",
 	"trust_failure_tlog_vrf_invalid": "Der Eintrag im Transparenzprotokoll stimmt nicht mit dieser Adresse überein",
 	"trust_failure_tlog_tree_rolled_back": "Das Transparenzprotokoll hat einen älteren Stand geliefert",
 	"trust_failure_tlog_checkpoint_conflict": "Das Transparenzprotokoll hat diesem Gerät zwei unterschiedliche Verläufe gezeigt",
@@ -5355,5 +5354,15 @@
 		}
 	],
 	"mail_starred_empty": "Keine Nachrichten mit Stern",
-	"mail_starred_empty_detail": "Markieren Sie eine Nachricht mit einem Stern, um sie hier wiederzufinden."
+	"mail_starred_empty_detail": "Markieren Sie eine Nachricht mit einem Stern, um sie hier wiederzufinden.",
+	"trust_failure_tlog_not_current": "Im Transparenzprotokoll steht ein neuerer Schlüssel als der gelieferte",
+	"trust_failure_tlog_records_incomplete": "Der Server hat einen Teil des Schlüsselverlaufs dieser Adresse ausgelassen",
+	"trust_failure_tlog_equivocation": "Im Transparenzprotokoll stehen zwei verschiedene Versionen dieses Eintrags",
+	"trust_failure_tlog_record_unknown": "Der Schlüsselverlauf dieser Adresse enthält einen Eintrag, der nicht geprüft werden konnte",
+	"trust_failure_tlog_index_unavailable": "Das Transparenzprotokoll war nicht erreichbar",
+	"trust_failure_tlog_clock_behind": "Die Uhr dieses Geräts geht nach",
+	"trust_failure_tlog_checkpoint_behind": "Das Transparenzprotokoll ist noch nicht auf dem neuesten Stand",
+	"mail_dirfail_plain_tlog_not_current": "Im Transparenzprotokoll steht für diesen Empfänger ein neuerer Eintrag als der vom Server gesendete, oder der Server hat einen Teil des Verlaufs ausgelassen. Der gelieferte Schlüssel ist möglicherweise veraltet.",
+	"send_error_newest_key_unconfirmed": "Der neueste Schlüssel für {address} konnte nicht bestätigt werden. Ihre Nachricht wurde nicht gesendet.",
+	"send_error_clock_behind": "Die Uhr dieses Geräts geht nach, daher können Schlüssel nicht geprüft werden. Stellen Sie die richtige Zeit ein und versuchen Sie es erneut."
 }

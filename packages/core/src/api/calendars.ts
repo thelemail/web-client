@@ -1,5 +1,4 @@
 import { apiFetch } from './client';
-import type { TlogConsistencyProof } from './types';
 
 export type CalendarKind = 'personal' | 'shared' | 'role';
 export type CalendarRole = 'owner' | 'editor' | 'viewer';
@@ -366,16 +365,13 @@ export interface CalendarIdentityResponse {
 	statement?: string;
 	statementSignature?: string;
 	statementTlogProof?: string;
-	statementTlogConsistency?: TlogConsistencyProof;
 	addressStatement: string;
 	addressSignature: string;
 	addressTlogProof?: string;
-	addressTlogConsistency?: TlogConsistencyProof;
 }
 
-export function lookupCalendarIdentity(email: string, tlogSince?: number): Promise<CalendarIdentityResponse> {
+export function lookupCalendarIdentity(email: string): Promise<CalendarIdentityResponse> {
 	const params = new URLSearchParams({ email });
-	if (tlogSince !== undefined) params.set('tlogSince', String(tlogSince));
 	return apiFetch(`/v1/calendar/identity?${params.toString()}`);
 }
 
