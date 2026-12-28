@@ -54,31 +54,37 @@ const gated = () => awaitsHeadCheck('prepareKeyRotation', { accountId });
 describe('account head in the keystore', () => {
 	it('holds key changes until a head is accepted', async () => {
 		expect(gated()).toBe(true);
-		expect(await handleCheckAccountHead({ accountId, head: head('same head again') })).toEqual({ status: 'verified' });
+		expect(await handleCheckAccountHead({ accountId, head: head('same head again'), logged: true })).toEqual({ status: 'verified' });
 		expect(gated()).toBe(false);
 	});
 
 	it('refuses an older head and closes the gate again', async () => {
-		await handleCheckAccountHead({ accountId, head: head('same head again') });
-		expect(await handleCheckAccountHead({ accountId, head: head('older head') })).toEqual({ status: 'refused', reason: 'rollback', enforced: true });
+		await handleCheckAccountHead({ accountId, head: head('same head again'), logged: true });
+		expect(await handleCheckAccountHead({ accountId, head: head('older head'), logged: true })).toEqual({ status: 'refused', reason: 'rollback', enforced: true });
 		expect(gated()).toBe(true);
 	});
 
 	it('refuses an account whose accepted head is gone', async () => {
-		expect(await handleCheckAccountHead({ accountId, head: null })).toEqual({ status: 'verified' });
-		await handleCheckAccountHead({ accountId, head: head('same head again') });
-		expect(await handleCheckAccountHead({ accountId, head: null })).toEqual({ status: 'refused', reason: 'missing', enforced: true });
+		expect(await handleCheckAccountHead({ accountId, head: null, logged: true })).toEqual({ status: 'verified' });
+		await handleCheckAccountHead({ accountId, head: head('same head again'), logged: true });
+		expect(await handleCheckAccountHead({ accountId, head: null, logged: true })).toEqual({ status: 'refused', reason: 'missing', enforced: true });
 	});
 
 	it('does not enforce a bad mac before the first accepted head', async () => {
 		const forged = { ...head('same head again'), mac: new Uint8Array(32) };
-		expect(await handleCheckAccountHead({ accountId, head: forged })).toEqual({ status: 'refused', reason: 'signature', enforced: false });
+		expect(await handleCheckAccountHead({ accountId, head: forged, logged: true })).toEqual({ status: 'refused', reason: 'signature', enforced: false });
 		expect(gated()).toBe(true);
+	});
+
+	it('keeps the gate closed for a head the log has not confirmed, but still refuses an older one', async () => {
+		expect(await handleCheckAccountHead({ accountId, head: head('same head again'), logged: false })).toEqual({ status: 'unconfirmed' });
+		expect(gated()).toBe(true);
+		expect(await handleCheckAccountHead({ accountId, head: head('older head'), logged: false })).toEqual({ status: 'refused', reason: 'rollback', enforced: true });
 	});
 
 	it('holds when the mark cannot be written', async () => {
 		headDb.broken = true;
-		expect(await handleCheckAccountHead({ accountId, head: head('same head again') })).toEqual({ status: 'held' });
+		expect(await handleCheckAccountHead({ accountId, head: head('same head again'), logged: true })).toEqual({ status: 'held' });
 		expect(gated()).toBe(true);
 	});
 });

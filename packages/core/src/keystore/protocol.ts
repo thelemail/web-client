@@ -1168,10 +1168,11 @@ export interface SearchSessionResponse {
 
 export interface CheckAccountHeadArgs extends AccountScopedArgs {
 	head: { raw: Uint8Array; mac: Uint8Array } | null;
+	logged: boolean;
 }
 
 export type CheckAccountHeadResponse =
-	| { status: 'verified' | 'held' }
+	| { status: 'verified' | 'unconfirmed' | 'held' }
 	| { status: 'refused'; reason: ProductKeysErrorCode; enforced: boolean };
 
 export interface PrepareProductKeysArgs extends AccountScopedArgs {

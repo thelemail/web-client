@@ -49,7 +49,7 @@ describe('account head check', () => {
 		api.getCryptoState.mockResolvedValue({ head: null });
 		keystore.checkAccountHead.mockResolvedValue({ status: 'verified' });
 		await checkAccountHead(accountId);
-		expect(keystore.checkAccountHead).toHaveBeenCalledWith({ accountId, head: null });
+		expect(keystore.checkAccountHead).toHaveBeenCalledWith({ accountId, head: null, logged: true });
 	});
 });
 
@@ -65,6 +65,20 @@ describe('account head in the log', () => {
 		api.getCryptoState.mockResolvedValue({ head: null, pendingHead: { stateRevision: 4 } });
 		logged.checkLoggedHead.mockResolvedValue('superseded');
 		expect(await checkAccountHead(accountId)).toBe('held');
+	});
+
+	it('checks the head locally but holds key changes while the log cannot confirm it', async () => {
+		logged.checkLoggedHead.mockResolvedValue('held');
+		keystore.checkAccountHead.mockResolvedValue({ status: 'unconfirmed' });
+		expect(await checkAccountHead(accountId)).toBe('unconfirmed');
+		expect(keystore.checkAccountHead).toHaveBeenCalledWith(expect.objectContaining({ logged: false }));
+		await expect(requireAccountHead(accountId)).rejects.toMatchObject({ status: 'unconfirmed' });
+	});
+
+	it('still refuses an older head while the log cannot be read', async () => {
+		logged.checkLoggedHead.mockResolvedValue('held');
+		keystore.checkAccountHead.mockResolvedValue({ status: 'refused', reason: 'rollback', enforced: true });
+		expect(await checkAccountHead(accountId)).toBe('refused');
 	});
 
 	it('refuses on a device that never accepted a head', async () => {

@@ -48,7 +48,8 @@ const flow = vi.hoisted(() => ({
 	loginTried: vi.fn((id: string) => sessionStorage.getItem('tried') === id)
 }));
 vi.mock('$core/producthandoff/authorize', () => flow);
-vi.mock('$core/auth/product-keys', () => ({ ensureConverted: vi.fn(async () => true) }));
+const productKeys = vi.hoisted(() => ({ ensureConverted: vi.fn(async () => true), hasProductKeys: vi.fn(async () => true) }));
+vi.mock('$core/auth/product-keys', () => productKeys);
 const head = vi.hoisted(() => ({ checkAccountHead: vi.fn(async () => 'verified') }));
 vi.mock('$core/auth/account-head', () => head);
 vi.mock('$core/keys/pqActivation', () => ({ settlePostQuantum: vi.fn(async () => undefined) }));
@@ -181,6 +182,15 @@ describe('authorize for a named account', () => {
 		flow.signedIn = 'acct-named';
 		render(Page);
 		await vi.waitFor(() => expect(flow.grantRequest).toHaveBeenCalledWith('acct-named', expect.anything()));
+	});
+
+	it('signs in without key changes while the log cannot confirm the head', async () => {
+		flow.expected = 'acct-named';
+		head.checkAccountHead.mockResolvedValueOnce('unconfirmed');
+		productKeys.ensureConverted.mockClear();
+		render(Page);
+		await vi.waitFor(() => expect(flow.grantRequest).toHaveBeenCalled());
+		expect(productKeys.ensureConverted).not.toHaveBeenCalled();
 	});
 
 	it.each(['held', 'refused'])('grants nothing while the account head is %s', async (status) => {

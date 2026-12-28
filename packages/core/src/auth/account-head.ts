@@ -3,7 +3,7 @@ import { keystore } from '$core/keystore/keystore-client';
 import type { CheckAccountHeadResponse } from '$core/keystore/protocol';
 import { b64ToBytes } from '$core/keys/encode';
 
-export type AccountHeadStatus = 'verified' | 'held' | 'refused';
+export type AccountHeadStatus = 'verified' | 'unconfirmed' | 'held' | 'refused';
 
 export class AccountHeadError extends Error {
 	readonly status: Exclude<AccountHeadStatus, 'verified'>;
@@ -25,11 +25,11 @@ async function check(accountId: string): Promise<HeadCheck> {
 	const logged = await checkLoggedHead(accountId, state);
 	if (logged === 'superseded') return { status: 'superseded', pending: !!state.pendingHead };
 	if (logged === 'refused') return { status: 'refused', reason: 'log', enforced: true };
-	if (logged === 'held') return { status: 'held' };
 	const { head } = state;
 	return keystore.checkAccountHead({
 		accountId,
-		head: head?.version === 2 ? { raw: b64ToBytes(head.head), mac: b64ToBytes(head.mac) } : null
+		head: head?.version === 2 ? { raw: b64ToBytes(head.head), mac: b64ToBytes(head.mac) } : null,
+		logged: logged === 'verified'
 	});
 }
 

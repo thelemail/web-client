@@ -13,10 +13,10 @@ const HEAD_GATED: ReadonlySet<KeystoreCommand> = new Set<KeystoreCommand>([
 	'opaqueRecoverySetupStart'
 ]);
 
-export async function acceptHead(v: VaultState, raw: Uint8Array): Promise<void> {
+export async function acceptHead(v: VaultState, raw: Uint8Array, logged = true): Promise<void> {
 	try {
 		await advanceHeadMark(await headCandidate(raw));
-		v.headVerified = true;
+		v.headVerified = logged;
 	} catch (err) {
 		v.headVerified = false;
 		throw err;
@@ -35,15 +35,15 @@ export async function handleCheckAccountHead(args: CheckAccountHeadArgs): Promis
 	try {
 		if (!args.head) {
 			await requireNoHeadMark(args.accountId);
-			v.headVerified = true;
-			return { status: 'verified' };
+			v.headVerified = args.logged;
+			return { status: args.logged ? 'verified' : 'unconfirmed' };
 		}
 		if (!v.masterKey) return { status: 'held' };
 		await verifyHeadMac(v.masterKey, args.accountId, args.head.raw, args.head.mac);
 		const next = await headCandidate(args.head.raw);
 		if (next.mark.accountId !== args.accountId) fail('context', 'head belongs to another account');
-		await acceptHead(v, args.head.raw);
-		return { status: 'verified' };
+		await acceptHead(v, args.head.raw, args.logged);
+		return { status: args.logged ? 'verified' : 'unconfirmed' };
 	} catch (err) {
 		v.headVerified = false;
 		if (!(err instanceof ProductKeysError)) {
