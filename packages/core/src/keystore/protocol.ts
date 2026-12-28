@@ -995,7 +995,6 @@ export type KeystoreCommand =
 export type VaultMode = 'account' | 'mail' | 'calendar' | 'auth';
 
 export const sendCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
-	'encrypt',
 	'encryptToKeys',
 	'signDetached',
 	'signInvitation',
@@ -1007,13 +1006,6 @@ export const sendCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 export const keyChangeCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 	'opaqueStartRegistration',
 	'migrationStartRegistration',
-	'opaqueRecoverySetupStart',
-	'prepareRecoverySetup',
-	'opaquePrepareCredentialReset',
-	'prepareCredentialReset',
-	'opaquePrepareAmkRotation',
-	'opaquePasswordChangeStart',
-	'preparePasswordChangeCredentials',
 	'createAliasKey',
 	'createSigningDelegationKey',
 	'createCalendarKey',
@@ -1021,6 +1013,17 @@ export const keyChangeCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 	'reformatKeyWithUids',
 	'prepareProductKeys',
 	'prepareSuccessorHead'
+]);
+
+export const ownKeyCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
+	'encrypt',
+	'opaqueRecoverySetupStart',
+	'prepareRecoverySetup',
+	'opaquePrepareCredentialReset',
+	'prepareCredentialReset',
+	'opaquePrepareAmkRotation',
+	'opaquePasswordChangeStart',
+	'preparePasswordChangeCredentials'
 ]);
 
 export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = {

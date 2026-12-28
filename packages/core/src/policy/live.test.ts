@@ -7,6 +7,9 @@ const held = vi.hoisted(() => ({
 	afterRefresh: null as PolicyLevel | null,
 	resetRequired: false,
 	refreshes: 0,
+	get accepted() {
+		return held.current === 'missing' ? null : {};
+	},
 	checkedWithin: () => true,
 	level() {
 		return held.current;
@@ -44,29 +47,32 @@ describe('keystore commands under the policy', () => {
 		['missing', 'crypto_sending_paused', 'crypto_key_changes_paused']
 	] as const)('%s', async (level, send, keyChange) => {
 		held.current = level;
-		expect(await codeOf('encrypt')).toBe(send);
+		expect(await codeOf('encryptToKeys')).toBe(send);
 		expect(await codeOf('prepareKeyRotation')).toBe(keyChange);
-		expect(await codeOf('decrypt')).toBe('');
+		for (const cmd of ['decrypt', 'encrypt', 'opaquePasswordChangeStart', 'opaquePrepareCredentialReset']) expect(await codeOf(cmd)).toBe('');
 	});
 
 	it('asks for a newer policy before it refuses', async () => {
 		held.current = 'sends_paused';
 		held.afterRefresh = 'current';
-		expect(await codeOf('encrypt')).toBe('');
+		expect(await codeOf('encryptToKeys')).toBe('');
 		expect(held.refreshes).toBe(1);
 	});
 
-	it('writes nothing until the person accepts a new root', async () => {
+	it('sends nothing until the person accepts a new root', async () => {
 		held.resetRequired = true;
-		expect(await codeOf('encrypt')).toBe('crypto_trust_reset_required');
+		expect(await codeOf('encryptToKeys')).toBe('crypto_trust_reset_required');
 		expect(await codeOf('decrypt')).toBe('');
 	});
 
-	it('denies writes before any policy is read', async () => {
+	it('denies writes until the stored policy is read', async () => {
+		held.current = 'missing';
 		vi.resetModules();
-		await import('./live');
+		const { requirePolicy } = await import('./live');
 		const { canCreate, canDecrypt } = await import('../keystore/registry');
 		expect(canCreate('mail-pq-v1')).toBe(false);
 		expect(canDecrypt('mail-pq-v1')).toBe(true);
+		await requirePolicy('encrypt');
+		expect(canCreate('mail-pq-v1')).toBe(true);
 	});
 });

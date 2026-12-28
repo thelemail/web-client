@@ -1,6 +1,6 @@
 import { POLICY_ENABLED } from './anchor';
-import { keyChangeCommands, sendCommands } from '../keystore/protocol';
-import { denyNewWrites } from '../keystore/restrictions';
+import { keyChangeCommands, ownKeyCommands, sendCommands } from '../keystore/protocol';
+import { denyNewWrites, liftRestrictions } from '../keystore/restrictions';
 import type { PolicyClient } from './client';
 import { keyChangesAllowed, REFRESH_EVERY_MS, sendsAllowed, type PolicyLevel } from './state';
 
@@ -22,6 +22,7 @@ async function open(): Promise<PolicyClient> {
 	const { createPolicyClient } = await import('./setup');
 	const created = createPolicyClient();
 	await created.load();
+	if (!created.accepted) liftRestrictions();
 	channel?.addEventListener('message', () => void created.load().then(changed));
 	return created;
 }
@@ -70,6 +71,14 @@ async function requireLevel(allowed: (level: PolicyLevel) => boolean, code: stri
 	if (!allowed(held.level())) throw new PolicyPausedError(code);
 }
 
+async function applyHeldPolicy(): Promise<void> {
+	if (!POLICY_ENABLED) return;
+	const held = await policyClient();
+	if (held.resetRequired || held.level() === 'current' || Date.now() - failedAt < RETRY_AFTER_MS) return;
+	if (held.level() === 'missing') await refresh(held);
+	else void refresh(held);
+}
+
 export class PolicyPausedError extends Error {
 	constructor(readonly code: string) {
 		super(code);
@@ -83,11 +92,14 @@ export const TRUST_RESET = 'crypto_trust_reset_required';
 
 export const requireSending = () => requireLevel(sendsAllowed, SENDING_PAUSED);
 
+export const requireKeyChanges = () => requireLevel(keyChangesAllowed, KEY_CHANGES_PAUSED);
+
 export const needsPolicy = (cmd: string) => POLICY_ENABLED && (sendCommands.has(cmd) || keyChangeCommands.has(cmd));
 
 export async function requirePolicy(cmd: string): Promise<void> {
 	if (sendCommands.has(cmd)) await requireSending();
-	else if (keyChangeCommands.has(cmd)) await requireLevel(keyChangesAllowed, KEY_CHANGES_PAUSED);
+	else if (keyChangeCommands.has(cmd)) await requireKeyChanges();
+	else if (ownKeyCommands.has(cmd)) await applyHeldPolicy();
 }
 
 export async function acceptNewTrustRoot(): Promise<PolicyStatus> {
