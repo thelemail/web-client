@@ -1,5 +1,3 @@
-import { dev } from '$app/env';
-import { PUBLIC_POLICY_ANCHOR } from '$app/env/public';
 import built from '../../../../trust-roots/policy-anchor.json';
 
 export interface AnchorFile {
@@ -8,6 +6,8 @@ export interface AnchorFile {
 	root: string | null;
 }
 
-export const POLICY_ANCHOR = (dev && PUBLIC_POLICY_ANCHOR ? JSON.parse(PUBLIC_POLICY_ANCHOR) : built) as AnchorFile;
+const override = import.meta.env.DEV ? import.meta.env.PUBLIC_POLICY_ANCHOR : undefined;
+
+export const POLICY_ANCHOR = (override ? JSON.parse(override) : built) as AnchorFile;
 
 export const POLICY_ENABLED = POLICY_ANCHOR.root !== null;

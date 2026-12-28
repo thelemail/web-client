@@ -1,4 +1,3 @@
-import { PUBLIC_TLOG_POLICY } from '$app/env/public';
 import { bytesFromBase64 } from './bytes';
 import { parseWitnessPolicy } from './cosignature';
 import type { LogEpoch } from './epochs';
@@ -67,7 +66,7 @@ function loadLostEntry(entry: unknown): LostEntry {
 }
 
 function loadPolicy(): TlogRuntimePolicy | null {
-	const raw = PUBLIC_TLOG_POLICY;
+	const raw = import.meta.env.PUBLIC_TLOG_POLICY;
 	if (!raw) return null;
 	let parsed: unknown;
 	try {

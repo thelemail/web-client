@@ -1,5 +1,6 @@
-import { PUBLIC_DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED } from '$app/env/public';
 import * as openpgp from 'openpgp';
+
+const { PUBLIC_DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED } = import.meta.env;
 
 if (!PUBLIC_DIRECTORY_SIGNING_PUBLIC_KEY_ARMORED) {
 	throw new Error(
