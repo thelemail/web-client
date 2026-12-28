@@ -25,6 +25,10 @@ export function cryptoPolicyError(code: string): CryptoPolicyError | null {
 	return copy ? new CryptoPolicyError(code, copy()) : null;
 }
 
+export function isPaused(err: unknown): boolean {
+	return err instanceof CryptoPolicyError && err.code !== PROFILE_STOPPED;
+}
+
 export function isProfileStopped(err: unknown): boolean {
 	if (err instanceof ApiCallError) return err.envelope?.error?.code === PROFILE_STOPPED;
 	return err instanceof CryptoPolicyError && err.code === PROFILE_STOPPED;

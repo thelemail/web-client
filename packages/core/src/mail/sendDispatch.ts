@@ -1,3 +1,4 @@
+import { maySend } from '$core/policy/gate';
 import { cryptoPolicyMessage } from '$core/policy/messages';
 import {
 	sendInternalMessage,
@@ -230,6 +231,7 @@ export async function dispatchSend(
 
 async function dispatchOnce(input: DispatchInput, opts: DispatchOptions): Promise<void> {
 	try {
+		await maySend();
 		await dispatch(input, opts);
 	} catch (e) {
 		throw cryptoPolicyMessage(e) ? sendErrorFromApi(e, '') : e;

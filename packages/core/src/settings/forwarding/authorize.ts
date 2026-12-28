@@ -1,3 +1,4 @@
+import { mayChangeKeys } from '$core/policy/gate';
 import { m } from '$paraglide/messages.js';
 import { serverNow } from '$core/api/serverclock';
 import { bytesToB64 } from '$core/keys/encode';
@@ -39,6 +40,7 @@ export async function prepareForwarding(
 	destination: string,
 	mode: ReadDelegationMode = 'encrypted'
 ): Promise<PreparedForwarding> {
+	await mayChangeKeys();
 	await requireConfirmedOwnKey(accountId);
 	const own = await keystore.getPublicKey({ accountId });
 	if (!own.ok) {
