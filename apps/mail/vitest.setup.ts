@@ -9,6 +9,7 @@ vi.mock('$app/env/public', () => ({
 		fingerprints: ['6f5c52377a17d88b770cb6efbe39880b6d7b050ff4f4b88d401e320f4c268b6a'],
 		displayName: 'Thelemail'
 	}),
+	PUBLIC_POLICY_ANCHOR: undefined,
 	PUBLIC_TLOG_POLICY: undefined
 }));
 
