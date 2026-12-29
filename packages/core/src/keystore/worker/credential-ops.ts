@@ -74,14 +74,10 @@ onVaultGone((accountId) => {
 	else for (const id of [...pending.keys()]) drop(id);
 });
 
-function hex(b: Uint8Array): string {
-	return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
-
 function contextOf(source: SourceCredential): MigrationContext {
 	const { migration } = source;
 	const targetConfigDigest = b64decode(migration.targetConfigDigest);
-	if (migration.targetProfileId !== TARGET_PROFILE || hex(targetConfigDigest) !== TARGET_CONFIG_DIGEST) {
+	if (migration.targetProfileId !== TARGET_PROFILE || b64encode(targetConfigDigest) !== TARGET_CONFIG_DIGEST) {
 		fail('profile', 'the server asks for a credential profile this client does not pin');
 	}
 	return { ...migration, targetConfigDigest };

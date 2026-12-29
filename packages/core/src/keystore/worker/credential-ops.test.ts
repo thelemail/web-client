@@ -44,7 +44,6 @@ const EMAIL = 'calloway@thelemail.test';
 const toWire = (b64: string) => b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromWire = (wire: string) => b64encode(base64UrlToBytes(wire));
 const identifiers = { client: clientIdentity(accountId, false), server: SERVER_IDENTITY };
-const b64hex = (h: string) => b64encode(Uint8Array.from(h.match(/../g)!, (x) => parseInt(x, 16)));
 
 let account: Awaited<ReturnType<typeof converted>>;
 let source: SourceCredential;
@@ -62,7 +61,7 @@ function sourceFor(kind: SourceCredential['migration']['kind']): SourceCredentia
 			sourceCredentialGeneration: 1,
 			sourceSessionEpoch: 4,
 			targetProfileId: 'opaque-current',
-			targetConfigDigest: b64hex(TARGET_CONFIG_DIGEST),
+			targetConfigDigest: TARGET_CONFIG_DIGEST,
 			targetServerKeyEpoch: 2
 		},
 		sourceRecordHash: b64encode(account.input.credentialHashes[0]),

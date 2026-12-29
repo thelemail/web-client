@@ -28,7 +28,7 @@ function parse(staged: string): { accountId: string; context: MigrationContext; 
 
 describe('credential statements agree with trust', () => {
 	it('pins the published OPAQUE profile', () => {
-		expect(profile.configDigest).toBe(TARGET_CONFIG_DIGEST);
+		expect(profile.configDigest).toBe(Buffer.from(TARGET_CONFIG_DIGEST, 'base64').toString('hex'));
 		expect(JSON.parse(profile.profile).profileId).toBe(TARGET_PROFILE);
 	});
 

@@ -9,7 +9,7 @@ import { signTranscript } from '../productkeys/pgp';
 export type CredentialMigrationKind = 'srp_to_opaque' | 'opaque_reregister' | 'password_change';
 
 export const TARGET_PROFILE = 'opaque-current';
-export const TARGET_CONFIG_DIGEST = '0372dabb860974b2e2eefa80fcb2305f709feefe1b66280ad9280cbed9de6f32';
+export const TARGET_CONFIG_DIGEST = 'A3Lau4YJdLLi7vqA/LIwX3Cf7v4bZigK2SgMvtnebzI=';
 
 const STAGED_TYPE = 'thelemail-credential-staged/v1';
 const PROOF_TYPE = 'thelemail-credential-proof/v1';
