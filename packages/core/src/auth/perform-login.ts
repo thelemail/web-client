@@ -1,14 +1,5 @@
 import { cryptoPolicyMessage } from '$core/policy/messages';
-import {
-	getMe,
-	getMigrationStatus,
-	loginInit,
-	loginComplete,
-	logout,
-	migrationFinalize,
-	migrationRegistrationInit,
-	migrationStage
-} from '$core/api/auth';
+import { loginInit, loginComplete, logout } from '$core/api/auth';
 import {
 	init2faWebauthn,
 	verify2faBackupCode,
@@ -20,16 +11,21 @@ import {
 	type LoginInitResponse,
 	type LoginSessionGrant,
 	type TokenType,
-	type TwoFactorMethod
+	type TwoFactorMethod,
+	type TwoFactorVerifyResponse
 } from '$core/api/types';
 import { adoptDpopKey, forgetDpopKey, pendingDpopSlot } from '$core/dpop/client';
 import { isRestartableLoginProofError, solveProof } from '$core/auth/proof-of-work';
+import {
+	abandonCredentialMigration,
+	completeCredentialMigration,
+	migrateAtLogin,
+	type PendingCredentialMigration
+} from '$core/auth/credential-migration';
 import { getAssertion } from '$core/auth/webauthn';
-import { csrfStore } from '$core/api/client';
 import { keystore } from '$core/keystore/keystore-client';
 import { auth } from '$core/stores/session.svelte';
 import { accounts } from '$core/stores/accounts.svelte';
-import { bytesToHex } from '$core/keys/encode';
 import { isAuthOrigin } from '$core/products';
 import { pendingProductSlots } from '$core/producthandoff/pending';
 import { platform } from '$platform';
@@ -48,6 +44,22 @@ export interface PerformLoginResult {
 	slot: number;
 }
 
+interface SignedIn {
+	accountId: string;
+	accessToken: string;
+	expiresInSeconds: number;
+	tokenType?: TokenType;
+	serverHalf?: string;
+	email: string;
+	rememberMe: boolean;
+}
+
+interface PendingUpgrade {
+	migration: PendingCredentialMigration;
+	signedIn: SignedIn;
+	required: boolean;
+}
+
 export interface PendingTwoFactorLogin {
 	pendingToken: string;
 	methods: TwoFactorMethod[];
@@ -58,6 +70,7 @@ export interface PendingTwoFactorLogin {
 	opaqueOperationId?: string;
 	password?: string;
 	dpopSlot?: string;
+	upgrade?: PendingUpgrade;
 }
 
 export type PerformLoginOutcome =
@@ -78,110 +91,7 @@ export class TwoFactorExpiredError extends Error {
 	}
 }
 
-const FINALIZE_ATTEMPTS = 3;
-const FINALIZE_RETRY_MS = 400;
-
-async function finalizeMigration(finalizeToken: string): Promise<void> {
-	for (let attempt = 1; ; attempt++) {
-		try {
-			await migrationFinalize({ finalizeToken });
-			return;
-		} catch (err) {
-			const refused = err instanceof ApiCallError && err.status >= 400 && err.status < 500;
-			if (refused || attempt === FINALIZE_ATTEMPTS) throw err;
-			await new Promise((resolve) => setTimeout(resolve, FINALIZE_RETRY_MS * attempt));
-		}
-	}
-}
-
-async function serverFinalized(accountId: string, masterKeyId: string): Promise<boolean> {
-	try {
-		const status = await getMigrationStatus(accountId);
-		return status.authScheme === 'opaque_v1' && !status.migrationState && status.masterKeyId === masterKeyId;
-	} catch (err) {
-		console.warn('login: migration status unavailable', err);
-		return false;
-	}
-}
-
-async function unlockedKeyIsPublished(accountId: string): Promise<boolean> {
-	try {
-		const [me, local] = await Promise.all([getMe(accountId), keystore.getPublicKey({ accountId })]);
-		return local.ok && bytesToHex(local.fingerprint) === me.keyFingerprint.toLowerCase();
-	} catch (err) {
-		console.warn('login: published key unavailable', err);
-		return false;
-	}
-}
-
-async function finalizeStagedMigration(
-	accountId: string,
-	finalizeToken: string,
-	masterKeyId: string
-): Promise<void> {
-	if (!(await unlockedKeyIsPublished(accountId))) {
-		await keystore.lock({ accountId });
-		auth.forgetSession(accountId);
-		console.error('login: staged key does not match the published key');
-		throw new Error(m.auth_login_unlock_failed());
-	}
-	let finalized = true;
-	try {
-		await finalizeMigration(finalizeToken);
-	} catch (err) {
-		console.warn('login: migration finalize failed', err);
-		finalized = await serverFinalized(accountId, masterKeyId);
-	}
-	if (!finalized) return;
-	try {
-		const promoted = await keystore.migrationFinalized({ accountId });
-		if (!promoted.ok) console.warn('login: vault promotion failed', promoted.code);
-	} catch (err) {
-		console.warn('login: vault promotion failed', err);
-	}
-}
-
-async function stageMigration(grantToken: string, accountId: string, password: string): Promise<boolean> {
-	const start = await keystore.migrationStartRegistration({ accountId, password });
-	if (!start.ok) return false;
-	const init = await migrationRegistrationInit({
-		grantToken,
-		registrationRequest: start.registrationRequest
-	});
-	const finish = await keystore.migrationFinishStage({
-		accountId,
-		operationId: start.operationId,
-		registrationResponse: init.registrationResponse
-	});
-	if (!finish.ok) return false;
-	await migrationStage({
-		grantToken,
-		opaqueRecord: finish.opaqueRecord,
-		wrappedMasterKey: finish.wrappedMasterKey,
-		masterKeyId: finish.masterKeyId,
-		opaqueParamsVersion: finish.opaqueParamsVersion,
-		stagedEncryptedPrivateKey: finish.stagedEncryptedPrivateKey
-	});
-	return true;
-}
-
-async function stageMigrationIfGranted(
-	grant: Partial<LoginSessionGrant>,
-	accountId: string,
-	password: string
-): Promise<void> {
-	if (!grant.migrationStageGrant) return;
-	try {
-		await stageMigration(grant.migrationStageGrant, accountId, password);
-	} catch (err) {
-		console.warn('login: migration stage failed (non-fatal)', err);
-	}
-}
-
 type LoginProofSolver = (init: LoginInitResponse) => Promise<string | undefined>;
-
-const solveQuietly: LoginProofSolver = async (init) =>
-	init.proofChallenge ? solveProof(init.proofChallenge, new AbortController().signal) : undefined;
 
 function loginProofSolver(input: PerformLoginInput): LoginProofSolver {
 	return async (init) => {
@@ -207,7 +117,7 @@ async function tryOpaqueLogin(
 	const dpopSlot = pendingDpopSlot();
 	try {
 		signal?.throwIfAborted();
-		const init = await loginInit({ email, ke1: start.ke1 });
+		const init = await loginInit({ email, ke1: start.ke1, credentialMigrations: true });
 		if (!init.accountId || !init.ke2) {
 			await keystore.opaqueAbandonOperation({ operationId: start.operationId });
 			return null;
@@ -229,7 +139,8 @@ async function tryOpaqueLogin(
 				challengeId: init.challengeId,
 				ke3: finish.ke3,
 				enrollPersistentSession: rememberMe,
-				proof
+				proof,
+				credentialMigrations: true
 			},
 			dpopSlot
 		);
@@ -245,13 +156,13 @@ async function tryOpaqueLogin(
 					rememberMe,
 					expiresAt: Date.now() + complete.twoFactor.expiresInSeconds * 1000,
 					opaqueOperationId: start.operationId,
+					password,
 					dpopSlot
 				}
 			};
 		}
 
-		const result = await finishOpaqueLogin(complete, start.operationId, email, rememberMe, dpopSlot);
-		return { status: 'complete', result };
+		return await finishOpaqueLogin(complete, start.operationId, email, rememberMe, password, dpopSlot);
 	} catch (err) {
 		await abandonOpaqueOperation(start.operationId);
 		await forgetDpopKey(dpopSlot);
@@ -305,7 +216,7 @@ async function attemptLogin(input: PerformLoginInput): Promise<PerformLoginOutco
 	}
 
 	input.signal?.throwIfAborted();
-	const init = await loginInit({ email });
+	const init = await loginInit({ email, credentialMigrations: true });
 	const proof = await proofFor(init);
 	input.signal?.throwIfAborted();
 	const proofs = await keystore.prepareLogin({
@@ -326,7 +237,8 @@ async function attemptLogin(input: PerformLoginInput): Promise<PerformLoginOutco
 				clientPublicEphemeral: proofs.clientPublicEphemeral,
 				clientProof: proofs.clientProof,
 				enrollPersistentSession: rememberMe,
-				proof
+				proof,
+				credentialMigrations: true
 			},
 			dpopSlot
 		);
@@ -380,8 +292,9 @@ async function finishOpaqueLogin(
 	operationId: string,
 	email: string,
 	rememberMe: boolean,
+	password: string,
 	dpopSlot: string | undefined
-): Promise<PerformLoginResult> {
+): Promise<PerformLoginOutcome> {
 	if (
 		!grant.accountId ||
 		!grant.accessToken ||
@@ -402,7 +315,7 @@ async function finishOpaqueLogin(
 		wrappedMasterKey: grant.wrappedMasterKey,
 		masterKeyId: grant.masterKeyId,
 		opaqueParamsVersion: grant.opaqueParamsVersion ?? 1,
-		serverAuthScheme: grant.staged ? 'srp_v1' : 'opaque_v1'
+		serverAuthScheme: 'opaque_v1'
 	});
 	if (!unlock.ok) {
 		auth.forgetSession(grant.accountId);
@@ -413,76 +326,98 @@ async function finishOpaqueLogin(
 				: m.auth_login_unlock_failed()
 		);
 	}
-	if (grant.staged && grant.migrationFinalizeGrant) {
-		await finalizeStagedMigration(grant.accountId, grant.migrationFinalizeGrant, grant.masterKeyId);
-	}
+	return upgradeCredential(grant, signedInAs(grant, email, rememberMe), password, false);
+}
 
-	if (rememberMe && grant.serverHalf) {
+function signedInAs(grant: Partial<LoginSessionGrant>, email: string, rememberMe: boolean): SignedIn {
+	return {
+		accountId: grant.accountId as string,
+		accessToken: grant.accessToken as string,
+		expiresInSeconds: grant.expiresInSeconds as number,
+		tokenType: grant.tokenType,
+		serverHalf: grant.serverHalf,
+		email,
+		rememberMe
+	};
+}
+
+async function upgradeCredential(
+	grant: Partial<LoginSessionGrant>,
+	signedIn: SignedIn,
+	password: string,
+	required: boolean
+): Promise<PerformLoginOutcome> {
+	if (!grant.credentialMigration) {
+		if (!required) return finishSignedIn(signedIn);
+		await discardSession(signedIn.accountId);
+		console.error('login: the server offered no upgrade for a password-only credential');
+		throw new Error(m.auth_login_unlock_failed());
+	}
+	try {
+		const outcome = await migrateAtLogin({ accountId: signedIn.accountId, password }, grant.credentialMigration);
+		if (outcome.status === 'twoFactorRequired') {
+			const { twoFactor } = outcome.pending;
+			return {
+				status: 'twoFactorRequired',
+				pending: {
+					pendingToken: twoFactor.pendingToken,
+					methods: twoFactor.methods,
+					email: signedIn.email,
+					rememberMe: signedIn.rememberMe,
+					expiresAt: Date.now() + twoFactor.expiresInSeconds * 1000,
+					upgrade: { migration: outcome.pending, signedIn, required }
+				}
+			};
+		}
+	} catch (err) {
+		await upgradeFailed(err, signedIn, required);
+	}
+	return finishSignedIn(signedIn);
+}
+
+async function upgradeFailed(err: unknown, signedIn: SignedIn, required: boolean): Promise<void> {
+	if (!required) {
+		console.warn('login: the credential was not upgraded', err);
+		return;
+	}
+	await discardSession(signedIn.accountId);
+	if (cryptoPolicyMessage(err)) throw err;
+	console.error('login: credential upgrade failed', err);
+	throw new Error(m.auth_login_unlock_failed());
+}
+
+async function discardSession(accountId: string): Promise<void> {
+	await keystore.lock({ accountId });
+	try {
+		await logout(accountId);
+	} catch (err) {
+		console.warn('login: the session was not retired', err);
+	}
+	auth.forgetSession(accountId);
+}
+
+async function finishSignedIn(s: SignedIn): Promise<PerformLoginOutcome> {
+	if (s.rememberMe && s.serverHalf) {
 		try {
-			await keystore.enrollPersistent({ accountId: grant.accountId, serverHalf: grant.serverHalf });
+			await keystore.enrollPersistent({ accountId: s.accountId, serverHalf: s.serverHalf });
 		} catch (err) {
 			console.warn('login: remember-me enrollment failed (non-fatal)', err);
 		}
 	}
-	if (rememberMe && platform.session) {
+	if (s.rememberMe && platform.session) {
 		try {
-			await platform.session.persist(grant.accountId);
+			await platform.session.persist(s.accountId);
 		} catch (err) {
 			console.warn('login: could not persist the native session (non-fatal)', err);
 		}
 	}
-
-	return finishLoginSession(grant.accountId, grant.accessToken, grant.expiresInSeconds, email, grant.tokenType);
+	const result = await finishLoginSession(s.accountId, s.accessToken, s.expiresInSeconds, s.email, s.tokenType);
+	return { status: 'complete', result };
 }
 
 function unlockFailure(code: string): Error {
 	console.error('login: completeLoginUnlock failed', code);
 	return new Error(code === 'invalid_credentials' ? m.auth_login_unlock_failed() : m.auth_login_interrupted());
-}
-
-async function retireSrpSession(grant: Partial<LoginSessionGrant>, accountId: string): Promise<void> {
-	csrfStore.remember(accountId, grant.csrfToken);
-	try {
-		await logout(accountId);
-	} catch (err) {
-		console.warn('login: the SRP session was not retired', err);
-	} finally {
-		csrfStore.forget(accountId);
-	}
-}
-
-async function upgradeAtAuth(
-	grant: Partial<LoginSessionGrant>,
-	accountId: string,
-	email: string,
-	srpSalt: string,
-	rememberMe: boolean,
-	password: string
-): Promise<PerformLoginOutcome> {
-	const unlock = await keystore.completeLoginUnlock({
-		accountId,
-		encryptedPrivateKey: grant.encryptedPrivateKey as string,
-		keySalt: grant.keySalt as string,
-		srpSalt
-	});
-	if (!unlock.ok) throw unlockFailure(unlock.code);
-	let staged = false;
-	try {
-		if (grant.migrationStageGrant) staged = await stageMigration(grant.migrationStageGrant, accountId, password);
-	} catch (err) {
-		if (cryptoPolicyMessage(err)) throw err;
-		console.error('login: migration stage failed', err);
-	} finally {
-		await keystore.lock({ accountId });
-	}
-	if (!staged) throw new Error(m.auth_login_unlock_failed());
-	await retireSrpSession(grant, accountId);
-	const outcome = await tryOpaqueLogin(email, password, rememberMe, solveQuietly, undefined);
-	if (!outcome) {
-		console.error('login: the staged credential did not sign in');
-		throw new Error(m.auth_login_unlock_failed());
-	}
-	return outcome;
 }
 
 async function finishLogin(
@@ -504,7 +439,6 @@ async function finishLogin(
 		throw new Error(m.auth_login_unexpected_response());
 	}
 	if (dpopSlot) await adoptDpopKey(dpopSlot, grant.accountId);
-	if (isAuthOrigin) return upgradeAtAuth(grant, grant.accountId, email, srpSalt, rememberMe, password);
 	auth.addSession(grant.accessToken, grant.expiresInSeconds, grant.accountId, grant.csrfToken, grant.tokenType);
 	const unlock = await keystore.completeLoginUnlock({
 		accountId: grant.accountId,
@@ -517,17 +451,7 @@ async function finishLogin(
 		throw unlockFailure(unlock.code);
 	}
 
-	if (rememberMe && grant.serverHalf) {
-		try {
-			await keystore.enrollPersistent({ accountId: grant.accountId, serverHalf: grant.serverHalf });
-		} catch (err) {
-			console.warn('login: remember-me enrollment failed (non-fatal)', err);
-		}
-	}
-
-	void stageMigrationIfGranted(grant, grant.accountId, password);
-	const result = await finishLoginSession(grant.accountId, grant.accessToken, grant.expiresInSeconds, email, grant.tokenType);
-	return { status: 'complete', result };
+	return upgradeCredential(grant, signedInAs(grant, email, rememberMe), password, isAuthOrigin);
 }
 
 async function finishLoginSession(
@@ -578,20 +502,41 @@ async function assertSessionGrant(res: unknown, pending: PendingTwoFactorLogin):
 	return grant;
 }
 
+async function finishVerified(res: TwoFactorVerifyResponse | undefined, pending: PendingTwoFactorLogin): Promise<PerformLoginOutcome> {
+	const upgrade = pending.upgrade;
+	if (!upgrade) return finishPendingLogin(await assertSessionGrant(res, pending), pending);
+	try {
+		await completeCredentialMigration(upgrade.migration, res?.targetProof);
+	} catch (err) {
+		await upgradeFailed(err, upgrade.signedIn, upgrade.required);
+	}
+	return finishSignedIn(upgrade.signedIn);
+}
+
+export function upgradeSkippable(pending: PendingTwoFactorLogin): boolean {
+	return pending.upgrade?.required === false;
+}
+
+export async function skipCredentialUpgrade(pending: PendingTwoFactorLogin): Promise<PerformLoginOutcome> {
+	const { migration, signedIn } = pending.upgrade as PendingUpgrade;
+	await abandonCredentialMigration(migration);
+	return finishSignedIn(signedIn);
+}
+
 async function finishPendingLogin(
 	grant: Partial<LoginSessionGrant>,
 	pending: PendingTwoFactorLogin
 ): Promise<PerformLoginOutcome> {
 	if (pending.opaqueOperationId) {
 		try {
-			const result = await finishOpaqueLogin(
+			return await finishOpaqueLogin(
 				grant,
 				pending.opaqueOperationId,
 				pending.email,
 				pending.rememberMe,
+				pending.password ?? '',
 				pending.dpopSlot
 			);
-			return { status: 'complete', result };
 		} catch (err) {
 			await abandonOpaqueOperation(pending.opaqueOperationId);
 			throw err;
@@ -624,7 +569,7 @@ export async function submitTwoFactorTotp(
 	} catch (err) {
 		await classifyTwoFactorError(err, pending);
 	}
-	return finishPendingLogin(await assertSessionGrant(res, pending), pending);
+	return finishVerified(res, pending);
 }
 
 export async function submitTwoFactorBackupCode(
@@ -644,7 +589,7 @@ export async function submitTwoFactorBackupCode(
 	} catch (err) {
 		await classifyTwoFactorError(err, pending);
 	}
-	return finishPendingLogin(await assertSessionGrant(res, pending), pending);
+	return finishVerified(res, pending);
 }
 
 export async function submitTwoFactorWebauthn(
@@ -670,10 +615,15 @@ export async function submitTwoFactorWebauthn(
 	} catch (err) {
 		await classifyTwoFactorError(err, pending);
 	}
-	return finishPendingLogin(await assertSessionGrant(res, pending), pending);
+	return finishVerified(res, pending);
 }
 
 export async function abandonTwoFactorLogin(pending: PendingTwoFactorLogin): Promise<void> {
+	if (pending.upgrade) {
+		await abandonCredentialMigration(pending.upgrade.migration);
+		await discardSession(pending.upgrade.signedIn.accountId);
+		return;
+	}
 	if (pending.dpopSlot) await forgetDpopKey(pending.dpopSlot);
 	if (pending.opaqueOperationId) {
 		await abandonOpaqueOperation(pending.opaqueOperationId);
