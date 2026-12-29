@@ -1,36 +1,26 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Input } from '$core/components/ui/input';
 	import Icon from '$core/components/Icon.svelte';
 	import CeremonyShell from '../CeremonyShell.svelte';
 	import ProgressRun from '../ProgressRun.svelte';
 	import DoneScreen from '../DoneScreen.svelte';
-	import {
-		passwordChangeComplete,
-		passwordChangeCompleteOpaque,
-		passwordChangeInit,
-		passwordChangeOpaqueInit,
-		passwordChangeOpaqueRegistrationInit,
-		passwordChangeOpaqueVerify,
-		passwordChangeVerify
-	} from '$core/api/auth';
-	import {
-		init2faWebauthn,
-		verify2faBackupCode,
-		verify2faTotp,
-		verify2faWebauthn
-	} from '$core/api/twofactor';
-	import {
-		ApiCallError,
-		type PasswordChangeGrant,
-		type TwoFactorMethod,
-		type TwoFactorPending,
-		type TwoFactorVerifyResponse
-	} from '$core/api/types';
-	import { requireAccountHead } from '$core/auth/require-account-head';
+	import { getTwoFactorStatus, init2faWebauthn, verify2faBackupCode, verify2faTotp, verify2faWebauthn } from '$core/api/twofactor';
+	import { ApiCallError, type TwoFactorMethod, type TwoFactorProof, type TwoFactorVerifyResponse } from '$core/api/types';
 	import { accountHeadMessage } from '$core/auth/account-head-message';
+	import {
+		abandonCredentialMigration,
+		changePassword as startPasswordChange,
+		completeCredentialMigration,
+		CredentialMigrationError,
+		resumeCredentialMigration,
+		type MigrationStep,
+		type PendingCredentialMigration
+	} from '$core/auth/credential-migration';
+	import { sessionStepUp } from '$core/auth/session-step-up';
+	import { codeProof, enrolledMethods, webauthnProof } from '$core/auth/two-factor-proof';
 	import { getAssertion, webauthnFailure, webauthnFailureMessage, webauthnSupported } from '$core/auth/webauthn';
 	import { passwordReqs } from '$core/auth/password-policy';
-	import { keystore } from '$core/keystore/keystore-client';
 	import { auth } from '$core/stores/session.svelte';
 	import type { CeremonyKind } from '../data';
 	import { Button } from '$core/components/ui/button';
@@ -44,59 +34,45 @@
 
 	let { onClose, onComplete }: Props = $props();
 
-	type Phase = 'verify' | 'twofa' | 'newpw' | 'run' | 'done';
+	type Phase = 'verify' | 'newpw' | 'run' | 'twofa' | 'done';
+
+	const accountId = auth.accountId;
 
 	let phase = $state<Phase>('verify');
-	let authScheme = $state<'srp_v1' | 'opaque_v1'>('srp_v1');
-	let modulus = $state('');
 	let cur = $state('');
 	let pw = $state('');
 	let pw2 = $state('');
 
+	let ready = $state(false);
+	let loadFailed = $state(false);
+	let enrolled = $state<TwoFactorMethod[]>([]);
 	let verifying = $state(false);
 	let verifyError = $state('');
 
-	interface PendingTwoFactor {
-		pendingToken: string;
-		methods: TwoFactorMethod[];
-	}
-	let pending2fa = $state<PendingTwoFactor | null>(null);
-	let hadTwoFactor = $state(false);
-	let twoFaMode = $state<'totp' | 'backup'>('totp');
-	let twoFaCode = $state('');
+	let pending = $state.raw<PendingCredentialMigration | null>(null);
+	let pendingExpiresAt = 0;
+	let codeMode = $state<'totp' | 'backup'>('totp');
+	let code = $state('');
 	let twoFaBusy = $state(false);
 	let twoFaError = $state('');
-
-	let changeToken = $state<string | null>(null);
-	let changeTokenExpiresAt = $state(0);
 
 	let runProgress = $state(0);
 	let runError = $state('');
 	let runRetryable = $state(true);
 
-	const steps = $derived(
-		hadTwoFactor
-			? [
-					m.settings_ceremony_password_step_verify(),
-					m.settings_ceremony_password_step_twofa(),
-					m.settings_ceremony_password_step_new(),
-					m.settings_ceremony_password_step_rewrap(),
-					m.settings_ceremony_password_step_done()
-				]
-			: [
-					m.settings_ceremony_password_step_verify(),
-					m.settings_ceremony_password_step_new(),
-					m.settings_ceremony_password_step_rewrap(),
-					m.settings_ceremony_password_step_done()
-				]
-	);
-	const stepIndex = $derived.by(() => {
-		const order: Phase[] = hadTwoFactor
-			? ['verify', 'twofa', 'newpw', 'run', 'done']
-			: ['verify', 'newpw', 'run', 'done'];
-		const i = order.indexOf(phase);
-		return i < 0 ? 0 : i;
-	});
+	let live = true;
+
+	const needsFactor = $derived(enrolled.includes('totp') || enrolled.includes('webauthn'));
+	const phases = $derived<Phase[]>(needsFactor ? ['verify', 'newpw', 'run', 'twofa', 'done'] : ['verify', 'newpw', 'run', 'done']);
+	const STEP_LABELS: Record<Phase, () => string> = {
+		verify: m.settings_ceremony_password_step_verify,
+		newpw: m.settings_ceremony_password_step_new,
+		run: m.settings_ceremony_password_step_rewrap,
+		twofa: m.settings_ceremony_password_step_twofa,
+		done: m.settings_ceremony_password_step_done
+	};
+	const steps = $derived(phases.map((p) => STEP_LABELS[p]()));
+	const stepIndex = $derived(Math.max(0, phases.indexOf(phase)));
 
 	const reqs = $derived(passwordReqs(pw));
 	const allMet = $derived(reqs.every((r) => r.met));
@@ -104,121 +80,88 @@
 	const differs = $derived(pw.length > 0 && pw !== cur);
 	const pwReady = $derived(allMet && match && differs);
 
-	const hasTotp = $derived(pending2fa?.methods.includes('totp') ?? false);
-	const hasBackup = $derived(pending2fa?.methods.includes('backupCode') ?? false);
-	const hasWebauthn = $derived(
-		(pending2fa?.methods.includes('webauthn') ?? false) && webauthnSupported()
-	);
-	const twoFaCodeReady = $derived(
-		twoFaMode === 'totp' ? /^\d{6}$/.test(twoFaCode) : twoFaCode.trim().length > 0
-	);
+	const methods = $derived(phase === 'twofa' && pending ? pending.twoFactor.methods : enrolled);
+	const hasTotp = $derived(methods.includes('totp'));
+	const hasBackup = $derived(methods.includes('backupCode'));
+	const hasWebauthn = $derived(methods.includes('webauthn') && webauthnSupported());
+	const codeReady = $derived(codeMode === 'totp' ? /^\d{6}$/.test(code) : code.trim().length > 0);
+	const canVerify = $derived(ready && cur.length > 0 && (!needsFactor || codeReady));
+	const busy = $derived(verifying || twoFaBusy);
 
 	const RUN_LINES = $derived([
 		m.settings_ceremony_password_line_derive(),
-		m.settings_ceremony_password_line_reencrypt(),
-		m.settings_ceremony_password_line_server(),
-		m.settings_ceremony_password_line_finalize()
+		m.settings_ceremony_password_line_check(),
+		m.settings_ceremony_password_line_server()
 	]);
+	const PROGRESS: Record<MigrationStep, number> = { staging: 0, proving: 1, activating: 2 };
+
+	function resetCode() {
+		code = '';
+		codeMode = hasTotp ? 'totp' : 'backup';
+	}
+
+	async function prepare() {
+		if (!accountId) return;
+		loadFailed = false;
+		verifyError = '';
+		try {
+			const [resumed, status] = await Promise.all([resumeCredentialMigration(accountId), getTwoFactorStatus(accountId)]);
+			if (!live) return;
+			enrolled = enrolledMethods(status);
+			resetCode();
+			ready = true;
+			if (resumed?.active && resumed.kind === 'password_change') phase = 'done';
+		} catch (err) {
+			console.warn('password change: could not prepare', err);
+			if (!live) return;
+			loadFailed = true;
+			verifyError = m.settings_ceremony_password_err_verify_network();
+		}
+	}
+
+	onMount(() => {
+		void prepare();
+		return () => {
+			live = false;
+			dropPending();
+		};
+	});
+
+	function dropPending() {
+		const held = pending;
+		pending = null;
+		if (held) void abandonCredentialMigration(held);
+	}
 
 	function close() {
-		void keystore.abandonPasswordChange();
+		dropPending();
 		onClose();
 	}
 
-	function acceptGrant(token: string, expiresInSeconds: number) {
-		changeToken = token;
-		changeTokenExpiresAt = Date.now() + expiresInSeconds * 1000 - 10_000;
-	}
-
-	function acceptVerifyResult(
-		res: Partial<PasswordChangeGrant> & { twoFactor?: TwoFactorPending }
-	): boolean {
-		if (res.twoFactor) {
-			pending2fa = {
-				pendingToken: res.twoFactor.pendingToken,
-				methods: res.twoFactor.methods
-			};
-			hadTwoFactor = true;
-			twoFaMode = res.twoFactor.methods.includes('totp') ? 'totp' : 'backup';
-			twoFaCode = '';
-			twoFaError = '';
-			phase = 'twofa';
-			return true;
-		}
-		if (res.changeToken) {
-			acceptGrant(res.changeToken, res.changeTokenExpiresInSeconds ?? 600);
-			phase = 'newpw';
-			return true;
-		}
-		return false;
-	}
-
-	async function verifyCurrentSrp(accountId: string): Promise<boolean> {
-		const init = await passwordChangeInit(accountId);
-		modulus = init.modulus;
-		const proofs = await keystore.preparePasswordChangeProof({
-			accountId,
-			currentPassword: cur,
-			modulus: init.modulus,
-			salt: init.salt,
-			serverPublicEphemeral: init.serverPublicEphemeral
-		});
-		if (!proofs.ok) {
-			verifyError = m.settings_ceremony_password_err_locked();
-			return true;
-		}
-		const res = await passwordChangeVerify(
-			{
-				challengeId: init.challengeId,
-				clientPublicEphemeral: proofs.clientPublicEphemeral,
-				clientProof: proofs.clientProof
-			},
-			accountId
-		);
-		const check = await keystore.verifyPasswordChangeProof({ serverProof: res.serverProof });
-		if (!check.ok) {
-			verifyError = m.settings_ceremony_password_err_server_proof();
-			return true;
-		}
-		return acceptVerifyResult(res);
-	}
-
-	async function verifyCurrentOpaque(accountId: string): Promise<boolean> {
-		const start = await keystore.opaqueStartAuth({ password: cur });
-		const init = await passwordChangeOpaqueInit({ ke1: start.ke1 }, accountId);
-		const finish = await keystore.opaqueFinishAuth({
-			operationId: start.operationId,
-			accountId,
-			ke2: init.ke2
-		});
-		if (!finish.ok) {
-			verifyError = m.settings_ceremony_password_err_incorrect();
-			return true;
-		}
-		const res = await passwordChangeOpaqueVerify({ challengeId: init.challengeId, ke3: finish.ke3 }, accountId);
-		return acceptVerifyResult(res);
-	}
-
-	async function verifyCurrent() {
-		if (verifying || cur.length === 0) return;
-		const accountId = auth.accountId;
-		if (!accountId) return;
+	async function verifyCurrent(proof: () => Promise<TwoFactorProof | null>) {
+		if (verifying || !accountId || !ready || cur.length === 0) return;
 		verifying = true;
 		verifyError = '';
 		try {
-			const status = await keystore.status();
-			authScheme = status.accounts.find((a) => a.accountId === accountId)?.authScheme ?? 'srp_v1';
-			const handled =
-				authScheme === 'opaque_v1'
-					? await verifyCurrentOpaque(accountId)
-					: await verifyCurrentSrp(accountId);
-			if (!handled) {
-				verifyError = m.settings_ceremony_password_err_unexpected();
+			const res = await sessionStepUp({ accountId, password: cur, proof });
+			if (!res.ok) {
+				verifyError = res.reason === 'scheme' ? m.settings_ceremony_twofa_err_upgrade() : m.settings_ceremony_password_err_incorrect();
+				return;
 			}
+			await auth.adoptRotatedSession(res.session);
+			resetCode();
+			phase = 'newpw';
 		} catch (err) {
+			const failure = webauthnFailure(err);
+			if (failure === 'aborted') return;
+			if (failure) {
+				verifyError = webauthnFailureMessage(failure);
+				return;
+			}
 			console.warn('password change: verify failed', err);
 			if (err instanceof ApiCallError && err.status === 401) {
-				verifyError = m.settings_ceremony_password_err_incorrect();
+				verifyError = needsFactor ? m.settings_ceremony_twofa_err_not_verified() : m.settings_ceremony_password_err_incorrect();
+				code = '';
 			} else if (err instanceof ApiCallError && err.status === 429) {
 				verifyError = m.settings_ceremony_password_err_rate_limited();
 			} else {
@@ -229,65 +172,15 @@
 		}
 	}
 
-	async function runTwoFactor(fn: () => Promise<TwoFactorVerifyResponse>) {
-		if (twoFaBusy || !pending2fa) return;
-		twoFaBusy = true;
-		twoFaError = '';
-		try {
-			const res = await fn();
-			if (res.scope !== 'password_change' || !res.changeToken) {
-				twoFaError = m.settings_ceremony_password_err_unexpected_restart();
-				return;
-			}
-			acceptGrant(res.changeToken, res.changeTokenExpiresInSeconds ?? 600);
-			pending2fa = null;
-			phase = 'newpw';
-		} catch (err) {
-			const failure = webauthnFailure(err);
-			if (failure === 'aborted') return;
-			if (failure) {
-				twoFaError = webauthnFailureMessage(failure);
-				return;
-			}
-			console.warn('password change: two-factor failed', err);
-			twoFaCode = '';
-			twoFaError =
-				err instanceof ApiCallError && err.status === 401
-					? m.settings_ceremony_password_err_twofa_failed()
-					: m.common_something_went_wrong();
-		} finally {
-			twoFaBusy = false;
-		}
-	}
-
-	function submitTwoFaCode() {
-		if (twoFaBusy || !twoFaCodeReady || !pending2fa) return;
-		const token = pending2fa.pendingToken;
-		const code = twoFaCode.trim();
-		void runTwoFactor(() =>
-			twoFaMode === 'totp'
-				? verify2faTotp({ pendingToken: token, code })
-				: verify2faBackupCode({ pendingToken: token, code })
-		);
-	}
-
-	function submitTwoFaWebauthn() {
-		if (twoFaBusy || !pending2fa) return;
-		const token = pending2fa.pendingToken;
-		void runTwoFactor(async () => {
-			const options = await init2faWebauthn({ pendingToken: token });
-			const credential = await getAssertion(options);
-			return verify2faWebauthn({ pendingToken: token, credential });
-		});
+	function submitVerify() {
+		if (!canVerify) return;
+		void verifyCurrent(() => Promise.resolve(needsFactor ? codeProof(codeMode, code) : null));
 	}
 
 	function restart() {
-		void keystore.abandonPasswordChange();
-		pending2fa = null;
-		hadTwoFactor = false;
-		changeToken = null;
+		dropPending();
 		cur = '';
-		twoFaCode = '';
+		code = '';
 		twoFaError = '';
 		verifyError = '';
 		runError = '';
@@ -296,140 +189,125 @@
 		phase = 'verify';
 	}
 
-	async function changePasswordSrp(accountId: string): Promise<boolean> {
-		const prepared = await keystore.preparePasswordChangeCredentials({
-			accountId,
-			newPassword: pw,
-			modulus
-		});
-		if (!prepared.ok) {
-			runRetryable = false;
-			runError =
-				prepared.code === 'locked'
-					? m.settings_ceremony_password_err_locked()
-					: m.settings_ceremony_password_err_expired();
-			return false;
-		}
-		runProgress = 2;
-		await passwordChangeComplete(
-			{
-				changeToken: changeToken as string,
-				srpSalt: prepared.srpSalt,
-				srpVerifier: prepared.srpVerifier,
-				keySalt: prepared.keySalt,
-				encryptedPrivateKey: prepared.encryptedPrivateKey,
-				kdfParamsVersion: 1,
-				srpParamsVersion: 1
-			},
-			accountId
-		);
-		runProgress = 3;
-		const committed = await keystore.commitPasswordChange({ accountId });
-		if (!committed.ok) {
-			console.warn('password change: local commit failed', committed);
-			void keystore.invalidatePersistedVault({ accountId });
-		}
-		return true;
+	function succeed() {
+		cur = '';
+		pw = '';
+		pw2 = '';
+		phase = 'done';
 	}
 
-	async function changePasswordOpaque(accountId: string): Promise<boolean> {
-		await requireAccountHead(accountId);
-		const start = await keystore.opaquePasswordChangeStart({ accountId, newPassword: pw });
-		if (!start.ok) {
-			runRetryable = false;
-			runError = m.settings_ceremony_password_err_locked();
-			return false;
-		}
-		runProgress = 2;
-		const init = await passwordChangeOpaqueRegistrationInit(
-			{ registrationRequest: start.registrationRequest },
-			accountId
-		);
-		const finish = await keystore.opaquePasswordChangeFinish({
-			accountId,
-			operationId: start.operationId,
-			registrationResponse: init.registrationResponse
-		});
-		if (!finish.ok) {
-			runRetryable = false;
-			runError = m.settings_ceremony_password_err_expired();
-			return false;
-		}
-		await passwordChangeCompleteOpaque(
-			{
-				changeToken: changeToken as string,
-				opaqueRecord: finish.opaqueRecord,
-				wrappedMasterKey: finish.wrappedMasterKey,
-				masterKeyId: finish.masterKeyId,
-				opaqueParamsVersion: finish.opaqueParamsVersion
-			},
-			accountId
-		);
-		runProgress = 3;
-		const committed = await keystore.opaquePasswordChangeCommit({
-			accountId,
-			operationId: start.operationId
-		});
-		if (!committed.ok) {
-			console.warn('password change: local commit failed', committed);
-			void keystore.invalidatePersistedVault({ accountId });
-		}
-		return true;
+	function onStep(step: MigrationStep) {
+		runProgress = PROGRESS[step];
 	}
 
 	async function changePassword() {
-		if (!pwReady || !changeToken) return;
-		const accountId = auth.accountId;
-		if (!accountId) return;
+		if (!pwReady || !accountId) return;
 		phase = 'run';
 		runError = '';
 		runRetryable = true;
 		runProgress = 0;
-		if (Date.now() > changeTokenExpiresAt) {
-			runError = m.settings_ceremony_password_err_expired();
-			runRetryable = false;
-			return;
-		}
 		try {
-			const ok =
-				authScheme === 'opaque_v1'
-					? await changePasswordOpaque(accountId)
-					: await changePasswordSrp(accountId);
-			if (!ok) return;
-			runProgress = 4;
-			cur = '';
-			pw = '';
-			pw2 = '';
-			changeToken = null;
-			phase = 'done';
-		} catch (err) {
-			console.warn('password change: complete failed', err);
-			const refusal = accountHeadMessage(err);
-			if (refusal) {
-				runError = refusal;
-				runRetryable = true;
+			const outcome = await startPasswordChange({ accountId, password: pw, onStep });
+			if (outcome.status === 'complete') {
+				succeed();
 				return;
 			}
-			if (err instanceof ApiCallError) {
-				if (err.status === 401) {
-					runError = m.settings_ceremony_password_err_expired();
-					runRetryable = false;
-				} else if (err.status === 422) {
-					runError = m.settings_ceremony_password_err_rejected();
-					runRetryable = false;
-				} else if (err.status === 429) {
-					runError = m.settings_ceremony_password_err_rate_limited_then();
-					runRetryable = true;
-				} else {
-					runError = m.settings_ceremony_password_err_update_server();
-					runRetryable = true;
-				}
-			} else {
-				void keystore.invalidatePersistedVault({ accountId });
-				runError = m.settings_ceremony_password_err_dropped();
-				runRetryable = true;
+			if (!live) {
+				void abandonCredentialMigration(outcome.pending);
+				return;
 			}
+			pending = outcome.pending;
+			pendingExpiresAt = Date.now() + outcome.pending.twoFactor.expiresInSeconds * 1000;
+			twoFaError = '';
+			resetCode();
+			phase = 'twofa';
+		} catch (err) {
+			failRun(err);
 		}
+	}
+
+	function failRun(err: unknown) {
+		console.warn('password change: failed', err);
+		phase = 'run';
+		runRetryable = false;
+		const refusal = accountHeadMessage(err);
+		if (refusal) {
+			runRetryable = true;
+			runError = refusal;
+		} else if (err instanceof CredentialMigrationError) {
+			if (err.reason === 'locked') runError = m.settings_ceremony_password_err_locked();
+			else if (err.reason === 'unknown_outcome') runError = m.settings_ceremony_password_err_dropped();
+			else runError = m.settings_ceremony_password_err_rejected();
+		} else if (err instanceof ApiCallError && (err.status === 401 || err.status === 403 || err.status === 409)) {
+			runError = m.settings_ceremony_password_err_expired();
+		} else if (err instanceof ApiCallError && err.status === 422) {
+			runError = m.settings_ceremony_password_err_rejected();
+		} else if (err instanceof ApiCallError && err.status === 429) {
+			runRetryable = true;
+			runError = m.settings_ceremony_password_err_rate_limited_then();
+		} else {
+			runRetryable = true;
+			runError = m.settings_ceremony_password_err_update_server();
+		}
+	}
+
+	async function runTwoFactor(verify: (pendingToken: string) => Promise<TwoFactorVerifyResponse>) {
+		const held = pending;
+		if (twoFaBusy || !held) return;
+		twoFaBusy = true;
+		twoFaError = '';
+		try {
+			if (Date.now() > pendingExpiresAt) {
+				expire();
+				return;
+			}
+			const res = await verify(held.twoFactor.pendingToken);
+			pending = null;
+			phase = 'run';
+			try {
+				await completeCredentialMigration(held, res.targetProof);
+				succeed();
+			} catch (err) {
+				failRun(err);
+			}
+		} catch (err) {
+			const failure = webauthnFailure(err);
+			if (failure === 'aborted') return;
+			if (failure) {
+				twoFaError = webauthnFailureMessage(failure);
+				return;
+			}
+			console.warn('password change: two-factor failed', err);
+			if (err instanceof ApiCallError && (err.status === 404 || err.status === 410)) {
+				expire();
+				return;
+			}
+			code = '';
+			twoFaError = err instanceof ApiCallError && err.status === 401 ? m.settings_ceremony_password_err_twofa_failed() : m.common_something_went_wrong();
+		} finally {
+			twoFaBusy = false;
+		}
+	}
+
+	function expire() {
+		dropPending();
+		phase = 'run';
+		runProgress = PROGRESS.proving;
+		runRetryable = false;
+		runError = m.settings_ceremony_password_err_expired();
+	}
+
+	function submitTwoFaCode() {
+		if (twoFaBusy || !codeReady) return;
+		const value = code.trim();
+		void runTwoFactor((pendingToken) => (codeMode === 'totp' ? verify2faTotp({ pendingToken, code: value }) : verify2faBackupCode({ pendingToken, code: value })));
+	}
+
+	function submitTwoFaWebauthn() {
+		void runTwoFactor(async (pendingToken) => {
+			const options = await init2faWebauthn({ pendingToken });
+			return verify2faWebauthn({ pendingToken, credential: await getAssertion(options) });
+		});
 	}
 
 	function finish() {
@@ -437,6 +315,51 @@
 		onClose();
 	}
 </script>
+
+{#snippet factor(submit: () => void, useKey: () => void)}
+	{#if hasTotp || hasBackup}
+		<div class="field">
+			<label for="pwc-2fa-code">
+				{codeMode === 'totp' ? m.settings_ceremony_password_authenticator_code() : m.settings_ceremony_password_backup_code()}
+			</label>
+			<Input
+				id="pwc-2fa-code"
+				class={['tin mono', codeMode === 'totp' ? 'otp' : 'bcode']}
+				maxlength={codeMode === 'totp' ? 6 : BACKUP_CODE_MAX_LENGTH}
+				inputmode={codeMode === 'totp' ? 'numeric' : 'text'}
+				autocomplete={codeMode === 'totp' ? 'one-time-code' : 'off'}
+				spellcheck={false}
+				disabled={busy}
+				value={code}
+				oninput={(e) => {
+					const v = (e.currentTarget as HTMLInputElement).value;
+					code = codeMode === 'totp' ? v.replace(/\D/g, '') : v.toUpperCase();
+				}}
+				onkeydown={(e) => {
+					if (e.key === 'Enter') submit();
+				}}
+				placeholder={codeMode === 'totp' ? '000000' : BACKUP_CODE_PLACEHOLDER}
+			/>
+		</div>
+	{/if}
+	{#if hasTotp && hasBackup}
+		<Button
+			variant="link"
+			disabled={busy}
+			onclick={() => {
+				codeMode = codeMode === 'totp' ? 'backup' : 'totp';
+				code = '';
+			}}
+		>
+			{codeMode === 'totp' ? m.settings_ceremony_password_use_backup() : m.settings_ceremony_password_use_authenticator()}
+		</Button>
+	{/if}
+	{#if hasWebauthn}
+		<Button variant="tonal" size="sm" disabled={busy || (phase === 'verify' && cur.length === 0)} onclick={useKey}>
+			<Icon icon="fingerprint" size={14} />{m.settings_ceremony_password_use_security_key()}
+		</Button>
+	{/if}
+{/snippet}
 
 <CeremonyShell
 	icon="secure"
@@ -464,10 +387,13 @@
 					autocomplete="current-password"
 					disabled={verifying}
 					onkeydown={(e) => {
-						if (e.key === 'Enter') void verifyCurrent();
+						if (e.key === 'Enter') submitVerify();
 					}}
 				/>
 			</div>
+			{#if needsFactor}
+				{@render factor(submitVerify, () => void verifyCurrent(() => webauthnProof(accountId ?? undefined)))}
+			{/if}
 			{#if verifyError}
 				<span class="errtext" role="alert" id="cur-pw-err"><Icon icon="error" size={13} /><span>{verifyError}</span></span>
 			{/if}
@@ -477,53 +403,7 @@
 			<div class="cer-lede">
 				<p>{m.settings_ceremony_password_twofa_lede()}</p>
 			</div>
-			{#if hasTotp || hasBackup}
-				<div class="field">
-					<label for="pwc-2fa-code">
-						{twoFaMode === 'totp'
-							? m.settings_ceremony_password_authenticator_code()
-							: m.settings_ceremony_password_backup_code()}
-					</label>
-					<Input
-						id="pwc-2fa-code"
-						class={['tin mono', twoFaMode === 'totp' && 'otp', twoFaMode !== 'totp' && 'bcode']}
-						maxlength={twoFaMode === 'totp' ? 6 : BACKUP_CODE_MAX_LENGTH}
-						inputmode={twoFaMode === 'totp' ? 'numeric' : 'text'}
-						autocomplete={twoFaMode === 'totp' ? 'one-time-code' : 'off'}
-						spellcheck={false}
-						disabled={twoFaBusy}
-						value={twoFaCode}
-						oninput={(e) => {
-							const v = (e.currentTarget as HTMLInputElement).value;
-							twoFaCode = twoFaMode === 'totp' ? v.replace(/\D/g, '') : v.toUpperCase();
-						}}
-						onkeydown={(e) => {
-							if (e.key === 'Enter') submitTwoFaCode();
-						}}
-						placeholder={twoFaMode === 'totp' ? '000000' : BACKUP_CODE_PLACEHOLDER}
-					/>
-				</div>
-			{/if}
-			{#if hasTotp && hasBackup}
-				<Button
-					variant="link"
-					disabled={twoFaBusy}
-					onclick={() => {
-						twoFaMode = twoFaMode === 'totp' ? 'backup' : 'totp';
-						twoFaCode = '';
-						twoFaError = '';
-					}}
-				>
-					{twoFaMode === 'totp'
-						? m.settings_ceremony_password_use_backup()
-						: m.settings_ceremony_password_use_authenticator()}
-				</Button>
-			{/if}
-			{#if hasWebauthn}
-				<Button variant="tonal" size="sm" disabled={twoFaBusy} onclick={submitTwoFaWebauthn}>
-					<Icon icon="fingerprint" size={14} />{m.settings_ceremony_password_use_security_key()}
-				</Button>
-			{/if}
+			{@render factor(submitTwoFaCode, submitTwoFaWebauthn)}
 			{#if twoFaError}
 				<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{twoFaError}</span></span>
 			{/if}
@@ -601,18 +481,22 @@
 	{#snippet footer()}
 		{#if phase === 'verify'}
 			<Button variant="neutral" onclick={close}>{m.common_cancel()}</Button>
-			<Button variant="primary" disabled={cur.length === 0 || verifying} onclick={() => void verifyCurrent()}>
-				{#if verifying}
-					{m.settings_ceremony_password_checking()}
-				{:else}
-					{m.common_continue()}<Icon icon="right" size={15} />
-				{/if}
-			</Button>
+			{#if loadFailed}
+				<Button variant="primary" onclick={() => void prepare()}>{m.common_retry()}</Button>
+			{:else}
+				<Button variant="primary" disabled={!canVerify || verifying} onclick={submitVerify}>
+					{#if verifying}
+						{m.settings_ceremony_password_checking()}
+					{:else}
+						{m.common_continue()}<Icon icon="right" size={15} />
+					{/if}
+				</Button>
+			{/if}
 		{:else if phase === 'twofa'}
 			<Button variant="ghost" disabled={twoFaBusy} onclick={restart}>
 				{m.settings_ceremony_password_start_over()}
 			</Button>
-			<Button variant="primary" disabled={twoFaBusy || !twoFaCodeReady} onclick={submitTwoFaCode}>
+			<Button variant="primary" disabled={twoFaBusy || !codeReady} onclick={submitTwoFaCode}>
 				{#if twoFaBusy}
 					{m.settings_ceremony_password_verifying()}
 				{:else}
