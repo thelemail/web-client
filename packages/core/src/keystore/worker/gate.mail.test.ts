@@ -32,7 +32,7 @@ function vault(accountId: string, product?: 'app'): VaultState {
 const accountOnly: KeystoreCommand[] = [
 	'opaqueFinishAuth',
 	'opaqueCompleteLoginUnlock',
-	'opaquePasswordChangeStart',
+	'credentialTargetStart',
 	'opaqueRecoverySetupStart',
 	'opaquePrepareAmkRotation',
 	'prepareDeletionProof',

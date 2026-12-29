@@ -506,17 +506,6 @@ export type PrepareCredentialResetResponse =
 	  }
 	| { ok: false; code: 'no_pending_reset' | 'reset_expired' };
 
-export interface PreparePasswordChangeProofArgs extends AccountScopedArgs {
-	currentPassword: string;
-	modulus: string;
-	salt: string;
-	serverPublicEphemeral: string;
-}
-
-export type PreparePasswordChangeProofResponse =
-	| { ok: true; clientPublicEphemeral: string; clientProof: string }
-	| { ok: false; code: 'locked' };
-
 export interface PrepareDeletionProofArgs extends AccountScopedArgs {
 	password: string;
 	modulus: string;
@@ -532,35 +521,6 @@ export type PrepareDeletionProofResponse =
 			expectedServerProof: string;
 	  }
 	| { ok: false; code: 'locked' };
-
-export interface VerifyPasswordChangeProofArgs {
-	serverProof: string;
-}
-
-export type VerifyPasswordChangeProofResponse =
-	| { ok: true }
-	| { ok: false; code: 'invalid_credentials' | 'no_pending_change' };
-
-export interface PreparePasswordChangeCredentialsArgs extends AccountScopedArgs {
-	newPassword: string;
-	modulus: string;
-}
-
-export type PreparePasswordChangeCredentialsResponse =
-	| {
-			ok: true;
-			srpSalt: string;
-			srpVerifier: string;
-			keySalt: string;
-			encryptedPrivateKey: string;
-	  }
-	| { ok: false; code: 'locked' | 'no_pending_change' | 'proof_not_verified' | 'change_expired' };
-
-export type CommitPasswordChangeArgs = AccountScopedArgs;
-
-export type CommitPasswordChangeResponse =
-	| { ok: true; persisted: boolean }
-	| { ok: false; code: 'no_pending_change' | 'locked' };
 
 export type InvalidatePersistedVaultArgs = AccountScopedArgs;
 
@@ -702,34 +662,6 @@ export type OpaqueCompleteLoginUnlockResponse =
 	| { ok: true; accountId: string; email: string }
 	| { ok: false; code: 'no_pending_operation' | 'unwrap_failed' | 'master_key_mismatch' };
 
-export interface MigrationStartRegistrationArgs extends AccountScopedArgs {
-	password: string;
-}
-
-export type MigrationStartRegistrationResponse =
-	| { ok: true; operationId: string; registrationRequest: string }
-	| { ok: false; code: 'locked' };
-
-export interface MigrationFinishStageArgs extends AccountScopedArgs {
-	operationId: string;
-	registrationResponse: string;
-}
-
-export type MigrationFinishStageResponse =
-	| {
-			ok: true;
-			opaqueRecord: string;
-			wrappedMasterKey: string;
-			masterKeyId: string;
-			opaqueParamsVersion: number;
-			stagedEncryptedPrivateKey: string;
-	  }
-	| { ok: false; code: 'locked' | 'no_pending_operation' };
-
-export type MigrationFinalizedArgs = AccountScopedArgs;
-
-export type MigrationFinalizedResponse = { ok: true } | { ok: false; code: 'locked' | 'not_staged' };
-
 export type OpaqueRecoverySetupStartArgs = AccountScopedArgs;
 
 export type OpaqueRecoverySetupStartResponse =
@@ -803,31 +735,6 @@ export type OpaqueFinishAmkRotationResponse =
 			encryptedPrivateKey: string;
 	  }
 	| { ok: false; code: 'no_pending_reset' | 'no_pending_operation' | 'key_history_present' };
-
-export interface OpaquePasswordChangeStartArgs extends AccountScopedArgs {
-	newPassword: string;
-}
-
-export type OpaquePasswordChangeStartResponse =
-	| { ok: true; operationId: string; registrationRequest: string }
-	| { ok: false; code: 'locked' };
-
-export interface OpaquePasswordChangeFinishArgs extends AccountScopedArgs {
-	operationId: string;
-	registrationResponse: string;
-}
-
-export type OpaquePasswordChangeFinishResponse =
-	| { ok: true; opaqueRecord: string; wrappedMasterKey: string; masterKeyId: string; opaqueParamsVersion: number }
-	| { ok: false; code: 'locked' | 'no_pending_operation' };
-
-export interface OpaquePasswordChangeCommitArgs extends AccountScopedArgs {
-	operationId: string;
-}
-
-export type OpaquePasswordChangeCommitResponse =
-	| { ok: true; persisted: boolean }
-	| { ok: false; code: 'locked' | 'no_pending_operation' };
 
 export interface TargetCredentialMigration {
 	migrationId: string;
@@ -983,9 +890,6 @@ export type KeystoreCommand =
 	| 'opaqueFinishAuth'
 	| 'opaqueCompleteLoginUnlock'
 	| 'opaqueAbandonOperation'
-	| 'migrationStartRegistration'
-	| 'migrationFinishStage'
-	| 'migrationFinalized'
 	| 'opaqueRecoverySetupStart'
 	| 'opaqueRecoverySetupFinish'
 	| 'opaqueCompleteRecoveryUnlock'
@@ -993,9 +897,6 @@ export type KeystoreCommand =
 	| 'opaqueFinishCredentialReset'
 	| 'opaquePrepareAmkRotation'
 	| 'opaqueFinishAmkRotation'
-	| 'opaquePasswordChangeStart'
-	| 'opaquePasswordChangeFinish'
-	| 'opaquePasswordChangeCommit'
 	| 'credentialUpgradeStart'
 	| 'credentialTargetStart'
 	| 'credentialTargetStage'
@@ -1009,12 +910,7 @@ export type KeystoreCommand =
 	| 'prepareCredentialReset'
 	| 'discardRecovery'
 	| 'prepareDeletionProof'
-	| 'preparePasswordChangeProof'
-	| 'verifyPasswordChangeProof'
-	| 'preparePasswordChangeCredentials'
-	| 'commitPasswordChange'
 	| 'invalidatePersistedVault'
-	| 'abandonPasswordChange'
 	| 'lock'
 	| 'clear'
 	| 'clearAll'
@@ -1084,7 +980,6 @@ export const sendCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 
 export const keyChangeCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 	'opaqueStartRegistration',
-	'migrationStartRegistration',
 	'credentialUpgradeStart',
 	'createAliasKey',
 	'createSigningDelegationKey',
@@ -1102,9 +997,7 @@ export const ownKeyCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 	'opaquePrepareCredentialReset',
 	'prepareCredentialReset',
 	'opaquePrepareAmkRotation',
-	'opaquePasswordChangeStart',
 	'credentialTargetStart',
-	'preparePasswordChangeCredentials'
 ]);
 
 export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = {
@@ -1120,9 +1013,6 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	opaqueFinishAuth: ['account', 'auth'],
 	opaqueCompleteLoginUnlock: ['account', 'auth'],
 	opaqueAbandonOperation: ['account', 'auth'],
-	migrationStartRegistration: ['account', 'auth'],
-	migrationFinishStage: ['account', 'auth'],
-	migrationFinalized: ['account', 'auth'],
 	opaqueRecoverySetupStart: ['account', 'auth'],
 	opaqueRecoverySetupFinish: ['account', 'auth'],
 	opaqueCompleteRecoveryUnlock: ['account', 'auth'],
@@ -1130,9 +1020,6 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	opaqueFinishCredentialReset: ['account', 'auth'],
 	opaquePrepareAmkRotation: ['account', 'auth'],
 	opaqueFinishAmkRotation: ['account', 'auth'],
-	opaquePasswordChangeStart: ['account', 'auth'],
-	opaquePasswordChangeFinish: ['account', 'auth'],
-	opaquePasswordChangeCommit: ['account', 'auth'],
 	credentialUpgradeStart: ['account', 'auth'],
 	credentialTargetStart: ['account', 'auth'],
 	credentialTargetStage: ['account', 'auth'],
@@ -1146,12 +1033,7 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	prepareCredentialReset: ['account'],
 	discardRecovery: ['account'],
 	prepareDeletionProof: ['account'],
-	preparePasswordChangeProof: ['account'],
-	verifyPasswordChangeProof: ['account'],
-	preparePasswordChangeCredentials: ['account'],
-	commitPasswordChange: ['account'],
 	invalidatePersistedVault: ['account', 'auth'],
-	abandonPasswordChange: ['account'],
 	lock: ['account', 'mail', 'calendar', 'auth'],
 	clear: ['account', 'mail', 'calendar', 'auth'],
 	clearAll: ['account', 'mail', 'calendar', 'auth'],

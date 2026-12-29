@@ -6,7 +6,7 @@ import { OPAQUE_OP_TTL_MS, settleLogin, wipeOpaqueOperation } from '../opaque-op
 import { generateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { client as opaqueClient, ready as opaqueReady } from '@serenity-kit/opaque';
-import { deleteVault, getVault, putVault } from '../idb';
+import { getVault, putVault } from '../idb';
 import type { VaultRecord } from '../idb';
 import {
 	KEY_STRETCHING,
@@ -42,12 +42,6 @@ import type {
 	OpaqueFinishCredentialResetResponse,
 	OpaqueFinishRegistrationArgs,
 	OpaqueFinishRegistrationResponse,
-	OpaquePasswordChangeCommitArgs,
-	OpaquePasswordChangeCommitResponse,
-	OpaquePasswordChangeFinishArgs,
-	OpaquePasswordChangeFinishResponse,
-	OpaquePasswordChangeStartArgs,
-	OpaquePasswordChangeStartResponse,
 	OpaquePrepareCredentialResetArgs,
 	OpaquePrepareCredentialResetResponse,
 	OpaqueRecoverySetupFinishArgs,
@@ -555,120 +549,4 @@ export async function handleOpaqueFinishAmkRotation(
 		opaqueParamsVersion: OPAQUE_PARAMS_VERSION,
 		encryptedPrivateKey: encrypted.armor()
 	};
-}
-
-export async function handleOpaquePasswordChangeStart(
-	args: OpaquePasswordChangeStartArgs
-): Promise<OpaquePasswordChangeStartResponse> {
-	const v = vaults.get(args.accountId);
-	if (!v) {
-		return { ok: false, code: 'locked' };
-	}
-	await opaqueReady;
-	reapOpaqueOps();
-	const { clientRegistrationState, registrationRequest } = opaqueClient.startRegistration({
-		password: args.newPassword
-	});
-	const operationId = newOpaqueOperationId();
-	opaqueOps.set(operationId, {
-		kind: 'passwordChange',
-		at: Date.now(),
-		clientState: clientRegistrationState,
-		password: args.newPassword,
-		accountId: args.accountId
-	});
-	return { ok: true, operationId, registrationRequest: fromOpaqueWire(registrationRequest) };
-}
-
-export async function handleOpaquePasswordChangeFinish(
-	args: OpaquePasswordChangeFinishArgs
-): Promise<OpaquePasswordChangeFinishResponse> {
-	const op = opaqueOps.get(args.operationId);
-	const v = vaults.get(args.accountId);
-	if (!v) {
-		return { ok: false, code: 'locked' };
-	}
-	if (!op || op.kind !== 'passwordChange' || !op.clientState || !op.password || !v.masterKey) {
-		return { ok: false, code: 'no_pending_operation' };
-	}
-	await opaqueReady;
-	const { registrationRecord, exportKey } = opaqueClient.finishRegistration({
-		password: op.password,
-		registrationResponse: toOpaqueWire(args.registrationResponse),
-		clientRegistrationState: op.clientState,
-		identifiers: { client: clientIdentity(args.accountId, false), server: SERVER_IDENTITY },
-		keyStretching: KEY_STRETCHING
-	});
-
-	const exportKeyBytes = base64UrlToBytes(exportKey);
-	const wrappedMasterKey = await wrapMasterKey(exportKeyBytes, v.masterKey, false);
-	const masterKeyId = await deriveMasterKeyId(v.masterKey);
-	exportKeyBytes.fill(0);
-
-	const wrappedMasterKeyB64 = opaqueBytesToBase64(wrappedMasterKey);
-	const masterKeyIdB64 = opaqueBytesToBase64(masterKeyId);
-	op.wrappedMasterKeyB64 = wrappedMasterKeyB64;
-	op.masterKeyIdB64 = masterKeyIdB64;
-	op.clientState = undefined;
-	op.password = undefined;
-	op.at = Date.now();
-
-	return {
-		ok: true,
-		opaqueRecord: fromOpaqueWire(registrationRecord),
-		wrappedMasterKey: wrappedMasterKeyB64,
-		masterKeyId: masterKeyIdB64,
-		opaqueParamsVersion: OPAQUE_PARAMS_VERSION
-	};
-}
-
-export async function handleOpaquePasswordChangeCommit(
-	args: OpaquePasswordChangeCommitArgs
-): Promise<OpaquePasswordChangeCommitResponse> {
-	const op = opaqueOps.get(args.operationId);
-	if (!op || op.kind !== 'passwordChange' || !op.wrappedMasterKeyB64 || !op.masterKeyIdB64) {
-		return { ok: false, code: 'no_pending_operation' };
-	}
-	const v = vaults.get(args.accountId);
-	if (!v) {
-		opaqueOps.delete(args.operationId);
-		wipeOpaqueOperation(op);
-		return { ok: false, code: 'locked' };
-	}
-	const wrappedMasterKeyB64 = op.wrappedMasterKeyB64;
-	const masterKeyIdB64 = op.masterKeyIdB64;
-	opaqueOps.delete(args.operationId);
-	wipeOpaqueOperation(op);
-
-	v.wrappedMasterKey = wrappedMasterKeyB64;
-	v.masterKeyId = masterKeyIdB64;
-	v.opaqueParamsVersion = OPAQUE_PARAMS_VERSION;
-
-	let persisted = true;
-	const prev = cachedRecords.get(args.accountId);
-	if (prev) {
-		const updated: VaultRecord = {
-			...prev,
-			wrappedMasterKey: wrappedMasterKeyB64,
-			masterKeyId: masterKeyIdB64,
-			opaqueParamsVersion: OPAQUE_PARAMS_VERSION,
-			updatedAt: Date.now()
-		};
-		try {
-			await putVault(updated);
-			cachedRecords.set(args.accountId, updated);
-		} catch (err) {
-			console.warn('keystore: opaquePasswordChangeCommit persist failed', err);
-			persisted = false;
-			cachedRecords.delete(args.accountId);
-			try {
-				await deleteVault(args.accountId);
-			} catch (delErr) {
-				console.warn('keystore: opaquePasswordChangeCommit cleanup failed', delErr);
-			}
-		}
-	}
-
-	broadcast({ type: 'vaultChanged', accountId: v.accountId, email: v.email });
-	return { ok: true, persisted };
 }

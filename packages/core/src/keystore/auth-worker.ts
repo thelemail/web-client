@@ -22,9 +22,6 @@ import type {
 	OpaqueFinishAuthArgs,
 	OpaqueFinishCredentialResetArgs,
 	OpaqueFinishRegistrationArgs,
-	OpaquePasswordChangeCommitArgs,
-	OpaquePasswordChangeFinishArgs,
-	OpaquePasswordChangeStartArgs,
 	OpaquePrepareAmkRotationArgs,
 	OpaquePrepareCredentialResetArgs,
 	OpaqueRecoverySetupFinishArgs,
@@ -45,9 +42,6 @@ import type {
 	SealProductHandoffArgs,
 	TryRestoreFromPersistentArgs,
 	CompleteLoginUnlockArgs,
-	MigrationFinalizedArgs,
-	MigrationFinishStageArgs,
-	MigrationStartRegistrationArgs,
 	PrepareLoginArgs,
 	VerifyLoginProofArgs
 } from './protocol';
@@ -71,9 +65,6 @@ import {
 	handleOpaqueFinishAuth,
 	handleOpaqueFinishCredentialReset,
 	handleOpaqueFinishRegistration,
-	handleOpaquePasswordChangeCommit,
-	handleOpaquePasswordChangeFinish,
-	handleOpaquePasswordChangeStart,
 	handleOpaquePrepareAmkRotation,
 	handleOpaquePrepareCredentialReset,
 	handleOpaqueRecoverySetupFinish,
@@ -84,9 +75,6 @@ import {
 import {
 	handleAbandonLogin,
 	handleCompleteLoginUnlock,
-	handleMigrationFinalized,
-	handleMigrationFinishStage,
-	handleMigrationStartRegistration,
 	handlePrepareLogin,
 	handleVerifyLoginProof
 } from './worker/srp-login';
@@ -134,7 +122,6 @@ function idleClear(): void {
 	pendingFlows.login = null;
 	pendingFlows.recoveryLogin = null;
 	pendingFlows.reset = null;
-	pendingFlows.passwordChange = null;
 	for (const accountId of [...vaults.keys()]) handleLock({ accountId });
 }
 
@@ -197,23 +184,6 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 			case 'abandonLogin':
 				handleAbandonLogin();
 				respond(port, msg.id, undefined);
-				break;
-			case 'migrationStartRegistration':
-				respond(
-					port,
-					msg.id,
-					await handleMigrationStartRegistration(msg.args as MigrationStartRegistrationArgs)
-				);
-				break;
-			case 'migrationFinishStage':
-				respond(
-					port,
-					msg.id,
-					await handleMigrationFinishStage(msg.args as MigrationFinishStageArgs)
-				);
-				break;
-			case 'migrationFinalized':
-				respond(port, msg.id, await handleMigrationFinalized(msg.args as MigrationFinalizedArgs));
 				break;
 			case 'opaqueStartAuth':
 				respond(port, msg.id, await handleOpaqueStartAuth(msg.args as OpaqueStartAuthArgs));
@@ -303,27 +273,6 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 			case 'credentialTargetAbandon':
 				handleCredentialTargetAbandon(msg.args as CredentialTargetAbandonArgs);
 				respond(port, msg.id, undefined);
-				break;
-			case 'opaquePasswordChangeStart':
-				respond(
-					port,
-					msg.id,
-					await handleOpaquePasswordChangeStart(msg.args as OpaquePasswordChangeStartArgs)
-				);
-				break;
-			case 'opaquePasswordChangeFinish':
-				respond(
-					port,
-					msg.id,
-					await handleOpaquePasswordChangeFinish(msg.args as OpaquePasswordChangeFinishArgs)
-				);
-				break;
-			case 'opaquePasswordChangeCommit':
-				respond(
-					port,
-					msg.id,
-					await handleOpaquePasswordChangeCommit(msg.args as OpaquePasswordChangeCommitArgs)
-				);
 				break;
 			case 'invalidatePersistedVault':
 				respond(

@@ -49,7 +49,7 @@ describe('keystore commands under the policy', () => {
 		held.current = level;
 		expect(await codeOf('encryptToKeys')).toBe(send);
 		expect(await codeOf('prepareKeyRotation')).toBe(keyChange);
-		for (const cmd of ['decrypt', 'encrypt', 'opaquePasswordChangeStart', 'opaquePrepareCredentialReset']) expect(await codeOf(cmd)).toBe('');
+		for (const cmd of ['decrypt', 'encrypt', 'credentialTargetStart', 'opaquePrepareCredentialReset']) expect(await codeOf(cmd)).toBe('');
 	});
 
 	it('asks for a newer policy before it refuses', async () => {
