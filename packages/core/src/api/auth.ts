@@ -5,24 +5,8 @@ import type {
 	LoginInitRequest,
 	LoginInitResponse,
 	MeResponse,
-	MigrationFinalizeRequest,
-	MigrationRegistrationInitRequest,
-	MigrationRegistrationInitResponse,
-	MigrationStageRequest,
-	MigrationStatusResponse,
 	ModulusResponse,
 	OpaqueParametersResponse,
-	PasswordChangeCompleteOpaqueRequest,
-	PasswordChangeCompleteRequest,
-	PasswordChangeInitResponse,
-	PasswordChangeOpaqueInitRequest,
-	PasswordChangeOpaqueInitResponse,
-	PasswordChangeOpaqueRegistrationInitRequest,
-	PasswordChangeOpaqueRegistrationInitResponse,
-	PasswordChangeOpaqueVerifyRequest,
-	PasswordChangeOpaqueVerifyResponse,
-	PasswordChangeVerifyRequest,
-	PasswordChangeVerifyResponse,
 	PersistentHalfResponse,
 	ProofChallenge,
 	RecoveryCompleteRequest,
@@ -126,37 +110,6 @@ export function loginComplete(req: LoginCompleteRequest, dpopSlot?: string) {
 	});
 }
 
-export function getMigrationStatus(accountId?: string) {
-	return apiFetch<MigrationStatusResponse>('/v1/auth/migration/status', {
-		method: 'GET',
-		accountId
-	});
-}
-
-export function migrationRegistrationInit(req: MigrationRegistrationInitRequest) {
-	return apiFetch<MigrationRegistrationInitResponse>('/v1/auth/migration/registration-init', {
-		method: 'POST',
-		body: req,
-		skipAuth: true
-	});
-}
-
-export function migrationStage(req: MigrationStageRequest) {
-	return apiFetch<MigrationStatusResponse>('/v1/auth/migration/stage', {
-		method: 'POST',
-		body: req,
-		skipAuth: true
-	});
-}
-
-export function migrationFinalize(req: MigrationFinalizeRequest) {
-	return apiFetch<void>('/v1/auth/migration/finalize', {
-		method: 'POST',
-		body: req,
-		skipAuth: true
-	});
-}
-
 export function recoverySetup(req: RecoverySetupRequest, accountId?: string) {
 	return apiFetch<void>('/v1/auth/recovery/setup', {
 		method: 'POST',
@@ -251,67 +204,6 @@ export function recoveryResetAmkRotation(req: RecoveryResetAmkRotationRequest) {
 		headers: { 'X-Client': 'web' }
 	});
 }
-
-export function passwordChangeInit(accountId?: string) {
-	return apiFetch<PasswordChangeInitResponse>('/v1/auth/password/init', {
-		method: 'POST',
-		accountId
-	});
-}
-
-export function passwordChangeVerify(req: PasswordChangeVerifyRequest, accountId?: string) {
-	return apiFetch<PasswordChangeVerifyResponse>('/v1/auth/password/verify', {
-		method: 'POST',
-		body: req,
-		accountId
-	});
-}
-
-export function passwordChangeComplete(req: PasswordChangeCompleteRequest, accountId?: string) {
-	return apiFetch<void>('/v1/auth/password/complete', {
-		method: 'POST',
-		body: req,
-		accountId
-	});
-}
-
-export function passwordChangeOpaqueInit(req: PasswordChangeOpaqueInitRequest, accountId?: string) {
-	return apiFetch<PasswordChangeOpaqueInitResponse>('/v1/auth/password/opaque/init', {
-		method: 'POST',
-		body: req,
-		accountId
-	});
-}
-
-export function passwordChangeOpaqueRegistrationInit(
-	req: PasswordChangeOpaqueRegistrationInitRequest,
-	accountId?: string
-) {
-	return apiFetch<PasswordChangeOpaqueRegistrationInitResponse>(
-		'/v1/auth/password/opaque/registration-init',
-		{ method: 'POST', body: req, accountId }
-	);
-}
-
-export function passwordChangeOpaqueVerify(req: PasswordChangeOpaqueVerifyRequest, accountId?: string) {
-	return apiFetch<PasswordChangeOpaqueVerifyResponse>('/v1/auth/password/opaque/verify', {
-		method: 'POST',
-		body: req,
-		accountId
-	});
-}
-
-export function passwordChangeCompleteOpaque(
-	req: PasswordChangeCompleteOpaqueRequest,
-	accountId?: string
-) {
-	return apiFetch<void>('/v1/auth/password/complete-opaque', {
-		method: 'POST',
-		body: req,
-		accountId
-	});
-}
-
 
 export function refreshSession(accountId: string, baseUrl?: string) {
 	return apiFetch<RefreshResponse>('/v1/auth/refresh', {

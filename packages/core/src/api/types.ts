@@ -1051,6 +1051,7 @@ export interface OpaqueParametersResponse {
 export interface LoginInitRequest {
 	email: string;
 	ke1?: string;
+	credentialMigrations?: boolean;
 }
 
 export interface LoginInitResponse {
@@ -1073,6 +1074,7 @@ export interface LoginCompleteRequest {
 	ke3?: string;
 	enrollPersistentSession?: boolean;
 	proof?: string;
+	credentialMigrations?: boolean;
 }
 
 export type TwoFactorMethod = 'totp' | 'webauthn' | 'backupCode';
@@ -1084,6 +1086,19 @@ export interface TwoFactorPending {
 }
 
 export type TokenType = 'DPoP' | 'Bearer';
+
+export interface CredentialMigrationOffer {
+	kind: 'srp_to_opaque' | 'opaque_reregister';
+	grant: string;
+	ttlSeconds: number;
+}
+
+export interface TargetProof {
+	migrationId: string;
+	grant: string;
+	ttlSeconds: number;
+	challenge: string;
+}
 
 export interface LoginSessionGrant {
 	accessToken: string;
@@ -1098,11 +1113,7 @@ export interface LoginSessionGrant {
 	masterKeyId?: string;
 	opaqueParamsVersion?: number;
 	serverHalf?: string;
-	migrationStageGrant?: string;
-	migrationStageGrantTtlSeconds?: number;
-	migrationFinalizeGrant?: string;
-	migrationFinalizeGrantTtlSeconds?: number;
-	staged?: boolean;
+	credentialMigration?: CredentialMigrationOffer;
 }
 
 export interface RecoveryGrant {
@@ -1117,11 +1128,6 @@ export interface RecoveryGrant {
 	resetTokenExpiresInSeconds: number;
 }
 
-export interface PasswordChangeGrant {
-	changeToken: string;
-	changeTokenExpiresInSeconds: number;
-}
-
 export interface LoginCompleteResponse extends Partial<LoginSessionGrant> {
 	serverProof?: string;
 	accountId: string;
@@ -1129,108 +1135,11 @@ export interface LoginCompleteResponse extends Partial<LoginSessionGrant> {
 }
 
 export type TwoFactorVerifyResponse = {
-	scope: 'login' | 'recovery' | 'password_change' | 'migration_stage' | 'migration_finalize';
+	scope: 'login' | 'recovery' | 'migration_target';
+	targetProof?: TargetProof;
 	accountId: string;
 	authScheme?: 'srp_v1' | 'opaque_v1';
-} & Partial<LoginSessionGrant & RecoveryGrant & PasswordChangeGrant>;
-
-export interface MigrationStatusResponse {
-	authScheme: 'srp_v1' | 'opaque_v1';
-	migrationState?: 'staged';
-	masterKeyId?: string;
-	credentialGeneration: number;
-	recoveryScheme?: 'srp_v1' | 'opaque_v1';
-}
-
-export interface MigrationRegistrationInitRequest {
-	grantToken: string;
-	registrationRequest: string;
-}
-
-export interface MigrationRegistrationInitResponse {
-	registrationResponse: string;
-}
-
-export interface MigrationStageRequest {
-	grantToken: string;
-	opaqueRecord: string;
-	wrappedMasterKey: string;
-	masterKeyId: string;
-	opaqueParamsVersion: number;
-	stagedEncryptedPrivateKey: string;
-}
-
-export interface MigrationFinalizeRequest {
-	finalizeToken: string;
-}
-
-export interface PasswordChangeInitResponse {
-	challengeId: string;
-	salt: string;
-	serverPublicEphemeral: string;
-	modulus: string;
-	kdfParamsVersion: number;
-	srpParamsVersion: number;
-	challengeTtlSeconds: number;
-}
-
-export interface PasswordChangeVerifyRequest {
-	challengeId: string;
-	clientPublicEphemeral: string;
-	clientProof: string;
-}
-
-export interface PasswordChangeVerifyResponse extends Partial<PasswordChangeGrant> {
-	serverProof: string;
-	twoFactor?: TwoFactorPending;
-}
-
-export interface PasswordChangeCompleteRequest {
-	changeToken: string;
-	srpSalt: string;
-	srpVerifier: string;
-	keySalt: string;
-	encryptedPrivateKey: string;
-	kdfParamsVersion: number;
-	srpParamsVersion: number;
-}
-
-export interface PasswordChangeOpaqueInitRequest {
-	ke1: string;
-}
-
-export interface PasswordChangeOpaqueInitResponse {
-	challengeId: string;
-	ke2: string;
-	challengeTtlSeconds: number;
-}
-
-export interface PasswordChangeOpaqueRegistrationInitRequest {
-	registrationRequest: string;
-}
-
-export interface PasswordChangeOpaqueRegistrationInitResponse {
-	registrationResponse: string;
-}
-
-export interface PasswordChangeOpaqueVerifyRequest {
-	challengeId: string;
-	ke3: string;
-}
-
-export interface PasswordChangeOpaqueVerifyResponse {
-	twoFactor?: TwoFactorPending;
-	changeToken?: string;
-	changeTokenExpiresInSeconds?: number;
-}
-
-export interface PasswordChangeCompleteOpaqueRequest {
-	changeToken: string;
-	opaqueRecord: string;
-	wrappedMasterKey: string;
-	masterKeyId: string;
-	opaqueParamsVersion: number;
-}
+} & Partial<LoginSessionGrant & RecoveryGrant>;
 
 export interface TwoFactorWebauthnCredential {
 	id: string;
@@ -1331,6 +1240,10 @@ export type SecurityEventAction =
 	| 'other_sessions_revoked'
 	| 'session_reuse_detected'
 	| 'password_changed'
+	| 'credential_migration_started'
+	| 'credential_migration_proved'
+	| 'credential_migration_activated'
+	| 'credential_migration_abandoned'
 	| 'recovery_phrase_set'
 	| 'account_recovered'
 	| 'totp_enabled'
