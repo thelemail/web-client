@@ -13,7 +13,7 @@ import { readProductKeys } from './read';
 
 const FILES = [
 	{ name: 'product key read vectors', raw: readRaw, digest: 'ba71af45ec0ee3e1c18e1d35ce075f1d45b6a079afface8912edb13e8ec0a754' },
-	{ name: 'successor heads built by trust', raw: successorRaw, digest: '3326b6bfa2ae77af61f8b75583465f524701ed3ab394a7abad20d063b7316fc6' }
+	{ name: 'successor heads built by trust', raw: successorRaw, digest: '351cfa23862e112bb647304474bcb12dbe8f63bb82973772c0fbc90524feac5b' }
 ];
 
 interface BundleJSON {

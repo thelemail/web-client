@@ -218,6 +218,35 @@ describe('successor heads', () => {
 		expect(result.products.find((p) => p.product === 'app')!.entries.find((e) => e.purpose === 'mail.alias')).toMatchObject({ keyEpoch: 2 });
 	});
 
+	it('projects a credential migration into the next head', async () => {
+		const c = await converted();
+		const migration = {
+			id: '0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4',
+			sourceCredential: c.input.credentialHashes[0],
+			targetCredential: new Uint8Array(32).fill(9),
+			sourceSlot: c.input.slotHashes[0],
+			targetSlot: new Uint8Array(32).fill(8),
+			revokesSessions: true
+		};
+		const next = await buildSuccessor(successorInput(c, c.store, { migration }));
+		expect(next).toMatchObject({ secretBundles: [], productBundles: [], identityManifests: [], dataManifests: [] });
+		const head = await chained(c.store, next!);
+		expect(head).toMatchObject({ stateRevision: 2, authEpoch: c.input.scope.authEpoch + 1, observedSessionEpoch: c.input.sessionEpoch + 1, migrationId: migration.id });
+		expect(head.credentialDescriptorHashes).toEqual([migration.targetCredential]);
+		expect(head.slotDescriptorHashes).toEqual([migration.targetSlot]);
+		const after = apply(c.store, next!);
+		const scope = { ...c.input.scope, stateRevision: 2, authEpoch: c.input.scope.authEpoch + 1 };
+		const settled = { scope, sessionEpoch: c.input.sessionEpoch + 1, credentialHashes: [migration.targetCredential], slotHashes: [migration.targetSlot] };
+		expect(await buildSuccessor(successorInput(c, after, settled))).toBeNull();
+	});
+
+	it('refuses a credential migration over a head that is behind or another source', async () => {
+		const c = await converted();
+		const migration = { id: '0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4', sourceCredential: c.input.credentialHashes[0], targetCredential: new Uint8Array(32).fill(9), sourceSlot: c.input.slotHashes[0], targetSlot: new Uint8Array(32).fill(8), revokesSessions: false };
+		await expect(buildSuccessor(successorInput(c, c.store, { migration, aliasKeys: [await grant(c.keys[1], 2)] }))).rejects.toMatchObject({ code: 'context' });
+		await expect(buildSuccessor(successorInput(c, c.store, { migration: { ...migration, sourceCredential: new Uint8Array(32).fill(5) } }))).rejects.toMatchObject({ code: 'context' });
+	});
+
 	it('refuses a head under another master key or a moved revision', async () => {
 		const c = await converted();
 		await expect(buildSuccessor(successorInput(c, c.store, { amk: crypto.getRandomValues(new Uint8Array(32)) }))).rejects.toMatchObject({ code: 'signature' });

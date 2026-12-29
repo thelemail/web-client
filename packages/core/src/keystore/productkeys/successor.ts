@@ -1,4 +1,6 @@
 import * as openpgp from 'openpgp';
+import type { HeadMigration } from '../credential/statement';
+import { projectState } from '../credential/statement';
 import { utf8 } from './canonical';
 import type { ConversionInput, DelegationUpload, HistoryKey, ManifestUpload, ProductBundleUpload, SecretBundleUpload } from './convert';
 import { BUNDLE_BUDGET, mailEntries, sealPages, unlockAccountKeys } from './convert';
@@ -22,6 +24,7 @@ export interface SuccessorInput extends Pick<
 	previous: { raw: Uint8Array; mac: Uint8Array };
 	secretBundles: StoredBundle[];
 	products: ProductReadInput[];
+	migration?: HeadMigration;
 }
 
 export interface SuccessorOutput {
@@ -69,6 +72,8 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 	if (prev.stateRevision !== input.scope.stateRevision) fail('context', 'head is not the active head');
 	if (prev.amkEpoch !== input.scope.amkEpoch) fail('context', 'account master key changed');
 	const now = formatTime(input.now ?? new Date());
+	const live = { authEpoch: input.scope.authEpoch, sessionEpoch: input.sessionEpoch, credentialHashes: input.credentialHashes, slotHashes: input.slotHashes };
+	const state = input.migration ? projectState(input.migration, live) : live;
 
 	const committed = new Set(prev.bundleDescriptorHashes.map((h) => h.join(',')));
 	const authority = await authorityFor(input, prev, committed);
@@ -96,6 +101,8 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 		const prevDelegation = parseDelegation(app.delegation.record);
 		const rotated = prevDelegation.signingKeyId !== currentId;
 		const appChanged = rotated || !sameKeys(mail.keys, prevManifest.identityKeys);
+
+		if (input.migration && appChanged) fail('context', 'the account head is behind the account state');
 
 		const out: SuccessorOutput = {
 			secretBundles: [],
@@ -193,8 +200,8 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 		const sorted = (hs: Uint8Array[]) => [...hs].sort(compareBytes);
 		const fields: HeadV2 = {
 			...prev,
-			authEpoch: input.scope.authEpoch,
-			observedSessionEpoch: input.sessionEpoch,
+			authEpoch: state.authEpoch,
+			observedSessionEpoch: state.sessionEpoch,
 			recoveryEpoch: input.scope.recoveryEpoch,
 			keyEpoch: input.scope.activeKeyEpoch,
 			cryptoGeneration: input.scope.activeGeneration,
@@ -203,10 +210,11 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 			currentSigningKeyId: current.keyId,
 			historyEventCount: input.scope.historyEventCount,
 			keyHistoryRoot: input.scope.keyHistoryRoot,
-			credentialDescriptorHashes: sorted(input.credentialHashes),
-			slotDescriptorHashes: sorted(input.slotHashes),
+			credentialDescriptorHashes: sorted(state.credentialHashes),
+			slotDescriptorHashes: sorted(state.slotHashes),
 			bundleDescriptorHashes: sorted(bundleHashes),
-			productDescriptors: descriptors
+			productDescriptors: descriptors,
+			migrationId: input.migration?.id ?? prev.migrationId
 		};
 		if (!appChanged && bytesEqual(encodeHeadV2(fields), input.previous.raw)) return null;
 
