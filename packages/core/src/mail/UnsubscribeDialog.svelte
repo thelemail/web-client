@@ -21,11 +21,16 @@
 		onUnsubscribed: (name: string, kind: UnsubscribeMethod['kind']) => void;
 	}
 
-	let { messageId, senderName, senderAddress, deliveredTo, method, onClose, onUnsubscribed }: Props =
+	let { messageId, senderName, senderAddress, deliveredTo, method: offered, onClose, onUnsubscribed }: Props =
 		$props();
 
 	let busy = $state(false);
 	let error = $state<string | null>(null);
+	let expired = $state(false);
+
+	const method = $derived<UnsubscribeMethod>(
+		expired && offered.kind === 'one-click' ? { kind: 'page', url: offered.url } : offered
+	);
 
 	const name = $derived(senderName.trim() || senderAddress);
 	const sub = $derived(senderName && senderName !== senderAddress ? `${senderName} · ${senderAddress}` : senderAddress);
@@ -90,7 +95,11 @@
 			busy = false;
 			onClose();
 		} catch (e) {
-			error = failureText(e);
+			if (e instanceof ApiCallError && e.envelope?.error.code === 'unsubscribe_tag_expired') {
+				expired = true;
+			} else {
+				error = failureText(e);
+			}
 			busy = false;
 		}
 	}
@@ -116,6 +125,8 @@
 					text={m.mail_unsub_body_mailto({ from: identity?.email ?? '', to: method.to })}
 					tags={{ mono }}
 				/>
+			{:else if expired}
+				<Rich text={m.mail_unsub_body_expired({ host: hostOf(method.url) })} tags={{ mono }} />
 			{:else}
 				<Rich text={m.mail_unsub_body_page({ host: hostOf(method.url) })} tags={{ mono }} />
 			{/if}

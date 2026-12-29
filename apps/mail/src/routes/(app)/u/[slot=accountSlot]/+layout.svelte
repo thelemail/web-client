@@ -15,6 +15,8 @@
 	import { mailbox } from '$core/stores/mailbox.svelte';
 	import { mailSearch } from '$core/stores/search.svelte';
 	import { searchRuntime } from '$core/search/lazy';
+	import { afterBoot } from '$core/async/idle';
+	import { reindexBlockedSenders } from '$core/mail/blockedSenders';
 
 	let { children, data } = $props();
 
@@ -41,6 +43,11 @@
 	onMount(keepLogSynced);
 
 	$effect(() => mailSearch.start(accountId));
+
+	$effect(() => {
+		const id = accountId;
+		return afterBoot(() => void reindexBlockedSenders(id));
+	});
 
 	$effect(() => searchRuntime.attach(accountId, () => auth.mailOnlyFor(accountId)));
 

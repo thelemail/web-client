@@ -58,6 +58,7 @@ export type ErrorCode =
 	| 'step_up_required'
 	| 'reauthentication_required'
 	| 'unsubscribe_tag_invalid'
+	| 'unsubscribe_tag_expired'
 	| 'unsubscribe_rejected'
 	| 'unsubscribe_unreachable'
 	| 'auth_origin_unavailable'
@@ -634,6 +635,7 @@ export interface UnsubscribeMessageRequest {
 export interface BlockedSender {
 	id: string;
 	createdAt: string;
+	needsReindex?: boolean;
 	sealedLabel?: string | null;
 }
 

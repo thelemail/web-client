@@ -520,6 +520,7 @@
 	"mail_unsub_body_one_click": "O Thelemail vai pedir a <mono>{domain}</mono> que remova você desta lista. O pedido sai dos nossos servidores, então o remetente não vê o seu endereço IP.",
 	"mail_unsub_body_mailto": "O Thelemail vai enviar um e-mail de cancelamento de <mono>{from}</mono> para <mono>{to}</mono>.",
 	"mail_unsub_body_page": "A página de cancelamento do remetente em <mono>{host}</mono> abre em uma nova aba. Conclua o cancelamento lá.",
+	"mail_unsub_body_expired": "Esta mensagem é antiga demais para o cancelamento com um clique. Abra a página do remetente em <mono>{host}</mono> para concluir.",
 	"mail_unsub_rejected": "{name} não aceitou o pedido. Tente novamente mais tarde.",
 	"mail_unsub_unreachable": "Não foi possível contatar {name}. Tente novamente mais tarde.",
 	"mail_unsub_rate_limited": "Muitos pedidos de cancelamento. Tente novamente daqui a pouco.",
