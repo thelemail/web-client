@@ -1,0 +1,5 @@
+{
+  "schema": "thelemail-vectors/opaque-profile/v1",
+  "profile": "{\"ake\":\"ristretto255-sha512\",\"clientIdentityPrefix\":\"thelemail/auth/opaque/v1:\",\"context\":\"\",\"hash\":\"sha512\",\"kdf\":\"sha512\",\"ksf\":{\"memoryKib\":65536,\"name\":\"argon2id\",\"outputLength\":64,\"salt\":\"AAAAAAAAAAAAAAAAAAAAAA==\",\"threads\":4,\"timeCost\":3},\"mac\":\"sha512\",\"oprf\":\"ristretto255-sha512\",\"profileId\":\"opaque-current\",\"recoveryClientIdentityPrefix\":\"thelemail/auth/opaque/v1:recovery:\",\"serverIdentity\":\"thelemail.com\",\"type\":\"thelemail-opaque-profile/v1\"}",
+  "configDigest": "0372dabb860974b2e2eefa80fcb2305f709feefe1b66280ad9280cbed9de6f32"
+}
