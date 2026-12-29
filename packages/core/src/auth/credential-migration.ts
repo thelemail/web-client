@@ -14,6 +14,7 @@ import {
 	type CredentialMigrationStarted
 } from '$core/api/credentialMigrations';
 import { ApiCallError, type CredentialMigrationOffer, type TargetProof, type TwoFactorPending } from '$core/api/types';
+import { ensureCurrentHead, loadCommittedBundles, successorState } from '$core/auth/product-keys';
 import { requireAccountHead } from '$core/auth/require-account-head';
 import type { CredentialMigrationKind } from '$core/keystore/credential/statement';
 import { keystore } from '$core/keystore/keystore-client';
@@ -134,7 +135,6 @@ async function drop(accountId: string, migrationId: string): Promise<void> {
 
 async function headState(accountId: string): Promise<SuccessorState> {
 	if (!isAuthOrigin) throw new CredentialMigrationError('unavailable', 'the account head is changed on the account origin');
-	const { successorState } = await import('$core/auth/product-keys');
 	const state = await successorState(accountId);
 	if (!state) throw new CredentialMigrationError('unavailable', 'the account has no published head');
 	return state;
@@ -142,14 +142,12 @@ async function headState(accountId: string): Promise<SuccessorState> {
 
 async function committedBundles(accountId: string, head: string | undefined): Promise<StoredBundle[]> {
 	if (!head) return [];
-	const { loadCommittedBundles } = await import('$core/auth/product-keys');
 	return loadCommittedBundles(accountId, head);
 }
 
 async function settleHead(accountId: string): Promise<void> {
 	await requireAccountHead(accountId);
 	if (!isAuthOrigin) return;
-	const { ensureCurrentHead } = await import('$core/auth/product-keys');
 	await ensureCurrentHead(accountId);
 }
 

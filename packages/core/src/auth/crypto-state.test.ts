@@ -14,7 +14,7 @@ import { textToB64 } from '$core/keys/encode';
 import { buildConversion, stripUserIds } from '$core/keystore/productkeys/convert';
 import { b64encode, keyId, sha256 } from '$core/keystore/productkeys/encoding';
 import { fingerprintBytes } from '$core/keystore/productkeys/pgp';
-import { conversionArgs } from './product-keys';
+import { conversionArgs } from './crypto-state';
 
 const accountId = '5d2a8f3e-1c4b-4e7a-9f60-3b8d2c1e0a47';
 const aliasRowId = '367ac1f8-1611-4016-b6ea-f9149d05ac0a';
