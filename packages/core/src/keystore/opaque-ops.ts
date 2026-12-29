@@ -10,7 +10,8 @@ export interface OpaqueOperation {
 		| 'recoverySetup'
 		| 'recoveryLogin'
 		| 'passwordChange'
-		| 'amkRotation';
+		| 'amkRotation'
+		| 'credentialTarget';
 	at: number;
 	clientState?: string;
 	password?: string;

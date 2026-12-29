@@ -21,8 +21,10 @@ import { openMailCandidate, wipeOpenedMailKeys } from '../productkeys/mailCandid
 import { openAuthority, openRootDescriptor } from '../productkeys/secretBundle';
 import type { Availability } from '../productkeys/productBundle';
 import { readProductKeys } from '../productkeys/read';
+import { verifyCommittedSecrets } from '../productkeys/committedSecrets';
 import { buildSuccessor } from '../productkeys/successor';
 import { acceptHead } from './account-head';
+import type { CredentialHeads } from './credential-ops';
 import type { VaultState } from './state';
 import { vaults } from './state';
 
@@ -121,6 +123,27 @@ export async function handlePrepareSuccessorHead(args: PrepareSuccessorHeadArgs)
 		throw err;
 	}
 }
+
+export const credentialHeads: CredentialHeads = {
+	async build(v, state, migration) {
+		const mail = await mailHistory(v, { accountId: v.accountId, ...state });
+		if (!mail || !v.masterKey) fail('context', 'the account keys are not open');
+		const output = await buildSuccessor({
+			...state,
+			accountId: v.accountId,
+			amk: v.masterKey,
+			keyPassword: v.keyPassword,
+			history: mail.history,
+			availability: mail.availability,
+			pqKeys: mail.pqKeys,
+			migration
+		});
+		if (!output) fail('context', 'no account head to publish');
+		await acceptHead(v, state.previous.raw);
+		return output.activation;
+	},
+	verify: verifyCommittedSecrets
+};
 
 export async function handleReadProductKeys(args: ReadProductKeysArgs): Promise<ReadProductKeysResponse> {
 	const refused = unusable(args.accountId);

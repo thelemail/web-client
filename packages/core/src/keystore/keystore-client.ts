@@ -5,6 +5,15 @@ import { cryptoPolicyError } from '$core/policy/messages';
 import { needsPolicy, requirePolicy } from '$core/policy/live';
 import { serverClockOffsetMs } from '$core/api/serverclock';
 import type {
+	CredentialTargetAbandonArgs,
+	CredentialTargetCommitArgs,
+	CredentialTargetCommitResponse,
+	CredentialTargetStageArgs,
+	CredentialTargetStageResponse,
+	CredentialTargetStartArgs,
+	CredentialTargetStartResponse,
+	CredentialTargetVerifyArgs,
+	CredentialTargetVerifyResponse,
 	AttachmentBytesArgs,
 	AttachmentBytesResponse,
 	AttachmentHeaderArgs,
@@ -419,6 +428,12 @@ export const keystore = {
 		call<OpaquePrepareAmkRotationResponse>('opaquePrepareAmkRotation', args),
 	opaqueFinishAmkRotation: (args: OpaqueFinishAmkRotationArgs) =>
 		call<OpaqueFinishAmkRotationResponse>('opaqueFinishAmkRotation', args),
+	credentialUpgradeStart: (args: CredentialTargetStartArgs) => call<CredentialTargetStartResponse>('credentialUpgradeStart', args),
+	credentialTargetStart: (args: CredentialTargetStartArgs) => call<CredentialTargetStartResponse>('credentialTargetStart', args),
+	credentialTargetStage: (args: CredentialTargetStageArgs) => call<CredentialTargetStageResponse>('credentialTargetStage', args),
+	credentialTargetVerify: (args: CredentialTargetVerifyArgs) => call<CredentialTargetVerifyResponse>('credentialTargetVerify', args),
+	credentialTargetCommit: (args: CredentialTargetCommitArgs) => call<CredentialTargetCommitResponse>('credentialTargetCommit', args),
+	credentialTargetAbandon: (args: CredentialTargetAbandonArgs) => call<void>('credentialTargetAbandon', args),
 	opaquePasswordChangeStart: (args: OpaquePasswordChangeStartArgs) =>
 		call<OpaquePasswordChangeStartResponse>('opaquePasswordChangeStart', args),
 	opaquePasswordChangeFinish: (args: OpaquePasswordChangeFinishArgs) =>

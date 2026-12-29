@@ -2,6 +2,11 @@
 
 import { requirePolicy } from '../policy/live';
 import type {
+	CredentialTargetAbandonArgs,
+	CredentialTargetCommitArgs,
+	CredentialTargetStageArgs,
+	CredentialTargetStartArgs,
+	CredentialTargetVerifyArgs,
 	CheckAccountHeadArgs,
 	ClearArgs,
 	DisablePersistentArgs,
@@ -92,7 +97,7 @@ import {
 	handleTryRestoreFromPersistent
 } from './worker/vault-persist';
 import { awaitsHeadCheck, handleCheckAccountHead } from './worker/account-head';
-import { handlePrepareProductKeys, handlePrepareSuccessorHead, handleReadProductKeys, handleSealProductHandoff } from './worker/product-keys';
+import { credentialHeads, handlePrepareProductKeys, handlePrepareSuccessorHead, handleReadProductKeys, handleSealProductHandoff } from './worker/product-keys';
 import { handleCommitReformattedKey, handleReformatKeyWithUids } from './worker/uid-ops';
 import {
 	handleAbandonKeyRotation,
@@ -102,6 +107,14 @@ import {
 	handleLoadAccountKeys,
 	handlePrepareKeyRotation
 } from './worker/account-key-ops';
+import {
+	handleCredentialTargetAbandon,
+	handleCredentialTargetCommit,
+	handleCredentialTargetStage,
+	handleCredentialTargetStart,
+	handleCredentialTargetVerify,
+	handleCredentialUpgradeStart
+} from './worker/credential-ops';
 import type { RequestMessage } from './worker/serve';
 import { respond, respondError } from './worker/serve';
 
@@ -271,6 +284,25 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 					msg.id,
 					await handleOpaqueFinishAmkRotation(msg.args as OpaqueFinishAmkRotationArgs)
 				);
+				break;
+			case 'credentialUpgradeStart':
+				respond(port, msg.id, await handleCredentialUpgradeStart(msg.args as CredentialTargetStartArgs));
+				break;
+			case 'credentialTargetStart':
+				respond(port, msg.id, await handleCredentialTargetStart(msg.args as CredentialTargetStartArgs));
+				break;
+			case 'credentialTargetStage':
+				respond(port, msg.id, await handleCredentialTargetStage(msg.args as CredentialTargetStageArgs, credentialHeads));
+				break;
+			case 'credentialTargetVerify':
+				respond(port, msg.id, await handleCredentialTargetVerify(msg.args as CredentialTargetVerifyArgs, credentialHeads));
+				break;
+			case 'credentialTargetCommit':
+				respond(port, msg.id, await handleCredentialTargetCommit(msg.args as CredentialTargetCommitArgs));
+				break;
+			case 'credentialTargetAbandon':
+				handleCredentialTargetAbandon(msg.args as CredentialTargetAbandonArgs);
+				respond(port, msg.id, undefined);
 				break;
 			case 'opaquePasswordChangeStart':
 				respond(

@@ -2,6 +2,11 @@
 
 import { requirePolicy } from '../policy/live';
 import type {
+	CredentialTargetAbandonArgs,
+	CredentialTargetCommitArgs,
+	CredentialTargetStageArgs,
+	CredentialTargetStartArgs,
+	CredentialTargetVerifyArgs,
 	AttachmentBytesArgs,
 	AttachmentHeaderArgs,
 	ClearArgs,
@@ -148,6 +153,14 @@ import {
 	handleOpaquePasswordChangeFinish,
 	handleOpaquePasswordChangeCommit
 } from './worker/opaque-account';
+import {
+	handleCredentialTargetAbandon,
+	handleCredentialTargetCommit,
+	handleCredentialTargetStage,
+	handleCredentialTargetStart,
+	handleCredentialTargetVerify,
+	handleCredentialUpgradeStart
+} from './worker/credential-ops';
 import type { RequestMessage } from './worker/serve';
 import { respond, respondError } from './worker/serve';
 import { handleSealProductFork, handleOpenProductFork } from './worker/fork-ops';
@@ -303,6 +316,25 @@ async function dispatch(port: MessagePort, msg: RequestMessage, transferred: rea
 					msg.id,
 					await handleOpaqueFinishAmkRotation(msg.args as OpaqueFinishAmkRotationArgs)
 				);
+				break;
+			case 'credentialUpgradeStart':
+				respond(port, msg.id, await handleCredentialUpgradeStart(msg.args as CredentialTargetStartArgs));
+				break;
+			case 'credentialTargetStart':
+				respond(port, msg.id, await handleCredentialTargetStart(msg.args as CredentialTargetStartArgs));
+				break;
+			case 'credentialTargetStage':
+				respond(port, msg.id, await handleCredentialTargetStage(msg.args as CredentialTargetStageArgs));
+				break;
+			case 'credentialTargetVerify':
+				respond(port, msg.id, await handleCredentialTargetVerify(msg.args as CredentialTargetVerifyArgs));
+				break;
+			case 'credentialTargetCommit':
+				respond(port, msg.id, await handleCredentialTargetCommit(msg.args as CredentialTargetCommitArgs));
+				break;
+			case 'credentialTargetAbandon':
+				handleCredentialTargetAbandon(msg.args as CredentialTargetAbandonArgs);
+				respond(port, msg.id, undefined);
 				break;
 			case 'opaquePasswordChangeStart':
 				respond(

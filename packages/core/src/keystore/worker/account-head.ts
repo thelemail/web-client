@@ -10,6 +10,7 @@ const HEAD_GATED: ReadonlySet<KeystoreCommand> = new Set<KeystoreCommand>([
 	'prepareKeyRotation',
 	'reformatKeyWithUids',
 	'opaquePasswordChangeStart',
+	'credentialTargetStart',
 	'opaqueRecoverySetupStart'
 ]);
 

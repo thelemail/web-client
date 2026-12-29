@@ -1,3 +1,4 @@
+import type { CredentialMigrationKind } from './credential/statement';
 import type { ConversionOutput } from './productkeys/convert';
 import type { Availability } from './productkeys/productBundle';
 import type { ProductReadInput, ReadInput, ReadResult, StoredBundle } from './productkeys/read';
@@ -828,6 +829,78 @@ export type OpaquePasswordChangeCommitResponse =
 	| { ok: true; persisted: boolean }
 	| { ok: false; code: 'locked' | 'no_pending_operation' };
 
+export interface TargetCredentialMigration {
+	migrationId: string;
+	operationId: string;
+	kind: CredentialMigrationKind;
+	sourceAuthEpoch: number;
+	sourceCredentialGeneration: number;
+	sourceSessionEpoch: number;
+	targetProfileId: string;
+	targetConfigDigest: string;
+	targetServerKeyEpoch: number;
+}
+
+export interface SourceCredential {
+	migration: TargetCredentialMigration;
+	sourceRecordHash: string;
+	sourceWrapperHash?: string;
+}
+
+export interface StagedCredential {
+	opaqueRecord: string;
+	opaqueParamsVersion: number;
+	wrappedMasterKey: string;
+	masterKeyId: string;
+	encryptedPrivateKey?: string;
+	head?: string;
+	headMac?: string;
+	authoritySignature?: string;
+}
+
+export interface CredentialTargetStartArgs extends AccountScopedArgs {
+	password: string;
+}
+
+export type CredentialTargetStartResponse =
+	| { ok: true; operationId: string; registrationRequest: string }
+	| { ok: false; code: 'locked' | 'unsupported' };
+
+export interface CredentialTargetStageArgs extends AccountScopedArgs {
+	operationId: string;
+	registrationResponse: string;
+	source: SourceCredential;
+	successor?: SuccessorState;
+}
+
+export type CredentialTargetStageResponse =
+	| { ok: true; staged: StagedCredential }
+	| { ok: false; code: 'locked' | 'no_pending_operation' | 'unsupported' }
+	| { ok: false; code: 'rejected'; message: string };
+
+export interface CredentialTargetVerifyArgs extends AccountScopedArgs {
+	operationId: string;
+	source: SourceCredential;
+	staged: StagedCredential;
+	secretBundles: StoredBundle[];
+	challenge: string;
+}
+
+export type CredentialTargetVerifyResponse =
+	| { ok: true; proof: string; signature: string }
+	| { ok: false; code: 'locked' | 'no_pending_operation' | 'unsupported' }
+	| { ok: false; code: 'rejected'; message: string };
+
+export interface CredentialTargetCommitArgs extends AccountScopedArgs {
+	migrationId: string;
+}
+
+export type CredentialTargetCommitResponse =
+	| { ok: true; persisted: boolean }
+	| { ok: false; code: 'locked' | 'no_pending_operation' };
+
+export type CredentialTargetAbandonArgs = AccountScopedArgs;
+
 export interface AliasKeyGrantInput {
 	aliasId: string;
 	addressId: string;
@@ -923,6 +996,12 @@ export type KeystoreCommand =
 	| 'opaquePasswordChangeStart'
 	| 'opaquePasswordChangeFinish'
 	| 'opaquePasswordChangeCommit'
+	| 'credentialUpgradeStart'
+	| 'credentialTargetStart'
+	| 'credentialTargetStage'
+	| 'credentialTargetVerify'
+	| 'credentialTargetCommit'
+	| 'credentialTargetAbandon'
 	| 'prepareRecoverySetup'
 	| 'prepareRecoveryLogin'
 	| 'verifyRecoveryProof'
@@ -1006,6 +1085,7 @@ export const sendCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 export const keyChangeCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 	'opaqueStartRegistration',
 	'migrationStartRegistration',
+	'credentialUpgradeStart',
 	'createAliasKey',
 	'createSigningDelegationKey',
 	'createCalendarKey',
@@ -1023,6 +1103,7 @@ export const ownKeyCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 	'prepareCredentialReset',
 	'opaquePrepareAmkRotation',
 	'opaquePasswordChangeStart',
+	'credentialTargetStart',
 	'preparePasswordChangeCredentials'
 ]);
 
@@ -1052,6 +1133,12 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	opaquePasswordChangeStart: ['account', 'auth'],
 	opaquePasswordChangeFinish: ['account', 'auth'],
 	opaquePasswordChangeCommit: ['account', 'auth'],
+	credentialUpgradeStart: ['account', 'auth'],
+	credentialTargetStart: ['account', 'auth'],
+	credentialTargetStage: ['account', 'auth'],
+	credentialTargetVerify: ['account', 'auth'],
+	credentialTargetCommit: ['account', 'auth'],
+	credentialTargetAbandon: ['account', 'auth'],
 	prepareRecoverySetup: ['account'],
 	prepareRecoveryLogin: ['account'],
 	verifyRecoveryProof: ['account'],
@@ -1247,6 +1334,8 @@ export type PrepareSuccessorHeadArgs = Omit<PrepareProductKeysArgs, 'previousHea
 	secretBundles: StoredBundle[];
 	products: ProductReadInput[];
 };
+
+export type SuccessorState = Omit<PrepareSuccessorHeadArgs, 'accountId'>;
 
 export type PrepareSuccessorHeadResponse =
 	| { ok: true; output: SuccessorOutput | null }
