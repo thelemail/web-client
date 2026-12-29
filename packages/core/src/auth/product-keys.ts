@@ -18,11 +18,11 @@ import { listMyAliasKeys } from '$core/api/aliases';
 import type { AccountKeyListResponse } from '$core/api/types';
 import { ApiCallError } from '$core/api/types';
 import { b64ToText } from '$core/keys/encode';
-import type { PrepareProductKeysArgs } from '$core/keystore/protocol';
+import type { PrepareProductKeysArgs, SuccessorState } from '$core/keystore/protocol';
 import { keystore } from '$core/keystore/keystore-client';
 import { b64decode, b64encode } from '$core/keystore/productkeys/encoding';
 import { parseCandidate } from '$core/keystore/productkeys/candidate';
-import { parseHeadV2 } from '$core/keystore/productkeys/head';
+import { parseHeadV2, type HeadV2 } from '$core/keystore/productkeys/head';
 import type { ManifestUpload } from '$core/keystore/productkeys/convert';
 import type { StoredCandidate } from '$core/keystore/productkeys/mailCandidate';
 import { parseIdentityManifest } from '$core/keystore/productkeys/manifests';
@@ -199,18 +199,27 @@ interface Committed {
 	products: ProductReadInput[];
 }
 
+async function secretBundlesOf(accountId: string, state: CryptoStateResponse, head: HeadV2): Promise<StoredBundle[]> {
+	const committed = new Set(head.bundleDescriptorHashes.map(b64encode));
+	const bundles: StoredBundle[] = [];
+	for (const b of state.bundles) {
+		if (!committed.has(b.bytesHash)) continue;
+		const got = await getSecretBundle(accountId, b.bundleId, b.bundleRevision);
+		bundles.push({ bundleId: got.bundleId, revision: got.bundleRevision, bundle: b64decode(got.bundle) });
+	}
+	return bundles;
+}
+
+export async function loadCommittedBundles(accountId: string, head: string): Promise<StoredBundle[]> {
+	return secretBundlesOf(accountId, await getCryptoState(accountId), parseHeadV2(b64decode(head)));
+}
+
 async function loadCommitted(accountId: string, state: CryptoStateResponse): Promise<Committed> {
 	const head = state.head;
 	if (!head || head.version !== 2) throw new Error('product keys: no active head');
 	const raw = b64decode(head.head);
 	const parsed = parseHeadV2(raw);
-	const committed = new Set(parsed.bundleDescriptorHashes.map(b64encode));
-	const secretBundles: StoredBundle[] = [];
-	for (const b of state.bundles) {
-		if (!committed.has(b.bytesHash)) continue;
-		const got = await getSecretBundle(accountId, b.bundleId, b.bundleRevision);
-		secretBundles.push({ bundleId: got.bundleId, revision: got.bundleRevision, bundle: b64decode(got.bundle) });
-	}
+	const secretBundles = await secretBundlesOf(accountId, state, parsed);
 	let authorityKey: Uint8Array | null = null;
 	const products: ProductReadInput[] = [];
 	for (const product of PRODUCTS) {
@@ -300,19 +309,26 @@ export function headDrift(state: CryptoStateResponse, raw: Uint8Array, appManife
 	return committed.join(',') !== granted.join(',');
 }
 
+function successorArgs(
+	accountId: string,
+	state: CryptoStateResponse,
+	events: Uint8Array[],
+	keys: AccountKeyListResponse,
+	aliases: AliasKeyGrant[],
+	pq: LoadedPQHistory | null,
+	c: Committed
+): SuccessorState {
+	const { previousHeadHash: _, accountId: __, ...args } = conversionArgs(accountId, state, events, keys, aliases, pq);
+	return { ...args, previous: { raw: c.raw, mac: b64decode(c.head.mac) }, secretBundles: c.secretBundles, products: c.products };
+}
+
 async function succeed(accountId: string, state: CryptoStateResponse, events: Uint8Array[], c: Committed, wait: boolean): Promise<boolean> {
 	const app = c.products.find((p) => p.product === 'app')!;
 	const [keys, aliases, pq] = await Promise.all([listMyKeys(accountId), listMyAliasKeys(accountId), loadPQHistory(accountId)]);
 	const mailKeys = events.length > 0 ? mailKeyIds([...events, ...(pq?.events ?? [])]) : undefined;
 	if (!headDrift(state, c.raw, app.identityManifest.record, aliases.keys, mailKeys)) return false;
 	if (pq?.events.length) await accountKeys.ready(accountId);
-	const { previousHeadHash: _, ...args } = conversionArgs(accountId, state, events, keys, aliases.keys, pq);
-	const prepared = await keystore.prepareSuccessorHead({
-		...args,
-		previous: { raw: c.raw, mac: b64decode(c.head.mac) },
-		secretBundles: c.secretBundles,
-		products: c.products
-	});
+	const prepared = await keystore.prepareSuccessorHead({ accountId, ...successorArgs(accountId, state, events, keys, aliases.keys, pq, c) });
 	if (!prepared.ok) {
 		if (prepared.code === 'invalid') throw new Error(prepared.message ?? 'product keys: successor refused');
 		return false;
@@ -372,6 +388,19 @@ async function loadSettled(accountId: string): Promise<{ state: CryptoStateRespo
 	if (!loaded.state.pendingHead) return loaded;
 	await headPublication.settled(accountId);
 	return loadCryptoState(accountId);
+}
+
+export async function ensureCurrentHead(accountId: string): Promise<void> {
+	const { state, events } = await loadSettled(accountId);
+	if (state.features.productKeys && state.head?.version === 2) await current(accountId, state, events, true);
+}
+
+export async function successorState(accountId: string): Promise<SuccessorState | null> {
+	const { state, events } = await loadSettled(accountId);
+	if (state.head?.version !== 2) return null;
+	const [committed, keys, aliases, pq] = await Promise.all([loadCommitted(accountId, state), listMyKeys(accountId), listMyAliasKeys(accountId), loadPQHistory(accountId)]);
+	if (pq?.events.length) await accountKeys.ready(accountId);
+	return successorArgs(accountId, state, events, keys, aliases.keys, pq, committed);
 }
 
 export async function ensureProductKeys(accountId: string): Promise<ProductKeysOutcome> {
