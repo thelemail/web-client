@@ -18,10 +18,12 @@ import type { AliasKeyGrant } from '$core/api/aliases';
 import { listMyAliasKeys } from '$core/api/aliases';
 import type { AccountKeyListResponse } from '$core/api/types';
 import { ApiCallError } from '$core/api/types';
+import type { ResetAccountState } from '$core/api/credentialMigrations';
+import { readSources } from '$core/keystore/recoverykit/format';
 import { conversionArgs, loadCryptoState, loadPQHistory, type LoadedPQHistory } from '$core/auth/crypto-state';
 import type { SuccessorState } from '$core/keystore/protocol';
 import { keystore } from '$core/keystore/keystore-client';
-import { b64decode, b64encode } from '$core/keystore/productkeys/encoding';
+import { b64decode, b64encode, sha256 } from '$core/keystore/productkeys/encoding';
 import { parseCandidate } from '$core/keystore/productkeys/candidate';
 import { parseHeadV2, type HeadV2 } from '$core/keystore/productkeys/head';
 import type { ManifestUpload } from '$core/keystore/productkeys/convert';
@@ -132,6 +134,12 @@ interface Committed {
 	authorityKey: Uint8Array;
 	secretBundles: StoredBundle[];
 	products: ProductReadInput[];
+}
+
+export async function committedBundles(head: HeadV2, stored: StoredBundle[]): Promise<StoredBundle[]> {
+	const committed = new Set(head.bundleDescriptorHashes.map(b64encode));
+	const hashes = await Promise.all(stored.map(async (b) => b64encode(await sha256(b.bundle))));
+	return stored.filter((_, i) => committed.has(hashes[i]));
 }
 
 async function secretBundlesOf(accountId: string, state: CryptoStateResponse, head: HeadV2): Promise<StoredBundle[]> {
@@ -338,6 +346,28 @@ export async function successorState(accountId: string): Promise<SuccessorState 
 	const [committed, keys, aliases, pq] = await Promise.all([loadCommitted(accountId, state), listMyKeys(accountId), listMyAliasKeys(accountId), loadPQHistory(accountId)]);
 	if (pq?.events.length) await accountKeys.ready(accountId);
 	return successorArgs(accountId, state, events, keys, aliases.keys, pq, committed);
+}
+
+export async function resetState(accountId: string, account: ResetAccountState): Promise<SuccessorState | null> {
+	const { state, pqState, keys, aliasKeys } = account;
+	if (state.head?.version !== 2 || state.pendingHead || !account.sources) return null;
+	const { headEnvelope, publicHistory, bundles } = readSources(account.sources);
+	const stored = new Map(bundles.map((b) => [`${b.bundleId}:${b.revision}`, b]));
+	const products = headEnvelope.products.map(({ product, identityManifest, delegation, dataManifest }) => ({
+		product: product as ProductKeysProduct,
+		identityManifest,
+		delegation,
+		dataManifest,
+		bundles: parseIdentityManifest(identityManifest.record).bundles.flatMap((ref) => stored.get(`${ref.bundleId}:${ref.revision}`) ?? [])
+	}));
+	const pq = pqState ? { state: pqState, events: publicHistory.internalPq } : null;
+	return successorArgs(accountId, state, publicHistory.external, keys, aliasKeys, pq, {
+		head: state.head,
+		raw: headEnvelope.head,
+		authorityKey: headEnvelope.authorityPublicKey,
+		secretBundles: await committedBundles(parseHeadV2(headEnvelope.head), bundles),
+		products
+	});
 }
 
 export async function ensureProductKeys(accountId: string): Promise<ProductKeysOutcome> {

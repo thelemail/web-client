@@ -2,23 +2,29 @@ import {
 	activateCredential,
 	cancelCredentialMigration,
 	getCredentialMigration,
+	getResetAccountState,
 	getStagedCredential,
 	proveCredential,
 	registerMigrationTarget,
 	stageCredential,
 	startLoginMigration,
 	startPasswordMigration,
+	startRecoveryEnrolment,
+	startRecoveryReset,
 	targetLoginComplete,
 	targetLoginInit,
 	type CredentialMigration,
 	type CredentialMigrationStarted
 } from '$core/api/credentialMigrations';
 import { ApiCallError, type CredentialMigrationOffer, type TargetProof, type TwoFactorPending } from '$core/api/types';
-import { ensureCurrentHead, loadCommittedBundles, successorState } from '$core/auth/product-keys';
+import { committedBundles, ensureCurrentHead, loadCommittedBundles, resetState, successorState } from '$core/auth/product-keys';
 import { requireAccountHead } from '$core/auth/require-account-head';
 import type { CredentialMigrationKind } from '$core/keystore/credential/statement';
+import { accountKeyArgs } from '$core/keys/accountKeyList';
 import { keystore } from '$core/keystore/keystore-client';
 import type { SourceCredential, SuccessorState } from '$core/keystore/protocol';
+import { b64decode } from '$core/keystore/productkeys/encoding';
+import { parseHeadV2 } from '$core/keystore/productkeys/head';
 import type { StoredBundle } from '$core/keystore/productkeys/read';
 import { isAuthOrigin } from '$core/products';
 import { headPublication } from '$core/stores/headPublication.svelte';
@@ -43,9 +49,13 @@ interface Run {
 	source: SourceCredential;
 	migrationId: string;
 	grant: string;
+	secret: Secret;
 	background: boolean;
+	bundles?: StoredBundle[];
 	onStep?: (step: MigrationStep) => void;
 }
+
+type Secret = { password: string; phrase?: undefined } | { phrase: string; password?: undefined };
 
 export interface PendingCredentialMigration {
 	run: Run;
@@ -53,11 +63,15 @@ export interface PendingCredentialMigration {
 	twoFactor: TwoFactorPending;
 }
 
+interface PasswordOptions extends Omit<RunOptions, 'secret'> {
+	password: string;
+}
+
 export type CredentialMigrationOutcome = { status: 'complete' } | { status: 'twoFactorRequired'; pending: PendingCredentialMigration };
 
 interface RunOptions {
 	accountId: string;
-	password: string;
+	secret: Secret;
 	background?: boolean;
 	onStep?: (step: MigrationStep) => void;
 }
@@ -123,8 +137,9 @@ function required<T extends Answer>(res: T): Extract<T, { ok: true }> {
 	throw new CredentialMigrationError(res.code === 'locked' ? 'locked' : 'refused', ('message' in res && res.message) || res.code);
 }
 
-async function drop(accountId: string, migrationId: string): Promise<void> {
+async function drop(accountId: string, migrationId: string, kind: CredentialMigrationKind): Promise<void> {
 	await keystore.credentialTargetAbandon({ accountId }).catch((err) => console.warn('credential migration: abandon failed', err));
+	if (kind === 'recovery_reset') return;
 	try {
 		await cancelCredentialMigration(accountId, migrationId);
 	} catch (err) {
@@ -140,9 +155,32 @@ async function headState(accountId: string): Promise<SuccessorState> {
 	return state;
 }
 
-async function committedBundles(accountId: string, head: string | undefined): Promise<StoredBundle[]> {
+async function resetHead(run: Run): Promise<SuccessorState | undefined> {
+	const { accountId } = run;
+	const account = await resend(() => getResetAccountState(run.migrationId, run.grant));
+	const opened = await keystore.loadRecoveryKeys(accountKeyArgs(accountId, account.keys));
+	const missing = !opened.ok || opened.failed.length > 0 || opened.unverified.length > 0 || (!!account.keys.currentPqVersion && !opened.pqFingerprintHex);
+	if (missing) {
+		console.warn('credential migration: not every account key opened, the head follows at sign-in');
+		return undefined;
+	}
+	const state = await resetState(accountId, account);
+	run.bundles = state?.secretBundles;
+	return state ?? undefined;
+}
+
+async function stagedBundles(run: Run, head: string | undefined): Promise<StoredBundle[]> {
 	if (!head) return [];
-	return loadCommittedBundles(accountId, head);
+	if (run.kind === 'recovery_reset') return committedBundles(parseHeadV2(b64decode(head)), run.bundles ?? []);
+	return loadCommittedBundles(run.accountId, head);
+}
+
+function startTarget(run: Run) {
+	const { accountId, kind, secret } = run;
+	if (secret.phrase !== undefined) return keystore.credentialEnrollStart({ accountId, phrase: secret.phrase });
+	const { password } = secret;
+	if (kind === 'recovery_reset') return keystore.credentialResetStart({ accountId, password });
+	return kind === 'srp_to_opaque' ? keystore.credentialUpgradeStart({ accountId, password }) : keystore.credentialTargetStart({ accountId, password });
 }
 
 async function settleHead(accountId: string): Promise<void> {
@@ -151,12 +189,12 @@ async function settleHead(accountId: string): Promise<void> {
 	await ensureCurrentHead(accountId);
 }
 
-async function stage(run: Run, password: string, headRequired: boolean): Promise<void> {
+async function stage(run: Run, headRequired: boolean): Promise<void> {
 	const { accountId, source, migrationId, grant } = run;
-	const start = required(run.kind === 'srp_to_opaque' ? await keystore.credentialUpgradeStart({ accountId, password }) : await keystore.credentialTargetStart({ accountId, password }));
+	const start = required(await startTarget(run));
 	try {
 		const { registrationResponse } = await resend(() => registerMigrationTarget(migrationId, grant, start.registrationRequest));
-		const successor = headRequired ? await headState(accountId) : undefined;
+		const successor = run.kind === 'recovery_reset' ? await resetHead(run) : headRequired ? await headState(accountId) : undefined;
 		const { staged } = required(await keystore.credentialTargetStage({ accountId, operationId: start.operationId, registrationResponse, source, ...(successor ? { successor } : {}) }));
 		await resend(() => stageCredential(migrationId, grant, staged));
 	} finally {
@@ -164,9 +202,9 @@ async function stage(run: Run, password: string, headRequired: boolean): Promise
 	}
 }
 
-async function targetLogin(run: Run, password: string): Promise<CredentialMigrationOutcome> {
+async function targetLogin(run: Run): Promise<CredentialMigrationOutcome> {
 	const { accountId, migrationId, grant } = run;
-	const start = await keystore.opaqueStartAuth({ password });
+	const start = await keystore.opaqueStartAuth(run.secret);
 	try {
 		const init = await targetLoginInit(migrationId, grant, start.ke1);
 		const finish = required(await keystore.opaqueFinishAuth({ operationId: start.operationId, accountId, ke2: init.ke2 }));
@@ -186,16 +224,16 @@ async function proveAndActivate(run: Run, operationId: string, target: TargetPro
 	if (target.migrationId !== migrationId) throw new CredentialMigrationError('refused', 'the proof grant names another migration');
 	run.onStep?.('proving');
 	const { staged } = await resend(() => getStagedCredential(migrationId, target.grant));
-	const secretBundles = await committedBundles(accountId, staged.head);
+	const secretBundles = await stagedBundles(run, staged.head);
 	const proved = required(await keystore.credentialTargetVerify({ accountId, operationId, source, staged, secretBundles, challenge: target.challenge }));
 	await resend(() => proveCredential(migrationId, target.grant, proved.proof, proved.signature));
 	run.onStep?.('activating');
 	await activate(run, grant);
 }
 
-async function commit(accountId: string, migrationId: string): Promise<void> {
+async function commit(accountId: string, migrationId: string, kind: CredentialMigrationKind): Promise<void> {
 	const committed = await keystore.credentialTargetCommit({ accountId, migrationId });
-	if (!committed.ok) {
+	if (!committed.ok && kind !== 'recovery_enroll' && kind !== 'recovery_reset') {
 		console.warn('credential migration: this device did not take the new credential', committed.code);
 		await keystore.invalidatePersistedVault({ accountId });
 	}
@@ -221,7 +259,7 @@ async function untilClosed(accountId: string, first: CredentialMigration, read: 
 }
 
 async function settle(accountId: string, closed: CredentialMigration): Promise<void> {
-	if (closed.state === 'active') return commit(accountId, closed.migrationId);
+	if (closed.state === 'active') return commit(accountId, closed.migrationId, closed.kind);
 	throw new CredentialMigrationError('closed', `the migration ended as ${closed.closeReason ?? closed.state}`);
 }
 
@@ -243,17 +281,17 @@ async function activate(run: Run, grant: string): Promise<void> {
 	await finish();
 }
 
-async function guarded<T>(accountId: string, migrationId: string, work: () => Promise<T>): Promise<T> {
+async function guarded<T>({ accountId, migrationId, kind }: Run, work: () => Promise<T>): Promise<T> {
 	try {
 		return await work();
 	} catch (err) {
-		if (!(err instanceof CredentialMigrationError && err.reason === 'unknown_outcome')) await drop(accountId, migrationId);
+		if (!(err instanceof CredentialMigrationError && err.reason === 'unknown_outcome')) await drop(accountId, migrationId, kind);
 		throw err;
 	}
 }
 
 async function migrate(options: RunOptions, open: (operationId: string) => Promise<CredentialMigrationStarted>): Promise<CredentialMigrationOutcome> {
-	const { accountId, password } = options;
+	const { accountId, secret } = options;
 	options.onStep?.('staging');
 	const operationId = crypto.randomUUID();
 	const started = await resend(() => open(operationId));
@@ -261,32 +299,62 @@ async function migrate(options: RunOptions, open: (operationId: string) => Promi
 	const run: Run = {
 		accountId,
 		kind: migration.kind,
-		source: { migration, sourceRecordHash: started.sourceRecordHash, ...(started.sourceWrapperHash ? { sourceWrapperHash: started.sourceWrapperHash } : {}) },
+		source: {
+			migration,
+			sourceRecordHash: started.sourceRecordHash,
+			sourceWrapperHash: started.sourceWrapperHash,
+			removedRecordHash: started.removedRecordHash,
+			removedWrapperHash: started.removedWrapperHash,
+			removedKitId: started.removedKitId
+		},
 		migrationId: migration.migrationId,
 		grant: started.migrationGrant,
+		secret,
 		background: options.background ?? false,
 		onStep: options.onStep
 	};
-	journal.write(accountId, { migrationId: run.migrationId, kind: run.kind });
-	return guarded(accountId, run.migrationId, async () => {
-		await stage(run, password, started.headRequired);
-		return targetLogin(run, password);
+	if (run.kind !== 'recovery_reset') journal.write(accountId, { migrationId: run.migrationId, kind: run.kind });
+	return guarded(run, async () => {
+		await stage(run, started.headRequired);
+		return targetLogin(run);
 	});
 }
 
-export async function changePassword(options: RunOptions): Promise<CredentialMigrationOutcome> {
-	await settleHead(options.accountId);
-	return migrate(options, (operationId) => startPasswordMigration(options.accountId, operationId));
+async function withoutSecondFactor(work: Promise<CredentialMigrationOutcome>): Promise<void> {
+	const outcome = await work;
+	if (outcome.status === 'complete') return;
+	await abandonCredentialMigration(outcome.pending);
+	throw new CredentialMigrationError('refused', 'the target login asked for a second factor');
 }
 
-export async function migrateAtLogin(options: RunOptions, offer: CredentialMigrationOffer): Promise<CredentialMigrationOutcome> {
+export async function enrollRecovery(accountId: string, kitId: string, phrase: string, onStep?: (step: MigrationStep) => void): Promise<void> {
+	await settleHead(accountId);
+	await withoutSecondFactor(migrate({ accountId, secret: { phrase }, onStep }, (operationId) => startRecoveryEnrolment(accountId, operationId, kitId)));
+}
+
+export interface RecoveryResetOptions {
+	accountId: string;
+	resetToken: string;
+	password: string;
+	onStep?: (step: MigrationStep) => void;
+}
+
+export async function resetByRecovery({ accountId, resetToken, password, onStep }: RecoveryResetOptions): Promise<void> {
+	await withoutSecondFactor(migrate({ accountId, secret: { password }, onStep }, (operationId) => startRecoveryReset(resetToken, operationId)));
+}
+
+export async function changePassword({ password, ...options }: PasswordOptions): Promise<CredentialMigrationOutcome> {
+	await settleHead(options.accountId);
+	return migrate({ ...options, secret: { password } }, (operationId) => startPasswordMigration(options.accountId, operationId));
+}
+
+export async function migrateAtLogin({ password, ...options }: PasswordOptions, offer: CredentialMigrationOffer): Promise<CredentialMigrationOutcome> {
 	if (offer.kind !== 'srp_to_opaque') await settleHead(options.accountId);
-	return migrate({ ...options, background: true }, (operationId) => startLoginMigration(offer, operationId));
+	return migrate({ ...options, secret: { password }, background: true }, (operationId) => startLoginMigration(offer, operationId));
 }
 
 export async function completeCredentialMigration(pending: PendingCredentialMigration, target: TargetProof | undefined): Promise<void> {
-	const { accountId, migrationId } = pending.run;
-	await guarded(accountId, migrationId, () => {
+	await guarded(pending.run, () => {
 		if (!target) throw new CredentialMigrationError('refused', 'the second factor returned no proof grant');
 		return proveAndActivate(pending.run, pending.operationId, target);
 	});
@@ -294,7 +362,7 @@ export async function completeCredentialMigration(pending: PendingCredentialMigr
 
 export async function abandonCredentialMigration(pending: PendingCredentialMigration): Promise<void> {
 	keystore.opaqueAbandonOperation({ operationId: pending.operationId }).catch(() => {});
-	await drop(pending.run.accountId, pending.run.migrationId);
+	await drop(pending.run.accountId, pending.run.migrationId, pending.run.kind);
 }
 
 export async function resumeCredentialMigration(accountId: string): Promise<{ kind: CredentialMigrationKind; active: boolean } | null> {
@@ -310,7 +378,7 @@ export async function resumeCredentialMigration(accountId: string): Promise<{ ki
 		return null;
 	}
 	current = await untilClosed(accountId, current, read);
-	if (current.state === 'active') await commit(accountId, entry.migrationId);
-	else await drop(accountId, entry.migrationId);
+	if (current.state === 'active') await commit(accountId, entry.migrationId, entry.kind);
+	else await drop(accountId, entry.migrationId, entry.kind);
 	return { kind: entry.kind, active: current.state === 'active' };
 }

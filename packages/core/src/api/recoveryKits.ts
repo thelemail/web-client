@@ -13,6 +13,7 @@ export interface RecoveryKitPackage {
 
 export interface RecoveryKitStatus {
 	available: boolean;
+	online: boolean;
 	kitId: string | null;
 	createdAt: string | null;
 	latest: RecoveryKitPackage | null;

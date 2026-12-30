@@ -1269,15 +1269,6 @@ export interface SecurityEventListResponse {
 	nextCursor?: string | null;
 }
 
-export interface RecoverySetupRequest {
-	srpSalt: string;
-	srpVerifier: string;
-	keySalt: string;
-	encryptedPrivateKey: string;
-	kdfParamsVersion: number;
-	srpParamsVersion: number;
-}
-
 export interface RecoveryInitRequest {
 	email: string;
 }
@@ -1313,21 +1304,6 @@ export interface RecoveryResetRequest {
 	srpParamsVersion: number;
 }
 
-export interface RecoverySetupOpaqueRequest {
-	opaqueRecord: string;
-	wrappedMasterKey: string;
-	masterKeyId: string;
-	opaqueParamsVersion: number;
-}
-
-export interface RecoveryOpaqueRegistrationInitRequest {
-	registrationRequest: string;
-}
-
-export interface RecoveryOpaqueRegistrationInitResponse {
-	registrationResponse: string;
-}
-
 export interface RecoveryOpaqueInitRequest {
 	email: string;
 	ke1: string;
@@ -1361,14 +1337,6 @@ export interface RecoveryResetOpaqueRegistrationInitRequest {
 
 export interface RecoveryResetOpaqueRegistrationInitResponse {
 	registrationResponse: string;
-}
-
-export interface RecoveryResetOpaqueRequest {
-	resetToken: string;
-	opaqueRecord: string;
-	wrappedMasterKey: string;
-	masterKeyId: string;
-	opaqueParamsVersion: number;
 }
 
 export interface RecoveryResetAmkRotationRequest {

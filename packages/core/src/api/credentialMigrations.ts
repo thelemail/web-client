@@ -1,6 +1,8 @@
 import { apiFetch } from './client';
 import type { StagedCredential, TargetCredentialMigration } from '$core/keystore/protocol';
-import type { CredentialMigrationOffer, TargetProof, TwoFactorPending } from './types';
+import type { AliasKeyGrant } from './aliases';
+import type { CryptoStateResponse } from './productKeys';
+import type { AccountKeyListResponse, CredentialMigrationOffer, TargetProof, TwoFactorPending } from './types';
 
 export type CredentialMigrationState = 'open' | 'staged' | 'proven' | 'activating' | 'active' | 'abandoned';
 
@@ -16,9 +18,20 @@ export interface CredentialMigrationStarted {
 	migration: CredentialMigration;
 	sourceRecordHash: string;
 	sourceWrapperHash?: string;
+	removedRecordHash?: string;
+	removedWrapperHash?: string;
+	removedKitId?: string;
 	headRequired: boolean;
 	migrationGrant: string;
 	migrationGrantTtlSeconds: number;
+}
+
+export interface ResetAccountState {
+	state: CryptoStateResponse;
+	pqState?: CryptoStateResponse;
+	keys: AccountKeyListResponse;
+	aliasKeys: AliasKeyGrant[];
+	sources?: unknown;
 }
 
 export interface TargetLoginResult {
@@ -36,6 +49,18 @@ export function startPasswordMigration(accountId: string, operationId: string) {
 
 export function startLoginMigration(offer: CredentialMigrationOffer, operationId: string) {
 	return apiFetch<CredentialMigrationStarted>(`${BASE}/from-login`, post({ grantToken: offer.grant, operationId }));
+}
+
+export function startRecoveryEnrolment(accountId: string, operationId: string, kitId: string) {
+	return apiFetch<CredentialMigrationStarted>(`${BASE}/recovery-enrolment`, { method: 'POST', body: { operationId, kitId }, accountId });
+}
+
+export function startRecoveryReset(resetToken: string, operationId: string) {
+	return apiFetch<CredentialMigrationStarted>(`${BASE}/from-recovery`, post({ resetToken, operationId }));
+}
+
+export function getResetAccountState(migrationId: string, grantToken: string) {
+	return apiFetch<ResetAccountState>(at(migrationId, '/account-state'), { method: 'GET', skipAuth: true, headers: { 'X-Migration-Grant': grantToken } });
 }
 
 export function registerMigrationTarget(migrationId: string, grantToken: string, registrationRequest: string) {
