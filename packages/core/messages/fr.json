@@ -2113,7 +2113,6 @@
   "recovery_start_way_print": "Imprimer",
   "recovery_start_save_failed": "La phrase de récupération n’a pas pu être enregistrée. Réessayez ou choisissez une autre option.",
   "recovery_start_copy_failed": "Votre navigateur a bloqué le presse-papiers. Téléchargez ou imprimez plutôt la phrase.",
-  "recovery_start_open_mailbox": "Ouvrir ma boîte mail",
   "recovery_start_footer": "Ces mots ne quittent jamais cet appareil. Vous pouvez en créer de nouveaux à tout moment dans les paramètres de votre compte ; ceux-ci ne permettront alors plus de réinitialiser votre mot de passe.",
   "recovery_kit_eyebrow": "Récupération de compte Thelemail",
   "recovery_kit_title": "Votre phrase de récupération",

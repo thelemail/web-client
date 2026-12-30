@@ -176,7 +176,7 @@
 				{:else if flow.saved}{m.recovery_start_file_check_hint()}{/if}
 			</Status>
 			<AuthPrimary busy={flow.working || opening} busyLabel={m.common_loading()} onclick={fileAction}>
-				{#if flow.checked}{m.recovery_start_open_mailbox()}
+				{#if flow.checked}{m.common_continue()}
 				{:else if !flow.file}{m.recovery_start_retry()}
 				{:else if flow.saved}{m.offline_kit_file_choose()}
 				{:else}{m.offline_kit_file_save()}{/if}
@@ -192,7 +192,7 @@
 		</AuthStep>
 	{:else if step === 'blocked'}
 		<AuthStep title={m.recovery_start_blocked_title()} lede={m.recovery_start_blocked_lede()} width="wide">
-			<AuthPrimary busy={opening} busyLabel={m.common_loading()} onclick={open}>{m.recovery_start_open_mailbox()}</AuthPrimary>
+			<AuthPrimary busy={opening} busyLabel={m.common_loading()} onclick={open}>{m.common_continue()}</AuthPrimary>
 			<p class="af-row"><Button variant="linkMuted" disabled={flow.working || opening} onclick={prepare}>{m.recovery_start_retry()}</Button></p>
 		</AuthStep>
 	{/if}

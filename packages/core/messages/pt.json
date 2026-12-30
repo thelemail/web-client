@@ -2113,7 +2113,6 @@
 	"recovery_start_way_print": "Imprimir",
 	"recovery_start_save_failed": "Não foi possível guardar a frase de recuperação. Tente novamente ou use outra opção.",
 	"recovery_start_copy_failed": "O navegador bloqueou a área de transferência. Transfira ou imprima a frase.",
-	"recovery_start_open_mailbox": "Abrir a minha caixa de correio",
 	"recovery_start_footer": "As palavras nunca saem deste dispositivo. Pode criar novas a qualquer momento nas definições da conta, e estas deixam então de repor a sua palavra-passe.",
 	"recovery_kit_eyebrow": "Recuperação de conta Thelemail",
 	"recovery_kit_title": "A sua frase de recuperação",

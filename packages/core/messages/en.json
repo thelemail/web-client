@@ -2113,7 +2113,6 @@
 	"recovery_start_way_print": "Print",
 	"recovery_start_save_failed": "The recovery phrase could not be saved. Try again, or use another option.",
 	"recovery_start_copy_failed": "Your browser blocked the clipboard. Download or print the phrase instead.",
-	"recovery_start_open_mailbox": "Open my mailbox",
 	"recovery_start_footer": "The words never leave this device. You can make new ones at any time in your account settings, and these then stop resetting your password.",
 	"recovery_kit_eyebrow": "Thelemail account recovery",
 	"recovery_kit_title": "Your recovery phrase",

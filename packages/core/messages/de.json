@@ -2113,7 +2113,6 @@
 	"recovery_start_way_print": "Drucken",
 	"recovery_start_save_failed": "Die Wiederherstellungsphrase konnte nicht gespeichert werden. Versuchen Sie es erneut oder wählen Sie eine andere Option.",
 	"recovery_start_copy_failed": "Ihr Browser hat die Zwischenablage blockiert. Laden Sie die Phrase herunter oder drucken Sie sie aus.",
-	"recovery_start_open_mailbox": "Mein Postfach öffnen",
 	"recovery_start_footer": "Die Wörter verlassen dieses Gerät nie. In Ihren Kontoeinstellungen können Sie jederzeit neue erstellen. Mit diesen hier lässt sich Ihr Passwort dann nicht mehr zurücksetzen.",
 	"recovery_kit_eyebrow": "Thelemail-Kontowiederherstellung",
 	"recovery_kit_title": "Ihre Wiederherstellungsphrase",
