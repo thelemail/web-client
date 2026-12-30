@@ -20,13 +20,13 @@ const NULLABLE = new Set([
 	'previousPageHash'
 ]);
 
-export function exact(o: Json, fields: readonly string[]): Obj {
+export function exact(o: Json, fields: readonly string[], nullable: ReadonlySet<string> = NULLABLE): Obj {
 	if (o === null || typeof o !== 'object' || Array.isArray(o)) fail('malformed', 'not an object');
 	const keys = Object.keys(o);
 	if (keys.length !== fields.length) fail('malformed', 'unexpected fields');
 	for (const f of fields) {
 		if (!(f in o)) fail('malformed', `missing ${f}`);
-		if (o[f] === null && !NULLABLE.has(f)) fail('malformed', `${f} is null`);
+		if (o[f] === null && !nullable.has(f)) fail('malformed', `${f} is null`);
 	}
 	return o;
 }
