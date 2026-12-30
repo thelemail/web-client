@@ -1,3 +1,4 @@
+import { ApiCallError } from '$core/api/types';
 import {
 	getRecoveryKit,
 	getRecoveryKitPackage,
@@ -43,12 +44,21 @@ export function kitState(s: RecoveryKitStatus, recoveryEnabled: boolean): Offlin
 
 export const kitFilename = (kitId: string, revision: number) => `thelemail-offline-kit-${kitId.slice(0, 8)}-${revision}.json`;
 
-export async function prepareKit(accountId: string, origin = location.origin): Promise<PreparedKit> {
-	const { pkg, phrase, summary } = accepted(await keystore.createRecoveryKit({ accountId, origin, sources: await getRecoveryKitSources(accountId) }));
+export async function prepareKit(accountId: string, words?: string[], origin = location.origin): Promise<PreparedKit> {
+	const { pkg, phrase, summary } = accepted(await keystore.createRecoveryKit({ accountId, origin, phrase: words?.join(' '), sources: await getRecoveryKitSources(accountId) }));
 	return { pkg, words: phrase.split(' '), summary };
 }
 
 export async function storeKit(accountId: string, kit: PreparedKit): Promise<RecoveryKitPackage> {
+	try {
+		return await putKit(accountId, kit);
+	} catch (err) {
+		if (!(err instanceof ApiCallError && err.envelope?.error?.code === 'crypto_state_stale')) throw err;
+		return putKit(accountId, await prepareKit(accountId, kit.words));
+	}
+}
+
+async function putKit(accountId: string, kit: PreparedKit): Promise<RecoveryKitPackage> {
 	const { kitId, snapshotRevision, sha256 } = kit.summary;
 	await reserveRecoveryKit(accountId, kitId, sha256);
 	return putRecoveryKitPackage(accountId, kitId, snapshotRevision, kit.pkg);

@@ -48,9 +48,9 @@ export function clearKit(contents: KitContents): void {
 	for (const k of contents.keys) k.material?.fill(0);
 }
 
-export async function createKit(amk: Uint8Array, origin: string, sources: KitSources, now = new Date()): Promise<{ pkg: Uint8Array; phrase: string; contents: KitContents }> {
+export async function createKit(amk: Uint8Array, origin: string, sources: KitSources, words?: string, now = new Date()): Promise<{ pkg: Uint8Array; phrase: string; contents: KitContents }> {
 	const head = as('contents', () => parseHeadV2(sources.headEnvelope.head));
-	const entropy = randomBytes(ENTROPY_LEN);
+	const entropy = words ? decodePhrase(words) : randomBytes(ENTROPY_LEN);
 	try {
 		const wrapped = await wrapAmk(entropy, amk, {
 			kitId: randomUuid(),

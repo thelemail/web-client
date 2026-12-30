@@ -65,6 +65,7 @@ export type ErrorCode =
 	| 'handoff_account_mismatch'
 	| 'step_up_grant_required'
 	| 'crypto_head_pending'
+	| 'crypto_state_stale'
 	| 'source_barrier_pending'
 	| 'source_snapshot_expired'
 	| 'source_cursor_expired'

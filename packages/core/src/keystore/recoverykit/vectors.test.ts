@@ -117,6 +117,15 @@ describe('a kit made here', () => {
 		expect(bytesEqual(unlocked.write(), opened.keys[0].material!)).toBe(true);
 	});
 
+	it('can be made again around the same words', async () => {
+		const made = await createKit(amk, 'https://auth.thelemail.test', readSources(source.sources));
+		const again = await createKit(amk, 'https://auth.thelemail.test', readSources(source.sources), made.phrase);
+		expect(again.phrase).toBe(made.phrase);
+		expect(again.contents.manifest.kitId).not.toBe(made.contents.manifest.kitId);
+		expect(parsePackage(again.pkg).amkWrapper).not.toEqual(parsePackage(made.pkg).amkWrapper);
+		await expect(createKit(amk, 'https://auth.thelemail.test', readSources(source.sources), 'too few words')).rejects.toMatchObject({ code: 'phrase' });
+	});
+
 	it('is refused under another master key', async () => {
 		const made = await createKit(amk, 'https://auth.thelemail.test', readSources(source.sources));
 		await expect(checkKit(made.pkg, new Uint8Array(32))).rejects.toMatchObject({ code: 'signature' });

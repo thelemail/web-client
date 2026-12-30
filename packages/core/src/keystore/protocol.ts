@@ -1222,6 +1222,7 @@ export interface RecoveryKitRefusal {
 
 export interface CreateRecoveryKitArgs extends AccountScopedArgs {
 	origin: string;
+	phrase?: string;
 	sources: unknown;
 }
 
