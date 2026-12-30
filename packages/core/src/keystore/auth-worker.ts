@@ -2,6 +2,7 @@
 
 import { requirePolicy } from '../policy/live';
 import type {
+	CredentialEnrollStartArgs,
 	CredentialTargetAbandonArgs,
 	CredentialTargetCommitArgs,
 	CredentialTargetStageArgs,
@@ -20,12 +21,8 @@ import type {
 	OpaqueFinalizeRegisterArgs,
 	OpaqueFinishAmkRotationArgs,
 	OpaqueFinishAuthArgs,
-	OpaqueFinishCredentialResetArgs,
 	OpaqueFinishRegistrationArgs,
 	OpaquePrepareAmkRotationArgs,
-	OpaquePrepareCredentialResetArgs,
-	OpaqueRecoverySetupFinishArgs,
-	OpaqueRecoverySetupStartArgs,
 	OpaqueStartAuthArgs,
 	OpaqueStartRegistrationArgs,
 	CommitReformattedKeyArgs,
@@ -47,6 +44,10 @@ import type {
 	SealProductHandoffArgs,
 	TryRestoreFromPersistentArgs,
 	CompleteLoginUnlockArgs,
+	CompleteRecoveryUnlockArgs,
+	PrepareCredentialResetArgs,
+	PrepareRecoveryLoginArgs,
+	VerifyRecoveryProofArgs,
 	PrepareLoginArgs,
 	VerifyLoginProofArgs
 } from './protocol';
@@ -68,12 +69,8 @@ import {
 	handleOpaqueFinalizeRegister,
 	handleOpaqueFinishAmkRotation,
 	handleOpaqueFinishAuth,
-	handleOpaqueFinishCredentialReset,
 	handleOpaqueFinishRegistration,
 	handleOpaquePrepareAmkRotation,
-	handleOpaquePrepareCredentialReset,
-	handleOpaqueRecoverySetupFinish,
-	handleOpaqueRecoverySetupStart,
 	handleOpaqueStartAuth,
 	handleOpaqueStartRegistration
 } from './worker/opaque-account';
@@ -83,6 +80,13 @@ import {
 	handlePrepareLogin,
 	handleVerifyLoginProof
 } from './worker/srp-login';
+import {
+	handleCompleteRecoveryUnlock,
+	handleDiscardRecovery,
+	handlePrepareCredentialReset,
+	handlePrepareRecoveryLogin,
+	handleVerifyRecoveryProof
+} from './worker/srp-recovery';
 import {
 	handleDisablePersistent,
 	handleEnrollPersistent,
@@ -99,9 +103,12 @@ import {
 	handleGetAccountPublicKey,
 	handleListAccountKeys,
 	handleLoadAccountKeys,
+	handleLoadRecoveryKeys,
 	handlePrepareKeyRotation
 } from './worker/account-key-ops';
 import {
+	handleCredentialEnrollStart,
+	handleCredentialResetStart,
 	handleCredentialTargetAbandon,
 	handleCredentialTargetCommit,
 	handleCredentialTargetStage,
@@ -126,8 +133,7 @@ function commandAllowed(cmd: KeystoreCommand): boolean {
 function idleClear(): void {
 	opaqueOps.clear();
 	pendingFlows.login = null;
-	pendingFlows.recoveryLogin = null;
-	pendingFlows.reset = null;
+	handleDiscardRecovery();
 	for (const accountId of [...vaults.keys()]) handleLock({ accountId });
 }
 
@@ -212,44 +218,11 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 				handleOpaqueAbandonOperation(msg.args as OpaqueAbandonOperationArgs);
 				respond(port, msg.id, undefined);
 				break;
-			case 'opaqueRecoverySetupStart':
-				respond(
-					port,
-					msg.id,
-					await handleOpaqueRecoverySetupStart(msg.args as OpaqueRecoverySetupStartArgs)
-				);
-				break;
-			case 'opaqueRecoverySetupFinish':
-				respond(
-					port,
-					msg.id,
-					await handleOpaqueRecoverySetupFinish(msg.args as OpaqueRecoverySetupFinishArgs)
-				);
-				break;
 			case 'opaqueCompleteRecoveryUnlock':
 				respond(
 					port,
 					msg.id,
 					await handleOpaqueCompleteRecoveryUnlock(msg.args as OpaqueCompleteRecoveryUnlockArgs)
-				);
-				break;
-			case 'discardRecovery':
-				pendingFlows.recoveryLogin = null;
-				pendingFlows.reset = null;
-				respond(port, msg.id, undefined);
-				break;
-			case 'opaquePrepareCredentialReset':
-				respond(
-					port,
-					msg.id,
-					await handleOpaquePrepareCredentialReset(msg.args as OpaquePrepareCredentialResetArgs)
-				);
-				break;
-			case 'opaqueFinishCredentialReset':
-				respond(
-					port,
-					msg.id,
-					await handleOpaqueFinishCredentialReset(msg.args as OpaqueFinishCredentialResetArgs)
 				);
 				break;
 			case 'opaquePrepareAmkRotation':
@@ -268,6 +241,31 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 				break;
 			case 'credentialUpgradeStart':
 				respond(port, msg.id, await handleCredentialUpgradeStart(msg.args as CredentialTargetStartArgs));
+				break;
+			case 'credentialEnrollStart':
+				respond(port, msg.id, await handleCredentialEnrollStart(msg.args as CredentialEnrollStartArgs));
+				break;
+			case 'credentialResetStart':
+				respond(port, msg.id, await handleCredentialResetStart(msg.args as CredentialTargetStartArgs));
+				break;
+			case 'loadRecoveryKeys':
+				respond(port, msg.id, await handleLoadRecoveryKeys(msg.args as LoadAccountKeysArgs));
+				break;
+			case 'prepareRecoveryLogin':
+				respond(port, msg.id, await handlePrepareRecoveryLogin(msg.args as PrepareRecoveryLoginArgs));
+				break;
+			case 'verifyRecoveryProof':
+				respond(port, msg.id, handleVerifyRecoveryProof(msg.args as VerifyRecoveryProofArgs));
+				break;
+			case 'completeRecoveryUnlock':
+				respond(port, msg.id, await handleCompleteRecoveryUnlock(msg.args as CompleteRecoveryUnlockArgs));
+				break;
+			case 'prepareCredentialReset':
+				respond(port, msg.id, await handlePrepareCredentialReset(msg.args as PrepareCredentialResetArgs));
+				break;
+			case 'discardRecovery':
+				handleDiscardRecovery();
+				respond(port, msg.id, undefined);
 				break;
 			case 'credentialTargetStart':
 				respond(port, msg.id, await handleCredentialTargetStart(msg.args as CredentialTargetStartArgs));

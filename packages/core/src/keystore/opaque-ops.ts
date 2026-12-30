@@ -6,7 +6,6 @@ export interface OpaqueOperation {
 	kind:
 		| 'register'
 		| 'login'
-		| 'recoverySetup'
 		| 'recoveryLogin'
 		| 'amkRotation'
 		| 'credentialTarget';

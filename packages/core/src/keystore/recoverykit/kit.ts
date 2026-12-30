@@ -1,5 +1,5 @@
 import * as openpgp from 'openpgp';
-import { entropyToMnemonic, mnemonicToEntropy } from '@scure/bip39';
+import { entropyToMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { arrayBufferBytes } from '../../keys/bytes';
 import { lockKey } from '../../keys/pgpKeys';
@@ -16,8 +16,8 @@ import { readProductSecrets } from '../productkeys/read';
 import { asAsync, as, refuse } from './errors';
 import type { KitEvidence, KitHeader, KitManifest, KitPackage, KitSources } from './format';
 import { authenticate, bundleKey, encodeManifest, encodePackage, ENTROPY_LEN, manifestMac, parsePackage, parseWrapper, unwrapAmk, wrapAmk } from './format';
+import { decodePhrase } from './phrase';
 
-export const PHRASE_WORDS = 24;
 export const MIN_PASSPHRASE_LEN = 12;
 
 const EXPORTED: Record<string, string> = {
@@ -46,16 +46,6 @@ export interface LockedKey {
 
 export function clearKit(contents: KitContents): void {
 	for (const k of contents.keys) k.material?.fill(0);
-}
-
-export function decodePhrase(phrase: string): Uint8Array {
-	const words = phrase.toLowerCase().split(/\s+/).filter(Boolean);
-	if (words.length !== PHRASE_WORDS) refuse('phrase', 'number of words');
-	try {
-		return mnemonicToEntropy(words.join(' '), wordlist);
-	} catch {
-		refuse('phrase');
-	}
 }
 
 export async function createKit(amk: Uint8Array, origin: string, sources: KitSources, now = new Date()): Promise<{ pkg: Uint8Array; phrase: string; contents: KitContents }> {

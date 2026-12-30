@@ -6,7 +6,13 @@ import { transcriptHash } from '../productkeys/envelope';
 import { fail } from '../productkeys/errors';
 import { signTranscript } from '../productkeys/pgp';
 
-export type CredentialMigrationKind = 'srp_to_opaque' | 'opaque_reregister' | 'password_change';
+export type CredentialMigrationKind = 'srp_to_opaque' | 'opaque_reregister' | 'password_change' | 'recovery_enroll' | 'recovery_reset';
+
+export interface MigrationEffects {
+	advancesAuth: boolean;
+	advancesRecovery: boolean;
+	revokesSessions: boolean;
+}
 
 export const TARGET_PROFILE = 'opaque-current';
 export const TARGET_CONFIG_DIGEST = 'A3Lau4YJdLLi7vqA/LIwX3Cf7v4bZigK2SgMvtnebzI=';
@@ -16,10 +22,18 @@ const PROOF_TYPE = 'thelemail-credential-proof/v1';
 const STAGED_DOMAIN = 'thelemail/credential-staged/v1';
 export const PROOF_DOMAIN = 'thelemail/credential-proof/v1';
 const RECORD_DOMAIN = 'thelemail/credential-record/v1';
+const RECOVERY_TYPE = 'thelemail-recovery-credential/v1';
+const RECOVERY_DOMAIN = 'thelemail/recovery-credential/v1';
 const CHALLENGE_LEN = 32;
 const HASH_LEN = 32;
 
-const KINDS: readonly string[] = ['srp_to_opaque', 'opaque_reregister', 'password_change'];
+const EFFECTS: Record<CredentialMigrationKind, MigrationEffects> = {
+	srp_to_opaque: { advancesAuth: true, advancesRecovery: false, revokesSessions: false },
+	opaque_reregister: { advancesAuth: true, advancesRecovery: false, revokesSessions: false },
+	password_change: { advancesAuth: true, advancesRecovery: false, revokesSessions: true },
+	recovery_enroll: { advancesAuth: false, advancesRecovery: true, revokesSessions: false },
+	recovery_reset: { advancesAuth: true, advancesRecovery: true, revokesSessions: true }
+};
 
 export interface MigrationContext {
 	migrationId: string;
@@ -31,6 +45,8 @@ export interface MigrationContext {
 	targetProfileId: string;
 	targetConfigDigest: Uint8Array;
 	targetServerKeyEpoch: number;
+	sourceRecoveryEpoch?: number;
+	kitId?: string;
 }
 
 export interface StagedHashes {
@@ -41,8 +57,9 @@ export interface StagedHashes {
 	headHash: Uint8Array | null;
 }
 
-export function revokesSessions(kind: CredentialMigrationKind): boolean {
-	return kind === 'password_change';
+export function effectsOf(kind: CredentialMigrationKind): MigrationEffects {
+	if (!Object.hasOwn(EFFECTS, kind)) fail('malformed', 'migration kind');
+	return EFFECTS[kind];
 }
 
 export function recordHash(...parts: Uint8Array[]): Promise<Uint8Array> {
@@ -66,7 +83,7 @@ function digest(b: Uint8Array, name: string, len = HASH_LEN): string {
 }
 
 function context(accountId: string, m: MigrationContext): { [key: string]: Json } {
-	if (!KINDS.includes(m.kind)) fail('malformed', 'migration kind');
+	effectsOf(m.kind);
 	return {
 		accountId: requireUuid(accountId),
 		migrationId: requireUuid(m.migrationId),
@@ -78,6 +95,60 @@ function context(accountId: string, m: MigrationContext): { [key: string]: Json 
 	};
 }
 
+function recoveryBinding(m: MigrationContext): { [key: string]: Json } {
+	const recovery = effectsOf(m.kind).advancesRecovery;
+	if (recovery !== (m.sourceRecoveryEpoch !== undefined) || (m.kind === 'recovery_enroll') !== (m.kitId !== undefined)) fail('malformed', 'recovery binding');
+	return {
+		...(m.sourceRecoveryEpoch !== undefined ? { sourceRecoveryEpoch: counter(m.sourceRecoveryEpoch) } : {}),
+		...(m.kitId !== undefined ? { kitId: requireUuid(m.kitId) } : {})
+	};
+}
+
+export interface RecoveryCredential {
+	accountId: string;
+	credentialId: string;
+	kitId: string;
+	profileId: string;
+	configDigest: Uint8Array;
+	serverKeyEpoch: number;
+	recoveryEpoch: number;
+	recordHash: Uint8Array;
+}
+
+export function encodeRecoveryCredential(c: RecoveryCredential): Uint8Array {
+	if (c.profileId !== TARGET_PROFILE) fail('malformed', 'recovery credential profile');
+	return encodeCanonical({
+		type: RECOVERY_TYPE,
+		accountId: requireUuid(c.accountId),
+		credentialId: requireUuid(c.credentialId),
+		kitId: requireUuid(c.kitId),
+		profileId: c.profileId,
+		configDigest: digest(c.configDigest, 'config digest'),
+		serverKeyEpoch: counter(c.serverKeyEpoch, 1),
+		recoveryEpoch: counter(c.recoveryEpoch, 1),
+		recordHash: digest(c.recordHash, 'record hash')
+	});
+}
+
+export function recoveryCredentialHash(c: RecoveryCredential): Promise<Uint8Array> {
+	return transcriptHash(RECOVERY_DOMAIN, encodeRecoveryCredential(c));
+}
+
+export async function credentialHash(accountId: string, m: MigrationContext, record: Uint8Array): Promise<Uint8Array> {
+	recoveryBinding(m);
+	if (m.kind !== 'recovery_enroll') return record;
+	return recoveryCredentialHash({
+		accountId,
+		credentialId: m.migrationId,
+		kitId: m.kitId!,
+		profileId: m.targetProfileId,
+		configDigest: m.targetConfigDigest,
+		serverKeyEpoch: m.targetServerKeyEpoch,
+		recoveryEpoch: m.sourceRecoveryEpoch! + 1,
+		recordHash: record
+	});
+}
+
 export function encodeStaged(accountId: string, m: MigrationContext, s: StagedHashes): Uint8Array {
 	const fromSrp = m.kind === 'srp_to_opaque';
 	if (fromSrp !== (s.protectedKeyHash !== null)) fail('malformed', 'protected key');
@@ -87,6 +158,7 @@ export function encodeStaged(accountId: string, m: MigrationContext, s: StagedHa
 	return encodeCanonical({
 		type: STAGED_TYPE,
 		...context(accountId, m),
+		...recoveryBinding(m),
 		targetProfileId: m.targetProfileId,
 		targetConfigDigest: digest(m.targetConfigDigest, 'config digest'),
 		targetServerKeyEpoch: counter(m.targetServerKeyEpoch, 1),
@@ -117,33 +189,48 @@ export async function signProof(proof: Uint8Array, key: openpgp.PrivateKey): Pro
 
 export interface HeadMigration {
 	id: string;
-	sourceCredential: Uint8Array;
+	sourceCredential: Uint8Array | null;
 	targetCredential: Uint8Array;
-	sourceSlot: Uint8Array;
+	sourceSlot: Uint8Array | null;
 	targetSlot: Uint8Array;
-	revokesSessions: boolean;
+	removed?: { credential: Uint8Array; slot: Uint8Array; committed: boolean };
+	effects: MigrationEffects;
 }
 
 export interface ProjectedState {
 	authEpoch: number;
 	sessionEpoch: number;
+	recoveryEpoch: number;
 	credentialHashes: Uint8Array[];
 	slotHashes: Uint8Array[];
 }
 
-function replaceHash(hashes: Uint8Array[], source: Uint8Array, target: Uint8Array): Uint8Array[] {
+export function indexHash(hashes: Uint8Array[], want: Uint8Array | null): number {
+	const at = want?.length === HASH_LEN ? hashes.findIndex((h) => bytesEqual(h, want)) : -1;
+	if (at < 0) fail('context', 'source is not an active credential');
+	return at;
+}
+
+function projectHashes(m: HeadMigration, hashes: Uint8Array[], source: Uint8Array | null, target: Uint8Array, removed: Uint8Array | undefined): Uint8Array[] {
 	if (target.length !== HASH_LEN) fail('malformed', 'target hash');
-	const at = hashes.findIndex((h) => bytesEqual(h, source));
-	if (source.length !== HASH_LEN || at < 0) fail('context', 'source is not an active credential');
-	return hashes.map((h, i) => (i === at ? target : h));
+	const { advancesAuth, advancesRecovery } = m.effects;
+	if ((advancesAuth && advancesRecovery) !== (removed !== undefined)) fail('malformed', 'removed hash');
+	const out = [...hashes];
+	if (removed) out.splice(indexHash(out, removed), 1);
+	if (!source && !advancesAuth) return [...out, target];
+	out[indexHash(out, source)] = target;
+	return out;
 }
 
 export function projectState(m: HeadMigration, s: ProjectedState): ProjectedState {
 	requireUuid(m.id);
+	const { advancesAuth, advancesRecovery, revokesSessions } = m.effects;
+	if (!advancesAuth && !advancesRecovery) fail('malformed', 'migration effects');
 	return {
-		authEpoch: s.authEpoch + 1,
-		sessionEpoch: s.sessionEpoch + (m.revokesSessions ? 1 : 0),
-		credentialHashes: replaceHash(s.credentialHashes, m.sourceCredential, m.targetCredential),
-		slotHashes: replaceHash(s.slotHashes, m.sourceSlot, m.targetSlot)
+		authEpoch: s.authEpoch + (advancesAuth ? 1 : 0),
+		sessionEpoch: s.sessionEpoch + (revokesSessions ? 1 : 0),
+		recoveryEpoch: s.recoveryEpoch + (advancesRecovery ? 1 : 0),
+		credentialHashes: projectHashes(m, s.credentialHashes, m.sourceCredential, m.targetCredential, m.removed?.credential),
+		slotHashes: projectHashes(m, s.slotHashes, m.sourceSlot, m.targetSlot, m.removed?.slot)
 	};
 }

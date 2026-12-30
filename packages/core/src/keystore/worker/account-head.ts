@@ -10,7 +10,7 @@ const HEAD_GATED: ReadonlySet<KeystoreCommand> = new Set<KeystoreCommand>([
 	'prepareKeyRotation',
 	'reformatKeyWithUids',
 	'credentialTargetStart',
-	'opaqueRecoverySetupStart'
+	'credentialEnrollStart'
 ]);
 
 export async function acceptHead(v: VaultState, raw: Uint8Array, logged = true): Promise<void> {

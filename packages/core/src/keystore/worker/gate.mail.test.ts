@@ -33,8 +33,6 @@ const accountOnly: KeystoreCommand[] = [
 	'opaqueFinishAuth',
 	'opaqueCompleteLoginUnlock',
 	'credentialTargetStart',
-	'opaqueRecoverySetupStart',
-	'opaquePrepareAmkRotation',
 	'prepareDeletionProof',
 	'prepareKeyRotation',
 	'commitKeyRotation',
@@ -45,7 +43,7 @@ const accountOnly: KeystoreCommand[] = [
 ];
 const mailContent: KeystoreCommand[] = ['decrypt', 'encrypt', 'encryptToKeys', 'signDetached', 'attachmentBytes', 'getPublicKey', 'sealIndex', 'openIndex', 'loadAliasKeys', 'createAliasKey', 'createSigningDelegationKey', 'listAccountKeys', 'loadAccountKeys', 'lock', 'clear'];
 const calendarOnly: KeystoreCommand[] = ['signInvitation', 'signReply', 'signFreeBusy', 'signCalendarGrant', 'createCalendarKey', 'loadCalendarKeys', 'openProductFork'];
-const authOnly: KeystoreCommand[] = ['touch', 'prepareProductKeys', 'readProductKeys', 'sealProductHandoff', 'disablePersistent'];
+const authOnly: KeystoreCommand[] = ['credentialEnrollStart', 'credentialResetStart', 'opaquePrepareAmkRotation', 'touch', 'prepareProductKeys', 'readProductKeys', 'sealProductHandoff', 'disablePersistent'];
 
 describe('mail worker command gate', () => {
 	beforeEach(() => {

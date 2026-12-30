@@ -19,6 +19,7 @@ import type {
 	PrepareKeyRotationArgs,
 	PrepareKeyRotationResponse
 } from '../protocol';
+import { recoveryVault } from './recovery-vault';
 import type { VaultState, AccountKeyEntry } from './state';
 import {
 	PENDING_LOGIN_TTL_MS,
@@ -200,6 +201,19 @@ export async function handleLoadAccountKeys(args: LoadAccountKeysArgs): Promise<
 	const v = vaults.get(args.accountId);
 	if (!v) return { ok: false, code: 'locked' };
 	if (v.product === 'app') return checkProductKeyList(v, args);
+	const res = await openAccountKeys(v, args);
+	if (!res.ok) return res;
+	await persistAccountKeys(v);
+	announceAccountKeys(v, res.currentChanged);
+	return res;
+}
+
+export async function handleLoadRecoveryKeys(args: LoadAccountKeysArgs): Promise<LoadAccountKeysResponse> {
+	const v = recoveryVault(args.accountId);
+	return v ? openAccountKeys(v, args) : { ok: false, code: 'locked' };
+}
+
+async function openAccountKeys(v: VaultState, args: LoadAccountKeysArgs): Promise<LoadAccountKeysResponse> {
 	if (v.authScheme !== 'opaque_v1' || !v.keyPassword) return { ok: false, code: 'not_opaque' };
 	const start = v.accountKeys.get(fingerprintHexOf(v.privateKey));
 	if (!start) return { ok: false, code: 'not_opaque' };
@@ -286,8 +300,6 @@ export async function handleLoadAccountKeys(args: LoadAccountKeysArgs): Promise<
 	v.releasedKeys = released;
 	makeCurrent(v, trusted);
 	await loadPQKeys(v, args);
-	await persistAccountKeys(v);
-	announceAccountKeys(v, currentChanged);
 	return {
 		ok: true,
 		loaded,

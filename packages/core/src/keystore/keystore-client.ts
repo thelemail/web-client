@@ -5,6 +5,7 @@ import { cryptoPolicyError } from '$core/policy/messages';
 import { needsPolicy, requirePolicy } from '$core/policy/live';
 import { serverClockOffsetMs } from '$core/api/serverclock';
 import type {
+	CredentialEnrollStartArgs,
 	CredentialTargetAbandonArgs,
 	CredentialTargetCommitArgs,
 	CredentialTargetCommitResponse,
@@ -91,16 +92,8 @@ import type {
 	OpaqueFinishAmkRotationResponse,
 	OpaqueFinishAuthArgs,
 	OpaqueFinishAuthResponse,
-	OpaqueFinishCredentialResetArgs,
-	OpaqueFinishCredentialResetResponse,
 	OpaqueFinishRegistrationArgs,
 	OpaqueFinishRegistrationResponse,
-	OpaquePrepareCredentialResetArgs,
-	OpaquePrepareCredentialResetResponse,
-	OpaqueRecoverySetupFinishArgs,
-	OpaqueRecoverySetupFinishResponse,
-	OpaqueRecoverySetupStartArgs,
-	OpaqueRecoverySetupStartResponse,
 	OpaqueStartAuthArgs,
 	OpaqueStartAuthResponse,
 	OpaqueStartRegistrationArgs,
@@ -113,8 +106,6 @@ import type {
 	PrepareLoginResponse,
 	PrepareRecoveryLoginArgs,
 	PrepareRecoveryLoginResponse,
-	PrepareRecoverySetupArgs,
-	PrepareRecoverySetupResponse,
 	RestoreResponse,
 	StatusResponse,
 	TryRestoreFromPersistentArgs,
@@ -397,28 +388,21 @@ export const keystore = {
 		call<OpaqueCompleteLoginUnlockResponse>('opaqueCompleteLoginUnlock', args),
 	opaqueAbandonOperation: (args: OpaqueAbandonOperationArgs) =>
 		call<void>('opaqueAbandonOperation', args),
-	opaqueRecoverySetupStart: (args: OpaqueRecoverySetupStartArgs) =>
-		call<OpaqueRecoverySetupStartResponse>('opaqueRecoverySetupStart', args),
-	opaqueRecoverySetupFinish: (args: OpaqueRecoverySetupFinishArgs) =>
-		call<OpaqueRecoverySetupFinishResponse>('opaqueRecoverySetupFinish', args),
 	opaqueCompleteRecoveryUnlock: (args: OpaqueCompleteRecoveryUnlockArgs) =>
 		call<OpaqueCompleteRecoveryUnlockResponse>('opaqueCompleteRecoveryUnlock', args),
-	opaquePrepareCredentialReset: (args: OpaquePrepareCredentialResetArgs) =>
-		call<OpaquePrepareCredentialResetResponse>('opaquePrepareCredentialReset', args),
-	opaqueFinishCredentialReset: (args: OpaqueFinishCredentialResetArgs) =>
-		call<OpaqueFinishCredentialResetResponse>('opaqueFinishCredentialReset', args),
 	opaquePrepareAmkRotation: (args: OpaquePrepareAmkRotationArgs) =>
 		call<OpaquePrepareAmkRotationResponse>('opaquePrepareAmkRotation', args),
 	opaqueFinishAmkRotation: (args: OpaqueFinishAmkRotationArgs) =>
 		call<OpaqueFinishAmkRotationResponse>('opaqueFinishAmkRotation', args),
 	credentialUpgradeStart: (args: CredentialTargetStartArgs) => call<CredentialTargetStartResponse>('credentialUpgradeStart', args),
+	credentialEnrollStart: (args: CredentialEnrollStartArgs) => call<CredentialTargetStartResponse>('credentialEnrollStart', args),
+	credentialResetStart: (args: CredentialTargetStartArgs) => call<CredentialTargetStartResponse>('credentialResetStart', args),
+	loadRecoveryKeys: (args: LoadAccountKeysArgs) => call<LoadAccountKeysResponse>('loadRecoveryKeys', args),
 	credentialTargetStart: (args: CredentialTargetStartArgs) => call<CredentialTargetStartResponse>('credentialTargetStart', args),
 	credentialTargetStage: (args: CredentialTargetStageArgs) => call<CredentialTargetStageResponse>('credentialTargetStage', args),
 	credentialTargetVerify: (args: CredentialTargetVerifyArgs) => call<CredentialTargetVerifyResponse>('credentialTargetVerify', args),
 	credentialTargetCommit: (args: CredentialTargetCommitArgs) => call<CredentialTargetCommitResponse>('credentialTargetCommit', args),
 	credentialTargetAbandon: (args: CredentialTargetAbandonArgs) => call<void>('credentialTargetAbandon', args),
-	prepareRecoverySetup: (args: PrepareRecoverySetupArgs) =>
-		call<PrepareRecoverySetupResponse>('prepareRecoverySetup', args),
 	prepareRecoveryLogin: (args: PrepareRecoveryLoginArgs) =>
 		call<PrepareRecoveryLoginResponse>('prepareRecoveryLogin', args),
 	verifyRecoveryProof: (args: VerifyRecoveryProofArgs) =>

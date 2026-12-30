@@ -11,7 +11,6 @@ import type {
 	AttachmentHeaderArgs,
 	ClearArgs,
 	CompleteLoginUnlockArgs,
-	CompleteRecoveryUnlockArgs,
 	DecryptArgs,
 	LoadAliasKeysArgs,
 	UnloadAliasKeysArgs,
@@ -30,26 +29,15 @@ import type {
 	LockArgs,
 	OpaqueAbandonOperationArgs,
 	OpaqueCompleteLoginUnlockArgs,
-	OpaqueCompleteRecoveryUnlockArgs,
 	OpaqueFinalizeRegisterArgs,
-	OpaqueFinishAmkRotationArgs,
-	OpaquePrepareAmkRotationArgs,
 	OpaqueFinishAuthArgs,
-	OpaqueFinishCredentialResetArgs,
 	OpaqueFinishRegistrationArgs,
-	OpaquePrepareCredentialResetArgs,
-	OpaqueRecoverySetupFinishArgs,
-	OpaqueRecoverySetupStartArgs,
 	OpaqueStartAuthArgs,
 	OpaqueStartRegistrationArgs,
-	PrepareCredentialResetArgs,
 	PrepareDeletionProofArgs,
 	PrepareLoginArgs,
-	PrepareRecoveryLoginArgs,
-	PrepareRecoverySetupArgs,
 	TryRestoreFromPersistentArgs,
 	VerifyLoginProofArgs,
-	VerifyRecoveryProofArgs,
 	SealProductForkArgs,
 	OpenProductForkArgs,
 	AbandonKeyRotationArgs,
@@ -80,12 +68,6 @@ import {
 	handleVerifyLoginProof,
 	handleAbandonLogin,
 	handleCompleteLoginUnlock,
-	handlePrepareRecoverySetup,
-	handlePrepareRecoveryLogin,
-	handleVerifyRecoveryProof,
-	handleCompleteRecoveryUnlock,
-	handlePrepareCredentialReset,
-	handleDiscardRecovery,
 	handlePrepareDeletionProof
 } from './worker/srp-ops';
 import {
@@ -123,14 +105,7 @@ import {
 	handleOpaqueFinalizeRegister,
 	handleOpaqueStartAuth,
 	handleOpaqueFinishAuth,
-	handleOpaqueCompleteLoginUnlock,
-	handleOpaqueRecoverySetupStart,
-	handleOpaqueRecoverySetupFinish,
-	handleOpaqueCompleteRecoveryUnlock,
-	handleOpaquePrepareCredentialReset,
-	handleOpaqueFinishCredentialReset,
-	handleOpaquePrepareAmkRotation,
-	handleOpaqueFinishAmkRotation
+	handleOpaqueCompleteLoginUnlock
 } from './worker/opaque-account';
 import {
 	handleCredentialTargetAbandon,
@@ -230,55 +205,6 @@ async function dispatch(port: MessagePort, msg: RequestMessage, transferred: rea
 				handleOpaqueAbandonOperation(msg.args as OpaqueAbandonOperationArgs);
 				respond(port, msg.id, undefined);
 				break;
-			case 'opaqueRecoverySetupStart':
-				respond(
-					port,
-					msg.id,
-					await handleOpaqueRecoverySetupStart(msg.args as OpaqueRecoverySetupStartArgs)
-				);
-				break;
-			case 'opaqueRecoverySetupFinish':
-				respond(
-					port,
-					msg.id,
-					await handleOpaqueRecoverySetupFinish(msg.args as OpaqueRecoverySetupFinishArgs)
-				);
-				break;
-			case 'opaqueCompleteRecoveryUnlock':
-				respond(
-					port,
-					msg.id,
-					await handleOpaqueCompleteRecoveryUnlock(msg.args as OpaqueCompleteRecoveryUnlockArgs)
-				);
-				break;
-			case 'opaquePrepareCredentialReset':
-				respond(
-					port,
-					msg.id,
-					await handleOpaquePrepareCredentialReset(msg.args as OpaquePrepareCredentialResetArgs)
-				);
-				break;
-			case 'opaqueFinishCredentialReset':
-				respond(
-					port,
-					msg.id,
-					await handleOpaqueFinishCredentialReset(msg.args as OpaqueFinishCredentialResetArgs)
-				);
-				break;
-			case 'opaquePrepareAmkRotation':
-				respond(
-					port,
-					msg.id,
-					await handleOpaquePrepareAmkRotation(msg.args as OpaquePrepareAmkRotationArgs)
-				);
-				break;
-			case 'opaqueFinishAmkRotation':
-				respond(
-					port,
-					msg.id,
-					await handleOpaqueFinishAmkRotation(msg.args as OpaqueFinishAmkRotationArgs)
-				);
-				break;
 			case 'credentialUpgradeStart':
 				respond(port, msg.id, await handleCredentialUpgradeStart(msg.args as CredentialTargetStartArgs));
 				break;
@@ -296,41 +222,6 @@ async function dispatch(port: MessagePort, msg: RequestMessage, transferred: rea
 				break;
 			case 'credentialTargetAbandon':
 				handleCredentialTargetAbandon(msg.args as CredentialTargetAbandonArgs);
-				respond(port, msg.id, undefined);
-				break;
-			case 'prepareRecoverySetup':
-				respond(
-					port,
-					msg.id,
-					await handlePrepareRecoverySetup(msg.args as PrepareRecoverySetupArgs)
-				);
-				break;
-			case 'prepareRecoveryLogin':
-				respond(
-					port,
-					msg.id,
-					await handlePrepareRecoveryLogin(msg.args as PrepareRecoveryLoginArgs)
-				);
-				break;
-			case 'verifyRecoveryProof':
-				respond(port, msg.id, handleVerifyRecoveryProof(msg.args as VerifyRecoveryProofArgs));
-				break;
-			case 'completeRecoveryUnlock':
-				respond(
-					port,
-					msg.id,
-					await handleCompleteRecoveryUnlock(msg.args as CompleteRecoveryUnlockArgs)
-				);
-				break;
-			case 'prepareCredentialReset':
-				respond(
-					port,
-					msg.id,
-					await handlePrepareCredentialReset(msg.args as PrepareCredentialResetArgs)
-				);
-				break;
-			case 'discardRecovery':
-				handleDiscardRecovery();
 				respond(port, msg.id, undefined);
 				break;
 			case 'prepareDeletionProof':

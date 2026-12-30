@@ -10,18 +10,20 @@ const credentialCommands: KeystoreCommand[] = [
 	'opaqueStartAuth',
 	'opaqueFinishAuth',
 	'opaqueCompleteLoginUnlock',
-	'opaquePrepareCredentialReset',
-	'opaqueFinishCredentialReset',
+	'opaqueCompleteRecoveryUnlock',
 	'opaquePrepareAmkRotation',
 	'opaqueFinishAmkRotation',
 	'credentialUpgradeStart',
 	'credentialTargetStart',
+	'credentialEnrollStart',
+	'credentialResetStart',
 	'credentialTargetStage',
 	'credentialTargetVerify',
 	'credentialTargetCommit',
 	'credentialTargetAbandon',
-	'prepareRecoverySetup',
+	'loadRecoveryKeys',
 	'prepareRecoveryLogin',
+	'verifyRecoveryProof',
 	'completeRecoveryUnlock',
 	'prepareCredentialReset',
 	'prepareDeletionProof'
@@ -49,7 +51,7 @@ describe('commandVaultModes', () => {
 		}
 	});
 
-	it('keeps mail content, alias keys, SRP recovery and forks out of the auth vault', () => {
+	it('keeps mail content, alias keys and forks out of the auth vault', () => {
 		const auth = Object.entries(commandVaultModes)
 			.filter(([, modes]) => modes.includes('auth'))
 			.map(([cmd]) => cmd);
@@ -64,9 +66,6 @@ describe('commandVaultModes', () => {
 			'openIndex',
 			'sealProductFork',
 			'openProductFork',
-			'prepareRecoveryLogin',
-			'completeRecoveryUnlock',
-			'prepareCredentialReset',
 			'createAliasKey',
 			'createSigningDelegationKey',
 			'loadAliasKeys',
@@ -93,16 +92,21 @@ describe('commandVaultModes', () => {
 		}
 	});
 
-	it('gives the auth vault every command an OPAQUE password reset runs', () => {
+	it('runs recovery in the auth vault alone', () => {
 		for (const cmd of [
-			'opaqueStartAuth',
+			'credentialEnrollStart',
+			'credentialResetStart',
+			'loadRecoveryKeys',
 			'opaqueCompleteRecoveryUnlock',
-			'opaquePrepareCredentialReset',
-			'opaqueFinishCredentialReset',
-			'opaqueAbandonOperation',
+			'opaquePrepareAmkRotation',
+			'opaqueFinishAmkRotation',
+			'prepareRecoveryLogin',
+			'verifyRecoveryProof',
+			'completeRecoveryUnlock',
+			'prepareCredentialReset',
 			'discardRecovery'
 		] as const) {
-			expect(commandVaultModes[cmd]).toEqual(['account', 'auth']);
+			expect(commandVaultModes[cmd], cmd).toEqual(['auth']);
 		}
 	});
 

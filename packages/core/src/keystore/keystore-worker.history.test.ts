@@ -343,29 +343,31 @@ describe('key history across devices', () => {
 	});
 
 	it('refuses the recovery key reset once the vault holds key history', async () => {
-		await call('prepareRecoveryLogin', {
+		const { handleCompleteRecoveryUnlock, handlePrepareRecoveryLogin, handleVerifyRecoveryProof } = await import('./worker/srp-recovery');
+		const { handleOpaqueFinishAmkRotation, handleOpaquePrepareAmkRotation } = await import('./worker/opaque-account');
+		await handlePrepareRecoveryLogin({
 			email: EMAIL,
 			phrase: 'phrase',
 			modulus: 'modulus',
 			salt: 'salt',
 			serverPublicEphemeral: 'ephemeral'
 		});
-		expect(await call('verifyRecoveryProof', { serverProof: SERVER_PROOF })).toEqual({ ok: true });
+		expect(handleVerifyRecoveryProof({ serverProof: SERVER_PROOF })).toEqual({ ok: true });
 		const recoveryKey = await lockedWith(RECOVERY_PASSPHRASE);
 		expect(
-			await call('completeRecoveryUnlock', {
+			await handleCompleteRecoveryUnlock({
 				encryptedPrivateKey: recoveryKey.armored,
 				keySalt: 'salt',
 				resetTokenExpiresInSeconds: 600
 			})
 		).toEqual({ ok: true });
-		const prepared = await call<{ ok: boolean; operationId: string }>('opaquePrepareAmkRotation', {
+		const prepared = await handleOpaquePrepareAmkRotation({
 			accountId: ACCOUNT,
 			newPassword: 'a brand new password'
 		});
-		expect(prepared.ok).toBe(true);
+		if (!prepared.ok) throw new Error(prepared.code);
 		expect(
-			await call('opaqueFinishAmkRotation', {
+			await handleOpaqueFinishAmkRotation({
 				operationId: prepared.operationId,
 				registrationResponse: 'unused'
 			})

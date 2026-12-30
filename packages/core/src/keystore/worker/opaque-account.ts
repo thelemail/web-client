@@ -3,10 +3,9 @@
 import * as openpgp from 'openpgp';
 import { generateMailKey, lockKey } from '$core/keys/pgpKeys';
 import { OPAQUE_OP_TTL_MS, settleLogin, wipeOpaqueOperation } from '../opaque-ops';
-import { generateMnemonic } from '@scure/bip39';
-import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { client as opaqueClient, ready as opaqueReady } from '@serenity-kit/opaque';
 import { getVault, putVault } from '../idb';
+import { loginSecret } from '../recoverykit/phrase';
 import type { VaultRecord } from '../idb';
 import {
 	KEY_STRETCHING,
@@ -38,21 +37,14 @@ import type {
 	OpaqueFinishAmkRotationResponse,
 	OpaqueFinishAuthArgs,
 	OpaqueFinishAuthResponse,
-	OpaqueFinishCredentialResetArgs,
-	OpaqueFinishCredentialResetResponse,
 	OpaqueFinishRegistrationArgs,
 	OpaqueFinishRegistrationResponse,
-	OpaquePrepareCredentialResetArgs,
-	OpaquePrepareCredentialResetResponse,
-	OpaqueRecoverySetupFinishArgs,
-	OpaqueRecoverySetupFinishResponse,
-	OpaqueRecoverySetupStartArgs,
-	OpaqueRecoverySetupStartResponse,
 	OpaqueStartAuthArgs,
 	OpaqueStartAuthResponse,
 	OpaqueStartRegistrationArgs,
 	OpaqueStartRegistrationResponse
 } from '../protocol';
+import { openRecoveryVault } from './recovery-vault';
 import type { VaultState } from './state';
 import {
 	vaults,
@@ -218,15 +210,17 @@ export async function handleOpaqueFinalizeRegister(
 export async function handleOpaqueStartAuth(args: OpaqueStartAuthArgs): Promise<OpaqueStartAuthResponse> {
 	await opaqueReady;
 	reapOpaqueOps();
-	const { clientLoginState, startLoginRequest } = opaqueClient.startLogin({ password: args.password });
+	const recovery = args.phrase !== undefined;
+	const password = args.phrase !== undefined ? loginSecret(args.phrase) : args.password;
+	const { clientLoginState, startLoginRequest } = opaqueClient.startLogin({ password });
 	const operationId = newOpaqueOperationId();
 	opaqueOps.set(operationId, {
-		kind: args.recovery ? 'recoveryLogin' : 'login',
+		kind: recovery ? 'recoveryLogin' : 'login',
 		at: Date.now(),
 		clientState: clientLoginState,
-		password: args.password,
+		password,
 		email: args.email,
-		recovery: args.recovery ?? false
+		recovery
 	});
 	return { operationId, ke1: fromOpaqueWire(startLoginRequest) };
 }
@@ -242,12 +236,11 @@ export async function handleOpaqueFinishAuth(args: OpaqueFinishAuthArgs): Promis
 	let settled = false;
 	try {
 		await opaqueReady;
-		const recovery = args.recovery ?? op.recovery ?? false;
 		const result = opaqueClient.finishLogin({
 			clientLoginState: clientState,
 			loginResponse: toOpaqueWire(args.ke2),
 			password,
-			identifiers: { client: clientIdentity(args.accountId, recovery), server: SERVER_IDENTITY },
+			identifiers: { client: clientIdentity(args.accountId, op.recovery ?? false), server: SERVER_IDENTITY },
 			keyStretching: KEY_STRETCHING
 		});
 		if (!result) {
@@ -337,146 +330,43 @@ export async function handleOpaqueCompleteLoginUnlock(
 	}
 }
 
-export async function handleOpaqueRecoverySetupStart(
-	args: OpaqueRecoverySetupStartArgs
-): Promise<OpaqueRecoverySetupStartResponse> {
-	const v = vaults.get(args.accountId);
-	if (!v) {
-		return { ok: false, code: 'locked' };
-	}
-	await opaqueReady;
-	reapOpaqueOps();
-	const phrase = generateMnemonic(wordlist, 128);
-	const { clientRegistrationState, registrationRequest } = opaqueClient.startRegistration({
-		password: phrase
-	});
-	const operationId = newOpaqueOperationId();
-	opaqueOps.set(operationId, {
-		kind: 'recoverySetup',
-		at: Date.now(),
-		clientState: clientRegistrationState,
-		password: phrase,
-		accountId: args.accountId
-	});
-	return { ok: true, operationId, phrase, registrationRequest: fromOpaqueWire(registrationRequest) };
-}
-
-export async function handleOpaqueRecoverySetupFinish(
-	args: OpaqueRecoverySetupFinishArgs
-): Promise<OpaqueRecoverySetupFinishResponse> {
-	const op = opaqueOps.get(args.operationId);
-	const v = vaults.get(args.accountId);
-	if (!v) {
-		return { ok: false, code: 'locked' };
-	}
-	if (!op || op.kind !== 'recoverySetup' || !op.clientState || !op.password || !v.masterKey) {
-		return { ok: false, code: 'no_pending_operation' };
-	}
-	await opaqueReady;
-	const { registrationRecord, exportKey } = opaqueClient.finishRegistration({
-		password: op.password,
-		registrationResponse: toOpaqueWire(args.registrationResponse),
-		clientRegistrationState: op.clientState,
-		identifiers: { client: clientIdentity(args.accountId, true), server: SERVER_IDENTITY },
-		keyStretching: KEY_STRETCHING
-	});
-	opaqueOps.delete(args.operationId);
-
-	const exportKeyBytes = base64UrlToBytes(exportKey);
-	const wrappedMasterKey = await wrapMasterKey(exportKeyBytes, v.masterKey, true);
-	exportKeyBytes.fill(0);
-	const masterKeyId = await deriveMasterKeyId(v.masterKey);
-
-	return {
-		ok: true,
-		opaqueRecord: fromOpaqueWire(registrationRecord),
-		wrappedMasterKey: opaqueBytesToBase64(wrappedMasterKey),
-		masterKeyId: opaqueBytesToBase64(masterKeyId),
-		opaqueParamsVersion: OPAQUE_PARAMS_VERSION
-	};
-}
-
 export async function handleOpaqueCompleteRecoveryUnlock(
 	args: OpaqueCompleteRecoveryUnlockArgs
 ): Promise<OpaqueCompleteRecoveryUnlockResponse> {
-	const op = opaqueOps.get(args.operationId);
-	if (!op || op.kind !== 'recoveryLogin' || !op.exportKey) {
+	const op = opaqueOps.take(args.operationId);
+	if (!op || op.kind !== 'recoveryLogin' || !op.exportKey || !op.accountId) {
+		if (op) wipeOpaqueOperation(op);
 		return { ok: false, code: 'no_pending_operation' };
 	}
+	const { accountId, email = '' } = op;
+	let amk: Uint8Array | undefined;
 	try {
-		const wrappedMasterKey = opaqueBase64ToBytes(args.wrappedMasterKey);
-		const amk = await unwrapMasterKey(op.exportKey, wrappedMasterKey, true);
-		op.exportKey.fill(0);
-		op.exportKey = undefined;
-		op.amk = amk;
-		const pgpPassphrase = await derivePgpPassphrase(amk);
-		const privateKey = await openpgp.readPrivateKey({ armoredKey: args.encryptedPrivateKey });
-		const unlocked = await openpgp.decryptKey({ privateKey, passphrase: pgpPassphrase });
-
-		op.privateKeyObj = unlocked;
-		op.at = Date.now();
+		amk = await unwrapMasterKey(op.exportKey, opaqueBase64ToBytes(args.wrappedMasterKey), true);
+		const keyPassword = await derivePgpPassphrase(amk);
+		const locked = await openpgp.readPrivateKey({ armoredKey: args.encryptedPrivateKey });
+		const vault: VaultState = {
+			accountId,
+			email,
+			authScheme: 'opaque_v1',
+			masterKey: amk,
+			armoredEncryptedPrivateKey: args.encryptedPrivateKey,
+			privateKey: await openpgp.decryptKey({ privateKey: locked, passphrase: keyPassword }),
+			keyPassword,
+			accountKeys: new Map(),
+			keyVersion: 1,
+			aliasKeys: new Map(),
+			aliasCurrent: new Map()
+		};
+		await seedAccountKeys(vault);
+		openRecoveryVault(vault, args.resetTokenExpiresInSeconds);
 		return { ok: true };
 	} catch (err) {
-		wipeOpaqueOperation(op);
-		opaqueOps.delete(args.operationId);
+		amk?.fill(0);
 		console.warn('keystore: opaqueCompleteRecoveryUnlock failed', err);
 		return { ok: false, code: 'invalid_credentials' };
+	} finally {
+		wipeOpaqueOperation(op);
 	}
-}
-
-export async function handleOpaquePrepareCredentialReset(
-	args: OpaquePrepareCredentialResetArgs
-): Promise<OpaquePrepareCredentialResetResponse> {
-	const op = opaqueOps.get(args.operationId);
-	if (!op || op.kind !== 'recoveryLogin' || !op.privateKeyObj || !op.amk) {
-		return { ok: false, code: 'no_pending_reset' };
-	}
-	await opaqueReady;
-	const { clientRegistrationState, registrationRequest } = opaqueClient.startRegistration({
-		password: args.newPassword
-	});
-	op.clientState = clientRegistrationState;
-	op.password = args.newPassword;
-	op.at = Date.now();
-	return { ok: true, registrationRequest: fromOpaqueWire(registrationRequest) };
-}
-
-export async function handleOpaqueFinishCredentialReset(
-	args: OpaqueFinishCredentialResetArgs
-): Promise<OpaqueFinishCredentialResetResponse> {
-	const op = opaqueOps.get(args.operationId);
-	if (
-		!op ||
-		op.kind !== 'recoveryLogin' ||
-		!op.clientState ||
-		!op.password ||
-		!op.amk ||
-		!op.accountId
-	) {
-		return { ok: false, code: 'no_pending_reset' };
-	}
-	await opaqueReady;
-	const { registrationRecord, exportKey } = opaqueClient.finishRegistration({
-		password: op.password,
-		registrationResponse: toOpaqueWire(args.registrationResponse),
-		clientRegistrationState: op.clientState,
-		identifiers: { client: clientIdentity(op.accountId, false), server: SERVER_IDENTITY },
-		keyStretching: KEY_STRETCHING
-	});
-	const exportKeyBytes = base64UrlToBytes(exportKey);
-	const wrappedMasterKey = await wrapMasterKey(exportKeyBytes, op.amk, false);
-	const masterKeyId = await deriveMasterKeyId(op.amk);
-	exportKeyBytes.fill(0);
-	wipeOpaqueOperation(op);
-	opaqueOps.delete(args.operationId);
-
-	return {
-		ok: true,
-		opaqueRecord: fromOpaqueWire(registrationRecord),
-		wrappedMasterKey: opaqueBytesToBase64(wrappedMasterKey),
-		masterKeyId: opaqueBytesToBase64(masterKeyId),
-		opaqueParamsVersion: OPAQUE_PARAMS_VERSION
-	};
 }
 
 export async function handleOpaquePrepareAmkRotation(

@@ -12,7 +12,8 @@ export type ProductKeysErrorCode =
 	| 'purpose'
 	| 'rollback'
 	| 'fork'
-	| 'missing';
+	| 'missing'
+	| 'behind';
 
 export class ProductKeysError extends Error {
 	readonly code: ProductKeysErrorCode;

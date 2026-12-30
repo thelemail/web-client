@@ -1,6 +1,6 @@
 import * as openpgp from 'openpgp';
 import type { HeadMigration } from '../credential/statement';
-import { projectState } from '../credential/statement';
+import { indexHash, projectState } from '../credential/statement';
 import { utf8 } from './canonical';
 import type { ConversionInput, DelegationUpload, HistoryKey, ManifestUpload, ProductBundleUpload, SecretBundleUpload } from './convert';
 import { BUNDLE_BUDGET, mailEntries, sealPages, unlockAccountKeys } from './convert';
@@ -72,7 +72,8 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 	if (prev.stateRevision !== input.scope.stateRevision) fail('context', 'head is not the active head');
 	if (prev.amkEpoch !== input.scope.amkEpoch) fail('context', 'account master key changed');
 	const now = formatTime(input.now ?? new Date());
-	const live = { authEpoch: input.scope.authEpoch, sessionEpoch: input.sessionEpoch, credentialHashes: input.credentialHashes, slotHashes: input.slotHashes };
+	const live = { authEpoch: input.scope.authEpoch, sessionEpoch: input.sessionEpoch, recoveryEpoch: input.scope.recoveryEpoch, credentialHashes: input.credentialHashes, slotHashes: input.slotHashes };
+	if (input.migration?.removed?.committed) indexHash(prev.credentialDescriptorHashes, input.migration.removed.credential);
 	const state = input.migration ? projectState(input.migration, live) : live;
 
 	const committed = new Set(prev.bundleDescriptorHashes.map((h) => h.join(',')));
@@ -102,7 +103,7 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 		const rotated = prevDelegation.signingKeyId !== currentId;
 		const appChanged = rotated || !sameKeys(mail.keys, prevManifest.identityKeys);
 
-		if (input.migration && appChanged) fail('context', 'the account head is behind the account state');
+		if (input.migration && appChanged) fail('behind');
 
 		const out: SuccessorOutput = {
 			secretBundles: [],
@@ -202,7 +203,7 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 			...prev,
 			authEpoch: state.authEpoch,
 			observedSessionEpoch: state.sessionEpoch,
-			recoveryEpoch: input.scope.recoveryEpoch,
+			recoveryEpoch: state.recoveryEpoch,
 			keyEpoch: input.scope.activeKeyEpoch,
 			cryptoGeneration: input.scope.activeGeneration,
 			minimumWriteProfile: input.scope.minimumWriteProfile,
