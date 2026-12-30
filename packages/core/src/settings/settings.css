@@ -562,6 +562,10 @@
 	.settings-app .setrow .ctl .sk-c.select { width: 100%; }
 	.settings-app .setrow.col, .settings-app .setrow { gap: 10px 14px; }
 	.settings-app .setrow .ctl { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+	.settings-app .ceremony-row { flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; }
+	.settings-app .cr-body { flex: 1 1 calc(100% - 54px); }
+	.settings-app .cr-title { flex-wrap: wrap; }
+	.settings-app .ceremony-row > .btn { margin-inline-start: 54px; }
 	.settings-app .setrow .ctl .segmented, .settings-app .setrow .ctl .sel, .settings-app .setrow .ctl .sel select { width: 100%; }
 	.settings-app .setrow .ctl .sel select { min-width: 0; }
 	.settings-app .tin.w-mid, .settings-app .tin.w-narrow { width: 100%; }
