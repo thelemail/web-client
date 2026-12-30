@@ -5314,6 +5314,7 @@
   "settings_words_domains": "dns mx dkim spf dmarc vérifier propre",
   "settings_words_catchall": "générique toute adresse fourre-tout",
   "settings_words_recovery": "oublié réinitialiser sauvegarde accès perdu mots",
+  "settings_words_offline_kit": "sauvegarde hors ligne 24 mots fichier de clés urgence",
   "settings_words_password": "changer connexion identifiants réinitialiser",
   "settings_words_passkeys": "2fa mfa deux facteurs totp authentificateur clé de sécurité empreinte face id yubikey codes de secours",
   "settings_words_sessions": "appareils déconnecter révoquer connecté",

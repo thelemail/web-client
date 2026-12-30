@@ -5314,6 +5314,7 @@
 	"settings_words_domains": "dns mx dkim spf dmarc verificar próprio",
 	"settings_words_catchall": "genérico qualquer endereço",
 	"settings_words_recovery": "esqueci repor cópia acesso perdido palavras",
+	"settings_words_offline_kit": "cópia de segurança offline 24 palavras ficheiro chaves emergência",
 	"settings_words_password": "alterar início de sessão credenciais repor",
 	"settings_words_passkeys": "2fa mfa dois fatores totp autenticador chave de segurança impressão digital face id yubikey códigos de reserva",
 	"settings_words_sessions": "dispositivos terminar sessão revogar",

@@ -5314,6 +5314,7 @@
 	"settings_words_domains": "dns mx dkim spf dmarc bestätigen eigene",
 	"settings_words_catchall": "platzhalter beliebige adresse auffangadresse",
 	"settings_words_recovery": "vergessen zurücksetzen sicherung zugang verloren wörter",
+	"settings_words_offline_kit": "sicherung offline 24 wörter schlüsseldatei notfall",
 	"settings_words_password": "ändern anmelden zugangsdaten zurücksetzen passwort",
 	"settings_words_passkeys": "2fa mfa zwei faktor totp authenticator sicherheitsschlüssel fingerabdruck face id yubikey backup-codes",
 	"settings_words_sessions": "geräte abmelden ausloggen widerrufen angemeldet",
