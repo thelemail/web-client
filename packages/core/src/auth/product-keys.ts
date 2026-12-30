@@ -12,6 +12,7 @@ import {
 } from '$core/api/productKeys';
 import { listMyKeys } from '$core/api/me';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
+import { refreshKitIfDue } from '$core/recovery/offline-kit';
 import { headPublication } from '$core/stores/headPublication.svelte';
 import type { AliasKeyGrant } from '$core/api/aliases';
 import { listMyAliasKeys } from '$core/api/aliases';
@@ -310,7 +311,9 @@ async function current(accountId: string, state: CryptoStateResponse, events: Ui
 async function advance(accountId: string, state: CryptoStateResponse, events: Uint8Array[], wait: boolean): Promise<Committed | null> {
 	try {
 		const committed = await loadCommitted(accountId, state);
-		return (await succeed(accountId, state, events, committed, wait)) ? null : committed;
+		if (!(await succeed(accountId, state, events, committed, wait))) return committed;
+		if (wait) void refreshKitIfDue(accountId).catch((err) => console.warn('offline kit: refresh failed', err));
+		return null;
 	} catch (err) {
 		console.warn('product keys: successor head failed', err);
 		return null;

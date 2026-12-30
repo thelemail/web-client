@@ -1,0 +1,96 @@
+import {
+	getRecoveryKit,
+	getRecoveryKitPackage,
+	getRecoveryKitSources,
+	markRecoveryKitChecked,
+	putRecoveryKitPackage,
+	reserveRecoveryKit,
+	type RecoveryKitPackage,
+	type RecoveryKitStatus
+} from '$core/api/recoveryKits';
+import { keystore } from '$core/keystore/keystore-client';
+import { b64encode } from '$core/keystore/productkeys/encoding';
+import type { RecoveryKitRefusal, RecoveryKitSummary } from '$core/keystore/protocol';
+
+export type OfflineKitState = 'unavailable' | 'none' | 'unchecked' | 'checked' | 'refresh' | 'replace';
+
+export class OfflineKitError extends Error {
+	constructor(readonly code: RecoveryKitRefusal['code'] | 'other-file' | 'older-file') {
+		super(`offline kit: ${code}`);
+		this.name = 'OfflineKitError';
+	}
+}
+
+export interface PreparedKit {
+	pkg: Uint8Array;
+	words: string[];
+	summary: RecoveryKitSummary;
+}
+
+function accepted<T extends { ok: true }>(res: T | RecoveryKitRefusal): T {
+	if (res.ok) return res;
+	console.warn('offline kit refused', res.code, res.message);
+	throw new OfflineKitError(res.code);
+}
+
+export function kitState(s: RecoveryKitStatus): OfflineKitState {
+	if (!s.latest) return s.available ? 'none' : 'unavailable';
+	if (s.replaceDue) return 'replace';
+	if (s.latest.checkedAt) return 'checked';
+	return s.checked?.kitId === s.latest.kitId ? 'refresh' : 'unchecked';
+}
+
+export const kitFilename = (kitId: string, revision: number) => `thelemail-offline-kit-${kitId.slice(0, 8)}-${revision}.json`;
+
+export async function prepareKit(accountId: string, origin = location.origin): Promise<PreparedKit> {
+	const { pkg, phrase, summary } = accepted(await keystore.createRecoveryKit({ accountId, origin, sources: await getRecoveryKitSources(accountId) }));
+	return { pkg, words: phrase.split(' '), summary };
+}
+
+export async function storeKit(accountId: string, kit: PreparedKit): Promise<RecoveryKitPackage> {
+	const { kitId, snapshotRevision, sha256 } = kit.summary;
+	await reserveRecoveryKit(accountId, kitId, sha256);
+	return putRecoveryKitPackage(accountId, kitId, snapshotRevision, kit.pkg);
+}
+
+export async function downloadKit(accountId: string, stored: RecoveryKitPackage): Promise<Uint8Array> {
+	const pkg = await getRecoveryKitPackage(accountId, stored.kitId, stored.snapshotRevision);
+	const { summary } = accepted(await keystore.checkRecoveryKit({ accountId, pkg }));
+	requireStored(summary, stored);
+	return pkg;
+}
+
+function requireStored(summary: RecoveryKitSummary, stored: RecoveryKitPackage): void {
+	if (summary.kitId !== stored.kitId) throw new OfflineKitError('other-file');
+	if (summary.snapshotRevision < stored.snapshotRevision) throw new OfflineKitError('older-file');
+	if (b64encode(summary.sha256) !== stored.sha256) throw new OfflineKitError('other-file');
+}
+
+export async function confirmSavedFile(accountId: string, stored: RecoveryKitPackage, saved: Uint8Array): Promise<void> {
+	const { summary } = accepted(await keystore.checkRecoveryKit({ accountId, pkg: saved }));
+	requireStored(summary, stored);
+	await markRecoveryKitChecked(accountId, stored.kitId, stored.snapshotRevision, summary.sha256);
+}
+
+const refreshing = new Map<string, Promise<boolean>>();
+
+export function refreshKitIfDue(accountId: string): Promise<boolean> {
+	let run = refreshing.get(accountId);
+	if (!run) {
+		run = refresh(accountId).finally(() => refreshing.delete(accountId));
+		refreshing.set(accountId, run);
+	}
+	return run;
+}
+
+async function refresh(accountId: string): Promise<boolean> {
+	const { latest, refreshDue, replaceDue } = await getRecoveryKit(accountId);
+	if (!latest || !refreshDue || replaceDue) return false;
+	const [previous, sources] = await Promise.all([
+		getRecoveryKitPackage(accountId, latest.kitId, latest.snapshotRevision),
+		getRecoveryKitSources(accountId)
+	]);
+	const { pkg, summary } = accepted(await keystore.refreshRecoveryKit({ accountId, previous, sources }));
+	await putRecoveryKitPackage(accountId, summary.kitId, summary.snapshotRevision, pkg);
+	return true;
+}
