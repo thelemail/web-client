@@ -233,6 +233,11 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 					await handleOpaqueCompleteRecoveryUnlock(msg.args as OpaqueCompleteRecoveryUnlockArgs)
 				);
 				break;
+			case 'discardRecovery':
+				pendingFlows.recoveryLogin = null;
+				pendingFlows.reset = null;
+				respond(port, msg.id, undefined);
+				break;
 			case 'opaquePrepareCredentialReset':
 				respond(
 					port,

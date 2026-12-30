@@ -1039,7 +1039,7 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	verifyRecoveryProof: ['account'],
 	completeRecoveryUnlock: ['account'],
 	prepareCredentialReset: ['account'],
-	discardRecovery: ['account'],
+	discardRecovery: ['account', 'auth'],
 	prepareDeletionProof: ['account'],
 	invalidatePersistedVault: ['account', 'auth'],
 	lock: ['account', 'mail', 'calendar', 'auth'],

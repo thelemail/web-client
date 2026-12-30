@@ -93,6 +93,19 @@ describe('commandVaultModes', () => {
 		}
 	});
 
+	it('gives the auth vault every command an OPAQUE password reset runs', () => {
+		for (const cmd of [
+			'opaqueStartAuth',
+			'opaqueCompleteRecoveryUnlock',
+			'opaquePrepareCredentialReset',
+			'opaqueFinishCredentialReset',
+			'opaqueAbandonOperation',
+			'discardRecovery'
+		] as const) {
+			expect(commandVaultModes[cmd]).toEqual(['account', 'auth']);
+		}
+	});
+
 	it('re-signs the mail key with its addresses in the account or auth vault only', () => {
 		for (const cmd of ['reformatKeyWithUids', 'commitReformattedKey'] as const) {
 			expect(commandVaultModes[cmd]).toEqual(['account', 'auth']);
