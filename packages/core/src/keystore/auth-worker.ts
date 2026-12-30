@@ -37,6 +37,11 @@ import type {
 	LoadAccountKeysArgs,
 	GetPublicKeyArgs,
 	ListAccountKeysArgs,
+	CheckRecoveryKitArgs,
+	CreateRecoveryKitArgs,
+	ExportRecoveryKitArgs,
+	OpenRecoveryKitArgs,
+	RefreshRecoveryKitArgs,
 	ReadProductKeysArgs,
 	ReformatKeyWithUidsArgs,
 	SealProductHandoffArgs,
@@ -86,6 +91,7 @@ import {
 } from './worker/vault-persist';
 import { awaitsHeadCheck, handleCheckAccountHead } from './worker/account-head';
 import { credentialHeads, handlePrepareProductKeys, handlePrepareSuccessorHead, handleReadProductKeys, handleSealProductHandoff } from './worker/product-keys';
+import { handleCheckRecoveryKit, handleCreateRecoveryKit, handleExportRecoveryKit, handleOpenRecoveryKit, handleRefreshRecoveryKit } from './worker/recovery-kit';
 import { handleCommitReformattedKey, handleReformatKeyWithUids } from './worker/uid-ops';
 import {
 	handleAbandonKeyRotation,
@@ -326,6 +332,21 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 				break;
 			case 'sealProductHandoff':
 				respond(port, msg.id, await handleSealProductHandoff(msg.args as SealProductHandoffArgs));
+				break;
+			case 'createRecoveryKit':
+				respond(port, msg.id, await handleCreateRecoveryKit(msg.args as CreateRecoveryKitArgs));
+				break;
+			case 'refreshRecoveryKit':
+				respond(port, msg.id, await handleRefreshRecoveryKit(msg.args as RefreshRecoveryKitArgs));
+				break;
+			case 'checkRecoveryKit':
+				respond(port, msg.id, await handleCheckRecoveryKit(msg.args as CheckRecoveryKitArgs));
+				break;
+			case 'openRecoveryKit':
+				respond(port, msg.id, await handleOpenRecoveryKit(msg.args as OpenRecoveryKitArgs));
+				break;
+			case 'exportRecoveryKit':
+				respond(port, msg.id, await handleExportRecoveryKit(msg.args as ExportRecoveryKitArgs));
 				break;
 			case 'reformatKeyWithUids':
 				respond(port, msg.id, await handleReformatKeyWithUids(msg.args as ReformatKeyWithUidsArgs));

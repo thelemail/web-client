@@ -1,3 +1,6 @@
+import type { KitEvidence } from './recoverykit/format';
+import type { LockedKey } from './recoverykit/kit';
+import type { RecoveryKitErrorCode } from './recoverykit/errors';
 import type { CredentialMigrationKind } from './credential/statement';
 import type { ConversionOutput } from './productkeys/convert';
 import type { Availability } from './productkeys/productBundle';
@@ -945,6 +948,11 @@ export type KeystoreCommand =
 	| 'prepareSuccessorHead'
 	| 'readProductKeys'
 	| 'sealProductHandoff'
+	| 'createRecoveryKit'
+	| 'refreshRecoveryKit'
+	| 'checkRecoveryKit'
+	| 'openRecoveryKit'
+	| 'exportRecoveryKit'
 	| 'adoptHandoff'
 	| 'commitHandoff'
 	| 'discardHandoff'
@@ -1074,6 +1082,11 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	prepareSuccessorHead: ['auth'],
 	readProductKeys: ['auth'],
 	sealProductHandoff: ['auth'],
+	createRecoveryKit: ['auth'],
+	refreshRecoveryKit: ['auth'],
+	checkRecoveryKit: ['auth'],
+	openRecoveryKit: ['auth'],
+	exportRecoveryKit: ['auth'],
 	adoptHandoff: ['account', 'mail', 'calendar'],
 	commitHandoff: ['account', 'mail', 'calendar'],
 	discardHandoff: ['account', 'mail', 'calendar'],
@@ -1240,6 +1253,58 @@ export interface SealProductHandoffArgs extends AccountScopedArgs {
 export type SealProductHandoffResponse =
 	| { ok: true; envelope: Uint8Array }
 	| { ok: false; code: 'locked' | 'unsupported' | 'invalid'; message?: string };
+
+export interface RecoveryKitSummary {
+	kitId: string;
+	accountId: string;
+	origin: string;
+	createdAt: string;
+	snapshotRevision: number;
+	capturedAt: string;
+	stateRevision: number;
+	keyEpoch: number;
+	headHash: Uint8Array;
+	sha256: Uint8Array;
+	evidence: KitEvidence | null;
+	keys: { keyId: string; purpose: string; keyEpoch: number; fingerprint: string | null }[];
+}
+
+export interface RecoveryKitRefusal {
+	ok: false;
+	code: RecoveryKitErrorCode | 'locked' | 'unsupported' | 'head';
+	message?: string;
+}
+
+export interface CreateRecoveryKitArgs extends AccountScopedArgs {
+	origin: string;
+	sources: unknown;
+}
+
+export type CreateRecoveryKitResponse = { ok: true; pkg: Uint8Array; phrase: string; summary: RecoveryKitSummary } | RecoveryKitRefusal;
+
+export interface RefreshRecoveryKitArgs extends AccountScopedArgs {
+	previous: Uint8Array;
+	sources: unknown;
+}
+
+export type RefreshRecoveryKitResponse = { ok: true; pkg: Uint8Array; summary: RecoveryKitSummary } | RecoveryKitRefusal;
+
+export interface CheckRecoveryKitArgs extends AccountScopedArgs {
+	pkg: Uint8Array;
+}
+
+export type RecoveryKitResponse = { ok: true; summary: RecoveryKitSummary } | RecoveryKitRefusal;
+
+export interface OpenRecoveryKitArgs {
+	pkg: Uint8Array;
+	phrase: string;
+}
+
+export interface ExportRecoveryKitArgs extends OpenRecoveryKitArgs {
+	passphrase: string;
+}
+
+export type ExportRecoveryKitResponse = { ok: true; keys: LockedKey[] } | RecoveryKitRefusal;
 
 export interface HandoffExpectation {
 	issuer: string;
