@@ -1,0 +1,79 @@
+import { apiFetch } from './client';
+import type { StagedCredential, TargetCredentialMigration } from '$core/keystore/protocol';
+import type { CredentialMigrationOffer, TargetProof, TwoFactorPending } from './types';
+
+export type CredentialMigrationState = 'open' | 'staged' | 'proven' | 'activating' | 'active' | 'abandoned';
+
+export interface CredentialMigration extends TargetCredentialMigration {
+	state: CredentialMigrationState;
+	expiresAt: string;
+	stagedDigest?: string;
+	transitionId?: string;
+	closeReason?: 'cancelled' | 'superseded' | 'source_changed' | 'expired';
+}
+
+export interface CredentialMigrationStarted {
+	migration: CredentialMigration;
+	sourceRecordHash: string;
+	sourceWrapperHash?: string;
+	headRequired: boolean;
+	migrationGrant: string;
+	migrationGrantTtlSeconds: number;
+}
+
+export interface TargetLoginResult {
+	twoFactor?: TwoFactorPending;
+	targetProof?: TargetProof;
+}
+
+const BASE = '/v1/auth/migrations';
+const at = (migrationId: string, step = '') => `${BASE}/${encodeURIComponent(migrationId)}${step}`;
+const post = (body: unknown) => ({ method: 'POST', body, skipAuth: true, headers: { 'X-Client': 'web' } }) as const;
+
+export function startPasswordMigration(accountId: string, operationId: string) {
+	return apiFetch<CredentialMigrationStarted>(BASE, { method: 'POST', body: { operationId }, accountId });
+}
+
+export function startLoginMigration(offer: CredentialMigrationOffer, operationId: string) {
+	return apiFetch<CredentialMigrationStarted>(`${BASE}/from-login`, post({ grantToken: offer.grant, operationId }));
+}
+
+export function registerMigrationTarget(migrationId: string, grantToken: string, registrationRequest: string) {
+	return apiFetch<{ registrationResponse: string }>(at(migrationId, '/registration'), post({ grantToken, registrationRequest }));
+}
+
+export function stageCredential(migrationId: string, grantToken: string, staged: StagedCredential) {
+	return apiFetch<CredentialMigration>(at(migrationId, '/stage'), post({ grantToken, staged }));
+}
+
+export function targetLoginInit(migrationId: string, grantToken: string, ke1: string) {
+	return apiFetch<{ challengeId: string; ke2: string; challengeTtlSeconds: number }>(`${BASE}/target/init`, post({ migrationId, grantToken, ke1 }));
+}
+
+export function targetLoginComplete(migrationId: string, grantToken: string, challengeId: string, ke3: string) {
+	return apiFetch<TargetLoginResult>(`${BASE}/target/complete`, post({ migrationId, grantToken, challengeId, ke3 }));
+}
+
+export function getStagedCredential(migrationId: string, targetProof: string) {
+	return apiFetch<{ migration: CredentialMigration; staged: StagedCredential }>(at(migrationId, '/staged-state'), {
+		method: 'GET',
+		skipAuth: true,
+		headers: { 'X-Migration-Grant': targetProof }
+	});
+}
+
+export function proveCredential(migrationId: string, grantToken: string, proof: string, signature: string) {
+	return apiFetch<CredentialMigration>(at(migrationId, '/prove'), post({ grantToken, proof, signature }));
+}
+
+export function activateCredential(migrationId: string, grantToken: string) {
+	return apiFetch<CredentialMigration>(at(migrationId, '/activate'), post({ grantToken }));
+}
+
+export function getCredentialMigration(accountId: string, migrationId: string) {
+	return apiFetch<CredentialMigration>(at(migrationId), { method: 'GET', accountId });
+}
+
+export function cancelCredentialMigration(accountId: string, migrationId: string) {
+	return apiFetch<CredentialMigration>(at(migrationId, '/cancel'), { method: 'POST', accountId });
+}

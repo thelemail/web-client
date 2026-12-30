@@ -11,7 +11,7 @@ import {
 	putProductCandidateBundle
 } from '$core/api/productKeys';
 import { ApiCallError } from '$core/api/types';
-import { loadCryptoState } from '$core/auth/product-keys';
+import { loadCryptoState } from '$core/auth/crypto-state';
 import { keystore } from '$core/keystore/keystore-client';
 import { bootstrap } from '$core/producthandoff/api';
 import { accounts } from '$core/stores/accounts.svelte';

@@ -5,6 +5,15 @@ import { cryptoPolicyError } from '$core/policy/messages';
 import { needsPolicy, requirePolicy } from '$core/policy/live';
 import { serverClockOffsetMs } from '$core/api/serverclock';
 import type {
+	CredentialTargetAbandonArgs,
+	CredentialTargetCommitArgs,
+	CredentialTargetCommitResponse,
+	CredentialTargetStageArgs,
+	CredentialTargetStageResponse,
+	CredentialTargetStartArgs,
+	CredentialTargetStartResponse,
+	CredentialTargetVerifyArgs,
+	CredentialTargetVerifyResponse,
 	AttachmentBytesArgs,
 	AttachmentBytesResponse,
 	AttachmentHeaderArgs,
@@ -68,15 +77,7 @@ import type {
 	CommitReformattedKeyArgs,
 	CommitReformattedKeyResponse,
 	LockArgs,
-	CommitPasswordChangeArgs,
-	CommitPasswordChangeResponse,
 	InvalidatePersistedVaultArgs,
-	MigrationFinishStageArgs,
-	MigrationFinishStageResponse,
-	MigrationFinalizedArgs,
-	MigrationFinalizedResponse,
-	MigrationStartRegistrationArgs,
-	MigrationStartRegistrationResponse,
 	OpaqueAbandonOperationArgs,
 	OpaqueCompleteLoginUnlockArgs,
 	OpaqueCompleteLoginUnlockResponse,
@@ -94,12 +95,6 @@ import type {
 	OpaqueFinishCredentialResetResponse,
 	OpaqueFinishRegistrationArgs,
 	OpaqueFinishRegistrationResponse,
-	OpaquePasswordChangeCommitArgs,
-	OpaquePasswordChangeCommitResponse,
-	OpaquePasswordChangeFinishArgs,
-	OpaquePasswordChangeFinishResponse,
-	OpaquePasswordChangeStartArgs,
-	OpaquePasswordChangeStartResponse,
 	OpaquePrepareCredentialResetArgs,
 	OpaquePrepareCredentialResetResponse,
 	OpaqueRecoverySetupFinishArgs,
@@ -116,10 +111,6 @@ import type {
 	PrepareDeletionProofResponse,
 	PrepareLoginArgs,
 	PrepareLoginResponse,
-	PreparePasswordChangeCredentialsArgs,
-	PreparePasswordChangeCredentialsResponse,
-	PreparePasswordChangeProofArgs,
-	PreparePasswordChangeProofResponse,
 	PrepareRecoveryLoginArgs,
 	PrepareRecoveryLoginResponse,
 	PrepareRecoverySetupArgs,
@@ -129,8 +120,6 @@ import type {
 	TryRestoreFromPersistentArgs,
 	VerifyLoginProofArgs,
 	VerifyLoginProofResponse,
-	VerifyPasswordChangeProofArgs,
-	VerifyPasswordChangeProofResponse,
 	VerifyRecoveryProofArgs,
 	VerifyRecoveryProofResponse,
 	PrepareProductKeysArgs,
@@ -399,12 +388,6 @@ export const keystore = {
 		call<OpaqueCompleteLoginUnlockResponse>('opaqueCompleteLoginUnlock', args),
 	opaqueAbandonOperation: (args: OpaqueAbandonOperationArgs) =>
 		call<void>('opaqueAbandonOperation', args),
-	migrationStartRegistration: (args: MigrationStartRegistrationArgs) =>
-		call<MigrationStartRegistrationResponse>('migrationStartRegistration', args),
-	migrationFinishStage: (args: MigrationFinishStageArgs) =>
-		call<MigrationFinishStageResponse>('migrationFinishStage', args),
-	migrationFinalized: (args: MigrationFinalizedArgs) =>
-		call<MigrationFinalizedResponse>('migrationFinalized', args),
 	opaqueRecoverySetupStart: (args: OpaqueRecoverySetupStartArgs) =>
 		call<OpaqueRecoverySetupStartResponse>('opaqueRecoverySetupStart', args),
 	opaqueRecoverySetupFinish: (args: OpaqueRecoverySetupFinishArgs) =>
@@ -419,12 +402,12 @@ export const keystore = {
 		call<OpaquePrepareAmkRotationResponse>('opaquePrepareAmkRotation', args),
 	opaqueFinishAmkRotation: (args: OpaqueFinishAmkRotationArgs) =>
 		call<OpaqueFinishAmkRotationResponse>('opaqueFinishAmkRotation', args),
-	opaquePasswordChangeStart: (args: OpaquePasswordChangeStartArgs) =>
-		call<OpaquePasswordChangeStartResponse>('opaquePasswordChangeStart', args),
-	opaquePasswordChangeFinish: (args: OpaquePasswordChangeFinishArgs) =>
-		call<OpaquePasswordChangeFinishResponse>('opaquePasswordChangeFinish', args),
-	opaquePasswordChangeCommit: (args: OpaquePasswordChangeCommitArgs) =>
-		call<OpaquePasswordChangeCommitResponse>('opaquePasswordChangeCommit', args),
+	credentialUpgradeStart: (args: CredentialTargetStartArgs) => call<CredentialTargetStartResponse>('credentialUpgradeStart', args),
+	credentialTargetStart: (args: CredentialTargetStartArgs) => call<CredentialTargetStartResponse>('credentialTargetStart', args),
+	credentialTargetStage: (args: CredentialTargetStageArgs) => call<CredentialTargetStageResponse>('credentialTargetStage', args),
+	credentialTargetVerify: (args: CredentialTargetVerifyArgs) => call<CredentialTargetVerifyResponse>('credentialTargetVerify', args),
+	credentialTargetCommit: (args: CredentialTargetCommitArgs) => call<CredentialTargetCommitResponse>('credentialTargetCommit', args),
+	credentialTargetAbandon: (args: CredentialTargetAbandonArgs) => call<void>('credentialTargetAbandon', args),
 	prepareRecoverySetup: (args: PrepareRecoverySetupArgs) =>
 		call<PrepareRecoverySetupResponse>('prepareRecoverySetup', args),
 	prepareRecoveryLogin: (args: PrepareRecoveryLoginArgs) =>
@@ -436,19 +419,10 @@ export const keystore = {
 	prepareCredentialReset: (args: PrepareCredentialResetArgs) =>
 		call<PrepareCredentialResetResponse>('prepareCredentialReset', args),
 	discardRecovery: () => call<void>('discardRecovery'),
-	preparePasswordChangeProof: (args: PreparePasswordChangeProofArgs) =>
-		call<PreparePasswordChangeProofResponse>('preparePasswordChangeProof', args),
 	prepareDeletionProof: (args: PrepareDeletionProofArgs) =>
 		call<PrepareDeletionProofResponse>('prepareDeletionProof', args),
-	verifyPasswordChangeProof: (args: VerifyPasswordChangeProofArgs) =>
-		call<VerifyPasswordChangeProofResponse>('verifyPasswordChangeProof', args),
-	preparePasswordChangeCredentials: (args: PreparePasswordChangeCredentialsArgs) =>
-		call<PreparePasswordChangeCredentialsResponse>('preparePasswordChangeCredentials', args),
-	commitPasswordChange: (args: CommitPasswordChangeArgs) =>
-		call<CommitPasswordChangeResponse>('commitPasswordChange', args),
 	invalidatePersistedVault: (args: InvalidatePersistedVaultArgs) =>
 		alsoForgetDeviceKey(args.accountId, call<void>('invalidatePersistedVault', args)),
-	abandonPasswordChange: () => call<void>('abandonPasswordChange'),
 	touch: () => call<void>('touch'),
 	prepareProductKeys: (args: PrepareProductKeysArgs) => call<PrepareProductKeysResponse>('prepareProductKeys', args),
 	prepareSuccessorHead: (args: PrepareSuccessorHeadArgs) => call<PrepareSuccessorHeadResponse>('prepareSuccessorHead', args),

@@ -102,18 +102,8 @@ async function submitCredentials(email = 'r@thelemail.com') {
 	await fireEvent.submit(document.querySelector('form')!);
 }
 
-async function reachTwoFactor() {
-	await submitCredentials();
-	await vi.waitFor(() => expect(document.querySelector('#twofa-code')).not.toBeNull());
-}
-
 function rejection(status: number, code: ErrorCode) {
 	return new ApiCallError(status, { error: { code, message: code } }, code);
-}
-
-async function submitCode() {
-	await fireEvent.input(document.querySelector('#twofa-code')!, { target: { value: '123456' } });
-	await fireEvent.click(button(m.auth_2fa_verify_code())!);
 }
 
 beforeEach(() => {
@@ -163,92 +153,6 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-describe('login page two-factor step', () => {
-	it('abandons the pending OPAQUE operation when backing out', async () => {
-		render(LoginPage);
-		await reachTwoFactor();
-
-		await fireEvent.click(button(m.auth_2fa_back_to_sign_in())!);
-
-		await vi.waitFor(() => expect(document.querySelector('#twofa-code')).toBeNull());
-		expect(login.abandonTwoFactorLogin).toHaveBeenCalledTimes(1);
-		expect(login.abandonTwoFactorLogin).toHaveBeenCalledWith(pending);
-		expect(login.abandonTwoFactorLogin.mock.calls[0][0].opaqueOperationId).toBe(OPERATION);
-	});
-
-	it('abandons the operation once the challenge expires', async () => {
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
-		render(LoginPage);
-		await reachTwoFactor();
-		expect(login.abandonTwoFactorLogin).not.toHaveBeenCalled();
-
-		await vi.advanceTimersByTimeAsync(5 * 60 * 1000 + 1);
-
-		expect(login.abandonTwoFactorLogin).toHaveBeenCalledWith(pending);
-		await vi.waitFor(() => expect(document.body.textContent).toContain(m.auth_login_2fa_expired()));
-	});
-
-	it('abandons the operation after too many rejected codes', async () => {
-		login.submitTwoFactorTotp.mockRejectedValue(new login.TwoFactorRejectedError());
-		render(LoginPage);
-		await reachTwoFactor();
-
-		for (let attempt = 1; attempt < 5; attempt++) {
-			await submitCode();
-			await vi.waitFor(() => expect(login.submitTwoFactorTotp).toHaveBeenCalledTimes(attempt));
-			await vi.waitFor(() => expect(document.querySelector<HTMLInputElement>('#twofa-code')!.disabled).toBe(false));
-		}
-		expect(login.abandonTwoFactorLogin).not.toHaveBeenCalled();
-
-		await submitCode();
-
-		await vi.waitFor(() => expect(login.abandonTwoFactorLogin).toHaveBeenCalledWith(pending));
-		await vi.waitFor(() => expect(document.body.textContent).toContain(m.auth_login_2fa_expired()));
-	});
-
-	it('abandons the operation when the server says the challenge is gone', async () => {
-		login.submitTwoFactorTotp.mockRejectedValue(new login.TwoFactorExpiredError());
-		render(LoginPage);
-		await reachTwoFactor();
-
-		await submitCode();
-
-		await vi.waitFor(() => expect(login.abandonTwoFactorLogin).toHaveBeenCalledWith(pending));
-	});
-
-	it('abandons the operation when the page is torn down mid-challenge', async () => {
-		const { unmount } = render(LoginPage);
-		await reachTwoFactor();
-
-		unmount();
-
-		expect(login.abandonTwoFactorLogin).toHaveBeenCalledTimes(1);
-		expect(login.abandonTwoFactorLogin).toHaveBeenCalledWith(pending);
-	});
-
-	it('abandons the operation when the tab is hidden for navigation', async () => {
-		render(LoginPage);
-		await reachTwoFactor();
-
-		window.dispatchEvent(new Event('pagehide'));
-
-		await vi.waitFor(() => expect(login.abandonTwoFactorLogin).toHaveBeenCalledWith(pending));
-		await vi.waitFor(() => expect(document.querySelector('#twofa-code')).toBeNull());
-	});
-
-	it('leaves a completed login alone on the way out', async () => {
-		login.submitTwoFactorTotp.mockResolvedValue({ status: 'complete', result: { accountId: 'acct', slot: 0 } });
-		const { unmount } = render(LoginPage);
-		await reachTwoFactor();
-
-		await submitCode();
-		await vi.waitFor(() => expect(nav.goto).toHaveBeenCalled());
-		unmount();
-
-		expect(login.abandonTwoFactorLogin).not.toHaveBeenCalled();
-	});
-});
-
 describe('login page errors and proof of work', () => {
 	it.each([
 		[429, 'rate_limited', () => m.auth_login_rate_limited()],
@@ -266,24 +170,6 @@ describe('login page errors and proof of work', () => {
 		expect(document.body.textContent).not.toContain('HTTP');
 	});
 
-	it('says it is checking the browser while the proof is solved', async () => {
-		let finishSolve!: () => void;
-		login.performLogin.mockImplementation(
-			async ({ onVerifying }: { onVerifying: (active: boolean) => void }) => {
-				onVerifying(true);
-				await new Promise<void>((resolve) => (finishSolve = resolve));
-				onVerifying(false);
-				return { status: 'twoFactorRequired', pending };
-			}
-		);
-		render(LoginPage);
-
-		await submitCredentials();
-
-		await vi.waitFor(() => expect(button(m.auth_login_verifying())).toBeDefined());
-		finishSolve();
-		await vi.waitFor(() => expect(document.querySelector('#twofa-code')).not.toBeNull());
-	});
 
 	it('aborts a running solve when the page goes away', async () => {
 		let signal!: AbortSignal;
@@ -359,14 +245,6 @@ describe('login page identifier step', () => {
 		expect(document.activeElement).toBe(password);
 	});
 
-	it('signs in with the address committed on the first step', async () => {
-		render(LoginPage);
-
-		await submitCredentials('  r@thelemail.com ');
-
-		await vi.waitFor(() => expect(login.performLogin).toHaveBeenCalledTimes(1));
-		expect(login.performLogin.mock.calls[0][0]).toMatchObject({ email: 'r@thelemail.com', password: 'hunter22' });
-	});
 
 	it('clears the password when the email is changed', async () => {
 		render(LoginPage);

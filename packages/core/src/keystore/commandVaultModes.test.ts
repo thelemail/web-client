@@ -14,18 +14,17 @@ const credentialCommands: KeystoreCommand[] = [
 	'opaqueFinishCredentialReset',
 	'opaquePrepareAmkRotation',
 	'opaqueFinishAmkRotation',
-	'opaquePasswordChangeStart',
-	'opaquePasswordChangeCommit',
+	'credentialUpgradeStart',
+	'credentialTargetStart',
+	'credentialTargetStage',
+	'credentialTargetVerify',
+	'credentialTargetCommit',
+	'credentialTargetAbandon',
 	'prepareRecoverySetup',
 	'prepareRecoveryLogin',
 	'completeRecoveryUnlock',
 	'prepareCredentialReset',
-	'prepareDeletionProof',
-	'preparePasswordChangeCredentials',
-	'commitPasswordChange',
-	'migrationStartRegistration',
-	'migrationFinishStage',
-	'migrationFinalized'
+	'prepareDeletionProof'
 ];
 
 const keyIssuingCommands: KeystoreCommand[] = [
@@ -68,7 +67,6 @@ describe('commandVaultModes', () => {
 			'prepareRecoveryLogin',
 			'completeRecoveryUnlock',
 			'prepareCredentialReset',
-			'preparePasswordChangeProof',
 			'createAliasKey',
 			'createSigningDelegationKey',
 			'loadAliasKeys',
@@ -86,9 +84,10 @@ describe('commandVaultModes', () => {
 			'verifyLoginProof',
 			'completeLoginUnlock',
 			'abandonLogin',
-			'migrationStartRegistration',
-			'migrationFinishStage',
-			'migrationFinalized'
+			'credentialUpgradeStart',
+			'credentialTargetStage',
+			'credentialTargetVerify',
+			'credentialTargetCommit'
 		] as const) {
 			expect(commandVaultModes[cmd]).toEqual(['account', 'auth']);
 		}

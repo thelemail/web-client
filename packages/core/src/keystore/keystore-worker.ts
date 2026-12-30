@@ -2,10 +2,14 @@
 
 import { requirePolicy } from '../policy/live';
 import type {
+	CredentialTargetAbandonArgs,
+	CredentialTargetCommitArgs,
+	CredentialTargetStageArgs,
+	CredentialTargetStartArgs,
+	CredentialTargetVerifyArgs,
 	AttachmentBytesArgs,
 	AttachmentHeaderArgs,
 	ClearArgs,
-	CommitPasswordChangeArgs,
 	CompleteLoginUnlockArgs,
 	CompleteRecoveryUnlockArgs,
 	DecryptArgs,
@@ -24,9 +28,6 @@ import type {
 	CommitReformattedKeyArgs,
 	InvalidatePersistedVaultArgs,
 	LockArgs,
-	MigrationFinishStageArgs,
-	MigrationFinalizedArgs,
-	MigrationStartRegistrationArgs,
 	OpaqueAbandonOperationArgs,
 	OpaqueCompleteLoginUnlockArgs,
 	OpaqueCompleteRecoveryUnlockArgs,
@@ -36,9 +37,6 @@ import type {
 	OpaqueFinishAuthArgs,
 	OpaqueFinishCredentialResetArgs,
 	OpaqueFinishRegistrationArgs,
-	OpaquePasswordChangeCommitArgs,
-	OpaquePasswordChangeFinishArgs,
-	OpaquePasswordChangeStartArgs,
 	OpaquePrepareCredentialResetArgs,
 	OpaqueRecoverySetupFinishArgs,
 	OpaqueRecoverySetupStartArgs,
@@ -47,13 +45,10 @@ import type {
 	PrepareCredentialResetArgs,
 	PrepareDeletionProofArgs,
 	PrepareLoginArgs,
-	PreparePasswordChangeCredentialsArgs,
-	PreparePasswordChangeProofArgs,
 	PrepareRecoveryLoginArgs,
 	PrepareRecoverySetupArgs,
 	TryRestoreFromPersistentArgs,
 	VerifyLoginProofArgs,
-	VerifyPasswordChangeProofArgs,
 	VerifyRecoveryProofArgs,
 	SealProductForkArgs,
 	OpenProductForkArgs,
@@ -91,15 +86,7 @@ import {
 	handleCompleteRecoveryUnlock,
 	handlePrepareCredentialReset,
 	handleDiscardRecovery,
-	handlePrepareDeletionProof,
-	handlePreparePasswordChangeProof,
-	handleVerifyPasswordChangeProof,
-	handlePreparePasswordChangeCredentials,
-	handleCommitPasswordChange,
-	handleAbandonPasswordChange,
-	handleMigrationStartRegistration,
-	handleMigrationFinishStage,
-	handleMigrationFinalized
+	handlePrepareDeletionProof
 } from './worker/srp-ops';
 import {
 	handleInvalidatePersistedVault,
@@ -143,11 +130,16 @@ import {
 	handleOpaquePrepareCredentialReset,
 	handleOpaqueFinishCredentialReset,
 	handleOpaquePrepareAmkRotation,
-	handleOpaqueFinishAmkRotation,
-	handleOpaquePasswordChangeStart,
-	handleOpaquePasswordChangeFinish,
-	handleOpaquePasswordChangeCommit
+	handleOpaqueFinishAmkRotation
 } from './worker/opaque-account';
+import {
+	handleCredentialTargetAbandon,
+	handleCredentialTargetCommit,
+	handleCredentialTargetStage,
+	handleCredentialTargetStart,
+	handleCredentialTargetVerify,
+	handleCredentialUpgradeStart
+} from './worker/credential-ops';
 import type { RequestMessage } from './worker/serve';
 import { respond, respondError } from './worker/serve';
 import { handleSealProductFork, handleOpenProductFork } from './worker/fork-ops';
@@ -238,23 +230,6 @@ async function dispatch(port: MessagePort, msg: RequestMessage, transferred: rea
 				handleOpaqueAbandonOperation(msg.args as OpaqueAbandonOperationArgs);
 				respond(port, msg.id, undefined);
 				break;
-			case 'migrationStartRegistration':
-				respond(
-					port,
-					msg.id,
-					await handleMigrationStartRegistration(msg.args as MigrationStartRegistrationArgs)
-				);
-				break;
-			case 'migrationFinishStage':
-				respond(
-					port,
-					msg.id,
-					await handleMigrationFinishStage(msg.args as MigrationFinishStageArgs)
-				);
-				break;
-			case 'migrationFinalized':
-				respond(port, msg.id, await handleMigrationFinalized(msg.args as MigrationFinalizedArgs));
-				break;
 			case 'opaqueRecoverySetupStart':
 				respond(
 					port,
@@ -304,26 +279,24 @@ async function dispatch(port: MessagePort, msg: RequestMessage, transferred: rea
 					await handleOpaqueFinishAmkRotation(msg.args as OpaqueFinishAmkRotationArgs)
 				);
 				break;
-			case 'opaquePasswordChangeStart':
-				respond(
-					port,
-					msg.id,
-					await handleOpaquePasswordChangeStart(msg.args as OpaquePasswordChangeStartArgs)
-				);
+			case 'credentialUpgradeStart':
+				respond(port, msg.id, await handleCredentialUpgradeStart(msg.args as CredentialTargetStartArgs));
 				break;
-			case 'opaquePasswordChangeFinish':
-				respond(
-					port,
-					msg.id,
-					await handleOpaquePasswordChangeFinish(msg.args as OpaquePasswordChangeFinishArgs)
-				);
+			case 'credentialTargetStart':
+				respond(port, msg.id, await handleCredentialTargetStart(msg.args as CredentialTargetStartArgs));
 				break;
-			case 'opaquePasswordChangeCommit':
-				respond(
-					port,
-					msg.id,
-					await handleOpaquePasswordChangeCommit(msg.args as OpaquePasswordChangeCommitArgs)
-				);
+			case 'credentialTargetStage':
+				respond(port, msg.id, await handleCredentialTargetStage(msg.args as CredentialTargetStageArgs));
+				break;
+			case 'credentialTargetVerify':
+				respond(port, msg.id, await handleCredentialTargetVerify(msg.args as CredentialTargetVerifyArgs));
+				break;
+			case 'credentialTargetCommit':
+				respond(port, msg.id, await handleCredentialTargetCommit(msg.args as CredentialTargetCommitArgs));
+				break;
+			case 'credentialTargetAbandon':
+				handleCredentialTargetAbandon(msg.args as CredentialTargetAbandonArgs);
+				respond(port, msg.id, undefined);
 				break;
 			case 'prepareRecoverySetup':
 				respond(
@@ -367,42 +340,8 @@ async function dispatch(port: MessagePort, msg: RequestMessage, transferred: rea
 					await handlePrepareDeletionProof(msg.args as PrepareDeletionProofArgs)
 				);
 				break;
-			case 'preparePasswordChangeProof':
-				respond(
-					port,
-					msg.id,
-					await handlePreparePasswordChangeProof(msg.args as PreparePasswordChangeProofArgs)
-				);
-				break;
-			case 'verifyPasswordChangeProof':
-				respond(
-					port,
-					msg.id,
-					handleVerifyPasswordChangeProof(msg.args as VerifyPasswordChangeProofArgs)
-				);
-				break;
-			case 'preparePasswordChangeCredentials':
-				respond(
-					port,
-					msg.id,
-					await handlePreparePasswordChangeCredentials(
-						msg.args as PreparePasswordChangeCredentialsArgs
-					)
-				);
-				break;
-			case 'commitPasswordChange':
-				respond(
-					port,
-					msg.id,
-					await handleCommitPasswordChange(msg.args as CommitPasswordChangeArgs)
-				);
-				break;
 			case 'invalidatePersistedVault':
 				await handleInvalidatePersistedVault(msg.args as InvalidatePersistedVaultArgs);
-				respond(port, msg.id, undefined);
-				break;
-			case 'abandonPasswordChange':
-				handleAbandonPasswordChange();
 				respond(port, msg.id, undefined);
 				break;
 			case 'lock':

@@ -4,7 +4,7 @@ import { listMyAddresses } from '$core/api/addresses';
 import { ApiCallError } from '$core/api/types';
 import { accountKeys } from '$core/stores/accountKeys.svelte';
 import { requireAccountHead } from '$core/auth/require-account-head';
-import { loadCryptoState } from '$core/auth/product-keys';
+import { loadCryptoState } from '$core/auth/crypto-state';
 
 interface Pending {
 	sig: string;

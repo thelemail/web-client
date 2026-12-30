@@ -2,7 +2,7 @@ import type { AliasKeyGrant } from '$core/api/aliases';
 import type { CryptoStateResponse, ProductCandidateResponse, ProductKeysResponse } from '$core/api/productKeys';
 import type { AccountKeyListResponse, RefreshResponse, TokenType } from '$core/api/types';
 import { ApiCallError } from '$core/api/types';
-import { conversionArgs } from '$core/auth/product-keys';
+import { conversionArgs } from '$core/auth/crypto-state';
 import { b64url, challengeS256 } from '$core/keystore/handoff/wire';
 import { parseCandidate } from '$core/keystore/productkeys/candidate';
 import { b64decode, b64encode } from '$core/keystore/productkeys/encoding';

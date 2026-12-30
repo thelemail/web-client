@@ -17,8 +17,7 @@ export const pendingFlows: {
 	login: PendingLogin | null;
 	recoveryLogin: PendingRecoveryLogin | null;
 	reset: PendingReset | null;
-	passwordChange: PendingPasswordChange | null;
-} = { login: null, recoveryLogin: null, reset: null, passwordChange: null };
+} = { login: null, recoveryLogin: null, reset: null };
 
 export interface VaultState {
 	accountId: string;
@@ -100,18 +99,6 @@ export interface PendingReset {
 	email: string;
 	privateKey: openpgp.PrivateKey;
 	expiresAt: number;
-}
-
-export interface PendingPasswordChange {
-	accountId: string;
-	expectedServerProof: string;
-	proofVerified: boolean;
-	verifiedAt: number | null;
-	newCredentials: {
-		srpSalt: string;
-		keySalt: string;
-		armoredEncryptedPrivateKey: string;
-	} | null;
 }
 
 export const vaults = new Map<string, VaultState>();
@@ -283,7 +270,6 @@ export async function handleClearAll(): Promise<void> {
 	pendingFlows.login = null;
 	pendingFlows.recoveryLogin = null;
 	pendingFlows.reset = null;
-	pendingFlows.passwordChange = null;
 	opaqueOps.clear();
 	await clearAllVaults();
 	await forgetAllDpopKeys();

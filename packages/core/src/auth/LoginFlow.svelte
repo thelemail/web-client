@@ -16,11 +16,13 @@
 	import {
 		abandonTwoFactorLogin,
 		performLogin,
+		skipCredentialUpgrade,
 		submitTwoFactorBackupCode,
 		submitTwoFactorTotp,
 		submitTwoFactorWebauthn,
 		TwoFactorExpiredError,
 		TwoFactorRejectedError,
+		upgradeSkippable,
 		type PendingTwoFactorLogin,
 		type PerformLoginOutcome
 	} from '$core/auth/perform-login';
@@ -208,8 +210,21 @@
 		}
 	}
 
-	async function resetToPasswordStep(message: string | null) {
+	async function continueWithoutUpgrade(held: PendingTwoFactorLogin) {
+		heldTwoFactor = null;
+		twoFaBusy = true;
+		try {
+			const outcome = await skipCredentialUpgrade(held);
+			if (outcome.status === 'complete') await navigateAfterLogin(outcome.result.slot);
+		} catch (err) {
+			console.error('login failed', err);
+			await resetToPasswordStep(loginErrorMessage(err));
+		}
+	}
+
+	async function resetToPasswordStep(message: string | null, leaving = false) {
 		const held = heldTwoFactor;
+		if (held && !leaving && upgradeSkippable(held)) return continueWithoutUpgrade(held);
 		heldTwoFactor = null;
 		if (held) await abandonTwoFactorLogin(held);
 		const reset = () => {
@@ -269,6 +284,11 @@
 				return;
 			}
 			console.error('two-factor failed', err);
+			if (pending.upgrade && !(err instanceof ApiCallError)) {
+				heldTwoFactor = null;
+				await resetToPasswordStep(loginErrorMessage(err));
+				return;
+			}
 			twoFaError = m.auth_login_2fa_failed();
 			twoFaBusy = false;
 		}
@@ -282,7 +302,7 @@
 			else void resetToPasswordStep(m.auth_login_2fa_expired());
 		};
 		let expiry = setTimeout(expire, Math.max(0, pending.expiresAt - Date.now()));
-		const onPageHide = () => void resetToPasswordStep(null);
+		const onPageHide = () => void resetToPasswordStep(null, true);
 		window.addEventListener('pagehide', onPageHide);
 		return () => {
 			clearTimeout(expiry);
@@ -314,6 +334,7 @@
 			onTotp={(code) => runTwoFactor((p) => submitTwoFactorTotp(p, code))}
 			onBackupCode={(code) => runTwoFactor((p) => submitTwoFactorBackupCode(p, code))}
 			onWebauthn={() => runTwoFactor((p) => submitTwoFactorWebauthn(p))}
+			backLabel={upgradeSkippable(pendingTwoFactor) ? m.auth_family_invite_not_now() : undefined}
 			onBack={() => resetToPasswordStep(null)}
 		>
 			{#snippet lede()}

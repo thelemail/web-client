@@ -26,7 +26,7 @@ const behaviour = vi.hoisted(() => ({
 
 const historyEvent = new Uint8Array([1, 2, 3]);
 
-vi.mock('$core/auth/product-keys', () => ({
+vi.mock('$core/auth/crypto-state', () => ({
 	loadCryptoState: async (accountId: string) => {
 		calls.cryptoState.push(accountId);
 		return { state: {}, events: [historyEvent] };

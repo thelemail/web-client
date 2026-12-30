@@ -6,11 +6,10 @@ export interface OpaqueOperation {
 	kind:
 		| 'register'
 		| 'login'
-		| 'migrationStage'
 		| 'recoverySetup'
 		| 'recoveryLogin'
-		| 'passwordChange'
-		| 'amkRotation';
+		| 'amkRotation'
+		| 'credentialTarget';
 	at: number;
 	clientState?: string;
 	password?: string;
