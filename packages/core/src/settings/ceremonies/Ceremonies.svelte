@@ -1,5 +1,4 @@
 <script lang="ts">
-	import RecoveryCeremony from './RecoveryCeremony.svelte';
 	import PasswordCeremony from './PasswordCeremony.svelte';
 	import TwoFactorCeremony from './TwoFactorCeremony.svelte';
 	import KeysCeremony from './KeysCeremony.svelte';
@@ -20,9 +19,7 @@
 	let { active, twoFaMethod, onClose, onComplete }: Props = $props();
 </script>
 
-{#if active === 'recovery'}
-	<RecoveryCeremony {onClose} {onComplete} />
-{:else if active === 'password'}
+{#if active === 'password'}
 	<PasswordCeremony {onClose} {onComplete} />
 {:else if active === 'twofa'}
 	<TwoFactorCeremony {onClose} {onComplete} initialMethod={twoFaMethod} />

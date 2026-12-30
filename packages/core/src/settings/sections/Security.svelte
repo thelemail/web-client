@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { m } from '$paraglide/messages.js';
 	import SecHead from '../SecHead.svelte';
-	import RecoveryHero from '../security/RecoveryHero.svelte';
 	import SignInCard from '../security/SignInCard.svelte';
 	import SessionsCard from '../security/SessionsCard.svelte';
 	import SecurityLog from '../security/SecurityLog.svelte';
@@ -18,10 +17,8 @@
 
 <SecHead desc={m.settings_signin_desc()} />
 
-{#if auth.mailOnlyFor(auth.accountId)}
-	<AccountOriginCard />
-{:else}
-	<RecoveryHero {launch} />
+<AccountOriginCard />
+{#if !auth.mailOnlyFor(auth.accountId)}
 	<SignInCard {launch} />
 	<SessionsCard />
 	<SecurityLog />

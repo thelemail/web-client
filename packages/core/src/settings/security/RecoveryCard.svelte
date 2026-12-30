@@ -8,7 +8,10 @@
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { kitState, refreshKitIfDue, type OfflineKitState } from '$core/recovery/offline-kit';
 	import { m } from '$paraglide/messages.js';
+	import Rich from '$core/i18n/Rich.svelte';
+	import { auth } from '$core/stores/session.svelte';
 	import Card from '../Card.svelte';
+	import Heading from '../Heading.svelte';
 	import CeremonyRow from '../CeremonyRow.svelte';
 	import Row from '../Row.svelte';
 	import type { CeremonyKind } from '../data';
@@ -72,7 +75,7 @@
 			await removeRecoveryKit(accountId);
 			removing = false;
 			securityActivity.touch();
-			await load(accountId);
+			await Promise.all([load(accountId), auth.loadProfile(accountId)]);
 		} catch (err) {
 			if (!isReauthenticationRequired(err)) removeError = securityActionError(err, m.offline_kit_remove_failed);
 		} finally {
@@ -80,9 +83,16 @@
 		}
 	}
 
-	const phase = $derived(status && kitState(status));
-	const rows: Record<Exclude<OfflineKitState, 'unavailable'>, { status?: () => string; desc: () => string; cta: () => string; kind: CeremonyKind }> = {
-		none: { desc: m.offline_kit_desc_none, cta: m.offline_kit_cta_make, kind: 'offlineKit' },
+	const phase = $derived(status && auth.recoveryEnabled !== null ? kitState(status, auth.recoveryEnabled) : null);
+	const unknown = $derived(failed || auth.recoveryState === 'error');
+
+	function retry() {
+		if (auth.recoveryState === 'error') void auth.loadProfile(accountId);
+		void load(accountId);
+	}
+	const rows: Record<Exclude<OfflineKitState, 'none'>, { status?: () => string; desc: () => string; cta: () => string; kind: CeremonyKind }> = {
+		phrase: { status: m.settings_security_on, desc: m.offline_kit_desc_phrase, cta: m.offline_kit_cta_make, kind: 'offlineKit' },
+		offline: { status: m.offline_kit_status_offline, desc: m.offline_kit_desc_offline, cta: m.offline_kit_cta_replace, kind: 'offlineKit' },
 		unchecked: { status: m.offline_kit_status_unchecked, desc: m.offline_kit_desc_unchecked, cta: m.offline_kit_cta_check, kind: 'offlineKitFile' },
 		checked: {
 			status: m.offline_kit_status_checked,
@@ -95,33 +105,48 @@
 	};
 </script>
 
-<Card id="offline-kit">
-	{#if phase === null}
-		{#if failed}
-			<LoadState kind="error" label={m.offline_kit_load_failed()} retrying={loading} onRetry={() => void load(accountId)} />
-		{:else}
-			<LoadState kind="loading" rows={1} label={m.offline_kit_loading()} />
+{#snippet bold(t: string)}<b>{t}</b>{/snippet}
+
+{#if phase === 'none'}
+	<div class="recovery-hero" id="recovery">
+		<div class="rh-left">
+			<span class="rh-ic"><Icon icon="support" size={26} /></span>
+		</div>
+		<div class="rh-body">
+			<div class="rh-eyebrow">{m.settings_security_recovery_recommended()}</div>
+			<Heading class="rh-title">{m.settings_security_recovery_title()}</Heading>
+			<p class="rh-desc">
+				<Rich text={m.settings_security_recovery_desc_unset()} tags={{ b: bold }} />
+			</p>
+			<div class="rh-acts on-inverse">
+				<Button variant="primary" onclick={() => launch('offlineKit')}>
+					<Icon icon="passkey" size={15} />{m.settings_security_recovery_setup()}
+				</Button>
+			</div>
+		</div>
+		<span class="rh-flag"><Icon icon="warning" size={13} />{m.settings_security_recovery_not_set()}</span>
+	</div>
+{:else}
+	<Card id="recovery">
+		{#if unknown}
+			<LoadState kind="error" label={m.settings_security_recovery_load_failed()} retrying={loading} onRetry={retry} />
+		{:else if phase === null}
+			<LoadState kind="loading" rows={1} label={m.settings_security_recovery_checking()} />
 		{/if}
-	{:else}
-		{#if failed}
-			<LoadState kind="error" label={m.offline_kit_load_failed()} retrying={loading} onRetry={() => void load(accountId)} />
-		{/if}
-		{#if phase === 'unavailable'}
-			<Row t={m.offline_kit_title()} d={m.offline_kit_desc_unavailable()} />
-		{:else}
+		{#if phase !== null}
 			{@const row = rows[phase]}
 			<CeremonyRow
-				icon="archive"
-				title={m.offline_kit_title()}
+				icon="support"
+				title={m.settings_security_recovery_title()}
 				status={row.status?.()}
-				statusKind={phase === 'checked' ? 'ok' : 'neutral'}
+				statusKind={phase === 'checked' || phase === 'phrase' ? 'ok' : 'neutral'}
 				desc={row.desc()}
 				cta={row.cta()}
-				onLaunch={() => launch(row.kind, { replacing: phase !== 'none' })}
+				onLaunch={() => launch(row.kind, { replacing: true })}
 			/>
-			{#if phase !== 'none'}
+			{#if phase !== 'phrase'}
 				<Row t={m.offline_kit_manage()} d={m.offline_kit_manage_desc()}>
-					{#if phase !== 'replace'}
+					{#if phase !== 'replace' && phase !== 'offline'}
 						<Button variant="neutral" size="sm" onclick={() => launch('offlineKit', { replacing: true })}>{m.offline_kit_cta_replace()}</Button>
 					{/if}
 					<Button variant="danger" size="sm" onclick={() => (removing = true)}>
@@ -130,8 +155,8 @@
 				</Row>
 			{/if}
 		{/if}
-	{/if}
-</Card>
+	</Card>
+{/if}
 
 {#if removing}
 	<ConfirmDialog

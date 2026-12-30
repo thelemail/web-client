@@ -95,7 +95,6 @@ export function visibleGroups(platform: NavPlatform): SectionGroup[] {
 
 export type TwoFaSetupMethod = 'totp' | 'key' | 'device';
 export type CeremonyKind =
-	| 'recovery'
 	| 'offlineKit'
 	| 'offlineKitFile'
 	| 'password'

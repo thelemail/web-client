@@ -31,7 +31,6 @@ const COMPOSING_KEYS = [
 ] as const satisfies ReadonlyArray<keyof SettingsState>;
 
 const CEREMONY_MESSAGES: Record<CeremonyKind, () => string> = {
-	recovery: () => m.store_ceremony_done_recovery(),
 	password: () => m.store_ceremony_done_password(),
 	twofa: () => m.store_ceremony_done_twofa(),
 	keys: () => m.store_ceremony_done_keys(),
@@ -62,7 +61,7 @@ const SECTION_KEYS: ReadonlyArray<keyof SettingsState> = [
 	...COMPOSING_KEYS
 ];
 
-const ACCOUNT_ORIGIN_CEREMONIES: ReadonlySet<CeremonyKind> = new Set(['recovery', 'password', 'twofa', 'keys', 'delete']);
+const ACCOUNT_ORIGIN_CEREMONIES: ReadonlySet<CeremonyKind> = new Set(['offlineKit', 'offlineKitFile', 'password', 'twofa', 'keys', 'delete']);
 
 class SettingsDraftStore {
 	s = $state<SettingsState>({ ...SETTINGS_DEFAULTS });
@@ -388,7 +387,6 @@ class SettingsDraftStore {
 	};
 
 	complete = async (kind: CeremonyKind): Promise<void> => {
-		if (kind === 'recovery') void auth.loadProfile();
 		if (kind === 'twofa') void twofactor.load();
 		let msg = CEREMONY_MESSAGES[kind]();
 		if (kind === 'member') {

@@ -3,15 +3,12 @@
 	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import { Spinner } from '$core/components/ui/spinner';
-	import { accountHeadMessage } from '$core/auth/account-head-message';
-	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import Rich from '$core/i18n/Rich.svelte';
 	import PhraseWords from '$core/recovery/PhraseWords.svelte';
 	import PhraseQuizRows from '$core/recovery/PhraseQuizRows.svelte';
-	import { PhraseQuiz } from '$core/recovery/quiz.svelte';
-	import { readKitFile, saveKitFile } from '$core/recovery/kit-file';
-	import { confirmSavedFile, kitFilename, latestKit, OfflineKitError, prepareKit, storeKit, type PreparedKit } from '$core/recovery/offline-kit';
-	import type { RecoveryKitPackage } from '$core/api/recoveryKits';
+	import { KitFlow } from '$core/recovery/kit-flow.svelte';
+	import { PhraseCopies } from '$core/recovery/phrase-copies.svelte';
+	import { accounts } from '$core/stores/accounts.svelte';
 	import { m } from '$paraglide/messages.js';
 	import CeremonyShell from '../CeremonyShell.svelte';
 	import DoneScreen from '../DoneScreen.svelte';
@@ -40,90 +37,28 @@
 	let moved = $state<Step | null>(null);
 	const step = $derived(moved ?? order[0]);
 
-	let kit = $state.raw<PreparedKit | null>(null);
-	let quiz = $state.raw<PhraseQuiz | null>(null);
-	let file = $state.raw<{ stored: RecoveryKitPackage; pkg: Uint8Array } | null>(null);
+	// svelte-ignore state_referenced_locally
+	const flow = new KitFlow(accountId);
+	const copies = new PhraseCopies();
+	const email = $derived(accounts.byId(accountId)?.email ?? '');
 	let revealed = $state(false);
-	let copied = $state(false);
-	let saved = $state(false);
-	let working = $state(false);
 	let leaving = $state(false);
-	let error = $state('');
 	let picker = $state<HTMLInputElement | null>(null);
 
-	function message(err: unknown, fallback: () => string): string {
-		if (err instanceof OfflineKitError) {
-			if (err.code === 'locked') return m.settings_ceremony_recovery_err_locked();
-			if (err.code === 'older-file') return m.offline_kit_err_older();
-			if (err.code === 'other-file' || err.code === 'context') return m.offline_kit_err_other();
-		}
-		return accountHeadMessage(err) ?? fallback();
+	async function make() {
+		if (await flow.prepare()) go('words');
 	}
 
-	async function work(run: () => Promise<void>, fallback: (err: unknown) => string) {
-		if (working) return;
-		working = true;
-		error = '';
-		try {
-			await run();
-		} catch (err) {
-			if (isReauthenticationRequired(err)) return;
-			console.warn('offline kit', err);
-			error = fallback(err);
-		} finally {
-			working = false;
-		}
+	async function activate() {
+		if (!(await flow.activate())) return;
+		go('file');
+		flow.forgetWords();
+		if (!flow.file) await flow.load();
 	}
 
-	const make = () =>
-		work(
-			async () => {
-				kit ??= await prepareKit(accountId);
-				quiz ??= new PhraseQuiz(kit.words);
-				moved = 'words';
-			},
-			(err) => message(err, m.offline_kit_create_failed)
-		);
-
-	const store = () =>
-		work(
-			async () => {
-				if (!kit) return;
-				file = { stored: await storeKit(accountId, kit), pkg: kit.pkg };
-				kit = null;
-				quiz = null;
-				moved = 'file';
-			},
-			(err) => message(err, m.offline_kit_store_failed)
-		);
-
-	const load = () =>
-		work(
-			async () => {
-				file = await latestKit(accountId);
-			},
-			(err) => message(err, m.offline_kit_file_failed)
-		);
-
-	const save = () =>
-		work(
-			async () => {
-				if (!file) return;
-				await saveKitFile(file.pkg, kitFilename(file.stored.kitId, file.stored.snapshotRevision));
-				saved = true;
-			},
-			() => m.offline_kit_file_failed()
-		);
-
-	const checkFile = (picked: File) =>
-		work(
-			async () => {
-				if (!file) return;
-				await confirmSavedFile(accountId, file.stored, await readKitFile(picked));
-				moved = 'done';
-			},
-			(err) => message(err, err instanceof OfflineKitError ? m.offline_kit_err_damaged : m.offline_kit_err_check)
-		);
+	async function checkFile(picked: File) {
+		if (await flow.check(picked)) go('done');
+	}
 
 	function pick(e: Event & { currentTarget: HTMLInputElement }) {
 		const picked = e.currentTarget.files?.[0];
@@ -131,31 +66,19 @@
 		if (picked) void checkFile(picked);
 	}
 
-	async function copy() {
-		if (!kit) return;
-		error = '';
-		try {
-			await navigator.clipboard.writeText(kit.words.join(' '));
-			copied = true;
-		} catch (err) {
-			console.warn('offline kit: clipboard write failed', err);
-			error = m.settings_secret_copy_failed();
-		}
-	}
-
 	function go(next: Step) {
-		error = '';
+		flow.error = '';
 		moved = next;
 	}
 
 	function requestClose() {
-		if (working && step === 'confirm') return;
-		if (kit && revealed) leaving = true;
+		if (flow.working && step === 'confirm') return;
+		if (flow.kit && revealed) leaving = true;
 		else onClose();
 	}
 
 	onMount(() => {
-		if (mode === 'file') void load();
+		if (mode === 'file') void flow.load();
 	});
 </script>
 
@@ -170,8 +93,8 @@
 {/snippet}
 
 <CeremonyShell
-	icon="archive"
-	eyebrow={m.settings_security_group_access()}
+	icon="support"
+	eyebrow={m.settings_security_recovery_title()}
 	title={m.offline_kit_title()}
 	steps={order.map((s) => labels[s]())}
 	step={order.indexOf(step)}
@@ -188,12 +111,13 @@
 				<li><Icon icon="passkey" size={16} /><span>{m.offline_kit_point_keys()}</span></li>
 				<li><Icon icon="support" size={16} /><span>{m.offline_kit_point_phrase()}</span></li>
 			</ul>
-			{@render note(error, 'bad')}
+			{@render note(flow.blocked ? m.offline_kit_desc_unavailable() : flow.error, 'bad')}
 		</div>
-	{:else if step === 'words' && kit}
+	{:else if step === 'words' && flow.kit}
+		{@const words = flow.kit.words}
 		<div class="cer-pane">
 			<div class="cer-instruct"><Rich text={m.offline_kit_words_instruct()} tags={{ b: bold }} /></div>
-			<PhraseWords words={kit.words} {revealed} label={m.offline_kit_words_label()}>
+			<PhraseWords {words} {revealed} label={m.offline_kit_words_label()}>
 				{#snippet cover()}
 					<Button variant="tonal" onclick={() => (revealed = true)}>
 						<Icon icon="eye" />{m.offline_kit_words_reveal()}
@@ -201,30 +125,33 @@
 				{/snippet}
 			</PhraseWords>
 			<div class="phrase-acts">
-				<Button variant="neutral" size="sm" disabled={!revealed} onclick={copy}>
-					<Icon icon={copied ? 'check' : 'copy'} size={14} />{m.common_copy()}
+				<Button variant="neutral" size="sm" disabled={!revealed} onclick={() => copies.copy(words)}>
+					<Icon icon={copies.copied ? 'check' : 'copy'} size={14} />{m.common_copy()}
+				</Button>
+				<Button variant="neutral" size="sm" disabled={!revealed} onclick={() => copies.download(words, email)}>
+					<Icon icon={copies.pdf ? 'check' : 'download'} size={14} />{m.recovery_start_way_pdf()}
 				</Button>
 			</div>
-			{@render note(error || m.settings_ceremony_recovery_reveal_sub(), error ? 'bad' : 'hint')}
+			{@render note(copies.error || m.settings_ceremony_recovery_reveal_sub(), copies.error ? 'bad' : 'hint')}
 		</div>
-	{:else if step === 'confirm' && quiz}
+	{:else if step === 'confirm' && flow.quiz}
 		<div class="cer-pane">
 			<div class="cer-instruct">{m.offline_kit_words_confirm()}</div>
-			<PhraseQuizRows {quiz} disabled={working} />
-			<Button variant="link" class="quiz-back" disabled={working} onclick={() => go('words')}>
+			<PhraseQuizRows quiz={flow.quiz} disabled={flow.working} />
+			<Button variant="link" class="quiz-back" disabled={flow.working} onclick={() => go('words')}>
 				<Icon icon="eye" size={14} />{m.offline_kit_words_again()}
 			</Button>
-			{@render note(error, 'bad')}
+			{@render note(flow.error, 'bad')}
 		</div>
 	{:else if step === 'file'}
 		<div class="cer-pane">
 			<div class="cer-instruct">{m.offline_kit_file_instruct()}</div>
 			<div class="phrase-acts">
-				<Button variant={saved ? 'neutral' : 'tonal'} disabled={!file || working} onclick={save}>
+				<Button variant={flow.saved ? 'neutral' : 'tonal'} disabled={!flow.file || flow.working} onclick={() => flow.save()}>
 					<Icon icon="download" size={15} />{m.offline_kit_file_save()}
 				</Button>
-				{#if !file && !working}
-					<Button variant="neutral" onclick={load}><Icon icon="sync" size={15} />{m.common_retry()}</Button>
+				{#if !flow.file && !flow.working}
+					<Button variant="neutral" onclick={() => flow.load()}><Icon icon="sync" size={15} />{m.common_retry()}</Button>
 				{/if}
 			</div>
 			<input
@@ -236,12 +163,12 @@
 				accept=".json,application/json"
 				onchange={pick}
 			/>
-			{#if error}
-				{@render note(error, 'bad')}
-			{:else if working}
-				{@render note(file ? m.offline_kit_file_checking() : m.offline_kit_file_preparing(), 'busy')}
+			{#if flow.error}
+				{@render note(flow.error, 'bad')}
+			{:else if flow.working}
+				{@render note(flow.file ? m.offline_kit_file_checking() : m.offline_kit_file_preparing(), 'busy')}
 			{:else}
-				{@render note(file ? m.offline_kit_file_hint() : '', 'hint')}
+				{@render note(flow.file ? m.offline_kit_file_hint() : '', 'hint')}
 			{/if}
 		</div>
 	{:else if step === 'done'}
@@ -251,20 +178,20 @@
 	{#snippet footer()}
 		{#if step === 'why'}
 			<Button variant="neutral" onclick={onClose}>{m.common_cancel()}</Button>
-			<Button variant="primary" busy={working} busyLabel={m.settings_ceremony_recovery_generating()} onclick={make}>
+			<Button variant="primary" busy={flow.working} busyLabel={m.settings_ceremony_recovery_generating()} onclick={make}>
 				{m.offline_kit_start()}
 			</Button>
 		{:else if step === 'words'}
 			<Button variant="neutral" onclick={() => go('why')}><Icon icon="back" size={15} />{m.common_back()}</Button>
 			<Button variant="primary" disabled={!revealed} onclick={() => go('confirm')}>{m.settings_ceremony_recovery_written_down()}</Button>
 		{:else if step === 'confirm'}
-			<Button variant="neutral" disabled={working} onclick={() => go('words')}><Icon icon="back" size={15} />{m.common_back()}</Button>
-			<Button variant="primary" disabled={!quiz?.correct} busy={working} busyLabel={m.settings_ceremony_recovery_saving()} onclick={store}>
+			<Button variant="neutral" disabled={flow.working} onclick={() => go('words')}><Icon icon="back" size={15} />{m.common_back()}</Button>
+			<Button variant="primary" disabled={!flow.quiz?.correct} busy={flow.working} busyLabel={m.settings_ceremony_recovery_saving()} onclick={activate}>
 				{m.common_continue()}
 			</Button>
 		{:else if step === 'file'}
 			<Button variant="neutral" onclick={onClose}>{m.offline_kit_file_later()}</Button>
-			<Button variant="primary" disabled={!file} busy={working && !!file} busyLabel={m.offline_kit_file_checking()} onclick={() => picker?.click()}>
+			<Button variant="primary" disabled={!flow.file} busy={flow.working && !!flow.file} busyLabel={m.offline_kit_file_checking()} onclick={() => picker?.click()}>
 				{m.offline_kit_file_choose()}
 			</Button>
 		{:else}

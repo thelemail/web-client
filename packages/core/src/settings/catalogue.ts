@@ -57,7 +57,6 @@ const ENTRIES: Entry[] = [
 	entry('domains', 'custom-domains', 'domain', m.settings_nav_domains, m.settings_words_domains),
 	entry('domains', 'catch-all', 'inbox', m.settings_catchall_title, m.settings_words_catchall, 'custom-domains'),
 	entry('security', 'recovery', 'support', m.settings_security_recovery_title, m.settings_words_recovery, 'account-origin'),
-	entry('security', 'offline-kit', 'archive', m.offline_kit_title, m.settings_words_offline_kit, 'account-origin'),
 	entry('security', 'password', 'secure', m.settings_security_password_title, m.settings_words_password, 'account-origin'),
 	entry('security', 'two-step', 'passkey', m.settings_find_passkeys, m.settings_words_passkeys, 'account-origin'),
 	entry('security', 'sessions', 'system', m.settings_security_sessions, m.settings_words_sessions, 'account-origin'),
