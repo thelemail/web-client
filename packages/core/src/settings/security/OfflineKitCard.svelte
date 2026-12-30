@@ -18,7 +18,7 @@
 
 	interface Props {
 		accountId: string;
-		version: number;
+		version: string;
 		launch: (k: CeremonyKind, opts?: { replacing?: boolean }) => void;
 	}
 

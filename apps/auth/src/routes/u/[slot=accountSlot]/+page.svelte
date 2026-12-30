@@ -34,13 +34,14 @@
 	$effect(() => accountKeys.setAccount(data.accountId));
 
 	const PUBLICATION_NOTICE_MS = 3000;
+	let kitVersion = $state(0);
 	const publication = $derived(headPublication.status(data.accountId));
+	const kitSource = $derived(`${kitVersion}:${publication !== null}`);
 	const publishing = delayed(() => publication !== null, { delay: PUBLICATION_NOTICE_MS, key: () => data.accountId });
 
 	let active = $state<CeremonyKind | null>(null);
 	let twoFaMethod = $state<TwoFaSetupMethod | undefined>(undefined);
 	let replacingKit = $state(false);
-	let kitVersion = $state(0);
 	let signingOut = $state(false);
 
 	function launch(kind: CeremonyKind, opts?: { method?: TwoFaSetupMethod; replacing?: boolean }) {
@@ -106,7 +107,7 @@
 
 					<SecGroup id="sec-access" title={m.settings_security_group_access()}>
 						<RecoveryHero {launch} />
-						<OfflineKitCard accountId={data.accountId} version={kitVersion} {launch} />
+						<OfflineKitCard accountId={data.accountId} version={kitSource} {launch} />
 						<SignInCard {launch} />
 						<SessionsCard />
 					</SecGroup>
