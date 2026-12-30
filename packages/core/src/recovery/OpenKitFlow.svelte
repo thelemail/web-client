@@ -10,7 +10,8 @@
 	import { Button } from '$core/components/ui/button';
 	import { i18n } from '$core/i18n/locale.svelte';
 	import { keystore } from '$core/keystore/keystore-client';
-	import { MIN_PASSPHRASE_LEN, PHRASE_WORDS } from '$core/keystore/recoverykit/kit';
+	import { MIN_PASSPHRASE_LEN } from '$core/keystore/recoverykit/kit';
+	import { PHRASE_WORDS } from '$core/keystore/recoverykit/phrase';
 	import type { RecoveryKitRefusal, RecoveryKitSummary } from '$core/keystore/protocol';
 	import { policyMonitor } from '$core/policy/status.svelte';
 	import { platform } from '$platform';

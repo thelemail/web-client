@@ -42,6 +42,7 @@ async function stored(pkg: Uint8Array, checkedAt: string | null = null): Promise
 
 const status = (s: Partial<RecoveryKitStatus>): RecoveryKitStatus => ({
 	available: true,
+	online: true,
 	kitId: s.latest?.kitId ?? null,
 	createdAt: null,
 	latest: null,
@@ -92,14 +93,15 @@ describe('the state shown in settings', () => {
 	it('never reports a generated kit as checked', async () => {
 		const unchecked = await stored(first);
 		const checked = await stored(first, '2026-10-03T00:00:00Z');
-		expect(kitState(status({ available: false }))).toBe('unavailable');
-		expect(kitState(status({}))).toBe('none');
-		expect(kitState(status({ latest: unchecked }))).toBe('unchecked');
-		expect(kitState(status({ latest: unchecked, checked: { ...checked, kitId: 'another' } }))).toBe('unchecked');
-		expect(kitState(status({ latest: checked, checked }))).toBe('checked');
-		expect(kitState(status({ latest: await stored(second), checked }))).toBe('refresh');
-		expect(kitState(status({ latest: checked, checked, refreshDue: true }))).toBe('refresh');
-		expect(kitState(status({ latest: checked, checked, replaceDue: true }))).toBe('replace');
+		expect(kitState(status({}), false)).toBe('none');
+		expect(kitState(status({}), true)).toBe('phrase');
+		expect(kitState(status({ latest: checked, checked, online: false }), true)).toBe('offline');
+		expect(kitState(status({ latest: unchecked }), true)).toBe('unchecked');
+		expect(kitState(status({ latest: unchecked, checked: { ...checked, kitId: 'another' } }), true)).toBe('unchecked');
+		expect(kitState(status({ latest: checked, checked }), true)).toBe('checked');
+		expect(kitState(status({ latest: await stored(second), checked }), true)).toBe('refresh');
+		expect(kitState(status({ latest: checked, checked, refreshDue: true }), true)).toBe('refresh');
+		expect(kitState(status({ latest: checked, checked, replaceDue: true }), true)).toBe('replace');
 	});
 });
 

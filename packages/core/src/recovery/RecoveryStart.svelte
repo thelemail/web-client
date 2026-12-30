@@ -1,7 +1,4 @@
 <script lang="ts">
-	import { Checkbox } from '$core/components/ui/checkbox';
-	import { accountHeadMessage } from '$core/auth/account-head-message';
-	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { platform } from '$platform';
@@ -9,20 +6,18 @@
 	import AuthShell from '$core/auth/AuthShell.svelte';
 	import AuthStep from '$core/auth/AuthStep.svelte';
 	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
-	import FormError from '$core/auth/form/FormError.svelte';
+	import { advance } from '$core/auth/advance';
 	import Status from '$core/auth/form/Status.svelte';
+	import TextField from '$core/auth/form/TextField.svelte';
 	import { delayed } from '$core/async/delayed.svelte';
 	import { Button } from '$core/components/ui/button';
+	import { PHRASE_WORDS } from '$core/keystore/recoverykit/phrase';
 	import { auth } from '$core/stores/session.svelte';
 	import { accounts } from '$core/stores/accounts.svelte';
-	import {
-		commitRecovery,
-		prepareRecovery,
-		RecoveryVaultLockedError,
-		type RecoveryMaterial
-	} from './setup';
+	import { deferRecovery } from './deferral';
+	import { KitFlow } from './kit-flow.svelte';
+	import { PhraseCopies } from './phrase-copies.svelte';
 	import PhraseWords from './PhraseWords.svelte';
-	import { RECOVERY_KIT_FILENAME, recoveryKitBlob } from './kit';
 	import { m } from '$paraglide/messages.js';
 
 	interface Props {
@@ -32,33 +27,30 @@
 
 	let { accountId, returnTo }: Props = $props();
 
-	type Way = 'pdf' | 'copy' | 'print';
+	type Step = 'words' | 'confirm' | 'file' | 'blocked';
+	const order: Step[] = ['words', 'confirm', 'file'];
 
-	let material = $state<RecoveryMaterial | null>(null);
-	let generating = $state(false);
-	let generateError = $state('');
-	const preparing = delayed(() => !material && !generateError);
+	// svelte-ignore state_referenced_locally
+	const flow = new KitFlow(accountId);
+	const copies = new PhraseCopies();
+
+	let step = $state<Step>('words');
 	let revealed = $state(false);
-	let ack = $state(false);
-	let saved = $state<Record<Way, boolean>>({ pdf: false, copy: false, print: false });
-	let saveError = $state('');
-	let submitting = $state(false);
-	let submitError = $state('');
+	let opening = $state(false);
 	let signingOut = $state(false);
+	let picker = $state<HTMLInputElement | null>(null);
 
-	const email = $derived(
-		accounts.list.find((a) => a.accountId === accountId)?.email ?? auth.email ?? ''
-	);
-	const words = $derived(material?.phrase ?? Array.from({ length: 12 }, () => ''));
+	const steps = $derived({ total: order.length, current: order.indexOf(step) });
+	const preparing = delayed(() => !flow.kit && !flow.error);
+	const email = $derived(accounts.list.find((a) => a.accountId === accountId)?.email ?? auth.email ?? '');
+	const words = $derived(flow.kit?.words ?? Array.from({ length: PHRASE_WORDS }, () => ''));
 	const canPrint = !platform.transport;
-	const savedCount = $derived(Object.values(saved).filter(Boolean).length);
-	const anySaved = $derived(savedCount > 0);
-	const canFinish = $derived(!!material && revealed && ack && anySaved && !submitting);
+	const wrong = $derived(flow.quiz?.questions.some((q, i) => flow.quiz!.answers[i].length > 0 && !q.word.startsWith(flow.quiz!.answers[i].trim().toLowerCase())) ?? false);
 
 	const ways = $derived([
-		{ key: 'pdf' as const, icon: 'download' as const, title: m.recovery_start_way_pdf(), run: downloadPdf },
-		{ key: 'copy' as const, icon: 'copy' as const, title: m.recovery_start_way_copy(), run: copyPhrase },
-		...(canPrint ? [{ key: 'print' as const, icon: 'file' as const, title: m.recovery_start_way_print(), run: printPhrase }] : [])
+		{ key: 'pdf', done: copies.pdf, icon: 'download' as const, title: m.recovery_start_way_pdf(), run: () => copies.download(words, email) },
+		{ key: 'copy', done: copies.copied, icon: 'copy' as const, title: m.recovery_start_way_copy(), run: () => copies.copy(words) },
+		...(canPrint ? [{ key: 'print', done: copies.printed, icon: 'file' as const, title: m.recovery_start_way_print(), run: () => copies.print() }] : [])
 	]);
 
 	const printSections = $derived([
@@ -67,78 +59,47 @@
 		{ heading: m.recovery_kit_new_heading(), body: m.recovery_kit_new_body() }
 	]);
 
-	async function generate() {
-		if (generating) return;
-		generating = true;
-		generateError = '';
-		try {
-			material = await prepareRecovery(accountId);
-		} catch (err) {
-			if (isReauthenticationRequired(err)) {
-				generateError = m.recovery_start_confirm_needed();
-				return;
-			}
-			console.warn('recovery: generate failed', err);
-			generateError =
-				err instanceof RecoveryVaultLockedError
-					? m.settings_ceremony_recovery_err_locked()
-					: (accountHeadMessage(err) ?? m.settings_ceremony_recovery_err_generate());
-		} finally {
-			generating = false;
-		}
+	function show(next: Step) {
+		advance(() => (step = next));
+	}
+
+	async function prepare() {
+		const ready = await flow.prepare();
+		if (flow.blocked) show('blocked');
+		else if (ready && step === 'blocked') show('words');
 	}
 
 	onMount(() => {
-		void generate();
+		void prepare();
 	});
 
-	async function downloadPdf() {
-		if (!material) return;
-		saveError = '';
-		try {
-			await platform.saveBlob(recoveryKitBlob(material.phrase, email), RECOVERY_KIT_FILENAME);
-			saved.pdf = true;
-		} catch (err) {
-			console.warn('recovery: kit download failed', err);
-			saveError = m.recovery_start_save_failed();
-		}
+	async function activate() {
+		if (!(await flow.activate())) return;
+		advance(() => {
+			step = 'file';
+			flow.forgetWords();
+		});
+		if (!flow.file) await flow.load();
 	}
 
-	async function copyPhrase() {
-		if (!material) return;
-		saveError = '';
-		try {
-			await navigator.clipboard.writeText(material.phrase.join(' '));
-			saved.copy = true;
-		} catch (err) {
-			console.warn('recovery: clipboard write failed', err);
-			saveError = m.recovery_start_copy_failed();
-		}
+	function pick(e: Event & { currentTarget: HTMLInputElement }) {
+		const picked = e.currentTarget.files?.[0];
+		e.currentTarget.value = '';
+		if (picked) void flow.check(picked);
 	}
 
-	function printPhrase() {
-		if (!material) return;
-		saveError = '';
-		window.print();
-		saved.print = true;
-	}
-
-	async function finish() {
-		if (!canFinish || !material) return;
-		submitting = true;
-		submitError = '';
-		try {
-			await commitRecovery(material, accountId);
-		} catch (err) {
-			submitting = false;
-			if (isReauthenticationRequired(err)) return;
-			console.warn('recovery: setup failed', err);
-			submitError = m.settings_ceremony_recovery_err_save();
-			return;
-		}
-		auth.markRecoveryEnabled(accountId);
-		void auth.loadProfile(accountId);
+	async function open() {
+		if (opening) return;
+		opening = true;
+		if (flow.blocked) deferRecovery(accountId);
 		await goto(returnTo);
+	}
+
+	function fileAction() {
+		if (flow.checked) void open();
+		else if (!flow.file) void flow.load();
+		else if (flow.saved) picker?.click();
+		else void flow.save();
 	}
 
 	async function signOut() {
@@ -153,55 +114,96 @@
 </script>
 
 {#snippet signOutAction()}
-	<Button variant="outline" size="sm" disabled={signingOut || submitting} onclick={signOut}>{m.settings_security_sign_out()}</Button>
+	<Button variant="outline" size="sm" disabled={signingOut || flow.working} onclick={signOut}>{m.settings_security_sign_out()}</Button>
 {/snippet}
 
 <AuthShell strip={false} action={signOutAction}>
-	<AuthStep title={m.recovery_start_title()} lede={m.auth_s_recovery_sentence()} width="wide" compact>
-		<PhraseWords {words} {revealed} label={m.recovery_start_phrase_label()}>
-			{#snippet cover()}
-				{#if material}
-					<Button variant="tonal" onclick={() => (revealed = true)}><Icon icon="eye" />{m.settings_ceremony_recovery_reveal()}</Button>
-				{:else if generateError}
-					<Status tone="bad">{generateError}</Status>
-					<Button variant="neutral" size="sm" disabled={generating} onclick={generate}><Icon icon="sync" />{m.recovery_start_retry()}</Button>
-				{:else if preparing.visible}
-					<Status tone="busy">{m.settings_ceremony_recovery_generating()}</Status>
-				{/if}
-			{/snippet}
-		</PhraseWords>
-		<div class="af-ways" role="group" aria-label={m.auth_s_recovery_keep()}>
-			{#each ways as way (way.key)}
-				<Button variant="outline" size="sm" disabled={!revealed} onclick={way.run}>
-					<Icon icon={saved[way.key] ? 'check' : way.icon} />{way.title}
-				</Button>
+	{#if step === 'words'}
+		<AuthStep title={m.recovery_start_title()} lede={m.auth_s_recovery_sentence()} width="wide" compact {steps}>
+			<PhraseWords {words} {revealed} label={m.recovery_start_phrase_label()}>
+				{#snippet cover()}
+					{#if flow.kit}
+						<Button variant="tonal" onclick={() => (revealed = true)}><Icon icon="eye" />{m.settings_ceremony_recovery_reveal()}</Button>
+					{:else if flow.error}
+						<Status tone="bad">{flow.error}</Status>
+						<Button variant="neutral" size="sm" disabled={flow.working} onclick={prepare}><Icon icon="sync" />{m.recovery_start_retry()}</Button>
+					{:else if preparing.visible}
+						<Status tone="busy">{m.settings_ceremony_recovery_generating()}</Status>
+					{/if}
+				{/snippet}
+			</PhraseWords>
+			<div class="af-ways" role="group" aria-label={m.auth_s_recovery_keep()}>
+				{#each ways as way (way.key)}
+					<Button variant="outline" size="sm" disabled={!revealed} onclick={way.run}>
+						<Icon icon={way.done ? 'check' : way.icon} />{way.title}
+					</Button>
+				{/each}
+			</div>
+			<Status tone={copies.error ? 'bad' : 'hint'} reserve="tall">{copies.error || m.recovery_start_phrase_note()}</Status>
+			<AuthPrimary disabled={!revealed} onclick={() => show('confirm')}>{m.common_continue()}</AuthPrimary>
+			<p class="af-fine">{m.recovery_start_footer()}</p>
+		</AuthStep>
+	{:else if step === 'confirm' && flow.quiz}
+		{@const quiz = flow.quiz}
+		<AuthStep title={m.recovery_start_confirm_title()} lede={m.offline_kit_words_confirm()} width="wide" {steps} onsubmit={activate}>
+			{#each quiz.questions as q, i (q.index)}
+				<TextField
+					id="quiz-{q.index}"
+					bind:value={quiz.answers[i]}
+					label={m.settings_ceremony_recovery_word_n({ n: q.index + 1 })}
+					mono
+					autocomplete="off"
+					disabled={flow.working}
+					focus={i === 0}
+				/>
 			{/each}
-		</div>
-		<p class="af-fine">{m.recovery_start_phrase_note()}</p>
-		<label class="af-tick">
-			<Checkbox bind:checked={ack} />
-			<span>{m.recovery_start_ack()}</span>
-		</label>
-		<Status tone={saveError ? 'bad' : 'hint'} reserve="tall">
-			{#if saveError}{saveError}
-			{:else if !revealed && material}{m.recovery_start_hint_reveal()}
-			{:else if revealed && !anySaved}{m.recovery_start_hint_save()}
-			{:else if revealed && !ack}{m.recovery_start_hint_ack()}{/if}
-		</Status>
-		{#if submitError}<FormError>{submitError}</FormError>{/if}
-		<AuthPrimary disabled={!canFinish && !submitting} busy={submitting} busyLabel={m.settings_ceremony_recovery_saving()} onclick={finish}>
-			{m.recovery_start_open_mailbox()}
-		</AuthPrimary>
-		<p class="af-fine">{m.recovery_start_footer()}</p>
-	</AuthStep>
+			<Status tone={flow.error || wrong ? 'bad' : 'hint'} reserve="tall">
+				{flow.error || (wrong ? m.recovery_start_confirm_wrong() : '')}
+			</Status>
+			<AuthPrimary type="submit" disabled={!quiz.correct && !flow.working} busy={flow.working} busyLabel={m.settings_ceremony_recovery_saving()}>
+				{m.common_continue()}
+			</AuthPrimary>
+			<p class="af-row">
+				<Button variant="linkMuted" disabled={flow.working} onclick={() => show('words')}>{m.offline_kit_words_again()}</Button>
+			</p>
+		</AuthStep>
+	{:else if step === 'file'}
+		<AuthStep title={m.recovery_start_file_title()} lede={m.recovery_start_file_lede()} width="wide" {steps}>
+			<input bind:this={picker} class="af-hidden-user" type="file" tabindex="-1" aria-hidden="true" accept=".json,application/json" onchange={pick} />
+			<Status tone={flow.error ? 'bad' : flow.checked ? 'ok' : 'hint'} reserve="tall">
+				{#if flow.error}{flow.error}
+				{:else if flow.checked}{m.offline_kit_done_title()}
+				{:else if flow.saved}{m.recovery_start_file_check_hint()}{/if}
+			</Status>
+			<AuthPrimary busy={flow.working || opening} busyLabel={m.common_loading()} onclick={fileAction}>
+				{#if flow.checked}{m.recovery_start_open_mailbox()}
+				{:else if !flow.file}{m.recovery_start_retry()}
+				{:else if flow.saved}{m.offline_kit_file_choose()}
+				{:else}{m.offline_kit_file_save()}{/if}
+			</AuthPrimary>
+			<p class="af-row">
+				{#if flow.saved && !flow.checked}
+					<Button variant="linkMuted" disabled={flow.working} onclick={() => flow.save()}>{m.recovery_start_file_again()}</Button>
+				{/if}
+				{#if !flow.checked}
+					<Button variant="linkMuted" disabled={flow.working || opening} onclick={open}>{m.recovery_start_file_later()}</Button>
+				{/if}
+			</p>
+		</AuthStep>
+	{:else if step === 'blocked'}
+		<AuthStep title={m.recovery_start_blocked_title()} lede={m.recovery_start_blocked_lede()} width="wide">
+			<AuthPrimary busy={opening} busyLabel={m.common_loading()} onclick={open}>{m.recovery_start_open_mailbox()}</AuthPrimary>
+			<p class="af-row"><Button variant="linkMuted" disabled={flow.working || opening} onclick={prepare}>{m.recovery_start_retry()}</Button></p>
+		</AuthStep>
+	{/if}
 
-	{#if material && revealed}
+	{#if flow.kit && revealed}
 		<div class="rk-print" aria-hidden="true">
 			<p class="rk-print-eyebrow">{m.recovery_kit_eyebrow()}</p>
 			<h1>{m.recovery_kit_title()}</h1>
 			<h2>{m.recovery_kit_phrase_heading()}</h2>
 			<ol class="rk-print-words">
-				{#each material.phrase as w, i (i)}
+				{#each flow.kit.words as w, i (i)}
 					<li><span class="rk-print-n">{i + 1}</span><span class="rk-print-w">{w}</span></li>
 				{/each}
 			</ol>

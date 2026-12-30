@@ -12,7 +12,7 @@ import { keystore } from '$core/keystore/keystore-client';
 import { b64encode } from '$core/keystore/productkeys/encoding';
 import type { RecoveryKitRefusal, RecoveryKitSummary } from '$core/keystore/protocol';
 
-export type OfflineKitState = 'unavailable' | 'none' | 'unchecked' | 'checked' | 'refresh' | 'replace';
+export type OfflineKitState = 'none' | 'phrase' | 'offline' | 'unchecked' | 'checked' | 'refresh' | 'replace';
 
 export class OfflineKitError extends Error {
 	constructor(readonly code: RecoveryKitRefusal['code'] | 'other-file' | 'older-file' | 'missing') {
@@ -33,9 +33,10 @@ function accepted<T extends { ok: true }>(res: T | RecoveryKitRefusal): T {
 	throw new OfflineKitError(res.code);
 }
 
-export function kitState(s: RecoveryKitStatus): OfflineKitState {
-	if (!s.latest) return s.available ? 'none' : 'unavailable';
+export function kitState(s: RecoveryKitStatus, recoveryEnabled: boolean): OfflineKitState {
+	if (!s.latest) return recoveryEnabled ? 'phrase' : 'none';
 	if (s.replaceDue) return 'replace';
+	if (!s.online) return 'offline';
 	if (s.checked?.kitId !== s.latest.kitId) return 'unchecked';
 	return s.latest.checkedAt && !s.refreshDue ? 'checked' : 'refresh';
 }
