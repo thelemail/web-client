@@ -3,6 +3,8 @@
 	import LoginFlow from '$core/auth/LoginFlow.svelte';
 	import { requestPersistence } from '$core/auth/storage-persistence';
 	import { hasPendingAuthorize, otherAccountUrl, setAuthorizeAccount } from '$core/producthandoff/pending';
+	import { recoveryPath } from '$core/recovery/gate';
+	import { auth } from '$core/stores/session.svelte';
 	import { accounts } from '$core/stores/accounts.svelte';
 
 	async function intercept(identifier: string): Promise<boolean> {
@@ -15,7 +17,7 @@
 	async function afterSignIn(slot: number) {
 		await requestPersistence();
 		if (!hasPendingAuthorize()) {
-			await goto(`/u/${slot}`);
+			await goto(auth.recoveryEnabled === false ? recoveryPath(slot) : `/u/${slot}`);
 			return;
 		}
 		const accountId = accounts.bySlot(slot)?.accountId;

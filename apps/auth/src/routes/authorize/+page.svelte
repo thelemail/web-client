@@ -31,6 +31,9 @@
 		setAuthorizeTarget,
 		takeAuthorizeFragment
 	} from '$core/producthandoff/authorize';
+	import { setAuthorizeAccount } from '$core/producthandoff/pending';
+	import { recoveryDeferred } from '$core/recovery/deferral';
+	import { recoveryPath } from '$core/recovery/gate';
 	import { headPublication } from '$core/stores/headPublication.svelte';
 	import { slotsOf, withSlots } from '$core/producthandoff/slots';
 	import { m } from '$paraglide/messages.js';
@@ -118,6 +121,11 @@
 				converting = rec.accountId;
 				if (!(await ensureConverted(rec.accountId))) {
 					fail(m.handoff_auth_unavailable());
+					return;
+				}
+				if (auth.recoveryEnabledFor(rec.accountId) === false && !recoveryDeferred(rec.accountId)) {
+					setAuthorizeAccount(rec.accountId);
+					await goto(recoveryPath(rec.slot));
 					return;
 				}
 				await Promise.race([syncAddressUids(rec.accountId), new Promise((resolve) => setTimeout(resolve, UID_SYNC_WAIT_MS))]);
