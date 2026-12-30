@@ -301,13 +301,13 @@
 .dialog.cer-panel > .cer-steps { flex: none; margin: 0; padding: 0; overflow: visible; }
 
 .cer-panel .cer-steps { display: flex; align-items: center; gap: 0; }
-.cer-panel .cer-step { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.cer-panel .cer-step { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
 .cer-panel .cer-step:last-child { flex: 0 0 auto; }
 .cer-panel .cs-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--border-strong); color: var(--fg-muted); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; transition: background var(--dur), color var(--dur); }
 .cer-panel .cer-step.on .cs-dot { background: var(--primary); color: var(--primary-fg); }
 .cer-panel .cer-step.done .cs-dot { background: var(--success-500); color: var(--primary-fg); }
 .cer-panel .cs-dot svg { width: 13px; height: 13px; }
-.cer-panel .cs-lbl { font-size: 11.5px; font-weight: 500; color: var(--fg-muted); white-space: nowrap; }
+.cer-panel .cs-lbl { font-size: 11.5px; font-weight: 500; color: var(--fg-muted); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cer-panel .cer-step.on .cs-lbl { color: var(--fg-strong); font-weight: 600; }
 .cer-panel .cs-line { flex: 1; height: 1px; min-width: 14px; background: var(--border-strong); margin: 0 4px; }
 .cer-panel .cer-step.done .cs-line { background: var(--success-500); }

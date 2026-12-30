@@ -30,9 +30,9 @@
 
 	const order: Step[] = $derived(mode === 'create' ? ['why', 'words', 'confirm', 'file', 'done'] : ['file', 'done']);
 	const labels: Record<Step, () => string> = {
-		why: m.settings_ceremony_recovery_step_why,
+		why: m.offline_kit_step_why,
 		words: m.offline_kit_step_words,
-		confirm: m.settings_ceremony_recovery_step_confirm,
+		confirm: m.offline_kit_step_confirm,
 		file: m.offline_kit_step_file,
 		done: m.settings_ceremony_recovery_step_done
 	};
