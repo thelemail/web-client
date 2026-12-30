@@ -98,6 +98,7 @@ describe('the state shown in settings', () => {
 		expect(kitState(status({ latest: unchecked, checked: { ...checked, kitId: 'another' } }))).toBe('unchecked');
 		expect(kitState(status({ latest: checked, checked }))).toBe('checked');
 		expect(kitState(status({ latest: await stored(second), checked }))).toBe('refresh');
+		expect(kitState(status({ latest: checked, checked, refreshDue: true }))).toBe('refresh');
 		expect(kitState(status({ latest: checked, checked, replaceDue: true }))).toBe('replace');
 	});
 });

@@ -15,7 +15,7 @@ import type { RecoveryKitRefusal, RecoveryKitSummary } from '$core/keystore/prot
 export type OfflineKitState = 'unavailable' | 'none' | 'unchecked' | 'checked' | 'refresh' | 'replace';
 
 export class OfflineKitError extends Error {
-	constructor(readonly code: RecoveryKitRefusal['code'] | 'other-file' | 'older-file') {
+	constructor(readonly code: RecoveryKitRefusal['code'] | 'other-file' | 'older-file' | 'missing') {
 		super(`offline kit: ${code}`);
 		this.name = 'OfflineKitError';
 	}
@@ -36,8 +36,8 @@ function accepted<T extends { ok: true }>(res: T | RecoveryKitRefusal): T {
 export function kitState(s: RecoveryKitStatus): OfflineKitState {
 	if (!s.latest) return s.available ? 'none' : 'unavailable';
 	if (s.replaceDue) return 'replace';
-	if (s.latest.checkedAt) return 'checked';
-	return s.checked?.kitId === s.latest.kitId ? 'refresh' : 'unchecked';
+	if (s.checked?.kitId !== s.latest.kitId) return 'unchecked';
+	return s.latest.checkedAt && !s.refreshDue ? 'checked' : 'refresh';
 }
 
 export const kitFilename = (kitId: string, revision: number) => `thelemail-offline-kit-${kitId.slice(0, 8)}-${revision}.json`;
@@ -53,7 +53,14 @@ export async function storeKit(accountId: string, kit: PreparedKit): Promise<Rec
 	return putRecoveryKitPackage(accountId, kitId, snapshotRevision, kit.pkg);
 }
 
-export async function downloadKit(accountId: string, stored: RecoveryKitPackage): Promise<Uint8Array> {
+export async function latestKit(accountId: string): Promise<{ stored: RecoveryKitPackage; pkg: Uint8Array }> {
+	await refreshKitIfDue(accountId);
+	const { latest } = await getRecoveryKit(accountId);
+	if (!latest) throw new OfflineKitError('missing');
+	return { stored: latest, pkg: await downloadKit(accountId, latest) };
+}
+
+async function downloadKit(accountId: string, stored: RecoveryKitPackage): Promise<Uint8Array> {
 	const pkg = await getRecoveryKitPackage(accountId, stored.kitId, stored.snapshotRevision);
 	const { summary } = accepted(await keystore.checkRecoveryKit({ accountId, pkg }));
 	requireStored(summary, stored);
