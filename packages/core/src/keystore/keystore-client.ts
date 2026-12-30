@@ -128,6 +128,15 @@ import type {
 	PrepareSuccessorHeadResponse,
 	CheckAccountHeadArgs,
 	CheckAccountHeadResponse,
+	CheckRecoveryKitArgs,
+	CreateRecoveryKitArgs,
+	CreateRecoveryKitResponse,
+	ExportRecoveryKitArgs,
+	ExportRecoveryKitResponse,
+	OpenRecoveryKitArgs,
+	RecoveryKitResponse,
+	RefreshRecoveryKitArgs,
+	RefreshRecoveryKitResponse,
 	ReadProductKeysArgs,
 	ReadProductKeysResponse,
 	SealProductHandoffArgs,
@@ -427,6 +436,16 @@ export const keystore = {
 	prepareProductKeys: (args: PrepareProductKeysArgs) => call<PrepareProductKeysResponse>('prepareProductKeys', args),
 	prepareSuccessorHead: (args: PrepareSuccessorHeadArgs) => call<PrepareSuccessorHeadResponse>('prepareSuccessorHead', args),
 	checkAccountHead: (args: CheckAccountHeadArgs) => call<CheckAccountHeadResponse>('checkAccountHead', args),
+	createRecoveryKit: (args: CreateRecoveryKitArgs) => call<CreateRecoveryKitResponse>('createRecoveryKit', args),
+
+	refreshRecoveryKit: (args: RefreshRecoveryKitArgs) => call<RefreshRecoveryKitResponse>('refreshRecoveryKit', args),
+
+	checkRecoveryKit: (args: CheckRecoveryKitArgs) => call<RecoveryKitResponse>('checkRecoveryKit', args),
+
+	openRecoveryKit: (args: OpenRecoveryKitArgs) => call<RecoveryKitResponse>('openRecoveryKit', args),
+
+	exportRecoveryKit: (args: ExportRecoveryKitArgs) => call<ExportRecoveryKitResponse>('exportRecoveryKit', args),
+
 	readProductKeys: (args: ReadProductKeysArgs) => call<ReadProductKeysResponse>('readProductKeys', args),
 	sealProductHandoff: (args: SealProductHandoffArgs) => call<SealProductHandoffResponse>('sealProductHandoff', args),
 	adoptHandoff: (args: AdoptHandoffArgs) => call<AdoptHandoffResponse>('adoptHandoff', args),

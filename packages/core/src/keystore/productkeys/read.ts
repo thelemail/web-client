@@ -7,7 +7,7 @@ import { HEAD_DOMAIN, parseHeadV2, verifyHeadMac } from './head';
 import { checkAuthorityKey, verifyBootstrap } from './headVerify';
 import { DOMAIN, parseDelegation, parseIdentityManifest, verifyDataManifestPages } from './manifests';
 import { fingerprintBytes, parsePublicKey, validateProfile, verifyTranscript } from './pgp';
-import type { Availability, Product } from './productBundle';
+import type { Availability, Entry, Product } from './productBundle';
 import { ENTRY, openProductBundle } from './productBundle';
 import { PROFILE } from './profiles';
 import { openAuthority, openRootDescriptor } from './secretBundle';
@@ -73,7 +73,18 @@ function mailKey(input: ReadInput, id: string): openpgp.Key {
 	return key;
 }
 
+export interface ProductSecrets {
+	product: Product;
+	entries: Entry[];
+}
+
 export async function readProductKeys(input: ReadInput): Promise<ReadResult> {
+	const { result, secrets } = await readProductSecrets(input);
+	for (const s of secrets) for (const e of s.entries) e.material?.fill(0);
+	return result;
+}
+
+export async function readProductSecrets(input: ReadInput): Promise<{ result: ReadResult; secrets: ProductSecrets[] }> {
 	const authority = await parsePublicKey(input.authorityKey);
 	await validateProfile(PROFILE.accountAuthority, authority);
 	if (input.head.legacy) {
@@ -113,6 +124,7 @@ export async function readProductKeys(input: ReadInput): Promise<ReadResult> {
 
 	const forbidden = [input.amk, new TextEncoder().encode(input.keyPassword)];
 	const result: ReadResult = { authorityKeyId: head.authorityKeyId, stateRevision: head.stateRevision, products: [], importDedupMatches: false, searchLeafMatches: false };
+	const secrets: ProductSecrets[] = [];
 	for (const d of head.productDescriptors) {
 		const p = input.products.find((x) => x.product === d.product);
 		if (!p) fail('context', `${d.product} is missing`);
@@ -142,10 +154,13 @@ export async function readProductKeys(input: ReadInput): Promise<ReadResult> {
 		if (!bytesEqual(await sha256(p.delegation.signingPublicKey), delegation.signingPublicKeyDigest)) fail('context', 'delegated key digest');
 
 		const entries: ReadEntry[] = [];
+		const held: Entry[] = [];
+		secrets.push({ product: d.product, entries: held });
 		for (const ref of manifest.bundles) {
 			const stored = find(p.bundles, ref.bundleId, ref.revision);
 			if (stored.bundle.length !== ref.byteLength || !bytesEqual(await sha256(stored.bundle), ref.ciphertextHash)) fail('context', 'bundle hash');
 			const opened = await openProductBundle(root.productRoot, stored.bundle, { accountId: input.accountId, product: d.product, productKeyEpoch: d.productKeyEpoch, bundleId: ref.bundleId, revision: ref.revision }, forbidden);
+			held.push(...opened);
 			for (const e of opened) {
 				entries.push({ keyId: e.keyId, scopeId: e.scopeId, purpose: e.purpose, keyEpoch: e.keyEpoch, availability: e.availability, held: e.material !== null });
 				if (e.purpose === ENTRY.mailImportDedup && e.material) {
@@ -174,5 +189,5 @@ export async function readProductKeys(input: ReadInput): Promise<ReadResult> {
 		result.products.push({ product: d.product, entries, dataManifestPages });
 	}
 	if (accounted.size !== committed.size) fail('context', 'head commits bundles that were not read');
-	return result;
+	return { result, secrets };
 }

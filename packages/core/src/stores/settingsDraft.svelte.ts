@@ -38,6 +38,8 @@ const CEREMONY_MESSAGES: Record<CeremonyKind, () => string> = {
 	delete: () => m.store_ceremony_done_delete(),
 	alias: () => m.store_ceremony_done_alias(),
 	member: () => '',
+	offlineKit: () => '',
+	offlineKitFile: () => '',
 	familyInvite: () => m.store_ceremony_done_family_invite(),
 	family: () => m.store_ceremony_done_family()
 };

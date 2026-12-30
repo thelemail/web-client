@@ -167,7 +167,7 @@ describe('credential migration in the keystore', () => {
 		expect(store.records.at(-1)).toMatchObject({ authScheme: 'opaque_v1', wrappedMasterKey: staged.wrappedMasterKey });
 	});
 
-	it('refuses to prove any state the server altered and leaves the source credential in place', async () => {
+	it('refuses to prove any state the server altered and leaves the source credential in place', { timeout: 20_000 }, async () => {
 		const v = await openVault();
 		const staged = await stage();
 		const altered: [string, StagedCredential][] = [

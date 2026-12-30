@@ -1,6 +1,7 @@
 <script lang="ts">
 	import PhraseWords from '$core/recovery/PhraseWords.svelte';
-	import { Input } from '$core/components/ui/input';
+	import PhraseQuizRows from '$core/recovery/PhraseQuizRows.svelte';
+	import { PhraseQuiz } from '$core/recovery/quiz.svelte';
 	import { accountHeadMessage } from '$core/auth/account-head-message';
 	import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 	import { platform } from '$platform';
@@ -39,17 +40,9 @@
 	let generateError = $state('');
 	let submitting = $state(false);
 	let submitError = $state('');
-	let quizIdx = $state<number[]>([]);
-	let answers = $state(['', '', '']);
+	let quiz = $state.raw<PhraseQuiz | null>(null);
 
 	const regenerating = $derived(auth.recoveryEnabled === true);
-
-	const quiz = $derived(
-		setup ? quizIdx.map((i) => ({ i, word: setup!.phrase[i] })) : []
-	);
-	const allCorrect = $derived(
-		quiz.length > 0 && quiz.every((q, j) => answers[j].trim().toLowerCase() === q.word)
-	);
 
 	const steps = $derived([
 		m.settings_ceremony_recovery_step_why(),
@@ -57,17 +50,6 @@
 		m.settings_ceremony_recovery_step_confirm(),
 		m.settings_ceremony_recovery_step_done()
 	]);
-
-	function pickQuizIndices(): number[] {
-		const pool = Array.from({ length: 12 }, (_, i) => i);
-		const rnd = new Uint32Array(11);
-		crypto.getRandomValues(rnd);
-		for (let i = pool.length - 1; i > 0; i--) {
-			const j = rnd[pool.length - 1 - i] % (i + 1);
-			[pool[i], pool[j]] = [pool[j], pool[i]];
-		}
-		return pool.slice(0, 3).sort((a, b) => a - b);
-	}
 
 	async function generate() {
 		if (generating) return;
@@ -78,8 +60,7 @@
 		try {
 			setup = await prepareRecovery(accountId);
 			setupAccountId = accountId;
-			quizIdx = pickQuizIndices();
-			answers = ['', '', ''];
+			quiz = new PhraseQuiz(setup.phrase);
 			revealed = false;
 			saved = false;
 			step = 1;
@@ -213,30 +194,7 @@
 	{:else if step === 2}
 		<div class="cer-pane">
 			<div class="cer-instruct">{m.settings_ceremony_recovery_instruct_confirm()}</div>
-			<div class="quiz">
-				{#each quiz as q, j (q.i)}
-					{@const val = answers[j]}
-					{@const ok = val.trim().toLowerCase() === q.word}
-					{@const bad = val.length > 0 && !ok}
-					<div class="quiz-row" class:ok class:bad>
-						<span class="quiz-n" id="quiz-word-{q.i}">{m.settings_ceremony_recovery_word_n({ n: q.i + 1 })}</span>
-						<Input
-							class="tin mono"
-							aria-labelledby="quiz-word-{q.i}"
-							value={val}
-							placeholder="…"
-							autocomplete="off"
-							autocapitalize="none"
-							spellcheck={false}
-							oninput={(e) =>
-								(answers = answers.map((x, k) =>
-									k === j ? (e.currentTarget as HTMLInputElement).value : x
-								))}
-						/>
-						{#if ok}<Icon icon="check" size={16} />{:else if bad}<Icon icon="close" size={16} />{/if}
-					</div>
-				{/each}
-			</div>
+			{#if quiz}<PhraseQuizRows {quiz} disabled={submitting} />{/if}
 			<Button variant="link" class="quiz-back" onclick={() => (step = 1)}>
 				<Icon icon="eye" size={14} />{m.settings_ceremony_recovery_show_again()}
 			</Button>
@@ -277,7 +235,7 @@
 			<Button variant="neutral" onclick={() => (step = 1)}>
 				<Icon icon="back" size={15} />{m.common_back()}
 			</Button>
-			<Button variant="primary" disabled={!allCorrect || submitting} onclick={confirmAndStore}>
+			<Button variant="primary" disabled={!quiz?.correct || submitting} onclick={confirmAndStore}>
 				{#if submitting}
 					{m.settings_ceremony_recovery_saving()}
 				{:else}

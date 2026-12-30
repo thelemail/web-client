@@ -2,7 +2,7 @@ import { m } from '$paraglide/messages.js';
 import { i18n } from '$core/i18n/locale.svelte';
 import { buildRecoveryKitPdf } from './kit-pdf';
 
-export const RECOVERY_KIT_FILENAME = 'thelemail-recovery-kit.pdf';
+export const RECOVERY_KIT_FILENAME = 'thelemail-recovery-phrase.pdf';
 
 export function recoveryKitBlob(words: string[], email: string): Blob {
 	const created = new Intl.DateTimeFormat(i18n.tag, { dateStyle: 'long' }).format(new Date());

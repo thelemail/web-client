@@ -301,13 +301,13 @@
 .dialog.cer-panel > .cer-steps { flex: none; margin: 0; padding: 0; overflow: visible; }
 
 .cer-panel .cer-steps { display: flex; align-items: center; gap: 0; }
-.cer-panel .cer-step { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.cer-panel .cer-step { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
 .cer-panel .cer-step:last-child { flex: 0 0 auto; }
 .cer-panel .cs-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--border-strong); color: var(--fg-muted); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; transition: background var(--dur), color var(--dur); }
 .cer-panel .cer-step.on .cs-dot { background: var(--primary); color: var(--primary-fg); }
 .cer-panel .cer-step.done .cs-dot { background: var(--success-500); color: var(--primary-fg); }
 .cer-panel .cs-dot svg { width: 13px; height: 13px; }
-.cer-panel .cs-lbl { font-size: 11.5px; font-weight: 500; color: var(--fg-muted); white-space: nowrap; }
+.cer-panel .cs-lbl { font-size: 11.5px; font-weight: 500; color: var(--fg-muted); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cer-panel .cer-step.on .cs-lbl { color: var(--fg-strong); font-weight: 600; }
 .cer-panel .cs-line { flex: 1; height: 1px; min-width: 14px; background: var(--border-strong); margin: 0 4px; }
 .cer-panel .cer-step.done .cs-line { background: var(--success-500); }
@@ -347,6 +347,9 @@
 .cer-panel .field .tin { width: 100%; }
 .cer-panel .otp { letter-spacing: .5em; text-align: center; font-size: 18px; }
 .cer-panel .bcode { letter-spacing: .04em; text-align: center; font-size: 13.5px; }
+.cer-panel .cer-note { display: flex; gap: 7px; align-items: flex-start; min-height: 2lh; margin: 0; color: var(--fg-muted); font-size: 12.5px; line-height: 1.45; text-wrap: pretty; }
+.cer-panel .cer-note > svg { flex: none; margin-top: 2px; }
+.cer-panel .cer-note[data-tone='bad'] { color: var(--danger-700); }
 .cer-panel .phrase-acts { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
 .cer-panel .phrase-saved { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--success-700); }
 .cer-panel .phrase-saved svg { width: 13px; height: 13px; }
@@ -559,6 +562,9 @@
 	.settings-app .setrow .ctl .sk-c.select { width: 100%; }
 	.settings-app .setrow.col, .settings-app .setrow { gap: 10px 14px; }
 	.settings-app .setrow .ctl { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+	.settings-app .ceremony-row { flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; }
+	.settings-app .cr-body { flex: 1 1 calc(100% - 54px); }
+	.settings-app .cr-title { flex-wrap: wrap; }
 	.settings-app .setrow .ctl .segmented, .settings-app .setrow .ctl .sel, .settings-app .setrow .ctl .sel select { width: 100%; }
 	.settings-app .setrow .ctl .sel select { min-width: 0; }
 	.settings-app .tin.w-mid, .settings-app .tin.w-narrow { width: 100%; }

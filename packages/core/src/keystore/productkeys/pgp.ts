@@ -75,6 +75,10 @@ export async function signTranscript(domain: string, raw: Uint8Array, key: openp
 	return sig as Uint8Array;
 }
 
+function isBare(key: openpgp.Key): boolean {
+	return key.users.length === 0 && (key as unknown as { directSignatures: openpgp.SignaturePacket[] }).directSignatures.length === 0;
+}
+
 export async function verifyTranscript(domain: string, raw: Uint8Array, signature: Uint8Array, key: openpgp.Key): Promise<void> {
 	if (signature.length === 0 || signature.length > MAX_SIGNATURE_BYTES) fail('signature');
 	let sig: openpgp.Signature;
@@ -100,6 +104,10 @@ export async function verifyTranscript(domain: string, raw: Uint8Array, signatur
 	}
 	const message = await openpgp.createMessage({ binary: arrayBufferBytes(transcript(domain, raw)) });
 	try {
+		if (isBare(key)) {
+			await p.verify(primary, openpgp.enums.signature.binary, message.packets[0], new Date(), true);
+			return;
+		}
 		const result = await openpgp.verify({ message, signature: sig, verificationKeys: key, expectSigned: true, format: 'binary' });
 		await result.signatures[0].verified;
 	} catch {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { cryptoPolicyMessage } from '$core/policy/messages';
-	import '$core/recovery/phrase.css';
+	import PhraseInput from '$core/recovery/PhraseInput.svelte';
 	import { platform } from '$platform';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -65,7 +65,6 @@
 	let words = $state<string[]>(Array(12).fill(''));
 	let phraseStatus = $state<'idle' | 'checking' | 'bad'>('idle');
 	let phraseError = $state('');
-	let inputs: HTMLInputElement[] = $state([]);
 	const allFilled = $derived(words.every((w) => w.trim().length > 0));
 	const phrase = $derived(words.map((w) => w.trim().toLowerCase()).join(' '));
 
@@ -88,40 +87,6 @@
 
 	function exitToLogin() {
 		void goto('/login');
-	}
-
-	function setWord(i: number, v: string) {
-		phraseStatus = 'idle';
-		const clean = v.toLowerCase().replace(/[^a-z]/g, '');
-		words = words.map((w, k) => (k === i ? clean : w));
-	}
-
-	function onPhrasePaste(i: number, e: ClipboardEvent) {
-		const tokens = (e.clipboardData?.getData('text') ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
-		if (tokens.length < 2) return;
-		e.preventDefault();
-		phraseStatus = 'idle';
-		const start = tokens.length === 12 ? 0 : i;
-		words = words.map((w, k) => (k >= start && k - start < tokens.length ? tokens[k - start] : w));
-		const last = Math.min(11, start + tokens.length - 1);
-		inputs[last]?.focus();
-	}
-
-	function onPhraseKey(i: number, e: KeyboardEvent) {
-		if (e.key === ' ' || (e.key === 'Enter' && i < 11)) {
-			e.preventDefault();
-			inputs[i + 1]?.focus();
-		} else if (e.key === 'Enter' && i === 11 && allFilled) {
-			void verifyPhrase();
-		} else if (e.key === 'Backspace' && words[i] === '' && i > 0) {
-			e.preventDefault();
-			inputs[i - 1]?.focus();
-		}
-	}
-
-	function badWord(w: string): boolean {
-		const t = w.trim().toLowerCase();
-		return t.length > 0 && !wordlist.includes(t);
 	}
 
 	async function verifyPhrase() {
@@ -241,11 +206,7 @@
 		}
 	}
 
-	const emailFirst = untrack(() => !emailValid);
-
-	$effect(() => {
-		if (step === 'phrase') untrack(() => emailValid && inputs[0]?.focus());
-	});
+	const emailFirst = $derived.by(() => step === 'phrase' && untrack(() => !emailValid));
 
 	$effect(() => {
 		const pending = pendingTwoFactor;
@@ -382,28 +343,16 @@
 		/>
 		<div class="field">
 			<div class="lab"><span class="lbl" id="rec-phrase-label">{m.auth_recover_phrase_label()}</span></div>
-			<div class="phrase-words" role="group" aria-labelledby="rec-phrase-label">
-				{#each words as w, i (i)}
-					{@const wrong = phraseStatus === 'bad' && badWord(w)}
-					<label class="phrase-word" class:bad={wrong}>
-						<span class="n">{i + 1}</span>
-						<input
-							value={w}
-							bind:this={inputs[i]}
-							spellcheck="false"
-							autocomplete="off"
-							autocapitalize="none"
-							disabled={phraseStatus === 'checking'}
-							aria-label={m.auth_s_word_label({ n: i + 1, total: 12 })}
-							oninput={(e) => setWord(i, e.currentTarget.value)}
-							onpaste={(e) => onPhrasePaste(i, e)}
-							onkeydown={(e) => onPhraseKey(i, e)}
-							aria-invalid={wrong || undefined}
-							aria-describedby="recover-phrase-err"
-						/>
-					</label>
-				{/each}
-			</div>
+			<PhraseInput
+				bind:words
+				bad={phraseStatus === 'bad'}
+				disabled={phraseStatus === 'checking'}
+				focus={!emailFirst}
+				labelledby="rec-phrase-label"
+				describedby="recover-phrase-err"
+				oninput={() => (phraseStatus = 'idle')}
+				onsubmit={verifyPhrase}
+			/>
 			<Status id="recover-phrase-err" tone={phraseStatus === 'bad' ? 'bad' : 'hint'} reserve="tall">
 				{phraseStatus === 'bad' ? phraseError : m.auth_recover_phrase_tip()}
 			</Status>
@@ -423,6 +372,7 @@
 			<div><dt>{m.auth_recover_way_reset_title()}</dt><dd>{m.auth_recover_way_reset_body()}</dd></div>
 		</dl>
 		<AuthPrimary onclick={() => show('phrase')}>{m.auth_recover_look_for_phrase()}</AuthPrimary>
+		<p class="af-row"><Button variant="linkMuted" href="/offline-kit">{m.offline_kit_open_title()}</Button></p>
 	</AuthStep>
 {:else if step === 'password'}
 	<AuthStep

@@ -41,7 +41,7 @@ async function bootstrap() {
 	auth.adoptPreferredAccount();
 }
 
-const STANDALONE = new Set(['/migrator/passkey']);
+const STANDALONE = new Set(['/migrator/passkey', '/offline-kit']);
 
 export const load = async ({ url, untrack }) => {
 	await (localeReady ??= initLocale());
