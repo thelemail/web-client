@@ -5450,7 +5450,7 @@
 	"offline_kit_evidence_absent": "No entry in this file",
 	"offline_kit_export_label": "Passphrase for the exported keys",
 	"offline_kit_export_confirm": "Repeat the passphrase",
-	"offline_kit_export_hint": "At least 12 characters. GnuPG and other OpenPGP apps will ask for it.",
+	"offline_kit_export_hint": "At least 12 characters. Your app must support OpenPGP version 6; GnuPG doesn’t.",
 	"offline_kit_export_mismatch": "The passphrases don’t match.",
 	"offline_kit_export_submit": "Save the private keys",
 	"offline_kit_export_busy": "Locking the keys…",

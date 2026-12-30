@@ -5450,7 +5450,7 @@
 	"offline_kit_evidence_absent": "Kein Eintrag in dieser Datei",
 	"offline_kit_export_label": "Passphrase für die exportierten Schlüssel",
 	"offline_kit_export_confirm": "Passphrase wiederholen",
-	"offline_kit_export_hint": "Mindestens 12 Zeichen. GnuPG und andere OpenPGP-Programme fragen danach.",
+	"offline_kit_export_hint": "Mind. 12 Zeichen. Ihr Programm muss OpenPGP 6 unterstützen, GnuPG kann das nicht.",
 	"offline_kit_export_mismatch": "Die Passphrasen stimmen nicht überein.",
 	"offline_kit_export_submit": "Private Schlüssel speichern",
 	"offline_kit_export_busy": "Schlüssel werden gesperrt…",

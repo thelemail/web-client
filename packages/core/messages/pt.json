@@ -5450,7 +5450,7 @@
 	"offline_kit_evidence_absent": "Sem entrada neste ficheiro",
 	"offline_kit_export_label": "Frase secreta para as chaves exportadas",
 	"offline_kit_export_confirm": "Repita a frase secreta",
-	"offline_kit_export_hint": "Pelo menos 12 caracteres. O GnuPG e outras aplicações OpenPGP vão pedi-la.",
+	"offline_kit_export_hint": "Mínimo de 12 caracteres. É preciso uma aplicação OpenPGP 6; o GnuPG não serve.",
 	"offline_kit_export_mismatch": "As frases secretas não coincidem.",
 	"offline_kit_export_submit": "Guardar as chaves privadas",
 	"offline_kit_export_busy": "A bloquear as chaves…",
