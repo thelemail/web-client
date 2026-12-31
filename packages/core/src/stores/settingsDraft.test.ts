@@ -481,7 +481,7 @@ describe('save feedback', () => {
 
 describe('launching a ceremony', () => {
 	it('opens every ceremony for an account that signs in here', () => {
-		for (const kind of ['recovery', 'password', 'twofa', 'keys', 'delete', 'alias', 'member'] as const) {
+		for (const kind of ['password', 'twofa', 'keys', 'delete', 'alias', 'member'] as const) {
 			settingsDraft.close();
 			settingsDraft.launch(kind);
 			expect(settingsDraft.ceremony, kind).toBe(kind);
@@ -492,7 +492,7 @@ describe('launching a ceremony', () => {
 	it('leaves account-origin ceremonies closed for a mail-only account', () => {
 		custody.mailOnly = true;
 		try {
-			for (const kind of ['recovery', 'password', 'twofa', 'keys', 'delete'] as const) {
+			for (const kind of ['password', 'twofa', 'keys', 'delete'] as const) {
 				settingsDraft.close();
 				settingsDraft.launch(kind, { method: 'totp' });
 				expect(settingsDraft.ceremony, kind).toBeNull();

@@ -3,8 +3,8 @@
 import type * as openpgp from 'openpgp';
 import { client as opaqueClient, ready as opaqueReady } from '@serenity-kit/opaque';
 import { lockKey } from '$core/keys/pgpKeys';
-import type { HeadMigration, MigrationContext, StagedHashes } from '../credential/statement';
-import { encodeProof, recordHash, revokesSessions, signProof, stagedDigest, TARGET_CONFIG_DIGEST, TARGET_PROFILE } from '../credential/statement';
+import type { CredentialMigrationKind, HeadMigration, MigrationContext, StagedHashes } from '../credential/statement';
+import { credentialHash, effectsOf, encodeProof, recordHash, signProof, stagedDigest, TARGET_CONFIG_DIGEST, TARGET_PROFILE } from '../credential/statement';
 import type { VaultRecord } from '../idb';
 import { deleteVault, putVault } from '../idb';
 import { wipeOpaqueOperation } from '../opaque-ops';
@@ -26,7 +26,9 @@ import { b64decode, b64encode, bytesEqual, sha256 } from '../productkeys/encodin
 import { fail, ProductKeysError } from '../productkeys/errors';
 import { headHash } from '../productkeys/head';
 import type { StoredBundle } from '../productkeys/read';
+import { onlineSecret } from '../recoverykit/phrase';
 import type {
+	CredentialEnrollStartArgs,
 	CredentialTargetAbandonArgs,
 	CredentialTargetCommitArgs,
 	CredentialTargetCommitResponse,
@@ -41,6 +43,7 @@ import type {
 	SuccessorState
 } from '../protocol';
 import { fromOpaqueWire, newOpaqueOperationId, reapOpaqueOps, toOpaqueWire } from './opaque-account';
+import { dropRecoveryVault, recoveryVault } from './recovery-vault';
 import type { AccountKeyEntry, VaultState } from './state';
 import { broadcast, cachedRecords, fingerprintHexOf, onVaultGone, opaqueOps, seedAccountKeys, storedAccountKeys, unlockAccountKey, vaults } from './state';
 
@@ -58,6 +61,7 @@ interface ProvedTarget {
 
 interface PendingTarget {
 	migrationId: string;
+	kind: CredentialMigrationKind;
 	digest: Uint8Array;
 	proved: ProvedTarget | null;
 }
@@ -73,6 +77,10 @@ onVaultGone((accountId) => {
 	if (accountId) drop(accountId);
 	else for (const id of [...pending.keys()]) drop(id);
 });
+
+function vaultFor(accountId: string, kind: CredentialMigrationKind): VaultState | undefined {
+	return kind === 'recovery_reset' ? recoveryVault(accountId) : vaults.get(accountId);
+}
 
 function contextOf(source: SourceCredential): MigrationContext {
 	const { migration } = source;
@@ -98,21 +106,30 @@ function refused(err: unknown): { ok: false; code: 'rejected'; message: string }
 	throw err;
 }
 
-export async function handleCredentialTargetStart(args: CredentialTargetStartArgs): Promise<CredentialTargetStartResponse> {
-	const v = vaults.get(args.accountId);
-	if (!v) return { ok: false, code: 'locked' };
+async function beginTarget(accountId: string, password: string, recovery: boolean): Promise<CredentialTargetStartResponse> {
 	await opaqueReady;
 	reapOpaqueOps();
-	const { clientRegistrationState, registrationRequest } = opaqueClient.startRegistration({ password: args.password });
+	const { clientRegistrationState, registrationRequest } = opaqueClient.startRegistration({ password });
 	const operationId = newOpaqueOperationId();
-	opaqueOps.set(operationId, {
-		kind: 'credentialTarget',
-		at: Date.now(),
-		clientState: clientRegistrationState,
-		password: args.password,
-		accountId: args.accountId
-	});
+	opaqueOps.set(operationId, { kind: 'credentialTarget', at: Date.now(), clientState: clientRegistrationState, password, accountId, recovery });
 	return { ok: true, operationId, registrationRequest: fromOpaqueWire(registrationRequest) };
+}
+
+export async function handleCredentialTargetStart(args: CredentialTargetStartArgs): Promise<CredentialTargetStartResponse> {
+	if (!vaults.has(args.accountId)) return { ok: false, code: 'locked' };
+	return beginTarget(args.accountId, args.password, false);
+}
+
+export async function handleCredentialEnrollStart(args: CredentialEnrollStartArgs): Promise<CredentialTargetStartResponse> {
+	const v = vaults.get(args.accountId);
+	if (!v) return { ok: false, code: 'locked' };
+	if (!v.masterKey) return { ok: false, code: 'unsupported' };
+	return beginTarget(args.accountId, onlineSecret(args.phrase), true);
+}
+
+export async function handleCredentialResetStart(args: CredentialTargetStartArgs): Promise<CredentialTargetStartResponse> {
+	if (!recoveryVault(args.accountId)) return { ok: false, code: 'locked' };
+	return beginTarget(args.accountId, args.password, false);
 }
 
 export async function handleCredentialUpgradeStart(args: CredentialTargetStartArgs): Promise<CredentialTargetStartResponse> {
@@ -120,9 +137,35 @@ export async function handleCredentialUpgradeStart(args: CredentialTargetStartAr
 	return handleCredentialTargetStart(args);
 }
 
+const hashOrNull = (b64: string | undefined) => (b64 ? b64decode(b64) : null);
+
+async function nextHead(heads: CredentialHeads, v: VaultState, state: SuccessorState, source: SourceCredential, context: MigrationContext, target: StagedHashes) {
+	const adding = context.kind === 'recovery_enroll';
+	const sourceCredential = hashOrNull(source.sourceRecordHash);
+	const sourceSlot = hashOrNull(source.sourceWrapperHash);
+	if (!sourceCredential !== !sourceSlot || (!sourceCredential && !adding)) fail('context', 'the source credential has no wrapper');
+	const removed = hashOrNull(source.removedRecordHash);
+	const removedSlot = hashOrNull(source.removedWrapperHash);
+	if (!removed !== !removedSlot) fail('context', 'the removed credential has no wrapper');
+	try {
+		return await heads.build(v, state, {
+			id: context.migrationId,
+			sourceCredential,
+			targetCredential: await credentialHash(v.accountId, context, target.recordHash),
+			sourceSlot,
+			targetSlot: target.wrapperHash,
+			...(removed && removedSlot ? { removed: { credential: removed, slot: removedSlot, committed: !!source.removedKitId } } : {}),
+			effects: effectsOf(context.kind)
+		});
+	} catch (err) {
+		if (context.kind === 'recovery_reset' && err instanceof ProductKeysError && err.code === 'behind') return null;
+		throw err;
+	}
+}
+
 export async function handleCredentialTargetStage(args: CredentialTargetStageArgs, heads?: CredentialHeads): Promise<CredentialTargetStageResponse> {
 	const op = opaqueOps.take(args.operationId);
-	const v = vaults.get(args.accountId);
+	const v = vaultFor(args.accountId, args.source.migration.kind);
 	if (!v) {
 		if (op) wipeOpaqueOperation(op);
 		return { ok: false, code: 'locked' };
@@ -136,13 +179,14 @@ export async function handleCredentialTargetStage(args: CredentialTargetStageArg
 	try {
 		const context = contextOf(args.source);
 		const upgrade = context.kind === 'srp_to_opaque';
-		if (upgrade === !!v.masterKey || (args.successor && !heads)) return { ok: false, code: 'unsupported' };
+		const recovery = context.kind === 'recovery_enroll';
+		if (upgrade === !!v.masterKey || recovery !== !!op.recovery || (args.successor && !heads)) return { ok: false, code: 'unsupported' };
 		await opaqueReady;
 		const finished = opaqueClient.finishRegistration({
 			password: op.password,
 			registrationResponse: toOpaqueWire(args.registrationResponse),
 			clientRegistrationState: op.clientState,
-			identifiers: { client: clientIdentity(args.accountId, false), server: SERVER_IDENTITY },
+			identifiers: { client: clientIdentity(args.accountId, recovery), server: SERVER_IDENTITY },
 			keyStretching: KEY_STRETCHING
 		});
 		exportKey = base64UrlToBytes(finished.exportKey);
@@ -151,28 +195,21 @@ export async function handleCredentialTargetStage(args: CredentialTargetStageArg
 		const staged: StagedCredential = {
 			opaqueRecord: fromOpaqueWire(finished.registrationRecord),
 			opaqueParamsVersion: OPAQUE_PARAMS_VERSION,
-			wrappedMasterKey: b64encode(await wrapMasterKey(exportKey, amk, false)),
+			wrappedMasterKey: b64encode(await wrapMasterKey(exportKey, amk, recovery)),
 			masterKeyId: b64encode(await deriveMasterKeyId(amk))
 		};
 		if (minted) staged.encryptedPrivateKey = (await lockKey(v.privateKey, await derivePgpPassphrase(minted))).armor();
 		if (args.successor && heads) {
-			const target = await hashesOf(staged);
-			if (!args.source.sourceWrapperHash) fail('context', 'the source credential has no wrapper');
-			const next = await heads.build(v, args.successor, {
-				id: context.migrationId,
-				sourceCredential: b64decode(args.source.sourceRecordHash),
-				targetCredential: target.recordHash,
-				sourceSlot: b64decode(args.source.sourceWrapperHash),
-				targetSlot: target.wrapperHash,
-				revokesSessions: revokesSessions(context.kind)
-			});
-			staged.head = b64encode(next.head);
-			staged.headMac = b64encode(next.mac);
-			staged.authoritySignature = b64encode(next.authoritySignature);
+			const next = await nextHead(heads, v, args.successor, args.source, context, await hashesOf(staged));
+			if (next) {
+				staged.head = b64encode(next.head);
+				staged.headMac = b64encode(next.mac);
+				staged.authoritySignature = b64encode(next.authoritySignature);
+			}
 		}
 		const digest = await stagedDigest(args.accountId, context, await hashesOf(staged));
 		drop(args.accountId);
-		pending.set(args.accountId, { migrationId: context.migrationId, digest, proved: null });
+		pending.set(args.accountId, { migrationId: context.migrationId, kind: context.kind, digest, proved: null });
 		return { ok: true, staged };
 	} catch (err) {
 		return refused(err);
@@ -183,10 +220,10 @@ export async function handleCredentialTargetStage(args: CredentialTargetStageArg
 	}
 }
 
-async function openTarget(exportKey: Uint8Array, staged: StagedCredential): Promise<Uint8Array> {
+async function openTarget(exportKey: Uint8Array, staged: StagedCredential, recovery: boolean): Promise<Uint8Array> {
 	let amk: Uint8Array;
 	try {
-		amk = await unwrapMasterKey(exportKey, b64decode(staged.wrappedMasterKey), false);
+		amk = await unwrapMasterKey(exportKey, b64decode(staged.wrappedMasterKey), recovery);
 	} catch {
 		fail('decrypt', 'the staged master key does not open');
 	}
@@ -226,7 +263,7 @@ async function openCurrentKeys(v: VaultState, staged: StagedCredential, passphra
 
 export async function handleCredentialTargetVerify(args: CredentialTargetVerifyArgs, heads?: CredentialHeads): Promise<CredentialTargetVerifyResponse> {
 	const op = opaqueOps.take(args.operationId);
-	const v = vaults.get(args.accountId);
+	const v = vaultFor(args.accountId, args.source.migration.kind);
 	const target = pending.get(args.accountId);
 	let amk: Uint8Array | undefined;
 	let kept = false;
@@ -236,9 +273,11 @@ export async function handleCredentialTargetVerify(args: CredentialTargetVerifyA
 			return { ok: false, code: 'no_pending_operation' };
 		}
 		const context = contextOf(args.source);
+		const recovery = context.kind === 'recovery_enroll';
+		if (recovery !== !!op.recovery) fail('context', 'the target login used another credential');
 		const digest = await stagedDigest(args.accountId, context, await hashesOf(args.staged));
 		if (!bytesEqual(digest, target.digest)) fail('context', 'the server returned another staged credential');
-		amk = await openTarget(op.exportKey, args.staged);
+		amk = await openTarget(op.exportKey, args.staged, recovery);
 		if (v.masterKey && !bytesEqual(v.masterKey, amk)) fail('context', 'the staged credential opens another master key');
 		const keys = await openCurrentKeys(v, args.staged, await derivePgpPassphrase(amk));
 		if (args.staged.head) {
@@ -275,6 +314,11 @@ async function persist(v: VaultState, record: VaultRecord): Promise<boolean> {
 
 export async function handleCredentialTargetCommit(args: CredentialTargetCommitArgs): Promise<CredentialTargetCommitResponse> {
 	const target = pending.get(args.accountId);
+	if (target?.proved && target.migrationId === args.migrationId && effectsOf(target.kind).advancesRecovery) {
+		drop(args.accountId);
+		if (target.kind === 'recovery_reset') dropRecoveryVault(args.accountId);
+		return { ok: true, persisted: true };
+	}
 	const v = vaults.get(args.accountId);
 	if (!v) return { ok: false, code: 'locked' };
 	if (!target?.proved || target.migrationId !== args.migrationId) return { ok: false, code: 'no_pending_operation' };

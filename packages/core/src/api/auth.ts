@@ -17,15 +17,10 @@ import type {
 	RecoveryOpaqueCompleteResponse,
 	RecoveryOpaqueInitRequest,
 	RecoveryOpaqueInitResponse,
-	RecoveryOpaqueRegistrationInitRequest,
-	RecoveryOpaqueRegistrationInitResponse,
 	RecoveryResetAmkRotationRequest,
 	RecoveryResetOpaqueRegistrationInitRequest,
 	RecoveryResetOpaqueRegistrationInitResponse,
-	RecoveryResetOpaqueRequest,
 	RecoveryResetRequest,
-	RecoverySetupOpaqueRequest,
-	RecoverySetupRequest,
 	RefreshResponse,
 	RegisterRequest,
 	RegisterResponse,
@@ -110,32 +105,6 @@ export function loginComplete(req: LoginCompleteRequest, dpopSlot?: string) {
 	});
 }
 
-export function recoverySetup(req: RecoverySetupRequest, accountId?: string) {
-	return apiFetch<void>('/v1/auth/recovery/setup', {
-		method: 'POST',
-		body: req,
-		accountId
-	});
-}
-
-export function recoverySetupOpaque(req: RecoverySetupOpaqueRequest, accountId?: string) {
-	return apiFetch<void>('/v1/auth/recovery/setup-opaque', {
-		method: 'POST',
-		body: req,
-		accountId
-	});
-}
-
-export function recoveryOpaqueRegistrationInit(
-	req: RecoveryOpaqueRegistrationInitRequest,
-	accountId?: string
-) {
-	return apiFetch<RecoveryOpaqueRegistrationInitResponse>(
-		'/v1/auth/recovery/opaque/registration-init',
-		{ method: 'POST', body: req, accountId }
-	);
-}
-
 export function recoveryInit(req: RecoveryInitRequest) {
 	return apiFetch<RecoveryInitResponse>('/v1/auth/recovery/init', {
 		method: 'POST',
@@ -145,7 +114,7 @@ export function recoveryInit(req: RecoveryInitRequest) {
 }
 
 export function recoveryOpaqueInit(req: RecoveryOpaqueInitRequest) {
-	return apiFetch<RecoveryOpaqueInitResponse>('/v1/auth/recovery/opaque/init', {
+	return apiFetch<RecoveryOpaqueInitResponse>('/v1/auth/recovery/v2/init', {
 		method: 'POST',
 		body: req,
 		skipAuth: true
@@ -161,7 +130,7 @@ export function recoveryComplete(req: RecoveryCompleteRequest) {
 }
 
 export function recoveryOpaqueComplete(req: RecoveryOpaqueCompleteRequest) {
-	return apiFetch<RecoveryOpaqueCompleteResponse>('/v1/auth/recovery/opaque/complete', {
+	return apiFetch<RecoveryOpaqueCompleteResponse>('/v1/auth/recovery/v2/complete', {
 		method: 'POST',
 		body: req,
 		skipAuth: true
@@ -183,16 +152,6 @@ export function recoveryResetOpaqueRegistrationInit(req: RecoveryResetOpaqueRegi
 		'/v1/auth/recovery/reset-opaque/registration-init',
 		{ method: 'POST', body: req, skipAuth: true }
 	);
-}
-
-export function recoveryResetOpaque(req: RecoveryResetOpaqueRequest) {
-	return apiFetch<void>('/v1/auth/recovery/reset-opaque', {
-		method: 'POST',
-		body: req,
-		skipAuth: true,
-		skipRetryOnUnauthorized: true,
-		headers: { 'X-Client': 'web' }
-	});
 }
 
 export function recoveryResetAmkRotation(req: RecoveryResetAmkRotationRequest) {

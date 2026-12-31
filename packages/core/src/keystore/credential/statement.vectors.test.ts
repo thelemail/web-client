@@ -7,9 +7,25 @@ import { utf8 } from '../productkeys/canonical';
 import { b64decode, b64encode } from '../productkeys/encoding';
 import { verifyTranscript } from '../productkeys/pgp';
 import type { CredentialMigrationKind, MigrationContext, StagedHashes } from './statement';
-import { encodeProof, encodeStaged, projectState, PROOF_DOMAIN, recordHash, revokesSessions, signProof, stagedDigest, TARGET_CONFIG_DIGEST, TARGET_PROFILE } from './statement';
+import { credentialHash, effectsOf, encodeProof, encodeRecoveryCredential, encodeStaged, projectState, PROOF_DOMAIN, recordHash, recoveryCredentialHash, signProof, stagedDigest, TARGET_CONFIG_DIGEST, TARGET_PROFILE } from './statement';
 
 const opt = (s: string | null) => (s === null ? null : b64decode(s));
+
+interface Projection {
+	name: string;
+	kind: CredentialMigrationKind;
+	authEpoch: number;
+	sessionEpoch: number;
+	recoveryEpoch: number;
+	credentials: string[];
+	sourceCredential?: string;
+	removedCredential?: string;
+	targetCredential: string;
+	nextAuthEpoch: number;
+	nextSessionEpoch: number;
+	nextRecoveryEpoch: number;
+	nextCredentials: string[];
+}
 
 function parse(staged: string): { accountId: string; context: MigrationContext; hashes: StagedHashes } {
 	const s = JSON.parse(staged);
@@ -41,30 +57,53 @@ describe('credential statements agree with trust', () => {
 		expect(encodeStaged(accountId, context, hashes)).toEqual(utf8(c.staged));
 		const digest = await stagedDigest(accountId, context, hashes);
 		expect(b64encode(digest)).toBe(c.digest);
+		expect(b64encode(await credentialHash(accountId, context, hashes.recordHash))).toBe(c.credentialHash);
 		const proof = encodeProof(accountId, context, digest, b64decode(c.challenge));
 		expect(proof).toEqual(utf8(c.proof));
 		const key = await openpgp.readKey({ armoredKey: vectors.signingKey });
 		await expect(verifyTranscript(PROOF_DOMAIN, proof, b64decode(c.signature), key)).resolves.toBeUndefined();
 	});
 
-	it.each(vectors.projections)('projects $name', (p) => {
-		const kind = p.kind as CredentialMigrationKind;
-		const source = b64decode(p.sourceCredential);
+	it.each(vectors.recoveryCredentials)('describes a $name', async (c) => {
+		const d = JSON.parse(c.descriptor);
+		const described = { ...d, recordHash: b64decode(d.recordHash), configDigest: b64decode(d.configDigest) };
+		expect(encodeRecoveryCredential(described)).toEqual(utf8(c.descriptor));
+		expect(b64encode(await recoveryCredentialHash(described))).toBe(c.hash);
+	});
+
+	it.each(vectors.projections as Projection[])('projects $name', (p) => {
+		const source = p.sourceCredential ? b64decode(p.sourceCredential) : null;
+		const removed = p.removedCredential ? b64decode(p.removedCredential) : null;
 		const target = b64decode(p.targetCredential);
 		const next = projectState(
-			{ id: '0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4', sourceCredential: source, targetCredential: target, sourceSlot: source, targetSlot: target, revokesSessions: revokesSessions(kind) },
-			{ authEpoch: p.authEpoch, sessionEpoch: p.sessionEpoch, credentialHashes: p.credentials.map(b64decode), slotHashes: [source] }
+			{
+				id: '0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4',
+				sourceCredential: source,
+				targetCredential: target,
+				sourceSlot: source,
+				targetSlot: target,
+				...(removed ? { removed: { credential: removed, slot: removed, committed: true } } : {}),
+				effects: effectsOf(p.kind)
+			},
+			{
+				authEpoch: p.authEpoch,
+				sessionEpoch: p.sessionEpoch,
+				recoveryEpoch: p.recoveryEpoch,
+				credentialHashes: p.credentials.map(b64decode),
+				slotHashes: p.credentials.map(b64decode)
+			}
 		);
-		expect(next.authEpoch).toBe(p.nextAuthEpoch);
-		expect(next.sessionEpoch).toBe(p.nextSessionEpoch);
+		expect(next).toMatchObject({ authEpoch: p.nextAuthEpoch, sessionEpoch: p.nextSessionEpoch, recoveryEpoch: p.nextRecoveryEpoch });
 		expect(next.credentialHashes.map(b64encode)).toEqual(p.nextCredentials);
-		expect(next.slotHashes).toEqual([target]);
+		expect(next.slotHashes.map(b64encode)).toEqual(p.nextCredentials);
 	});
 
 	it('refuses statements trust would not encode', () => {
 		const { accountId, context, hashes } = parse(vectors.cases[0].staged);
 		expect(() => encodeStaged(accountId, context, { ...hashes, protectedKeyHash: hashes.recordHash })).toThrow();
 		expect(() => encodeStaged(accountId, { ...context, kind: 'srp_to_opaque' }, hashes)).toThrow();
+		expect(() => encodeStaged(accountId, { ...context, kind: 'recovery_enroll', sourceRecoveryEpoch: 1 }, hashes)).toThrow();
+		expect(() => encodeStaged(accountId, { ...context, kitId: accountId }, hashes)).toThrow();
 		expect(() => encodeStaged(accountId, { ...context, targetProfileId: 'opaque-next' }, hashes)).toThrow();
 		expect(() => encodeStaged(accountId, { ...context, targetServerKeyEpoch: 0 }, hashes)).toThrow();
 		expect(() => encodeProof(accountId, context, hashes.recordHash, new Uint8Array(31))).toThrow();

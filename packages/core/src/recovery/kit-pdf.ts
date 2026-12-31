@@ -166,7 +166,7 @@ function drawPage(input: RecoveryKitInput): string {
 	c.text(MARGIN, y, text.phraseHeading, 'F2', 11);
 	y -= 16;
 
-	const cols = 3;
+	const cols = input.words.length > 12 ? 4 : 3;
 	const gap = 8;
 	const cellW = (CONTENT_W - gap * (cols - 1)) / cols;
 	const cellH = 34;

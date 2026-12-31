@@ -13,7 +13,8 @@ const session = vi.hoisted(() => ({
 		vaultUnlockedFor: vi.fn(() => true),
 		sessionLost: vi.fn(() => false),
 		loadProfile: vi.fn(async () => undefined),
-		deletionFor: vi.fn((): { purgeAt: string } | null => null)
+		deletionFor: vi.fn((): { purgeAt: string } | null => null),
+		recoveryEnabledFor: vi.fn(() => true)
 	}
 }));
 vi.mock('$core/stores/session.svelte', () => session);
@@ -55,6 +56,7 @@ vi.mock('$core/auth/account-head', () => head);
 vi.mock('$core/keys/pqActivation', () => ({ settlePostQuantum: vi.fn(async () => undefined) }));
 vi.mock('$core/keys/uid-sync', () => ({ syncAddressUids: vi.fn(async () => undefined) }));
 
+import { deferRecovery } from '$core/recovery/deferral';
 import Page from './+page.svelte';
 
 const replace = vi.fn();
@@ -150,6 +152,23 @@ describe('authorize for an account pending deletion', () => {
 });
 
 describe('authorize for a named account', () => {
+	it('asks for a recovery kit before it grants, and lets a deferred one through', async () => {
+		flow.expected = 'acct-named';
+		session.auth.recoveryEnabledFor.mockReturnValue(false);
+		try {
+			render(Page);
+			await vi.waitFor(() => expect(nav.goto).toHaveBeenCalledWith('/u/1/recovery'));
+			expect(flow.grantRequest).not.toHaveBeenCalled();
+			expect(flow.clearPendingAuthorize).not.toHaveBeenCalled();
+			cleanup();
+			deferRecovery('acct-named');
+			render(Page);
+			await vi.waitFor(() => expect(flow.grantRequest).toHaveBeenCalledWith('acct-named', expect.anything()));
+		} finally {
+			session.auth.recoveryEnabledFor.mockReturnValue(true);
+		}
+	});
+
 	it('grants the named account without a new sign-in', async () => {
 		flow.expected = 'acct-named';
 		render(Page);

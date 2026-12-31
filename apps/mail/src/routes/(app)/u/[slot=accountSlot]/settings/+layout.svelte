@@ -5,7 +5,7 @@
 	import '$core/lifecycle/lifecycle.css';
 	import Icon from '$core/components/Icon.svelte';
 	import { page } from '$app/state';
-	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import SettingsNav from '$core/settings/SettingsNav.svelte';
 	import SettingsMenu from '$core/settings/SettingsMenu.svelte';
 	import SettingsSearch from '$core/settings/SettingsSearch.svelte';
@@ -58,9 +58,6 @@
 		stopReveal();
 		const target = decodeURIComponent(page.url.hash.slice(1));
 		if (target && scrollRef) stopReveal = reveal(scrollRef, target, fallbackFor(target));
-		if (page.url.searchParams.get('ceremony') !== 'recovery') return;
-		settingsDraft.launch('recovery');
-		void goto(page.url.pathname, { shallow: true, replace: true, state: {} });
 	});
 </script>
 

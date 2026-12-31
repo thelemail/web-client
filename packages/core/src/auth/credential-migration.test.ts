@@ -8,6 +8,9 @@ const JOURNAL = `thelemail:credential-migration:${ACCOUNT}`;
 const keystore = vi.hoisted(() => ({
 	credentialTargetStart: vi.fn(),
 	credentialUpgradeStart: vi.fn(),
+	credentialEnrollStart: vi.fn(),
+	credentialResetStart: vi.fn(),
+	loadRecoveryKeys: vi.fn(),
 	credentialTargetStage: vi.fn(),
 	credentialTargetVerify: vi.fn(),
 	credentialTargetCommit: vi.fn(),
@@ -22,6 +25,9 @@ vi.mock('$core/keystore/keystore-client', () => ({ keystore }));
 const api = vi.hoisted(() => ({
 	startPasswordMigration: vi.fn(),
 	startLoginMigration: vi.fn(),
+	startRecoveryEnrolment: vi.fn(),
+	startRecoveryReset: vi.fn(),
+	getResetAccountState: vi.fn(),
 	registerMigrationTarget: vi.fn(),
 	stageCredential: vi.fn(),
 	targetLoginInit: vi.fn(),
@@ -35,11 +41,12 @@ const api = vi.hoisted(() => ({
 vi.mock('$core/api/credentialMigrations', () => api);
 vi.mock('$core/products', async (importOriginal) => ({ ...(await importOriginal<typeof import('$core/products')>()), isAuthOrigin: true }));
 vi.mock('$core/auth/require-account-head', () => ({ requireAccountHead: vi.fn(async () => undefined) }));
-const heads = vi.hoisted(() => ({ ensureCurrentHead: vi.fn(), successorState: vi.fn(), loadCommittedBundles: vi.fn() }));
+const heads = vi.hoisted(() => ({ ensureCurrentHead: vi.fn(), successorState: vi.fn(), loadCommittedBundles: vi.fn(), committedBundles: vi.fn(), resetState: vi.fn() }));
 vi.mock('$core/auth/product-keys', () => heads);
+vi.mock('$core/keystore/productkeys/head', () => ({ parseHeadV2: vi.fn(() => ({})) }));
 vi.mock('$core/api/productKeys', () => ({ getCryptoState: vi.fn() }));
 
-const { abandonCredentialMigration, changePassword, completeCredentialMigration, migrateAtLogin, resumeCredentialMigration } = await import('./credential-migration');
+const { abandonCredentialMigration, changePassword, completeCredentialMigration, enrollRecovery, migrateAtLogin, resetByRecovery, resumeCredentialMigration } = await import('./credential-migration');
 
 const migration = { migrationId: MIGRATION, operationId: 'op', kind: 'password_change', state: 'open' };
 const inState = (state: string, more = {}) => ({ ...migration, state, ...more });
@@ -57,6 +64,8 @@ beforeEach(() => {
 	for (const group of [keystore, api, heads]) for (const fn of Object.values(group)) fn.mockReset();
 	keystore.credentialTargetStart.mockResolvedValue({ ok: true, operationId: 'reg', registrationRequest: 'req' });
 	keystore.credentialUpgradeStart.mockResolvedValue({ ok: true, operationId: 'reg', registrationRequest: 'req' });
+	for (const start of [keystore.credentialEnrollStart, keystore.credentialResetStart]) start.mockResolvedValue({ ok: true, operationId: 'reg', registrationRequest: 'req' });
+	keystore.loadRecoveryKeys.mockResolvedValue({ ok: true, failed: [], unverified: [] });
 	keystore.credentialTargetStage.mockResolvedValue({ ok: true, staged });
 	keystore.credentialTargetVerify.mockResolvedValue({ ok: true, proof: 'proof', signature: 'sig' });
 	keystore.credentialTargetCommit.mockResolvedValue({ ok: true, persisted: true });
@@ -68,6 +77,9 @@ beforeEach(() => {
 	const started = { migration, sourceRecordHash: 'src', sourceWrapperHash: 'slot', headRequired: true, migrationGrant: 'grant', migrationGrantTtlSeconds: 600 };
 	api.startPasswordMigration.mockResolvedValue(started);
 	api.startLoginMigration.mockResolvedValue({ ...started, migration: { ...migration, kind: 'srp_to_opaque' }, headRequired: false });
+	api.startRecoveryEnrolment.mockResolvedValue({ ...started, migration: { ...migration, kind: 'recovery_enroll' }, sourceRecordHash: '', sourceWrapperHash: undefined });
+	api.startRecoveryReset.mockResolvedValue({ ...started, migration: { ...migration, kind: 'recovery_reset' }, removedRecordHash: 'kit', removedWrapperHash: 'kit-slot', removedKitId: 'kit-id' });
+	api.getResetAccountState.mockResolvedValue({ keys: { currentVersion: 1, keys: [] } });
 	api.registerMigrationTarget.mockResolvedValue({ registrationResponse: 'resp' });
 	api.stageCredential.mockResolvedValue(inState('staged'));
 	api.targetLoginInit.mockResolvedValue({ challengeId: 'ch', ke2: 'ke2', challengeTtlSeconds: 120 });
@@ -78,6 +90,8 @@ beforeEach(() => {
 	api.cancelCredentialMigration.mockResolvedValue(inState('abandoned'));
 	heads.successorState.mockResolvedValue({ scope: {} });
 	heads.loadCommittedBundles.mockResolvedValue(['bundle']);
+	heads.resetState.mockResolvedValue({ scope: {}, secretBundles: ['recovered'] });
+	heads.committedBundles.mockImplementation(async (_head, bundles) => bundles);
 });
 
 afterEach(() => {
@@ -172,5 +186,42 @@ describe('credential migration', () => {
 		expect(keystore.credentialUpgradeStart).toHaveBeenCalledWith({ accountId: ACCOUNT, password: 'pw' });
 		expect(heads.ensureCurrentHead).not.toHaveBeenCalled();
 		expect(heads.successorState).not.toHaveBeenCalled();
+	});
+});
+
+describe('recovery migrations', () => {
+	const reset = () => resetByRecovery({ accountId: ACCOUNT, resetToken: 'reset-token', password: 'new' });
+
+	it('enrols a kit and proves it with a fresh login by phrase', async () => {
+		await enrollRecovery(ACCOUNT, 'kit-id', 'the words');
+		expect(api.startRecoveryEnrolment).toHaveBeenCalledWith(ACCOUNT, expect.any(String), 'kit-id');
+		expect(keystore.credentialEnrollStart).toHaveBeenCalledWith({ accountId: ACCOUNT, phrase: 'the words' });
+		expect(keystore.opaqueStartAuth).toHaveBeenCalledWith({ phrase: 'the words' });
+		expect(api.activateCredential).toHaveBeenCalledTimes(1);
+	});
+
+	it('resets without a session, from the state the reset grant opens', async () => {
+		await reset();
+		expect(heads.ensureCurrentHead).not.toHaveBeenCalled();
+		expect(heads.successorState).not.toHaveBeenCalled();
+		expect(api.getResetAccountState).toHaveBeenCalledWith(MIGRATION, 'grant');
+		expect(keystore.credentialTargetStage).toHaveBeenCalledWith(
+			expect.objectContaining({ successor: { scope: {}, secretBundles: ['recovered'] }, source: expect.objectContaining({ removedRecordHash: 'kit', removedWrapperHash: 'kit-slot', removedKitId: 'kit-id' }) })
+		);
+		expect(keystore.credentialTargetVerify).toHaveBeenCalledWith(expect.objectContaining({ secretBundles: ['recovered'] }));
+		expect(sessionStorage.getItem(JOURNAL)).toBeNull();
+	});
+
+	it('leaves the head to the next sign-in when a key did not open', async () => {
+		keystore.loadRecoveryKeys.mockResolvedValue({ ok: true, failed: [2], unverified: [] });
+		await reset();
+		expect(keystore.credentialTargetStage.mock.calls[0][0]).not.toHaveProperty('successor');
+	});
+
+	it('never cancels a reset through a session it does not have', async () => {
+		keystore.credentialTargetVerify.mockResolvedValue({ ok: false, code: 'rejected', message: 'wrapper' });
+		await expect(reset()).rejects.toMatchObject({ reason: 'refused' });
+		expect(keystore.credentialTargetAbandon).toHaveBeenCalledWith({ accountId: ACCOUNT });
+		expect(api.cancelCredentialMigration).not.toHaveBeenCalled();
 	});
 });

@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { wordlist } from '@scure/bip39/wordlists/english.js';
 	import { m } from '$paraglide/messages.js';
 	import './phrase.css';
 
 	interface Props {
 		words: string[];
+		lengths?: number[];
 		bad?: boolean;
 		disabled?: boolean;
 		focus?: boolean;
@@ -15,7 +16,7 @@
 		onsubmit?: () => void;
 	}
 
-	let { words = $bindable(), bad = false, disabled = false, focus = false, labelledby, describedby, oninput, onsubmit }: Props = $props();
+	let { words = $bindable(), lengths = [], bad = false, disabled = false, focus = false, labelledby, describedby, oninput, onsubmit }: Props = $props();
 
 	let inputs: HTMLInputElement[] = $state([]);
 	const last = $derived(words.length - 1);
@@ -38,6 +39,11 @@
 		const tokens = (e.clipboardData?.getData('text') ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
 		if (tokens.length < 2) return;
 		e.preventDefault();
+		if (tokens.length !== words.length && lengths.includes(tokens.length)) {
+			edit(tokens);
+			void tick().then(() => inputs[tokens.length - 1]?.focus());
+			return;
+		}
 		const start = tokens.length === words.length ? 0 : i;
 		edit(words.map((w, k) => (k >= start && k - start < tokens.length ? tokens[k - start] : w)));
 		inputs[Math.min(last, start + tokens.length - 1)]?.focus();

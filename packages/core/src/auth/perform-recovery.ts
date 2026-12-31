@@ -7,7 +7,6 @@ import {
 	recoveryOpaqueInit,
 	recoveryReset,
 	recoveryResetAmkRotation,
-	recoveryResetOpaque,
 	recoveryResetOpaqueRegistrationInit
 } from '$core/api/auth';
 import {
@@ -21,8 +20,10 @@ import {
 	TwoFactorExpiredError,
 	TwoFactorRejectedError
 } from '$core/auth/perform-login';
+import { CredentialMigrationError, resetByRecovery, type MigrationStep } from '$core/auth/credential-migration';
 import { getAssertion } from '$core/auth/webauthn';
 import { keystore } from '$core/keystore/keystore-client';
+import { phraseWords, SHORT_PHRASE_WORDS } from '$core/keystore/recoverykit/phrase';
 
 export class RecoveryPhraseError extends Error {
 	constructor() {
@@ -38,23 +39,35 @@ export class RecoveryResetExpiredError extends Error {
 	}
 }
 
+export class RecoveryOutcomeUnknownError extends Error {
+	constructor() {
+		super('recovery reset was not confirmed');
+		this.name = 'RecoveryOutcomeUnknownError';
+	}
+}
+
 export interface VerifyRecoveryPhraseInput {
 	email: string;
 	phrase: string;
 }
 
 export interface VerifyRecoveryPhraseResult {
+	scheme: 'opaque_v1' | 'srp_v1';
 	accountId?: string;
 	resetToken: string;
 	resetTokenExpiresAt: number;
-	opaqueOperationId?: string;
+}
+
+interface OpaqueRecovery {
+	accountId: string;
+	operationId: string;
 }
 
 export interface PendingTwoFactorRecovery {
 	pendingToken: string;
 	methods: TwoFactorMethod[];
 	expiresAt: number;
-	opaqueOperationId?: string;
+	opaque?: OpaqueRecovery;
 }
 
 export type VerifyRecoveryPhraseOutcome =
@@ -65,23 +78,19 @@ async function tryOpaqueRecovery(
 	email: string,
 	phrase: string
 ): Promise<VerifyRecoveryPhraseOutcome | null> {
-	const start = await keystore.opaqueStartAuth({ password: phrase, email, recovery: true });
+	const start = await keystore.opaqueStartAuth({ phrase, email });
 	try {
 		const init = await recoveryOpaqueInit({ email, ke1: start.ke1 });
-		if (!init.accountId || !init.ke2) {
-			await keystore.opaqueAbandonOperation({ operationId: start.operationId });
-			return null;
-		}
 		const finish = await keystore.opaqueFinishAuth({
 			operationId: start.operationId,
 			accountId: init.accountId,
-			ke2: init.ke2,
-			recovery: true
+			ke2: init.ke2
 		});
 		if (!finish.ok) {
 			return null;
 		}
 
+		const opaque = { accountId: init.accountId, operationId: start.operationId };
 		const complete = await recoveryOpaqueComplete({ challengeId: init.challengeId, ke3: finish.ke3 });
 
 		if (complete.twoFactor) {
@@ -91,12 +100,12 @@ async function tryOpaqueRecovery(
 					pendingToken: complete.twoFactor.pendingToken,
 					methods: complete.twoFactor.methods,
 					expiresAt: Date.now() + complete.twoFactor.expiresInSeconds * 1000,
-					opaqueOperationId: start.operationId
+					opaque
 				}
 			};
 		}
 
-		const result = await finishOpaqueRecoveryUnlock(complete, start.operationId);
+		const result = await finishOpaqueRecoveryUnlock(complete, opaque);
 		return { status: 'complete', result };
 	} catch (err) {
 		await discardRecovery(start.operationId);
@@ -122,6 +131,8 @@ export async function verifyRecoveryPhrase(
 	if (opaqueOutcome) {
 		return opaqueOutcome;
 	}
+
+	if (phraseWords(phrase).length !== SHORT_PHRASE_WORDS) throw new RecoveryPhraseError();
 
 	const init = await recoveryInit({ email });
 	const proofs = await keystore.prepareRecoveryLogin({
@@ -176,6 +187,7 @@ async function finishRecoveryUnlock(grant: RecoveryGrant): Promise<VerifyRecover
 		throw new RecoveryPhraseError();
 	}
 	return {
+		scheme: 'srp_v1',
 		accountId: grant.accountId,
 		resetToken: grant.resetToken,
 		resetTokenExpiresAt: Date.now() + grant.resetTokenExpiresInSeconds * 1000
@@ -184,7 +196,7 @@ async function finishRecoveryUnlock(grant: RecoveryGrant): Promise<VerifyRecover
 
 async function finishOpaqueRecoveryUnlock(
 	grant: Partial<RecoveryGrant>,
-	operationId: string
+	{ accountId, operationId }: OpaqueRecovery
 ): Promise<VerifyRecoveryPhraseResult> {
 	if (!grant.encryptedPrivateKey || !grant.wrappedMasterKey || !grant.resetToken || !grant.resetTokenExpiresInSeconds) {
 		throw new RecoveryPhraseError();
@@ -199,9 +211,10 @@ async function finishOpaqueRecoveryUnlock(
 		throw new RecoveryPhraseError();
 	}
 	return {
+		scheme: 'opaque_v1',
+		accountId,
 		resetToken: grant.resetToken,
-		resetTokenExpiresAt: Date.now() + grant.resetTokenExpiresInSeconds * 1000,
-		opaqueOperationId: operationId
+		resetTokenExpiresAt: Date.now() + grant.resetTokenExpiresInSeconds * 1000
 	};
 }
 
@@ -229,11 +242,11 @@ async function finishPendingRecovery(
 	grant: Partial<RecoveryGrant>,
 	pending: PendingTwoFactorRecovery
 ): Promise<VerifyRecoveryPhraseResult> {
-	if (pending.opaqueOperationId) {
+	if (pending.opaque) {
 		try {
-			return await finishOpaqueRecoveryUnlock(grant, pending.opaqueOperationId);
+			return await finishOpaqueRecoveryUnlock(grant, pending.opaque);
 		} catch (err) {
-			await discardRecovery(pending.opaqueOperationId);
+			await discardRecovery(pending.opaque.operationId);
 			throw err;
 		}
 	}
@@ -288,60 +301,37 @@ export async function submitRecoveryTwoFactorWebauthn(
 export type RecoveryResetStage = 'derive' | 'rewrap' | 'submit';
 
 export interface CompleteRecoveryResetInput {
-	accountId?: string;
-	resetToken: string;
+	recovery: VerifyRecoveryPhraseResult;
 	newPassword: string;
-	opaqueOperationId?: string;
 	onStage?: (stage: RecoveryResetStage) => void;
 }
 
-async function completeOpaqueRecoveryReset(
-	operationId: string,
-	resetToken: string,
-	newPassword: string
-): Promise<void> {
-	const prep = await keystore.opaquePrepareCredentialReset({ operationId, newPassword });
-	if (!prep.ok) {
-		throw new RecoveryResetExpiredError();
+const stageOf: Record<MigrationStep, RecoveryResetStage> = { staging: 'derive', proving: 'rewrap', activating: 'submit' };
+
+function classifyResetError(err: unknown): never {
+	if (err instanceof CredentialMigrationError) {
+		if (err.reason === 'unknown_outcome') throw new RecoveryOutcomeUnknownError();
+		if (err.reason === 'closed' || err.reason === 'locked') throw new RecoveryResetExpiredError();
 	}
-	const init = await recoveryResetOpaqueRegistrationInit({
-		resetToken,
-		registrationRequest: prep.registrationRequest
-	});
-	const finish = await keystore.opaqueFinishCredentialReset({
-		operationId,
-		registrationResponse: init.registrationResponse
-	});
-	if (!finish.ok) {
-		throw new RecoveryResetExpiredError();
-	}
+	if (err instanceof ApiCallError && (err.status === 401 || err.status === 404 || err.status === 409)) throw new RecoveryResetExpiredError();
+	throw err;
+}
+
+async function resetOpaque(accountId: string, resetToken: string, password: string, onStage?: (stage: RecoveryResetStage) => void): Promise<void> {
 	try {
-		await recoveryResetOpaque({
-			resetToken,
-			opaqueRecord: finish.opaqueRecord,
-			wrappedMasterKey: finish.wrappedMasterKey,
-			masterKeyId: finish.masterKeyId,
-			opaqueParamsVersion: finish.opaqueParamsVersion
-		});
+		await resetByRecovery({ accountId, resetToken, password, onStep: (step) => onStage?.(stageOf[step]) });
 	} catch (err) {
-		if (err instanceof ApiCallError && err.status === 401) {
-			throw new RecoveryResetExpiredError();
-		}
-		throw err;
+		classifyResetError(err);
 	} finally {
-		await keystore.discardRecovery();
+		await discardRecovery();
 	}
 }
 
 export async function completeRecoveryReset(input: CompleteRecoveryResetInput): Promise<void> {
-	const { accountId, resetToken, newPassword, opaqueOperationId, onStage } = input;
+	const { recovery, newPassword, onStage } = input;
+	const { accountId, resetToken } = recovery;
 
-	if (opaqueOperationId) {
-		onStage?.('derive');
-		onStage?.('rewrap');
-		onStage?.('submit');
-		return completeOpaqueRecoveryReset(opaqueOperationId, resetToken, newPassword);
-	}
+	if (recovery.scheme === 'opaque_v1' && accountId) return resetOpaque(accountId, resetToken, newPassword, onStage);
 
 	onStage?.('derive');
 	const modulus = (await getModulus()).modulus;

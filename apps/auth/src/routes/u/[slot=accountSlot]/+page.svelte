@@ -5,8 +5,7 @@
 	import { EXPORT_TOOL_URL } from '$core/settings/exportTool';
 	import SecHead from '$core/settings/SecHead.svelte';
 	import SecGroup from '$core/settings/security/SecGroup.svelte';
-	import RecoveryHero from '$core/settings/security/RecoveryHero.svelte';
-	import OfflineKitCard from '$core/settings/security/OfflineKitCard.svelte';
+	import RecoveryCard from '$core/settings/security/RecoveryCard.svelte';
 	import OfflineKitCeremony from '$core/settings/ceremonies/OfflineKitCeremony.svelte';
 	import { securityActivity } from '$core/settings/security/activity.svelte';
 	import SignInCard from '$core/settings/security/SignInCard.svelte';
@@ -19,7 +18,6 @@
 	import { headPublication } from '$core/stores/headPublication.svelte';
 	import { accountKeys } from '$core/stores/accountKeys.svelte';
 	import SecurityLog from '$core/settings/security/SecurityLog.svelte';
-	import RecoveryCeremony from '$core/settings/ceremonies/RecoveryCeremony.svelte';
 	import PasswordCeremony from '$core/settings/ceremonies/PasswordCeremony.svelte';
 	import TwoFactorCeremony from '$core/settings/ceremonies/TwoFactorCeremony.svelte';
 	import DeleteCeremony from '$core/settings/ceremonies/DeleteCeremony.svelte';
@@ -45,7 +43,7 @@
 	let signingOut = $state(false);
 
 	function launch(kind: CeremonyKind, opts?: { method?: TwoFaSetupMethod; replacing?: boolean }) {
-		if (kind !== 'recovery' && kind !== 'offlineKit' && kind !== 'offlineKitFile' && kind !== 'password' && kind !== 'keys' && kind !== 'twofa' && kind !== 'delete') return;
+		if (kind !== 'offlineKit' && kind !== 'offlineKitFile' && kind !== 'password' && kind !== 'keys' && kind !== 'twofa' && kind !== 'delete') return;
 		twoFaMethod = opts?.method;
 		replacingKit = opts?.replacing ?? false;
 		active = kind;
@@ -106,8 +104,7 @@
 					{/if}
 
 					<SecGroup id="sec-access" title={m.settings_security_group_access()}>
-						<RecoveryHero {launch} />
-						<OfflineKitCard accountId={data.accountId} version={kitSource} {launch} />
+						<RecoveryCard accountId={data.accountId} version={kitSource} {launch} />
 						<SignInCard {launch} />
 						<SessionsCard />
 					</SecGroup>
@@ -147,9 +144,7 @@
 	</div>
 </div>
 
-{#if active === 'recovery'}
-	<RecoveryCeremony onClose={settle} onComplete={settle} />
-{:else if active === 'offlineKit' || active === 'offlineKitFile'}
+{#if active === 'offlineKit' || active === 'offlineKitFile'}
 	<OfflineKitCeremony accountId={data.accountId} mode={active === 'offlineKit' ? 'create' : 'file'} replacing={replacingKit} onClose={closeKit} />
 {:else if active === 'password'}
 	<PasswordCeremony onClose={settle} onComplete={settle} />

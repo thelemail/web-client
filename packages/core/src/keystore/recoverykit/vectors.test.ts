@@ -5,7 +5,8 @@ import raw from '../../interop/vectors/recovery-kit-v2.json?raw';
 import { utf8 } from '../productkeys/canonical';
 import { b64decode, b64encode, bytesEqual, sha256 } from '../productkeys/encoding';
 import { parsePackage, readSources, unwrapAmk } from './format';
-import { checkKit, createKit, decodePhrase, lockKeys, openKit, refreshKit } from './kit';
+import { checkKit, createKit, lockKeys, openKit, refreshKit } from './kit';
+import { decodePhrase, loginSecret, onlineSecret } from './phrase';
 
 interface OpenCase {
 	name: string;
@@ -37,7 +38,7 @@ interface RefreshCase {
 }
 
 const file = JSON.parse(raw) as {
-	phrases: { name: string; phrase: string; entropy?: string; error?: string }[];
+	phrases: { name: string; phrase: string; entropy?: string; onlineSecret?: string; error?: string }[];
 	open: OpenCase[];
 	refresh: RefreshCase[];
 };
@@ -47,8 +48,14 @@ const text = (b: Uint8Array) => new TextDecoder().decode(b);
 describe('recovery kit vectors', () => {
 	for (const c of file.phrases) {
 		it(`phrase: ${c.name}`, () => {
-			if (c.error) expect(() => decodePhrase(c.phrase)).toThrow(expect.objectContaining({ code: c.error }));
-			else expect(b64encode(decodePhrase(c.phrase))).toBe(c.entropy);
+			if (c.error) {
+				expect(() => decodePhrase(c.phrase)).toThrow(expect.objectContaining({ code: c.error }));
+				expect(() => onlineSecret(c.phrase)).toThrow(expect.objectContaining({ code: c.error }));
+				return;
+			}
+			expect(b64encode(decodePhrase(c.phrase))).toBe(c.entropy);
+			expect(onlineSecret(c.phrase)).toBe(c.onlineSecret);
+			expect(loginSecret(c.phrase)).toBe(c.onlineSecret);
 		});
 	}
 
@@ -108,6 +115,15 @@ describe('a kit made here', () => {
 		expect(locked.isDecrypted()).toBe(false);
 		const unlocked = await openpgp.decryptKey({ privateKey: locked, passphrase });
 		expect(bytesEqual(unlocked.write(), opened.keys[0].material!)).toBe(true);
+	});
+
+	it('can be made again around the same words', async () => {
+		const made = await createKit(amk, 'https://auth.thelemail.test', readSources(source.sources));
+		const again = await createKit(amk, 'https://auth.thelemail.test', readSources(source.sources), made.phrase);
+		expect(again.phrase).toBe(made.phrase);
+		expect(again.contents.manifest.kitId).not.toBe(made.contents.manifest.kitId);
+		expect(parsePackage(again.pkg).amkWrapper).not.toEqual(parsePackage(made.pkg).amkWrapper);
+		await expect(createKit(amk, 'https://auth.thelemail.test', readSources(source.sources), 'too few words')).rejects.toMatchObject({ code: 'phrase' });
 	});
 
 	it('is refused under another master key', async () => {

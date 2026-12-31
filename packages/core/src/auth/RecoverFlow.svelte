@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { cryptoPolicyMessage } from '$core/policy/messages';
+	import { PHRASE_WORDS, SHORT_PHRASE_WORDS } from '$core/keystore/recoverykit/phrase';
+	import { Segmented } from '$core/components/ui/segmented';
 	import PhraseInput from '$core/recovery/PhraseInput.svelte';
 	import { platform } from '$platform';
 	import { goto } from '$app/navigation';
@@ -13,6 +15,7 @@
 	import {
 		completeRecoveryReset,
 		discardRecovery,
+		RecoveryOutcomeUnknownError,
 		RecoveryPhraseError,
 		RecoveryResetExpiredError,
 		submitRecoveryTwoFactorBackupCode,
@@ -20,6 +23,7 @@
 		submitRecoveryTwoFactorWebauthn,
 		verifyRecoveryPhrase,
 		type PendingTwoFactorRecovery,
+		type VerifyRecoveryPhraseOutcome,
 		type VerifyRecoveryPhraseResult
 	} from '$core/auth/perform-recovery';
 	import { TwoFactorExpiredError, TwoFactorRejectedError } from '$core/auth/perform-login';
@@ -62,22 +66,32 @@
 	let email = $state(page.url.searchParams.get('email') ?? '');
 	const emailValid = $derived(/\S+@\S+\.\S+/.test(email));
 
-	let words = $state<string[]>(Array(12).fill(''));
+	const blank = (length: number) => Array<string>(length).fill('');
+	const lengths = [PHRASE_WORDS, SHORT_PHRASE_WORDS];
+	const lengthOptions = $derived(lengths.map((n) => ({ value: String(n), label: m.auth_recover_word_count({ count: n }) })));
+	let words = $state<string[]>(blank(PHRASE_WORDS));
 	let phraseStatus = $state<'idle' | 'checking' | 'bad'>('idle');
 	let phraseError = $state('');
 	const allFilled = $derived(words.every((w) => w.trim().length > 0));
 	const phrase = $derived(words.map((w) => w.trim().toLowerCase()).join(' '));
 
-	let resetToken = $state('');
-	let resetTokenExpiresAt = $state(0);
-	let opaqueOperationId = $state<string | undefined>(undefined);
-	let recoveredAccountId = $state<string | undefined>(undefined);
-	let heldOperation: string | undefined;
+	let recovered = $state.raw<VerifyRecoveryPhraseResult | null>(null);
+	let held: { operationId?: string } | null = null;
+
+	function hold(outcome: VerifyRecoveryPhraseOutcome) {
+		held = { operationId: outcome.status === 'twoFactorRequired' ? outcome.pending.opaque?.operationId : undefined };
+	}
 
 	function releaseRecovery() {
-		const held = heldOperation;
-		heldOperation = undefined;
-		void discardRecovery(held);
+		const operationId = held?.operationId;
+		held = null;
+		void discardRecovery(operationId);
+	}
+
+	function resize(length: string) {
+		const kept = words.slice(0, Number(length));
+		words = [...kept, ...blank(Number(length) - kept.length)];
+		phraseStatus = 'idle';
 	}
 
 	let pw = $state('');
@@ -98,21 +112,17 @@
 		}
 		phraseStatus = 'checking';
 		phraseError = '';
-		if (heldOperation) releaseRecovery();
+		if (held) releaseRecovery();
 		try {
 			const outcome = await verifyRecoveryPhrase({ email, phrase });
+			hold(outcome);
 			if (step !== 'phrase') {
-				heldOperation =
-					outcome.status === 'twoFactorRequired'
-						? outcome.pending.opaqueOperationId
-						: outcome.result.opaqueOperationId;
 				releaseRecovery();
 				phraseStatus = 'idle';
 				return;
 			}
 			phraseStatus = 'idle';
 			if (outcome.status === 'twoFactorRequired') {
-				heldOperation = outcome.pending.opaqueOperationId;
 				twoFaError = null;
 				twoFaKeyNotice = null;
 				twoFaFailures = 0;
@@ -138,11 +148,8 @@
 	}
 
 	function applyRecoveryResult(res: VerifyRecoveryPhraseResult) {
-		resetToken = res.resetToken;
-		resetTokenExpiresAt = res.resetTokenExpiresAt;
-		opaqueOperationId = res.opaqueOperationId;
-		heldOperation = res.opaqueOperationId;
-		recoveredAccountId = res.accountId;
+		recovered = res;
+		held = {};
 		advance(() => {
 			pendingTwoFactor = null;
 			step = 'password';
@@ -227,7 +234,7 @@
 		window.addEventListener('pagehide', onPageHide);
 		return () => {
 			window.removeEventListener('pagehide', onPageHide);
-			if (heldOperation && step !== 'working') releaseRecovery();
+			if (held && step !== 'working') releaseRecovery();
 		};
 	});
 
@@ -239,12 +246,9 @@
 
 	function startOver() {
 		releaseRecovery();
-		resetToken = '';
-		resetTokenExpiresAt = 0;
-		opaqueOperationId = undefined;
-		recoveredAccountId = undefined;
+		recovered = null;
 		advance(() => {
-			words = Array(12).fill('');
+			words = blank(words.length);
 			pw = '';
 			confirm = '';
 			workError = '';
@@ -264,23 +268,22 @@
 	}
 
 	async function runReset() {
+		if (!recovered) return;
 		try {
 			await completeRecoveryReset({
-				accountId: recoveredAccountId,
-				resetToken,
+				recovery: recovered,
 				newPassword: pw,
-				opaqueOperationId,
 				onStage: (stage) => {
 					if (stage === 'derive') workIdx = 1;
 					else if (stage === 'rewrap') workIdx = 2;
 					else if (stage === 'submit') workIdx = 3;
 				}
 			});
-			heldOperation = undefined;
+			held = null;
+			recovered = null;
 			workIdx = workLines.length;
 			pw = '';
 			confirm = '';
-			resetToken = '';
 			setTimeout(() => show('done'), 500);
 		} catch (err) {
 			platform.reportError?.('recover', err);
@@ -288,7 +291,9 @@
 				cryptoPolicyMessage(err) ??
 				(err instanceof RecoveryResetExpiredError
 					? m.auth_recover_reset_expired()
-					: m.auth_recover_reset_failed());
+					: err instanceof RecoveryOutcomeUnknownError
+						? m.auth_recover_reset_unknown()
+						: m.auth_recover_reset_failed());
 		}
 	}
 </script>
@@ -343,8 +348,17 @@
 		/>
 		<div class="field">
 			<div class="lab"><span class="lbl" id="rec-phrase-label">{m.auth_recover_phrase_label()}</span></div>
+			<Segmented
+				value={String(words.length)}
+				options={lengthOptions}
+				onValueChange={resize}
+				disabled={phraseStatus === 'checking'}
+				block
+				aria-label={m.auth_recover_word_count_label()}
+			/>
 			<PhraseInput
 				bind:words
+				{lengths}
 				bad={phraseStatus === 'bad'}
 				disabled={phraseStatus === 'checking'}
 				focus={!emailFirst}

@@ -1,3 +1,4 @@
+import { ApiCallError } from '$core/api/types';
 import {
 	getRecoveryKit,
 	getRecoveryKitPackage,
@@ -12,7 +13,7 @@ import { keystore } from '$core/keystore/keystore-client';
 import { b64encode } from '$core/keystore/productkeys/encoding';
 import type { RecoveryKitRefusal, RecoveryKitSummary } from '$core/keystore/protocol';
 
-export type OfflineKitState = 'unavailable' | 'none' | 'unchecked' | 'checked' | 'refresh' | 'replace';
+export type OfflineKitState = 'none' | 'phrase' | 'offline' | 'unchecked' | 'checked' | 'refresh' | 'replace';
 
 export class OfflineKitError extends Error {
 	constructor(readonly code: RecoveryKitRefusal['code'] | 'other-file' | 'older-file' | 'missing') {
@@ -33,21 +34,31 @@ function accepted<T extends { ok: true }>(res: T | RecoveryKitRefusal): T {
 	throw new OfflineKitError(res.code);
 }
 
-export function kitState(s: RecoveryKitStatus): OfflineKitState {
-	if (!s.latest) return s.available ? 'none' : 'unavailable';
+export function kitState(s: RecoveryKitStatus, recoveryEnabled: boolean): OfflineKitState {
+	if (!s.latest) return recoveryEnabled ? 'phrase' : 'none';
 	if (s.replaceDue) return 'replace';
+	if (!s.online) return 'offline';
 	if (s.checked?.kitId !== s.latest.kitId) return 'unchecked';
 	return s.latest.checkedAt && !s.refreshDue ? 'checked' : 'refresh';
 }
 
 export const kitFilename = (kitId: string, revision: number) => `thelemail-offline-kit-${kitId.slice(0, 8)}-${revision}.json`;
 
-export async function prepareKit(accountId: string, origin = location.origin): Promise<PreparedKit> {
-	const { pkg, phrase, summary } = accepted(await keystore.createRecoveryKit({ accountId, origin, sources: await getRecoveryKitSources(accountId) }));
+export async function prepareKit(accountId: string, words?: string[], origin = location.origin): Promise<PreparedKit> {
+	const { pkg, phrase, summary } = accepted(await keystore.createRecoveryKit({ accountId, origin, phrase: words?.join(' '), sources: await getRecoveryKitSources(accountId) }));
 	return { pkg, words: phrase.split(' '), summary };
 }
 
 export async function storeKit(accountId: string, kit: PreparedKit): Promise<RecoveryKitPackage> {
+	try {
+		return await putKit(accountId, kit);
+	} catch (err) {
+		if (!(err instanceof ApiCallError && err.envelope?.error?.code === 'crypto_state_stale')) throw err;
+		return putKit(accountId, await prepareKit(accountId, kit.words));
+	}
+}
+
+async function putKit(accountId: string, kit: PreparedKit): Promise<RecoveryKitPackage> {
 	const { kitId, snapshotRevision, sha256 } = kit.summary;
 	await reserveRecoveryKit(accountId, kitId, sha256);
 	return putRecoveryKitPackage(accountId, kitId, snapshotRevision, kit.pkg);

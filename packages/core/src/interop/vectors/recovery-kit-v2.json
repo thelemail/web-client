@@ -4,32 +4,38 @@
     {
       "name": "all zero",
       "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
-      "entropy": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      "entropy": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "onlineSecret": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     },
     {
       "name": "repeated 7f",
       "phrase": "legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth title",
-      "entropy": "f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f38="
+      "entropy": "f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f38=",
+      "onlineSecret": "f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f38="
     },
     {
       "name": "repeated 80",
       "phrase": "letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic bless",
-      "entropy": "gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA="
+      "entropy": "gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=",
+      "onlineSecret": "gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA="
     },
     {
       "name": "all ones",
       "phrase": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote",
-      "entropy": "//////////////////////////////////////////8="
+      "entropy": "//////////////////////////////////////////8=",
+      "onlineSecret": "//////////////////////////////////////////8="
     },
     {
       "name": "random",
       "phrase": "strong globe gate smile insane reject sunset aerobic weapon famous nurse govern evil velvet arrow caution wear sentence hedgehog build lobster rain pudding blind",
-      "entropy": "1yxpgWZXT2n2YCH4SlZeMoTf5AMpJfh4faoO6DNiK0g="
+      "entropy": "1yxpgWZXT2n2YCH4SlZeMoTf5AMpJfh4faoO6DNiK0g=",
+      "onlineSecret": "1yxpgWZXT2n2YCH4SlZeMoTf5AMpJfh4faoO6DNiK0g="
     },
     {
       "name": "mixed case and spacing",
       "phrase": "  ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ABANDON\n ART",
-      "entropy": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      "entropy": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "onlineSecret": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     },
     {
       "name": "twelve words",

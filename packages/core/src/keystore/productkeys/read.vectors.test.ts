@@ -2,6 +2,7 @@
 import * as openpgp from 'openpgp';
 import { describe, expect, it } from 'vitest';
 import readRaw from '../../interop/vectors/product-keys-read-v1.json?raw';
+import bootstrapRaw from '../../interop/vectors/product-keys-bootstrap-v1.json?raw';
 import successorRaw from '../../interop/vectors/product-keys-successor-v1.json?raw';
 import { utf8 } from './canonical';
 import { mailProfile, stripUserIds } from './convert';
@@ -13,7 +14,8 @@ import { readProductKeys } from './read';
 
 const FILES = [
 	{ name: 'product key read vectors', raw: readRaw, digest: 'ba71af45ec0ee3e1c18e1d35ce075f1d45b6a079afface8912edb13e8ec0a754' },
-	{ name: 'successor heads built by trust', raw: successorRaw, digest: '351cfa23862e112bb647304474bcb12dbe8f63bb82973772c0fbc90524feac5b' }
+	{ name: 'successor heads built by trust', raw: successorRaw, digest: '351cfa23862e112bb647304474bcb12dbe8f63bb82973772c0fbc90524feac5b' },
+	{ name: 'first heads built by trust', raw: bootstrapRaw, digest: '4fc99c2838d9fd8e7902f6682b49003bc048df34a81fbf0ecbb4e67ec767aa5a' }
 ];
 
 interface BundleJSON {

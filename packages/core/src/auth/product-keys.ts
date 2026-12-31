@@ -16,12 +16,14 @@ import { refreshKitIfDue } from '$core/recovery/offline-kit';
 import { headPublication } from '$core/stores/headPublication.svelte';
 import type { AliasKeyGrant } from '$core/api/aliases';
 import { listMyAliasKeys } from '$core/api/aliases';
-import type { AccountKeyListResponse } from '$core/api/types';
+import type { AccountKeyListResponse, ErrorCode } from '$core/api/types';
 import { ApiCallError } from '$core/api/types';
+import type { ResetAccountState } from '$core/api/credentialMigrations';
+import { readSources } from '$core/keystore/recoverykit/format';
 import { conversionArgs, loadCryptoState, loadPQHistory, type LoadedPQHistory } from '$core/auth/crypto-state';
 import type { SuccessorState } from '$core/keystore/protocol';
 import { keystore } from '$core/keystore/keystore-client';
-import { b64decode, b64encode } from '$core/keystore/productkeys/encoding';
+import { b64decode, b64encode, sha256 } from '$core/keystore/productkeys/encoding';
 import { parseCandidate } from '$core/keystore/productkeys/candidate';
 import { parseHeadV2, type HeadV2 } from '$core/keystore/productkeys/head';
 import type { ManifestUpload } from '$core/keystore/productkeys/convert';
@@ -67,8 +69,8 @@ export async function storedMailCandidate(accountId: string): Promise<StoredCand
 
 type Activation = 'active' | 'pending' | 'superseded';
 
-function isPending(err: unknown): boolean {
-	return err instanceof ApiCallError && err.envelope?.error?.code === 'crypto_head_pending';
+function hasCode(err: unknown, code: ErrorCode): boolean {
+	return err instanceof ApiCallError && err.envelope?.error?.code === code;
 }
 
 async function activate(accountId: string, body: ActivateCryptoHeadRequest, wait: boolean): Promise<Activation> {
@@ -77,7 +79,7 @@ async function activate(accountId: string, body: ActivateCryptoHeadRequest, wait
 			await activateCryptoHead(accountId, body);
 			return 'active';
 		} catch (err) {
-			if (!isPending(err)) throw err;
+			if (!hasCode(err, 'crypto_head_pending')) throw err;
 		}
 		if (!wait) return 'pending';
 		const { head } = await headPublication.settled(accountId);
@@ -126,12 +128,33 @@ async function convert(accountId: string, state: CryptoStateResponse, events: Ui
 	return null;
 }
 
+const converting = new Map<string, Promise<ProductKeysOutcome | null>>();
+
+function convertOnce(accountId: string, state: CryptoStateResponse, events: Uint8Array[]): Promise<ProductKeysOutcome | null> {
+	const running = converting.get(accountId);
+	if (running) return running;
+	const next = convert(accountId, state, events)
+		.catch(async (err) => {
+			if (!hasCode(err, 'crypto_state_stale') || (await loadSettled(accountId)).state.head?.version !== 2) throw err;
+			return null;
+		})
+		.finally(() => converting.delete(accountId));
+	converting.set(accountId, next);
+	return next;
+}
+
 interface Committed {
 	head: CryptoAccountHead;
 	raw: Uint8Array;
 	authorityKey: Uint8Array;
 	secretBundles: StoredBundle[];
 	products: ProductReadInput[];
+}
+
+export async function committedBundles(head: HeadV2, stored: StoredBundle[]): Promise<StoredBundle[]> {
+	const committed = new Set(head.bundleDescriptorHashes.map(b64encode));
+	const hashes = await Promise.all(stored.map(async (b) => b64encode(await sha256(b.bundle))));
+	return stored.filter((_, i) => committed.has(hashes[i]));
 }
 
 async function secretBundlesOf(accountId: string, state: CryptoStateResponse, head: HeadV2): Promise<StoredBundle[]> {
@@ -340,6 +363,28 @@ export async function successorState(accountId: string): Promise<SuccessorState 
 	return successorArgs(accountId, state, events, keys, aliases.keys, pq, committed);
 }
 
+export async function resetState(accountId: string, account: ResetAccountState): Promise<SuccessorState | null> {
+	const { state, pqState, keys, aliasKeys } = account;
+	if (state.head?.version !== 2 || state.pendingHead || !account.sources) return null;
+	const { headEnvelope, publicHistory, bundles } = readSources(account.sources);
+	const stored = new Map(bundles.map((b) => [`${b.bundleId}:${b.revision}`, b]));
+	const products = headEnvelope.products.map(({ product, identityManifest, delegation, dataManifest }) => ({
+		product: product as ProductKeysProduct,
+		identityManifest,
+		delegation,
+		dataManifest,
+		bundles: parseIdentityManifest(identityManifest.record).bundles.flatMap((ref) => stored.get(`${ref.bundleId}:${ref.revision}`) ?? [])
+	}));
+	const pq = pqState ? { state: pqState, events: publicHistory.internalPq } : null;
+	return successorArgs(accountId, state, publicHistory.external, keys, aliasKeys, pq, {
+		head: state.head,
+		raw: headEnvelope.head,
+		authorityKey: headEnvelope.authorityPublicKey,
+		secretBundles: await committedBundles(parseHeadV2(headEnvelope.head), bundles),
+		products
+	});
+}
+
 export async function ensureProductKeys(accountId: string): Promise<ProductKeysOutcome> {
 	const { state, events } = await loadSettled(accountId);
 	if (!state.features.productKeys) return { status: 'disabled' };
@@ -347,7 +392,7 @@ export async function ensureProductKeys(accountId: string): Promise<ProductKeysO
 		const committed = await current(accountId, state, events, true);
 		return committed ? readCommitted(accountId, committed) : readProductKeys(accountId);
 	}
-	const refused = await convert(accountId, state, events);
+	const refused = await convertOnce(accountId, state, events);
 	if (refused) return refused;
 	const read = await readProductKeys(accountId);
 	return read.status === 'active' ? { status: 'activated', result: read.result } : read;
@@ -368,6 +413,6 @@ export async function ensureConverted(accountId: string): Promise<boolean> {
 		await current(accountId, state, events, false);
 		return true;
 	}
-	if (await convert(accountId, state, events)) return false;
+	if (await convertOnce(accountId, state, events)) return false;
 	return (await readProductKeys(accountId)).status === 'active';
 }

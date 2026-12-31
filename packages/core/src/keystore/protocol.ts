@@ -448,21 +448,6 @@ export type FinalizeRegisterResponse =
 	| { ok: true; accountId: string; email: string }
 	| { ok: false; code: 'no_pending_register' | 'unwrap_failed' };
 
-export interface PrepareRecoverySetupArgs extends AccountScopedArgs {
-	modulus: string;
-}
-
-export type PrepareRecoverySetupResponse =
-	| {
-			ok: true;
-			phrase: string;
-			srpSalt: string;
-			srpVerifier: string;
-			keySalt: string;
-			encryptedPrivateKey: string;
-	  }
-	| { ok: false; code: 'locked' };
-
 export interface PrepareRecoveryLoginArgs {
 	email: string;
 	phrase: string;
@@ -629,11 +614,7 @@ export interface OpaqueAbandonOperationArgs {
 	operationId: string;
 }
 
-export interface OpaqueStartAuthArgs {
-	password: string;
-	email?: string;
-	recovery?: boolean;
-}
+export type OpaqueStartAuthArgs = { email?: string } & ({ password: string; phrase?: undefined } | { phrase: string; password?: undefined });
 
 export interface OpaqueStartAuthResponse {
 	operationId: string;
@@ -644,7 +625,6 @@ export interface OpaqueFinishAuthArgs {
 	operationId: string;
 	accountId: string;
 	ke2: string;
-	recovery?: boolean;
 }
 
 export type OpaqueFinishAuthResponse =
@@ -665,27 +645,6 @@ export type OpaqueCompleteLoginUnlockResponse =
 	| { ok: true; accountId: string; email: string }
 	| { ok: false; code: 'no_pending_operation' | 'unwrap_failed' | 'master_key_mismatch' };
 
-export type OpaqueRecoverySetupStartArgs = AccountScopedArgs;
-
-export type OpaqueRecoverySetupStartResponse =
-	| { ok: true; operationId: string; phrase: string; registrationRequest: string }
-	| { ok: false; code: 'locked' };
-
-export interface OpaqueRecoverySetupFinishArgs extends AccountScopedArgs {
-	operationId: string;
-	registrationResponse: string;
-}
-
-export type OpaqueRecoverySetupFinishResponse =
-	| {
-			ok: true;
-			opaqueRecord: string;
-			wrappedMasterKey: string;
-			masterKeyId: string;
-			opaqueParamsVersion: number;
-	  }
-	| { ok: false; code: 'locked' | 'no_pending_operation' };
-
 export interface OpaqueCompleteRecoveryUnlockArgs {
 	operationId: string;
 	encryptedPrivateKey: string;
@@ -696,24 +655,6 @@ export interface OpaqueCompleteRecoveryUnlockArgs {
 export type OpaqueCompleteRecoveryUnlockResponse =
 	| { ok: true }
 	| { ok: false; code: 'no_pending_operation' | 'invalid_credentials' };
-
-export interface OpaquePrepareCredentialResetArgs {
-	operationId: string;
-	newPassword: string;
-}
-
-export type OpaquePrepareCredentialResetResponse =
-	| { ok: true; registrationRequest: string }
-	| { ok: false; code: 'no_pending_reset' };
-
-export interface OpaqueFinishCredentialResetArgs {
-	operationId: string;
-	registrationResponse: string;
-}
-
-export type OpaqueFinishCredentialResetResponse =
-	| { ok: true; opaqueRecord: string; wrappedMasterKey: string; masterKeyId: string; opaqueParamsVersion: number }
-	| { ok: false; code: 'no_pending_reset' };
 
 export interface OpaquePrepareAmkRotationArgs extends AccountScopedArgs {
 	newPassword: string;
@@ -749,12 +690,17 @@ export interface TargetCredentialMigration {
 	targetProfileId: string;
 	targetConfigDigest: string;
 	targetServerKeyEpoch: number;
+	sourceRecoveryEpoch?: number;
+	kitId?: string;
 }
 
 export interface SourceCredential {
 	migration: TargetCredentialMigration;
 	sourceRecordHash: string;
 	sourceWrapperHash?: string;
+	removedRecordHash?: string;
+	removedWrapperHash?: string;
+	removedKitId?: string;
 }
 
 export interface StagedCredential {
@@ -770,6 +716,10 @@ export interface StagedCredential {
 
 export interface CredentialTargetStartArgs extends AccountScopedArgs {
 	password: string;
+}
+
+export interface CredentialEnrollStartArgs extends AccountScopedArgs {
+	phrase: string;
 }
 
 export type CredentialTargetStartResponse =
@@ -893,20 +843,18 @@ export type KeystoreCommand =
 	| 'opaqueFinishAuth'
 	| 'opaqueCompleteLoginUnlock'
 	| 'opaqueAbandonOperation'
-	| 'opaqueRecoverySetupStart'
-	| 'opaqueRecoverySetupFinish'
 	| 'opaqueCompleteRecoveryUnlock'
-	| 'opaquePrepareCredentialReset'
-	| 'opaqueFinishCredentialReset'
 	| 'opaquePrepareAmkRotation'
 	| 'opaqueFinishAmkRotation'
 	| 'credentialUpgradeStart'
+	| 'credentialEnrollStart'
+	| 'credentialResetStart'
+	| 'loadRecoveryKeys'
 	| 'credentialTargetStart'
 	| 'credentialTargetStage'
 	| 'credentialTargetVerify'
 	| 'credentialTargetCommit'
 	| 'credentialTargetAbandon'
-	| 'prepareRecoverySetup'
 	| 'prepareRecoveryLogin'
 	| 'verifyRecoveryProof'
 	| 'completeRecoveryUnlock'
@@ -1000,9 +948,8 @@ export const keyChangeCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 
 export const ownKeyCommands: ReadonlySet<string> = new Set<KeystoreCommand>([
 	'encrypt',
-	'opaqueRecoverySetupStart',
-	'prepareRecoverySetup',
-	'opaquePrepareCredentialReset',
+	'credentialEnrollStart',
+	'credentialResetStart',
 	'prepareCredentialReset',
 	'opaquePrepareAmkRotation',
 	'credentialTargetStart',
@@ -1021,25 +968,23 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	opaqueFinishAuth: ['account', 'auth'],
 	opaqueCompleteLoginUnlock: ['account', 'auth'],
 	opaqueAbandonOperation: ['account', 'auth'],
-	opaqueRecoverySetupStart: ['account', 'auth'],
-	opaqueRecoverySetupFinish: ['account', 'auth'],
-	opaqueCompleteRecoveryUnlock: ['account', 'auth'],
-	opaquePrepareCredentialReset: ['account', 'auth'],
-	opaqueFinishCredentialReset: ['account', 'auth'],
-	opaquePrepareAmkRotation: ['account', 'auth'],
-	opaqueFinishAmkRotation: ['account', 'auth'],
+	opaqueCompleteRecoveryUnlock: ['auth'],
+	opaquePrepareAmkRotation: ['auth'],
+	opaqueFinishAmkRotation: ['auth'],
 	credentialUpgradeStart: ['account', 'auth'],
+	credentialEnrollStart: ['auth'],
+	credentialResetStart: ['auth'],
+	loadRecoveryKeys: ['auth'],
 	credentialTargetStart: ['account', 'auth'],
 	credentialTargetStage: ['account', 'auth'],
 	credentialTargetVerify: ['account', 'auth'],
 	credentialTargetCommit: ['account', 'auth'],
 	credentialTargetAbandon: ['account', 'auth'],
-	prepareRecoverySetup: ['account'],
-	prepareRecoveryLogin: ['account'],
-	verifyRecoveryProof: ['account'],
-	completeRecoveryUnlock: ['account'],
-	prepareCredentialReset: ['account'],
-	discardRecovery: ['account', 'auth'],
+	prepareRecoveryLogin: ['auth'],
+	verifyRecoveryProof: ['auth'],
+	completeRecoveryUnlock: ['auth'],
+	prepareCredentialReset: ['auth'],
+	discardRecovery: ['auth'],
 	prepareDeletionProof: ['account'],
 	invalidatePersistedVault: ['account', 'auth'],
 	lock: ['account', 'mail', 'calendar', 'auth'],
@@ -1277,6 +1222,7 @@ export interface RecoveryKitRefusal {
 
 export interface CreateRecoveryKitArgs extends AccountScopedArgs {
 	origin: string;
+	phrase?: string;
 	sources: unknown;
 }
 

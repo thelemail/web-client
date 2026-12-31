@@ -8,8 +8,12 @@ import { verifyTranscript } from '../productkeys/pgp';
 import { parseHeadV2 } from '../productkeys/head';
 import { buildSuccessor } from '../productkeys/successor';
 import { verifyCommittedSecrets } from '../productkeys/committedSecrets';
-import { accountId, converted, successorInput } from '../productkeys/successor.fixture';
-import { PROOF_DOMAIN, recordHash, TARGET_CONFIG_DIGEST } from '../credential/statement';
+import type { SuccessorInput, SuccessorOutput } from '../productkeys/successor';
+import type { Stored } from '../productkeys/successor.fixture';
+import { accountId, apply, converted, successorInput } from '../productkeys/successor.fixture';
+import { onlineSecret } from '../recoverykit/phrase';
+import { fail } from '../productkeys/errors';
+import { credentialHash, PROOF_DOMAIN, recordHash, TARGET_CONFIG_DIGEST } from '../credential/statement';
 import type { SourceCredential, StagedCredential, SuccessorState } from '../protocol';
 import type { CredentialHeads } from './credential-ops';
 import type { VaultState } from './state';
@@ -36,7 +40,8 @@ vi.mock('../idb', () => ({
 
 vi.stubGlobal('self', globalThis);
 const ops = await import('./credential-ops');
-const { handleOpaqueStartAuth, handleOpaqueFinishAuth } = await import('./opaque-account');
+const { openRecoveryVault } = await import('./recovery-vault');
+const { handleOpaqueStartAuth, handleOpaqueFinishAuth, handleOpaqueCompleteRecoveryUnlock } = await import('./opaque-account');
 const { cachedRecords, fingerprintHexOf, handleLock, vaults } = await import('./state');
 
 const NEW_PASSWORD = 'marigold ferry lantern oxide';
@@ -49,6 +54,8 @@ let account: Awaited<ReturnType<typeof converted>>;
 let source: SourceCredential;
 let serverSetup: string;
 let heads: CredentialHeads;
+let built: SuccessorOutput;
+let published: { store: Stored; settled: Partial<SuccessorInput> };
 const challenge = b64encode(new Uint8Array(32).fill(6));
 
 function sourceFor(kind: SourceCredential['migration']['kind']): SourceCredential {
@@ -130,7 +137,10 @@ beforeAll(async () => {
 	serverSetup = server.createSetup();
 	account = await converted();
 	heads = {
-		build: async (_v, _state, migration) => (await buildSuccessor(successorInput(account, account.store, { migration })))!.activation,
+		build: async (_v, _state, migration) => {
+			built = (await buildSuccessor(successorInput(account, published.store, { ...published.settled, migration })))!;
+			return built.activation;
+		},
 		verify: verifyCommittedSecrets
 	};
 }, 60_000);
@@ -141,6 +151,7 @@ beforeEach(() => {
 	cachedRecords.clear();
 	store.records.length = 0;
 	store.broken = false;
+	published = { store: account.store, settled: {} };
 	source = sourceFor('password_change');
 });
 
@@ -245,5 +256,139 @@ describe('credential migration in the keystore', () => {
 		expect(await ops.handleCredentialTargetCommit({ accountId, migrationId: source.migration.migrationId })).toEqual({ ok: true, persisted: false });
 		expect(v.wrappedMasterKey).toBe(staged.wrappedMasterKey);
 		expect(cachedRecords.has(accountId)).toBe(false);
+	});
+});
+
+const PHRASE = `${'abandon '.repeat(23)}art`;
+const KIT = '5b1d7c1e-8f3a-4c62-9e0b-7a4d2f6c8b15';
+const recovery = { client: clientIdentity(accountId, true), server: SERVER_IDENTITY };
+
+async function register(start: Awaited<ReturnType<typeof ops.handleCredentialEnrollStart>>, successor = true): Promise<StagedCredential> {
+	if (!start.ok) throw new Error(start.code);
+	const { registrationResponse } = server.createRegistrationResponse({ serverSetup, userIdentifier: accountId, registrationRequest: toWire(start.registrationRequest) });
+	const res = await ops.handleCredentialTargetStage(
+		{ accountId, operationId: start.operationId, registrationResponse: fromWire(registrationResponse), source, ...(successor ? { successor: {} as SuccessorState } : {}) },
+		heads
+	);
+	if (!res.ok) throw new Error('message' in res ? res.message : res.code);
+	return res.staged;
+}
+
+async function recoveryLogin(staged: StagedCredential, phrase = PHRASE): Promise<string> {
+	const start = await handleOpaqueStartAuth({ phrase, email: EMAIL });
+	const { loginResponse } = server.startLogin({ serverSetup, userIdentifier: accountId, registrationRecord: toWire(staged.opaqueRecord), startLoginRequest: toWire(start.ke1), identifiers: recovery });
+	const finish = await handleOpaqueFinishAuth({ operationId: start.operationId, accountId, ke2: fromWire(loginResponse) });
+	if (!finish.ok) throw new Error(finish.code);
+	return start.operationId;
+}
+
+function enrolment(): SourceCredential {
+	const base = sourceFor('recovery_enroll');
+	return { migration: { ...base.migration, sourceRecoveryEpoch: 1, kitId: KIT }, sourceRecordHash: '', sourceWrapperHash: undefined };
+}
+
+async function enrol(): Promise<StagedCredential> {
+	source = enrolment();
+	return register(await ops.handleCredentialEnrollStart({ accountId, phrase: PHRASE }));
+}
+
+const migrationId = '0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4';
+const verifyWith = (operationId: string, staged: StagedCredential, secretBundles = account.store.secretBundles) =>
+	ops.handleCredentialTargetVerify({ accountId, operationId, source, staged, secretBundles, challenge }, heads);
+
+describe('recovery credentials in the keystore', () => {
+	it('adds a kit credential beside the password and leaves the vault alone', async () => {
+		const v = await openVault();
+		const staged = await enrol();
+		const head = parseHeadV2(b64decode(staged.head!));
+		const committed = await credentialHash(accountId, { ...source.migration, targetConfigDigest: b64decode(TARGET_CONFIG_DIGEST) }, await recordHash(b64decode(staged.opaqueRecord)));
+		expect(head.credentialDescriptorHashes.map(b64encode).sort()).toEqual([account.input.credentialHashes[0], committed].map(b64encode).sort());
+		expect(head.authEpoch).toBe(account.input.scope.authEpoch);
+
+		expect(await verifyWith(await recoveryLogin(staged), staged)).toMatchObject({ ok: true });
+		expect(await ops.handleCredentialTargetCommit({ accountId, migrationId })).toEqual({ ok: true, persisted: true });
+		expect(v.wrappedMasterKey).toBe('c291cmNl');
+		expect(v.masterKey).toEqual(account.input.amk);
+		expect(store.records).toHaveLength(0);
+	});
+
+	it('does not accept a password login as proof of the phrase', async () => {
+		await openVault();
+		const staged = await enrol();
+		const start = await handleOpaqueStartAuth({ password: onlineSecret(PHRASE), email: EMAIL });
+		const { loginResponse } = server.startLogin({ serverSetup, userIdentifier: accountId, registrationRecord: toWire(staged.opaqueRecord), startLoginRequest: toWire(start.ke1), identifiers: recovery });
+		expect(await handleOpaqueFinishAuth({ operationId: start.operationId, accountId, ke2: fromWire(loginResponse) })).toMatchObject({ ok: false });
+	});
+
+	it('refuses to stage an ordinary password as a kit', async () => {
+		await openVault();
+		source = enrolment();
+		await expect(register(await ops.handleCredentialTargetStart({ accountId, password: NEW_PASSWORD }))).rejects.toThrow('unsupported');
+	});
+
+	it('recovers on a device without a vault, resets the password and forgets the keys', async () => {
+		await openVault();
+		const kit = await enrol();
+		const enrolled = parseHeadV2(b64decode(kit.head!));
+		const [password, kitHash] = enrolled.credentialDescriptorHashes;
+		const [slot, kitSlot] = enrolled.slotDescriptorHashes;
+		published = {
+			store: apply(account.store, built),
+			settled: {
+				scope: { ...account.input.scope, stateRevision: 2, recoveryEpoch: 2 },
+				credentialHashes: enrolled.credentialDescriptorHashes,
+				slotHashes: enrolled.slotDescriptorHashes
+			}
+		};
+		const operationId = await recoveryLogin(kit);
+		const armored = vaults.get(accountId)!.armoredEncryptedPrivateKey;
+		vaults.clear();
+		expect(await ops.handleCredentialResetStart({ accountId, password: NEW_PASSWORD })).toEqual({ ok: false, code: 'locked' });
+
+		const unlocked = await handleOpaqueCompleteRecoveryUnlock({ operationId, encryptedPrivateKey: armored, wrappedMasterKey: kit.wrappedMasterKey, resetTokenExpiresInSeconds: 600 });
+		expect(unlocked).toEqual({ ok: true });
+		expect(vaults.size).toBe(0);
+
+		const base = sourceFor('recovery_reset');
+		source = {
+			migration: { ...base.migration, sourceRecoveryEpoch: 2 },
+			sourceRecordHash: b64encode(password),
+			sourceWrapperHash: b64encode(slot),
+			removedRecordHash: b64encode(kitHash),
+			removedWrapperHash: b64encode(kitSlot),
+			removedKitId: KIT
+		};
+		const staged = await register(await ops.handleCredentialResetStart({ accountId, password: NEW_PASSWORD }));
+		const head = parseHeadV2(b64decode(staged.head!));
+		expect(head).toMatchObject({ authEpoch: account.input.scope.authEpoch + 1, recoveryEpoch: 3 });
+		expect(head.credentialDescriptorHashes).toEqual([await recordHash(b64decode(staged.opaqueRecord))]);
+		expect(await verifyWith(await signIn(staged), staged)).toMatchObject({ ok: true });
+		expect(await ops.handleCredentialTargetCommit({ accountId, migrationId })).toEqual({ ok: true, persisted: true });
+		expect(await ops.handleCredentialResetStart({ accountId, password: NEW_PASSWORD })).toEqual({ ok: false, code: 'locked' });
+		expect(vaults.size).toBe(0);
+		expect(store.records).toHaveLength(0);
+	});
+
+	it('stages a reset without a head when the head is behind the keys, and nothing else', async () => {
+		const behind = { ...heads, build: async () => fail('behind', 'the head is behind the keys') } as CredentialHeads;
+		const current = heads;
+		heads = behind;
+		try {
+			const v = await openVault();
+			source = enrolment();
+			await expect(register(await ops.handleCredentialEnrollStart({ accountId, phrase: PHRASE }))).rejects.toThrow('behind');
+			openRecoveryVault({ ...v, masterKey: v.masterKey!.slice() }, 600);
+			const base = sourceFor('recovery_reset');
+			source = { ...base, migration: { ...base.migration, sourceRecoveryEpoch: 1 } };
+			expect((await register(await ops.handleCredentialResetStart({ accountId, password: NEW_PASSWORD }))).head).toBeUndefined();
+		} finally {
+			heads = current;
+		}
+	});
+
+	it('drops recovered keys once the reset grant has run out', async () => {
+		const v = await openVault();
+		openRecoveryVault(v, 0);
+		expect(await ops.handleCredentialResetStart({ accountId, password: NEW_PASSWORD })).toEqual({ ok: false, code: 'locked' });
 	});
 });

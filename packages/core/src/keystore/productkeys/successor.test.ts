@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { effectsOf } from '../credential/statement';
 import { verifyCommittedSecrets } from './committedSecrets';
 import { verifySuccessor } from './headVerify';
 import { parseDataManifest, parseDelegation, parseIdentityManifest } from './manifests';
@@ -84,7 +85,7 @@ describe('successor heads', () => {
 			targetCredential: new Uint8Array(32).fill(9),
 			sourceSlot: c.input.slotHashes[0],
 			targetSlot: new Uint8Array(32).fill(8),
-			revokesSessions: true
+			effects: effectsOf('password_change')
 		};
 		const next = await buildSuccessor(successorInput(c, c.store, { migration }));
 		expect(next).toMatchObject({ secretBundles: [], productBundles: [], identityManifests: [], dataManifests: [] });
@@ -100,8 +101,8 @@ describe('successor heads', () => {
 
 	it('refuses a credential migration over a head that is behind or another source', async () => {
 		const c = await converted();
-		const migration = { id: '0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4', sourceCredential: c.input.credentialHashes[0], targetCredential: new Uint8Array(32).fill(9), sourceSlot: c.input.slotHashes[0], targetSlot: new Uint8Array(32).fill(8), revokesSessions: false };
-		await expect(buildSuccessor(successorInput(c, c.store, { migration, aliasKeys: [await grant(c.keys[1], 2)] }))).rejects.toMatchObject({ code: 'context' });
+		const migration = { id: '0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4', sourceCredential: c.input.credentialHashes[0], targetCredential: new Uint8Array(32).fill(9), sourceSlot: c.input.slotHashes[0], targetSlot: new Uint8Array(32).fill(8), effects: effectsOf('opaque_reregister') };
+		await expect(buildSuccessor(successorInput(c, c.store, { migration, aliasKeys: [await grant(c.keys[1], 2)] }))).rejects.toMatchObject({ code: 'behind' });
 		await expect(buildSuccessor(successorInput(c, c.store, { migration: { ...migration, sourceCredential: new Uint8Array(32).fill(5) } }))).rejects.toMatchObject({ code: 'context' });
 	});
 

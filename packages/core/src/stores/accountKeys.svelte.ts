@@ -1,12 +1,12 @@
 import { browser } from '$app/env';
 import { listMyKeys } from '$core/api/me';
 import { getMe } from '$core/api/auth';
-import { ApiCallError, type AccountKey, type AccountKeyListResponse } from '$core/api/types';
+import { ApiCallError, type AccountKeyListResponse } from '$core/api/types';
 import { keystore } from '$core/keystore/keystore-client';
 import type { AccountKeySummary } from '$core/keystore/protocol';
+import { accountKeyArgs } from '$core/keys/accountKeyList';
 import { bytesToHex } from '$core/keys/encode';
 import { isAuthOrigin, isProductVault } from '$core/products';
-import { decodeStrictBase64 } from '$core/directory/statement';
 import { DirectoryVerificationError, LOG_UNREACHABLE_CODES } from '$core/directory/errors';
 import { m } from '$paraglide/messages.js';
 
@@ -203,25 +203,7 @@ class AccountKeysStore {
 			checks = account.authScheme === 'opaque_v1' && !isProductVault;
 			const list = checks ? await this.#serverKeys(accountId) : null;
 			if (list) {
-				const input = (k: AccountKey) => ({
-					keyVersion: k.keyVersion,
-					fingerprintHex: k.keyFingerprint.toLowerCase(),
-					publicKeyArmored: k.publicKeyArmored,
-					encryptedPrivateKeyArmored: k.encryptedPrivateKey ?? '',
-					privateState: k.privateState,
-					isCurrent: k.isCurrent,
-					transitions: (k.transitions ?? []).map((t) => ({
-						previousKeyFingerprintHex: t.previousKeyFingerprint.toLowerCase(),
-						signature: decodeStrictBase64(t.signature) ?? new Uint8Array(0)
-					}))
-				});
-				const res = await keystore.loadAccountKeys({
-					accountId,
-					currentVersion: list.currentVersion,
-					keys: list.keys.filter((k) => (k.scope ?? 'external') === 'external').map(input),
-					pqCurrentVersion: list.currentPqVersion,
-					pqKeys: list.keys.filter((k) => k.scope === 'internal-pq').map(input)
-				});
+				const res = await keystore.loadAccountKeys(accountKeyArgs(accountId, list));
 				if (!res.ok && res.code === 'locked') return;
 				if (accountId === this.#accountId) {
 					this.error = res.ok && res.failed.length === 0 ? null : 'history_incomplete';

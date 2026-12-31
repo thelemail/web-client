@@ -13,7 +13,7 @@ const keystore = vi.hoisted(() => ({
 }));
 vi.mock('$core/keystore/keystore-client', () => ({ keystore }));
 
-const api = vi.hoisted(() => ({ recoveryOpaqueInit: vi.fn(), recoveryOpaqueComplete: vi.fn() }));
+const api = vi.hoisted(() => ({ recoveryOpaqueInit: vi.fn(), recoveryOpaqueComplete: vi.fn(), recoveryInit: vi.fn() }));
 vi.mock('$core/api/auth', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$core/api/auth')>()),
 	...api
@@ -30,7 +30,7 @@ vi.mock('$core/auth/perform-login', () => ({
 	TwoFactorExpiredError: class extends Error {}
 }));
 
-const { discardRecovery, submitRecoveryTwoFactorTotp, verifyRecoveryPhrase } = await import(
+const { discardRecovery, RecoveryPhraseError, submitRecoveryTwoFactorTotp, verifyRecoveryPhrase } = await import(
 	'./perform-recovery'
 );
 
@@ -45,6 +45,27 @@ beforeEach(() => {
 	keystore.opaqueAbandonOperation.mockResolvedValue(undefined);
 	keystore.discardRecovery.mockResolvedValue(undefined);
 	api.recoveryOpaqueInit.mockResolvedValue({ challengeId: 'ch-1', accountId: ACCOUNT, ke2: 'ke2' });
+});
+
+describe('which phrases reach the server', () => {
+	it('treats a kit the server does not accept as a wrong phrase', async () => {
+		keystore.opaqueFinishAuth.mockResolvedValue({ ok: false, code: 'invalid_credentials' });
+		const phrase = `${'abandon '.repeat(23)}art`;
+
+		await expect(verifyRecoveryPhrase({ email: 'calloway@thelemail.test', phrase })).rejects.toBeInstanceOf(RecoveryPhraseError);
+
+		expect(keystore.opaqueStartAuth).toHaveBeenCalledWith({ phrase, email: 'calloway@thelemail.test' });
+		expect(api.recoveryInit).not.toHaveBeenCalled();
+	});
+
+	it('falls back to the older recovery only for 12 words', async () => {
+		keystore.opaqueFinishAuth.mockResolvedValue({ ok: false, code: 'invalid_credentials' });
+		api.recoveryInit.mockRejectedValue(new ApiCallError(503, null, 'down'));
+
+		await expect(verifyRecoveryPhrase({ email: 'calloway@thelemail.test', phrase: PHRASE })).rejects.toBeInstanceOf(ApiCallError);
+
+		expect(api.recoveryInit).toHaveBeenCalledOnce();
+	});
 });
 
 describe('pending OPAQUE recovery cleanup', () => {

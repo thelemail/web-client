@@ -78,7 +78,7 @@ function acceptSources(v: VaultState, value: unknown): KitSources {
 export function handleCreateRecoveryKit(args: CreateRecoveryKitArgs): Promise<CreateRecoveryKitResponse> {
 	return withVault(args.accountId, async (v, amk) => {
 		const sources = acceptSources(v, args.sources);
-		const { pkg, phrase, contents } = await createKit(amk, args.origin, sources);
+		const { pkg, phrase, contents } = await createKit(amk, args.origin, sources, args.phrase);
 		const summary = await summarize(contents);
 		await acceptHead(v, sources.headEnvelope.head, v.headVerified);
 		return { ok: true, pkg, phrase, summary };

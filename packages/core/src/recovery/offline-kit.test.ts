@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import raw from '$core/interop/vectors/recovery-kit-v2.json?raw';
+import { ApiCallError } from '$core/api/types';
 import type { RecoveryKitPackage, RecoveryKitStatus } from '$core/api/recoveryKits';
+import type { RecoveryKitSummary } from '$core/keystore/protocol';
 import { b64decode, b64encode, sha256 } from '$core/keystore/productkeys/encoding';
 import { utf8 } from '$core/keystore/productkeys/canonical';
 
@@ -20,7 +22,7 @@ vi.mock('$core/keystore/keystore-client', () => ({ keystore }));
 
 import { checkKit } from '$core/keystore/recoverykit/kit';
 import { RecoveryKitError } from '$core/keystore/recoverykit/errors';
-import { confirmSavedFile, kitState, refreshKitIfDue } from './offline-kit';
+import { confirmSavedFile, kitState, refreshKitIfDue, storeKit } from './offline-kit';
 
 const vectors = JSON.parse(raw) as { refresh: { amk: string; previous: string; sources: unknown; package?: string }[] };
 const { amk, previous, package: refreshed, sources } = vectors.refresh.find((c) => c.package)!;
@@ -42,6 +44,7 @@ async function stored(pkg: Uint8Array, checkedAt: string | null = null): Promise
 
 const status = (s: Partial<RecoveryKitStatus>): RecoveryKitStatus => ({
 	available: true,
+	online: true,
 	kitId: s.latest?.kitId ?? null,
 	createdAt: null,
 	latest: null,
@@ -92,14 +95,38 @@ describe('the state shown in settings', () => {
 	it('never reports a generated kit as checked', async () => {
 		const unchecked = await stored(first);
 		const checked = await stored(first, '2026-10-03T00:00:00Z');
-		expect(kitState(status({ available: false }))).toBe('unavailable');
-		expect(kitState(status({}))).toBe('none');
-		expect(kitState(status({ latest: unchecked }))).toBe('unchecked');
-		expect(kitState(status({ latest: unchecked, checked: { ...checked, kitId: 'another' } }))).toBe('unchecked');
-		expect(kitState(status({ latest: checked, checked }))).toBe('checked');
-		expect(kitState(status({ latest: await stored(second), checked }))).toBe('refresh');
-		expect(kitState(status({ latest: checked, checked, refreshDue: true }))).toBe('refresh');
-		expect(kitState(status({ latest: checked, checked, replaceDue: true }))).toBe('replace');
+		expect(kitState(status({}), false)).toBe('none');
+		expect(kitState(status({}), true)).toBe('phrase');
+		expect(kitState(status({ latest: checked, checked, online: false }), true)).toBe('offline');
+		expect(kitState(status({ latest: unchecked }), true)).toBe('unchecked');
+		expect(kitState(status({ latest: unchecked, checked: { ...checked, kitId: 'another' } }), true)).toBe('unchecked');
+		expect(kitState(status({ latest: checked, checked }), true)).toBe('checked');
+		expect(kitState(status({ latest: await stored(second), checked }), true)).toBe('refresh');
+		expect(kitState(status({ latest: checked, checked, refreshDue: true }), true)).toBe('refresh');
+		expect(kitState(status({ latest: checked, checked, replaceDue: true }), true)).toBe('replace');
+	});
+});
+
+describe('storing a new kit', () => {
+	const summary = (kitId: string) => ({ kitId, snapshotRevision: 1, sha256: new Uint8Array() }) as RecoveryKitSummary;
+	const kit = { pkg: first, words: ['one', 'two'], summary: summary('early') };
+	const refusal = (code: string) => new ApiCallError(409, { error: { code, message: '' } } as never);
+
+	beforeEach(() => vi.stubGlobal('location', { origin: 'https://auth.thelemail.test' }));
+
+	it('is built again around the same words when the keys moved on', async () => {
+		api.getRecoveryKitSources.mockResolvedValue(sources);
+		api.putRecoveryKitPackage.mockRejectedValueOnce(refusal('crypto_state_stale')).mockResolvedValue({ kitId: 'late' });
+		keystore.createRecoveryKit.mockResolvedValue({ ok: true, pkg: second, phrase: 'one two', summary: summary('late') });
+		expect(await storeKit('acc', kit)).toEqual({ kitId: 'late' });
+		expect(keystore.createRecoveryKit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ phrase: 'one two' }));
+		expect(api.putRecoveryKitPackage).toHaveBeenLastCalledWith('acc', 'late', 1, second);
+	});
+
+	it('is not built again for any other refusal', async () => {
+		api.putRecoveryKitPackage.mockRejectedValueOnce(refusal('conflict'));
+		await expect(storeKit('acc', kit)).rejects.toBeInstanceOf(ApiCallError);
+		expect(keystore.createRecoveryKit).not.toHaveBeenCalled();
 	});
 });
 
