@@ -16,7 +16,7 @@ import { refreshKitIfDue } from '$core/recovery/offline-kit';
 import { headPublication } from '$core/stores/headPublication.svelte';
 import type { AliasKeyGrant } from '$core/api/aliases';
 import { listMyAliasKeys } from '$core/api/aliases';
-import type { AccountKeyListResponse } from '$core/api/types';
+import type { AccountKeyListResponse, ErrorCode } from '$core/api/types';
 import { ApiCallError } from '$core/api/types';
 import type { ResetAccountState } from '$core/api/credentialMigrations';
 import { readSources } from '$core/keystore/recoverykit/format';
@@ -69,8 +69,8 @@ export async function storedMailCandidate(accountId: string): Promise<StoredCand
 
 type Activation = 'active' | 'pending' | 'superseded';
 
-function isPending(err: unknown): boolean {
-	return err instanceof ApiCallError && err.envelope?.error?.code === 'crypto_head_pending';
+function hasCode(err: unknown, code: ErrorCode): boolean {
+	return err instanceof ApiCallError && err.envelope?.error?.code === code;
 }
 
 async function activate(accountId: string, body: ActivateCryptoHeadRequest, wait: boolean): Promise<Activation> {
@@ -79,7 +79,7 @@ async function activate(accountId: string, body: ActivateCryptoHeadRequest, wait
 			await activateCryptoHead(accountId, body);
 			return 'active';
 		} catch (err) {
-			if (!isPending(err)) throw err;
+			if (!hasCode(err, 'crypto_head_pending')) throw err;
 		}
 		if (!wait) return 'pending';
 		const { head } = await headPublication.settled(accountId);
@@ -126,6 +126,21 @@ async function convert(accountId: string, state: CryptoStateResponse, events: Ui
 	}, true);
 	if (activation === 'active') await putDataManifests(accountId, out.dataManifests);
 	return null;
+}
+
+const converting = new Map<string, Promise<ProductKeysOutcome | null>>();
+
+function convertOnce(accountId: string, state: CryptoStateResponse, events: Uint8Array[]): Promise<ProductKeysOutcome | null> {
+	const running = converting.get(accountId);
+	if (running) return running;
+	const next = convert(accountId, state, events)
+		.catch(async (err) => {
+			if (!hasCode(err, 'crypto_state_stale') || (await loadSettled(accountId)).state.head?.version !== 2) throw err;
+			return null;
+		})
+		.finally(() => converting.delete(accountId));
+	converting.set(accountId, next);
+	return next;
 }
 
 interface Committed {
@@ -377,7 +392,7 @@ export async function ensureProductKeys(accountId: string): Promise<ProductKeysO
 		const committed = await current(accountId, state, events, true);
 		return committed ? readCommitted(accountId, committed) : readProductKeys(accountId);
 	}
-	const refused = await convert(accountId, state, events);
+	const refused = await convertOnce(accountId, state, events);
 	if (refused) return refused;
 	const read = await readProductKeys(accountId);
 	return read.status === 'active' ? { status: 'activated', result: read.result } : read;
@@ -398,6 +413,6 @@ export async function ensureConverted(accountId: string): Promise<boolean> {
 		await current(accountId, state, events, false);
 		return true;
 	}
-	if (await convert(accountId, state, events)) return false;
+	if (await convertOnce(accountId, state, events)) return false;
 	return (await readProductKeys(accountId)).status === 'active';
 }

@@ -117,6 +117,27 @@ describe('while a head is being published', () => {
 		expect(api.putProductManifest).not.toHaveBeenCalled();
 	});
 
+	it('goes on with the head another device activated first', async () => {
+		api.activateCryptoHead.mockRejectedValue(new ApiCallError(409, { error: { code: 'crypto_state_stale', message: '' } } as never, 'stale'));
+		api.getCryptoState.mockImplementation(async () => state(api.activateCryptoHead.mock.calls.length ? { head: { version: 2, head: '' } } : {}));
+		await expect(ensureConverted(accountId)).rejects.not.toBeInstanceOf(ApiCallError);
+		expect(api.activateCryptoHead).toHaveBeenCalledTimes(1);
+		expect(api.putProductManifest).not.toHaveBeenCalled();
+	});
+
+	it('reports a stale answer when no head was activated', async () => {
+		api.activateCryptoHead.mockRejectedValue(new ApiCallError(409, { error: { code: 'crypto_state_stale', message: '' } } as never, 'stale'));
+		api.getCryptoState.mockResolvedValue(state({}));
+		await expect(ensureConverted(accountId)).rejects.toThrow('stale');
+	});
+
+	it('builds one head for two callers at once', async () => {
+		keystore.prepareProductKeys.mockResolvedValue(stop);
+		api.getCryptoState.mockResolvedValue(state({}));
+		expect(await Promise.all([ensureConverted(accountId), ensureConverted(accountId)])).toEqual([false, false]);
+		expect(keystore.prepareProductKeys).toHaveBeenCalledTimes(1);
+	});
+
 	it('builds nothing until the pending first head has settled', async () => {
 		keystore.prepareProductKeys.mockResolvedValue(stop);
 		api.getCryptoState.mockResolvedValueOnce(state({ pendingHead })).mockResolvedValueOnce(state({ pendingHead })).mockResolvedValueOnce(state({ pendingHead })).mockResolvedValue(state({}));
