@@ -1,6 +1,7 @@
 import type { RecoveryKitPackage } from '$core/api/recoveryKits';
+import { ApiCallError } from '$core/api/types';
 import { accountHeadMessage } from '$core/auth/account-head-message';
-import { enrollRecovery, resumeCredentialMigration } from '$core/auth/credential-migration';
+import { CredentialMigrationError, enrollRecovery, resumeCredentialMigration } from '$core/auth/credential-migration';
 import { ensureConverted } from '$core/auth/product-keys';
 import { isReauthenticationRequired } from '$core/auth/reauth.svelte';
 import { auth } from '$core/stores/session.svelte';
@@ -23,6 +24,16 @@ function explain(err: unknown, fallback: () => string): string {
 	return accountHeadMessage(err) ?? fallback();
 }
 
+function offline(err: unknown): boolean {
+	return err instanceof TypeError || (err instanceof ApiCallError && err.status === 0);
+}
+
+function activationFailure(err: unknown): string {
+	const unknown = err instanceof CredentialMigrationError && err.reason === 'unknown_outcome';
+	if (offline(unknown ? err.cause : err)) return m.offline_kit_store_failed();
+	return unknown ? m.offline_kit_store_unconfirmed() : m.offline_kit_store_unfinished();
+}
+
 export class KitFlow {
 	kit = $state.raw<PreparedKit | null>(null);
 	quiz = $state.raw<PhraseQuiz | null>(null);
@@ -31,6 +42,7 @@ export class KitFlow {
 	checked = $state(false);
 	working = $state(false);
 	blocked = $state(false);
+	failed = $state(false);
 	error = $state('');
 	#stored: RecoveryKitPackage | null = null;
 	#attempted = false;
@@ -41,6 +53,7 @@ export class KitFlow {
 		if (this.working) return false;
 		this.working = true;
 		this.error = '';
+		this.failed = false;
 		try {
 			return await work();
 		} catch (err) {
@@ -48,6 +61,7 @@ export class KitFlow {
 			else {
 				console.warn('recovery kit', err);
 				this.error = fallback(err);
+				this.failed = true;
 			}
 			return false;
 		} finally {
@@ -89,7 +103,7 @@ export class KitFlow {
 				});
 				return true;
 			},
-			(err) => explain(err, m.offline_kit_store_failed)
+			(err) => explain(err, () => activationFailure(err))
 		);
 	}
 

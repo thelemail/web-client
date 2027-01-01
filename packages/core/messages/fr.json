@@ -5436,5 +5436,9 @@
   "recovery_start_handoff_lede": "Vous enregistrerez votre phrase de récupération sur <b>{host}</b>, puis vous reviendrez directement ici.",
   "offline_kit_desc_phrase": "Votre phrase de récupération de 12 mots fonctionne. Un kit de récupération la remplace par 24 mots qui ouvrent aussi vos clés sans Thelemail.",
   "offline_kit_status_offline": "Hors ligne uniquement",
-  "offline_kit_desc_offline": "Ces 24 mots ouvrent votre fichier enregistré, mais ne peuvent pas réinitialiser votre mot de passe. Créez un nouveau kit qui fait les deux."
+  "offline_kit_desc_offline": "Ces 24 mots ouvrent votre fichier enregistré, mais ne peuvent pas réinitialiser votre mot de passe. Créez un nouveau kit qui fait les deux.",
+  "offline_kit_store_unconfirmed": "Impossible de confirmer que les nouveaux mots sont actifs. Réessayez.",
+  "offline_kit_store_unfinished": "La configuration n’a pas abouti et les nouveaux mots ne sont pas actifs. Réessayez.",
+  "recovery_start_lede_older": "Votre phrase de récupération utilise un ancien format. Conservez ces 24 nouveaux mots pour la remplacer. L’ancienne phrase fonctionne jusqu’à ce que vous ayez terminé.",
+  "recovery_start_lede_none": "Votre compte n’a pas encore de phrase de récupération. Si vous oubliez un jour votre mot de passe, ces 24 mots sont le seul autre moyen d’accéder à vos e-mails."
 }

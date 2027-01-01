@@ -36,9 +36,10 @@ export type CredentialFailure = 'locked' | 'refused' | 'unavailable' | 'closed' 
 export class CredentialMigrationError extends Error {
 	constructor(
 		readonly reason: CredentialFailure,
-		detail: string
+		detail: string,
+		options?: ErrorOptions
 	) {
-		super(`credential migration: ${detail}`);
+		super(`credential migration: ${detail}`, options);
 		this.name = 'CredentialMigrationError';
 	}
 }
@@ -251,7 +252,7 @@ async function untilClosed(accountId: string, first: CredentialMigration, read: 
 				failures = 0;
 			} catch (err) {
 				if (!lostResponse(err) && !(err instanceof ApiCallError && err.status === 429)) throw err;
-				if (++failures >= POLL_FAILURES) throw new CredentialMigrationError('unknown_outcome', 'activation was not confirmed');
+				if (++failures >= POLL_FAILURES) throw new CredentialMigrationError('unknown_outcome', 'activation was not confirmed', { cause: err });
 			}
 		}
 		return current;
@@ -270,7 +271,7 @@ async function activate(run: Run, grant: string): Promise<void> {
 	try {
 		first = await resend(read);
 	} catch (err) {
-		if (lostResponse(err)) throw new CredentialMigrationError('unknown_outcome', 'activation was not confirmed');
+		if (lostResponse(err)) throw new CredentialMigrationError('unknown_outcome', 'activation was not confirmed', { cause: err });
 		throw err;
 	}
 	const finish = async () => settle(accountId, await untilClosed(accountId, first, read));
