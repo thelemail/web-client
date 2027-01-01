@@ -5457,7 +5457,6 @@
   "settings_passkeys_add_title": "Se connecter et ouvrir vos e-mails sans mot de passe",
   "settings_passkeys_desc": "Une clé d’accès vous connecte et ouvre vos e-mails. Votre mot de passe et votre kit de récupération restent valables.",
   "settings_passkeys_add": "Ajouter une clé d’accès",
-  "settings_passkeys_loading": "Chargement de vos clés d’accès",
   "settings_passkeys_load_failed": "Impossible de charger vos clés d’accès.",
   "settings_passkeys_remove_title": "Supprimer « {name} » ?",
   "settings_passkeys_remove_desc": "Elle ne vous connectera plus et n’ouvrira plus vos e-mails. Vous pourrez ensuite la supprimer aussi de votre appareil ou de votre gestionnaire de mots de passe.",

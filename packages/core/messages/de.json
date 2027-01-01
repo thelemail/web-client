@@ -5457,7 +5457,6 @@
 	"settings_passkeys_add_title": "Ohne Passwort anmelden und E-Mails öffnen",
 	"settings_passkeys_desc": "Ein Passkey meldet Sie an und öffnet Ihre E-Mails. Passwort und Wiederherstellungskit funktionieren weiterhin.",
 	"settings_passkeys_add": "Passkey hinzufügen",
-	"settings_passkeys_loading": "Ihre Passkeys werden geladen",
 	"settings_passkeys_load_failed": "Ihre Passkeys konnten nicht geladen werden.",
 	"settings_passkeys_remove_title": "„{name}“ entfernen?",
 	"settings_passkeys_remove_desc": "Er meldet Sie nicht mehr an und öffnet Ihre E-Mails nicht mehr. Danach können Sie ihn auch auf Ihrem Gerät oder in Ihrem Passwortmanager löschen.",

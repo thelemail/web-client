@@ -5457,7 +5457,6 @@
 	"settings_passkeys_add_title": "Iniciar sessão e abrir o correio sem palavra-passe",
 	"settings_passkeys_desc": "Uma chave de acesso inicia a sessão e abre o seu correio. A palavra-passe e o kit de recuperação continuam a funcionar.",
 	"settings_passkeys_add": "Adicionar chave de acesso",
-	"settings_passkeys_loading": "A carregar as chaves de acesso",
 	"settings_passkeys_load_failed": "Não foi possível carregar as suas chaves de acesso.",
 	"settings_passkeys_remove_title": "Remover “{name}”?",
 	"settings_passkeys_remove_desc": "Deixará de iniciar sessão e de abrir o seu correio. Depois, pode apagá-la também do dispositivo ou do gestor de palavras-passe.",

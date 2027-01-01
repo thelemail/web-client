@@ -5457,7 +5457,6 @@
 	"settings_passkeys_add_title": "Sign in and open your mail without a password",
 	"settings_passkeys_desc": "A passkey signs you in and opens your mail. Your password and recovery kit keep working.",
 	"settings_passkeys_add": "Add a passkey",
-	"settings_passkeys_loading": "Loading your passkeys",
 	"settings_passkeys_load_failed": "Couldn’t load your passkeys.",
 	"settings_passkeys_remove_title": "Remove “{name}”?",
 	"settings_passkeys_remove_desc": "It will no longer sign you in or open your mail. You can then delete it from your device or password manager too.",
