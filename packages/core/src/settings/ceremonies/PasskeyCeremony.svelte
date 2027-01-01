@@ -80,7 +80,7 @@
 			{@render problem()}
 		</div>
 	{:else if setup.step === 'unfit'}
-		<DoneScreen icon="warning" title={m.settings_passkey_unfit_title()} desc={m.settings_passkey_unfit_desc()} />
+		<DoneScreen icon="warning" tone="warning" title={m.settings_passkey_unfit_title()} desc={m.settings_passkey_unfit_desc()} />
 	{:else}
 		<DoneScreen icon="check" title={m.settings_passkey_done_title()} desc={m.settings_passkey_done_desc({ name: name.trim() })} />
 	{/if}

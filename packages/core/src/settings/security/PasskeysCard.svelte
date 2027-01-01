@@ -137,12 +137,16 @@
 	</Card>
 {/if}
 
+{#snippet removeBody()}
+	<p class="dialog-p">{m.settings_passkeys_remove_desc()}</p>
+{/snippet}
+
 {#if removing}
 	<ConfirmDialog
 		icon="passkey"
 		tone="danger"
 		title={m.settings_passkeys_remove_title({ name: removing.name })}
-		sub={m.settings_passkeys_remove_desc()}
+		body={removeBody}
 		confirmLabel={m.settings_passkeys_remove_confirm()}
 		busy={removeBusy}
 		error={removeError}
