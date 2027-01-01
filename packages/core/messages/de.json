@@ -5445,7 +5445,7 @@
 	"auth_passkey_waiting": "Warten auf Ihren Passkey…",
 	"auth_passkey_other": "Anderen Passkey verwenden",
 	"auth_passkey_rejected": "Mit diesem Passkey ist hier keine Anmeldung möglich. Verwenden Sie Ihr Passwort oder einen anderen Passkey.",
-	"auth_passkey_cannot_open": "Dieser Passkey konnte Ihre E-Mails nicht öffnen, daher wurden Sie nicht angemeldet. Verwenden Sie stattdessen Ihr Passwort.",
+	"auth_passkey_cannot_open": "Dieser Passkey öffnet Ihre E-Mails nicht. Verwenden Sie Ihr Passwort.",
 	"auth_passkey_confirm_title": "Passkey noch einmal verwenden",
 	"auth_passkey_confirm_lede": "Beim ersten Mal in einem Browser ist zum Öffnen von <addr>{email}</addr> eine zweite Bestätigung nötig. Danach reicht eine.",
 	"auth_passkey_confirm_cta": "Meine E-Mails öffnen",

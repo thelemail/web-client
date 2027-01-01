@@ -5445,7 +5445,7 @@
 	"auth_passkey_waiting": "Waiting for your passkey…",
 	"auth_passkey_other": "Use a different passkey",
 	"auth_passkey_rejected": "That passkey can’t sign in here. Use your password, or try another passkey.",
-	"auth_passkey_cannot_open": "That passkey couldn’t open your mail, so you were not signed in. Use your password instead.",
+	"auth_passkey_cannot_open": "That passkey couldn’t open your mail. Use your password instead.",
 	"auth_passkey_confirm_title": "Use your passkey once more",
 	"auth_passkey_confirm_lede": "The first time in a browser, opening <addr>{email}</addr> takes a second confirmation. Next time, one is enough.",
 	"auth_passkey_confirm_cta": "Open my mail",

@@ -5445,7 +5445,7 @@
   "auth_passkey_waiting": "En attente de votre clé d’accès…",
   "auth_passkey_other": "Utiliser une autre clé d’accès",
   "auth_passkey_rejected": "Cette clé d’accès ne permet pas de se connecter ici. Utilisez votre mot de passe ou une autre clé d’accès.",
-  "auth_passkey_cannot_open": "Cette clé d’accès n’a pas pu ouvrir vos e-mails, vous n’avez donc pas été connecté. Utilisez votre mot de passe.",
+  "auth_passkey_cannot_open": "Cette clé d’accès n’ouvre pas vos e-mails. Utilisez votre mot de passe.",
   "auth_passkey_confirm_title": "Utilisez votre clé d’accès encore une fois",
   "auth_passkey_confirm_lede": "La première fois dans un navigateur, l’ouverture de <addr>{email}</addr> demande une seconde confirmation. Ensuite, une seule suffit.",
   "auth_passkey_confirm_cta": "Ouvrir mes e-mails",

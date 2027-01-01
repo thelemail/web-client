@@ -5445,7 +5445,7 @@
 	"auth_passkey_waiting": "A aguardar a chave de acesso…",
 	"auth_passkey_other": "Usar outra chave de acesso",
 	"auth_passkey_rejected": "Não é possível iniciar sessão aqui com essa chave de acesso. Use a palavra-passe ou outra chave de acesso.",
-	"auth_passkey_cannot_open": "Essa chave de acesso não conseguiu abrir o seu correio, por isso a sessão não foi iniciada. Use a palavra-passe.",
+	"auth_passkey_cannot_open": "Esta chave de acesso não abre o seu correio. Use a palavra-passe.",
 	"auth_passkey_confirm_title": "Use a chave de acesso mais uma vez",
 	"auth_passkey_confirm_lede": "Na primeira vez num navegador, abrir <addr>{email}</addr> requer uma segunda confirmação. Depois, basta uma.",
 	"auth_passkey_confirm_cta": "Abrir o meu correio",
