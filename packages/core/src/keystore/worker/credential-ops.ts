@@ -143,7 +143,8 @@ async function nextHead(heads: CredentialHeads, v: VaultState, state: SuccessorS
 	const adding = context.kind === 'recovery_enroll';
 	const sourceCredential = hashOrNull(source.sourceRecordHash);
 	const sourceSlot = hashOrNull(source.sourceWrapperHash);
-	if (!sourceCredential !== !sourceSlot || (!sourceCredential && !adding)) fail('context', 'the source credential has no wrapper');
+	if (sourceSlot && !sourceCredential) fail('context', 'the source wrapper has no credential');
+	if (!adding && !sourceSlot) fail('context', 'the source credential has no wrapper');
 	const removed = hashOrNull(source.removedRecordHash);
 	const removedSlot = hashOrNull(source.removedWrapperHash);
 	if (!removed !== !removedSlot) fail('context', 'the removed credential has no wrapper');

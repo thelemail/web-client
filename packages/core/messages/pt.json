@@ -5436,5 +5436,9 @@
 	"recovery_start_handoff_lede": "Vai guardar a sua frase de recuperação em <b>{host}</b> e volta logo a seguir para aqui.",
 	"offline_kit_desc_phrase": "A sua frase de recuperação de 12 palavras funciona. Um kit de recuperação substitui-a por 24 palavras que também abrem as suas chaves sem a Thelemail.",
 	"offline_kit_status_offline": "Só funciona offline",
-	"offline_kit_desc_offline": "Estas 24 palavras abrem o ficheiro que guardou, mas não podem repor a sua palavra-passe. Crie um novo kit que faça as duas coisas."
+	"offline_kit_desc_offline": "Estas 24 palavras abrem o ficheiro que guardou, mas não podem repor a sua palavra-passe. Crie um novo kit que faça as duas coisas.",
+	"offline_kit_store_unconfirmed": "Não foi possível confirmar que as novas palavras estão ativas. Tente novamente.",
+	"offline_kit_store_unfinished": "A configuração não foi concluída e as novas palavras não estão ativas. Tente novamente.",
+	"recovery_start_lede_older": "A sua frase de recuperação usa um formato antigo. Guarde estas 24 novas palavras para a substituir. A frase antiga funciona até terminar.",
+	"recovery_start_lede_none": "A sua conta ainda não tem uma frase de recuperação. Se algum dia se esquecer da palavra-passe, estas 24 palavras são a única outra forma de aceder ao seu correio."
 }

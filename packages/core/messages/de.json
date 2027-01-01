@@ -5436,5 +5436,9 @@
 	"recovery_start_handoff_lede": "Sie speichern Ihre Wiederherstellungsphrase auf <b>{host}</b> und kommen danach direkt hierher zurück.",
 	"offline_kit_desc_phrase": "Ihre Wiederherstellungsphrase mit 12 Wörtern funktioniert. Ein Wiederherstellungskit ersetzt sie durch 24 Wörter, die Ihre Schlüssel auch ohne Thelemail öffnen.",
 	"offline_kit_status_offline": "Nur offline nutzbar",
-	"offline_kit_desc_offline": "Diese 24 Wörter öffnen Ihre gespeicherte Datei, können aber Ihr Passwort nicht zurücksetzen. Erstellen Sie ein neues Kit, das beides kann."
+	"offline_kit_desc_offline": "Diese 24 Wörter öffnen Ihre gespeicherte Datei, können aber Ihr Passwort nicht zurücksetzen. Erstellen Sie ein neues Kit, das beides kann.",
+	"offline_kit_store_unconfirmed": "Wir konnten nicht bestätigen, dass die neuen Wörter aktiv sind. Versuchen Sie es erneut.",
+	"offline_kit_store_unfinished": "Die Einrichtung wurde nicht abgeschlossen, und die neuen Wörter sind nicht aktiv. Versuchen Sie es erneut.",
+	"recovery_start_lede_older": "Ihre Wiederherstellungsphrase hat ein älteres Format. Sichern Sie diese 24 neuen Wörter, um sie zu ersetzen. Bis Sie fertig sind, gilt Ihre alte Phrase weiter.",
+	"recovery_start_lede_none": "Ihr Konto hat noch keine Wiederherstellungsphrase. Wenn Sie Ihr Passwort einmal vergessen, sind diese 24 Wörter der einzige andere Weg zu Ihren E-Mails."
 }
