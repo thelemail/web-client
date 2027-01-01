@@ -211,6 +211,12 @@ describe('credential migration in the keystore', () => {
 		await expect(signIn(await stage(), 'not the new password')).rejects.toThrow('invalid_credentials');
 	});
 
+	it('refuses a password source without a wrapper', async () => {
+		await openVault();
+		source.sourceWrapperHash = undefined;
+		await expect(stage()).rejects.toThrow('rejected');
+	});
+
 	it('refuses a profile this client does not pin', async () => {
 		await openVault();
 		source.migration.targetConfigDigest = b64encode(new Uint8Array(32));
@@ -287,8 +293,8 @@ function enrolment(): SourceCredential {
 	return { migration: { ...base.migration, sourceRecoveryEpoch: 1, kitId: KIT }, sourceRecordHash: '', sourceWrapperHash: undefined };
 }
 
-async function enrol(): Promise<StagedCredential> {
-	source = enrolment();
+async function enrol(change: Partial<SourceCredential> = {}): Promise<StagedCredential> {
+	source = { ...enrolment(), ...change };
 	return register(await ops.handleCredentialEnrollStart({ accountId, phrase: PHRASE }));
 }
 
@@ -310,6 +316,27 @@ describe('recovery credentials in the keystore', () => {
 		expect(v.wrappedMasterKey).toBe('c291cmNl');
 		expect(v.masterKey).toEqual(account.input.amk);
 		expect(store.records).toHaveLength(0);
+	});
+
+	it('replaces an older phrase that has no wrapper and adds the first recovery slot', async () => {
+		await openVault();
+		const [password] = account.input.credentialHashes;
+		const [slot] = account.input.slotHashes;
+		const older = new Uint8Array(32).fill(9);
+		published.settled = { credentialHashes: [password, older], slotHashes: [slot] };
+		const staged = await enrol({ sourceRecordHash: b64encode(older) });
+		const head = parseHeadV2(b64decode(staged.head!));
+		const committed = await credentialHash(accountId, { ...source.migration, targetConfigDigest: b64decode(TARGET_CONFIG_DIGEST) }, await recordHash(b64decode(staged.opaqueRecord)));
+		expect(head.credentialDescriptorHashes.map(b64encode).sort()).toEqual([password, committed].map(b64encode).sort());
+		expect(head.slotDescriptorHashes.map(b64encode).sort()).toEqual([slot, await sha256(b64decode(staged.wrappedMasterKey))].map(b64encode).sort());
+
+		expect(await verifyWith(await recoveryLogin(staged), staged)).toMatchObject({ ok: true });
+		expect(await ops.handleCredentialTargetCommit({ accountId, migrationId })).toEqual({ ok: true, persisted: true });
+	});
+
+	it('refuses a recovery wrapper without its credential', async () => {
+		await openVault();
+		await expect(enrol({ sourceWrapperHash: b64encode(account.input.slotHashes[0]) })).rejects.toThrow('the source wrapper has no credential');
 	});
 
 	it('does not accept a password login as proof of the phrase', async () => {
