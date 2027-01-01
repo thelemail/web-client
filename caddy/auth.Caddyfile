@@ -22,6 +22,9 @@
 	@mutable not path /_app/immutable/*
 	header @mutable Cache-Control "no-store"
 
+	@aasa path /.well-known/apple-app-site-association
+	header @aasa Content-Type application/json
+
 	@spa {
 		not file
 		not path_regexp \.
