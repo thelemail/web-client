@@ -66,9 +66,9 @@ interface PendingTarget {
 	proved: ProvedTarget | null;
 }
 
-const pending = new Map<string, PendingTarget>();
+export const pending = new Map<string, PendingTarget>();
 
-function drop(accountId: string): void {
+export function drop(accountId: string): void {
 	pending.get(accountId)?.proved?.masterKey.fill(0);
 	pending.delete(accountId);
 }
@@ -101,7 +101,7 @@ async function hashesOf(staged: StagedCredential): Promise<StagedHashes> {
 	};
 }
 
-function refused(err: unknown): { ok: false; code: 'rejected'; message: string } {
+export function refused(err: unknown): { ok: false; code: 'rejected'; message: string } {
 	if (err instanceof ProductKeysError) return { ok: false, code: 'rejected', message: err.message };
 	throw err;
 }
@@ -148,6 +148,7 @@ async function nextHead(heads: CredentialHeads, v: VaultState, state: SuccessorS
 	const removed = hashOrNull(source.removedRecordHash);
 	const removedSlot = hashOrNull(source.removedWrapperHash);
 	if (!removed !== !removedSlot) fail('context', 'the removed credential has no wrapper');
+	const removedPasskeys = source.removedPasskeys?.map((p) => ({ credential: b64decode(p.credentialHash), slot: b64decode(p.wrapperHash) }));
 	try {
 		return await heads.build(v, state, {
 			id: context.migrationId,
@@ -156,6 +157,7 @@ async function nextHead(heads: CredentialHeads, v: VaultState, state: SuccessorS
 			sourceSlot,
 			targetSlot: target.wrapperHash,
 			...(removed && removedSlot ? { removed: { credential: removed, slot: removedSlot, committed: !!source.removedKitId } } : {}),
+			...(removedPasskeys?.length ? { removedPasskeys } : {}),
 			effects: effectsOf(context.kind)
 		});
 	} catch (err) {
@@ -241,14 +243,14 @@ async function reopen(entry: Pick<AccountKeyEntry, 'fingerprintHex'>, armored: s
 	return opened.privateKey;
 }
 
-async function roundTrip(key: openpgp.PrivateKey): Promise<void> {
+export async function roundTrip(key: openpgp.PrivateKey): Promise<void> {
 	const canary = crypto.getRandomValues(new Uint8Array(CANARY_LEN));
 	const message = await seal({ scope: 'storage', plaintext: canary, recipients: [key.toPublic()] });
 	const { data } = await open({ scope: 'storage', message, decryptionKeys: key, format: 'binary' });
 	if (!(data instanceof Uint8Array) || !bytesEqual(data, canary)) fail('decrypt', 'the staged keys do not round-trip');
 }
 
-async function openCurrentKeys(v: VaultState, staged: StagedCredential, passphrase: string): Promise<openpgp.PrivateKey[]> {
+export async function openCurrentKeys(v: VaultState, staged: Pick<StagedCredential, 'encryptedPrivateKey'>, passphrase: string): Promise<openpgp.PrivateKey[]> {
 	const signer = fingerprintHexOf(v.privateKey);
 	if (staged.encryptedPrivateKey) return [await reopen({ fingerprintHex: signer }, staged.encryptedPrivateKey, passphrase)];
 	const current = [await reopen({ fingerprintHex: signer }, v.armoredEncryptedPrivateKey, passphrase)];

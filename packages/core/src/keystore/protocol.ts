@@ -1,7 +1,7 @@
 import type { KitEvidence } from './recoverykit/format';
 import type { LockedKey } from './recoverykit/kit';
 import type { RecoveryKitErrorCode } from './recoverykit/errors';
-import type { CredentialMigrationKind } from './credential/statement';
+import type { CredentialMigrationKind, MigrationBinding } from './credential/statement';
 import type { ConversionOutput } from './productkeys/convert';
 import type { Availability } from './productkeys/productBundle';
 import type { ProductReadInput, ReadInput, ReadResult, StoredBundle } from './productkeys/read';
@@ -701,7 +701,71 @@ export interface SourceCredential {
 	removedRecordHash?: string;
 	removedWrapperHash?: string;
 	removedKitId?: string;
+	removedPasskeys?: RemovedPasskeyHashes[];
 }
+
+export interface RemovedPasskeyHashes {
+	passkeyId: string;
+	credentialHash: string;
+	wrapperHash: string;
+}
+
+export type PasskeyMigration = MigrationBinding & { slotId?: string; rpId?: string };
+
+export interface EnrolledPasskey {
+	webauthnCredentialId: string;
+	publicKeyHash: string;
+	prfInput: string;
+}
+
+export interface StagedPasskey {
+	wrapper?: string;
+	masterKeyId: string;
+	head: string;
+	headMac: string;
+	authoritySignature: string;
+}
+
+export interface PasskeyStageArgs extends AccountScopedArgs {
+	migration: PasskeyMigration & { slotId: string; rpId: string };
+	passkey: EnrolledPasskey;
+	prfOutput: Uint8Array;
+	successor: SuccessorState;
+}
+
+export interface PasskeyRemoveArgs extends AccountScopedArgs {
+	migration: PasskeyMigration;
+	removed: RemovedPasskeyHashes;
+	successor: SuccessorState;
+}
+
+export type PasskeyStageResponse =
+	| { ok: true; staged: StagedPasskey }
+	| { ok: false; code: 'locked' | 'unsupported' }
+	| { ok: false; code: 'rejected'; message: string };
+
+export interface PasskeyVerifyArgs extends AccountScopedArgs {
+	migration: PasskeyMigration;
+	descriptor: string;
+	staged: StagedPasskey;
+	prfOutput: Uint8Array;
+	secretBundles: StoredBundle[];
+	challenge: string;
+}
+
+export interface PasskeyUnlockArgs extends AccountScopedArgs {
+	email: string;
+	rpId: string;
+	webauthnCredentialId: string;
+	prfInput: string;
+	prfOutput: Uint8Array;
+	descriptor: string;
+	wrapper: string;
+	masterKeyId: string;
+	encryptedPrivateKey: string;
+}
+
+export type PasskeyUnlockResponse = { ok: true } | { ok: false; code: 'unwrap_failed' };
 
 export interface StagedCredential {
 	opaqueRecord: string;
@@ -855,6 +919,10 @@ export type KeystoreCommand =
 	| 'credentialTargetVerify'
 	| 'credentialTargetCommit'
 	| 'credentialTargetAbandon'
+	| 'passkeyStage'
+	| 'passkeyVerify'
+	| 'passkeyRemove'
+	| 'passkeyUnlock'
 	| 'prepareRecoveryLogin'
 	| 'verifyRecoveryProof'
 	| 'completeRecoveryUnlock'
@@ -980,6 +1048,10 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	credentialTargetVerify: ['account', 'auth'],
 	credentialTargetCommit: ['account', 'auth'],
 	credentialTargetAbandon: ['account', 'auth'],
+	passkeyStage: ['auth'],
+	passkeyVerify: ['auth'],
+	passkeyRemove: ['auth'],
+	passkeyUnlock: ['auth'],
 	prepareRecoveryLogin: ['auth'],
 	verifyRecoveryProof: ['auth'],
 	completeRecoveryUnlock: ['auth'],
