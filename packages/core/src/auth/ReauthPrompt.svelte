@@ -6,7 +6,7 @@
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
 	import { Button } from '$core/components/ui/button';
 	import { getTwoFactorStatus } from '$core/api/twofactor';
-	import { ApiCallError, type TwoFactorMethod, type TwoFactorProof } from '$core/api/types';
+	import { ApiCallError, type RefreshResponse, type TwoFactorMethod, type TwoFactorProof } from '$core/api/types';
 	import { codeProof, enrolledMethods, webauthnProof } from '$core/auth/two-factor-proof';
 	import { webauthnFailure, webauthnFailureMessage, webauthnSupported } from '$core/auth/webauthn';
 	import { BACKUP_CODE_MAX_LENGTH, BACKUP_CODE_PLACEHOLDER } from '$core/auth/backup-codes';
@@ -14,6 +14,7 @@
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { reauth } from './reauth.svelte';
 	import { sessionStepUp } from './session-step-up';
+	import { passkeySessionStepUp, passkeyStepUpOffered } from './passkey-step-up';
 
 	interface Props {
 		accountId: string;
@@ -31,6 +32,7 @@
 
 	let live = true;
 	let methodsFailed = $state(false);
+	let passkeyOffered = $state(false);
 
 	function loadMethods() {
 		methodsFailed = false;
@@ -49,6 +51,11 @@
 
 	onMount(() => {
 		loadMethods();
+		passkeyStepUpOffered(accountId)
+			.then((offered) => {
+				if (live && password.length === 0) passkeyOffered = offered;
+			})
+			.catch((err) => console.warn('reauth: could not load passkeys', err));
 		return () => {
 			live = false;
 		};
@@ -68,20 +75,25 @@
 	);
 
 	async function submit(proof: () => Promise<TwoFactorProof | null>) {
+		await confirm(needsFactor, async () => {
+			const res = await sessionStepUp({ accountId, password, proof });
+			if (res.ok) return res.session;
+			error =
+				res.reason === 'scheme'
+					? m.settings_ceremony_twofa_err_upgrade()
+					: m.settings_ceremony_twofa_err_password();
+			return null;
+		});
+	}
+
+	async function confirm(proofSent: boolean, stepUp: () => Promise<RefreshResponse | null>) {
 		if (busy) return;
 		busy = true;
 		error = '';
-		const proofSent = needsFactor;
 		try {
-			const res = await sessionStepUp({ accountId, password, proof });
-			if (!res.ok) {
-				error =
-					res.reason === 'scheme'
-						? m.settings_ceremony_twofa_err_upgrade()
-						: m.settings_ceremony_twofa_err_password();
-				return;
-			}
-			await auth.adoptRotatedSession(res.session);
+			const session = await stepUp();
+			if (!session) return;
+			await auth.adoptRotatedSession(session);
 			reauth.settle(true);
 		} catch (err) {
 			const failure = webauthnFailure(err);
@@ -116,6 +128,10 @@
 	function submitKey() {
 		if (busy || password.length === 0) return;
 		void submit(() => webauthnProof(accountId));
+	}
+
+	function submitPasskey() {
+		void confirm(true, () => passkeySessionStepUp(accountId));
 	}
 
 	function cancel() {
@@ -189,11 +205,16 @@
 		</Button>
 	{/if}
 	{#if hasWebauthn}
-		<Button variant="tonal" size="sm" disabled={busy || password.length === 0} onclick={submitKey}>
+		<Button variant={passkeyOffered ? 'ghost' : 'tonal'} size="sm" disabled={busy || password.length === 0} onclick={submitKey}>
 			<Icon icon="fingerprint" size={14} />{m.settings_ceremony_twofa_use_security_key()}
 		</Button>
 	{/if}
-	{#if needsFactor && !needsCode && !hasWebauthn}
+	{#if passkeyOffered}
+		<Button variant="tonal" size="sm" disabled={busy} onclick={submitPasskey}>
+			<Icon icon="passkey" size={14} />{m.auth_passkey_use()}
+		</Button>
+	{/if}
+	{#if needsFactor && !needsCode && !hasWebauthn && !passkeyOffered}
 		<p class="dialog-hint">{m.settings_ceremony_twofa_confirm_no_method()}</p>
 	{/if}
 {/snippet}

@@ -112,6 +112,8 @@
 		totp_disabled: { icon: 'shield-off', label: () => m.settings_security_log_totp_disabled() },
 		webauthn_added: { icon: 'usb', label: () => m.settings_security_log_webauthn_added() },
 		webauthn_removed: { icon: 'usb', label: () => m.settings_security_log_webauthn_removed() },
+		passkey_added: { icon: 'passkey', label: () => m.settings_security_log_passkey_added() },
+		passkey_removed: { icon: 'passkey', label: () => m.settings_security_log_passkey_removed() },
 		backup_codes_regenerated: { icon: 'sync', label: () => m.settings_security_log_backup_codes_regenerated() },
 		account_deletion_requested: { icon: 'warning', label: () => m.settings_security_log_account_deletion_requested() },
 		account_deletion_canceled: { icon: 'privacy', label: () => m.settings_security_log_account_deletion_canceled() }

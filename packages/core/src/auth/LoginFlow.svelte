@@ -26,12 +26,14 @@
 		type PendingTwoFactorLogin,
 		type PerformLoginOutcome
 	} from '$core/auth/perform-login';
+	import { PasskeySignIn } from '$core/auth/passkey-sign-in.svelte';
 	import TwoFactorChallenge from '$core/auth/TwoFactorChallenge.svelte';
 	import { unfold } from '$core/auth/form/unfold';
 	import { webauthnFailure, webauthnFailureMessage } from '$core/auth/webauthn';
 	import { isLoginIdentifier, loginIdentifier } from '$core/auth/login-identifier';
 	import { auth } from '$core/stores/session.svelte';
 	import { accounts } from '$core/stores/accounts.svelte';
+	import Icon from '$core/components/Icon.svelte';
 	import { Button } from '$core/components/ui/button';
 	import Rich from '$core/i18n/Rich.svelte';
 	import { m } from '$paraglide/messages.js';
@@ -70,6 +72,8 @@
 	let twoFaAgain = $state(false);
 	let heldTwoFactor: PendingTwoFactorLogin | null = null;
 	let attempt: AbortController | null = null;
+	const passkey = new PasskeySignIn(loginErrorMessage);
+	let passkeyShown = $state(false);
 
 	$effect(() => {
 		const resume = resumeEmail;
@@ -89,6 +93,20 @@
 	$effect(() => () => {
 		attempt?.abort();
 		attempt = null;
+		passkey.leave();
+	});
+
+	$effect(() => {
+		void passkey.load().then(() => {
+			if (!touched && pw.length === 0) passkeyShown = passkey.available;
+		});
+	});
+
+	$effect(() => {
+		if (!passkey.pending) return;
+		const onPageHide = () => passkey.leave();
+		window.addEventListener('pagehide', onPageHide);
+		return () => window.removeEventListener('pagehide', onPageHide);
 	});
 
 	const canSignIn = $derived(isLoginIdentifier(identifier) && pw.length >= 1);
@@ -102,10 +120,35 @@
 
 	const stage = currentStage();
 	$effect.pre(() => {
-		if (stage) stage.signingIn = busy || sealed;
+		if (stage) stage.signingIn = busy || passkey.busy || sealed;
 	});
 
+	async function runPasskey(run: () => Promise<number | null>) {
+		if (busy || sealed) return;
+		loginError = null;
+		const slot = await run();
+		if (slot === null) return;
+		try {
+			await navigateAfterLogin(slot);
+		} catch (err) {
+			console.error('login failed', err);
+			loginError = loginErrorMessage(err);
+		}
+	}
+
+	function withPasskey(anyPasskey = false) {
+		const accountId = unlocking ? accounts.list.find((a) => loginIdentifier(a.email) === identifier)?.accountId : undefined;
+		void runPasskey(() => passkey.start({ rememberMe, accountId, anyPasskey }));
+	}
+
+	function toPassword() {
+		passkeyShown = passkey.available;
+		passkey.clearError();
+		step = 'password';
+	}
+
 	function continueToPassword() {
+		if (passkey.busy) return;
 		touched = true;
 		if (!isLoginIdentifier(email)) {
 			identifyError = m.auth_login_email_invalid();
@@ -119,21 +162,23 @@
 			void intercept(identifier)
 				.catch(() => false)
 				.then((handled) => {
-					if (!handled && identifier === loginIdentifier(email)) advance(() => (step = 'password'));
+					if (!handled && identifier === loginIdentifier(email)) advance(toPassword);
 				});
 			return;
 		}
-		advance(() => (step = 'password'));
+		advance(toPassword);
 	}
 
 	async function changeEmail() {
-		if (busy) return;
+		if (busy || passkey.busy) return;
 		touched = true;
 		attempt?.abort();
 		attempt = null;
 		pw = '';
 		await resetToPasswordStep(null);
 		identifyError = null;
+		passkey.clearError();
+		passkeyShown = passkey.available;
 		advance(() => (step = 'identify'));
 	}
 
@@ -166,7 +211,8 @@
 	}
 
 	async function submit() {
-		if (!canSignIn || busy) return;
+		if (!canSignIn || busy || passkey.busy) return;
+		passkey.clearError();
 		const current = new AbortController();
 		attempt = current;
 		busy = true;
@@ -316,6 +362,24 @@
 </script>
 
 {#snippet addr(t: string)}<span class="mono">{t}</span>{/snippet}
+{#snippet remember()}
+	<label class="af-tick">
+		<Checkbox bind:checked={rememberMe} disabled={busy || passkey.busy} />
+		<span>{m.auth_login_remember_me()}<small>{m.auth_login_remember_hint()}</small></span>
+	</label>
+{/snippet}
+{#snippet passkeyOption()}
+	{#if passkeyShown}
+		<Button variant="tonal" size="lg" block disabled={busy || sealed} busy={passkey.busy} busyLabel={m.auth_passkey_waiting()} onclick={() => withPasskey()}>
+			<Icon icon="passkey" size={17} />{m.auth_passkey_sign_in()}
+		</Button>
+		{#if passkey.offerOther}
+			<p class="af-row" transition:unfold>
+				<Button variant="link" disabled={busy || passkey.busy || sealed} onclick={() => withPasskey(true)}>{m.auth_passkey_other()}</Button>
+			</p>
+		{/if}
+	{/if}
+{/snippet}
 {#snippet forgotLink()}<Button variant="link" href={`/recover?email=${encodeURIComponent(identifier)}`}>{m.auth_login_forgot_password()}</Button>{/snippet}
 
 <svelte:head>
@@ -344,6 +408,18 @@
 			{/snippet}
 		</TwoFactorChallenge>
 	{/key}
+{:else if passkey.pending}
+	{@const email = passkey.pending.email}
+	{#snippet confirmLede()}<Rich text={m.auth_passkey_confirm_lede({ email })} tags={{ addr }} />{/snippet}
+	<AuthStep title={m.auth_passkey_confirm_title()} lede={confirmLede} gate="half">
+		{#if loginError ?? passkey.error}<FormError id="login-err">{loginError ?? passkey.error}</FormError>{/if}
+		<AuthPrimary disabled={sealed} busy={passkey.busy} busyLabel={m.auth_passkey_waiting()} onclick={() => runPasskey(() => passkey.confirm())}>
+			{m.auth_passkey_confirm_cta()}
+		</AuthPrimary>
+		<p class="af-row">
+			<Button variant="linkMuted" disabled={passkey.busy || sealed} onclick={() => passkey.abandon()}>{m.auth_passkey_use_password()}</Button>
+		</p>
+	</AuthStep>
 {:else}
 	<AuthStep
 		title={heading}
@@ -372,10 +448,12 @@
 				}}
 			/>
 			<Status id="login-email-err" tone={identifyError ? 'bad' : 'hint'} reserve>{identifyError ?? ''}</Status>
-			{#if loginError}<FormError id="login-err">{loginError}</FormError>{/if}
-			<AuthPrimary type="submit" disabled={email.trim().length === 0}>{m.common_continue()}</AuthPrimary>
+			{#if passkeyShown}{@render remember()}{/if}
+			{#if loginError ?? passkey.error}<FormError id="login-err">{loginError ?? passkey.error}</FormError>{/if}
+			<AuthPrimary type="submit" disabled={email.trim().length === 0 || passkey.busy || sealed}>{m.common_continue()}</AuthPrimary>
+			{@render passkeyOption()}
 		{:else}
-			<AddressRow id="login-identifier" address={identifier} disabled={busy} onchange={changeEmail} />
+			<AddressRow id="login-identifier" address={identifier} disabled={busy || passkey.busy} onchange={changeEmail} />
 			<PasswordField
 				id="login-password"
 				label={m.common_password()}
@@ -383,26 +461,24 @@
 				autocomplete="current-password"
 				invalid={!!loginError}
 				describedby="login-err"
-				disabled={busy}
+				disabled={busy || passkey.busy}
 				focus
 				aux={forgotLink}
 			/>
-			<label class="af-tick">
-				<Checkbox bind:checked={rememberMe} disabled={busy} />
-				<span>{m.auth_login_remember_me()}<small>{m.auth_login_remember_hint()}</small></span>
-			</label>
-			{#if loginError}<FormError id="login-err">{loginError}</FormError>{/if}
+			{@render remember()}
+			{#if loginError ?? passkey.error}<FormError id="login-err">{loginError ?? passkey.error}</FormError>{/if}
 			{#if sealed}
 				<div transition:unfold><Status tone="ok">{m.auth_login_signed_in()}</Status></div>
 			{/if}
 			<AuthPrimary
 				type="submit"
-				disabled={!canSignIn || sealed}
+				disabled={!canSignIn || sealed || passkey.busy}
 				busy={busy && !sealed}
 				busyLabel={verifying ? m.auth_login_verifying() : m.auth_login_signing_in()}
 			>
 				{m.auth_sign_in()}
 			</AuthPrimary>
+			{@render passkeyOption()}
 		{/if}
 		{#if !addMode && !unlocking}<AccountSwitch />{/if}
 	</AuthStep>

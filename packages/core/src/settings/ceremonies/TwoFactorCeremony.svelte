@@ -17,6 +17,7 @@
 		webauthnSupported
 	} from '$core/auth/webauthn';
 	import { enrollmentStepUp } from '$core/auth/enrollment-step-up';
+	import { passkeyEnrollmentStepUp, passkeyStepUpOffered } from '$core/auth/passkey-step-up';
 	import { codeProof, enrolledMethods, webauthnProof } from '$core/auth/two-factor-proof';
 	import {
 		ApiCallError,
@@ -102,12 +103,22 @@
 	let password = $state('');
 	let twoFaCode = $state('');
 	let confirmError = $state('');
+	let passkeyOffered = $state(false);
 
 	const action = $derived<EnrollmentAction>(method === 'totp' ? 'totp_enroll' : 'webauthn_enroll');
 	const unlocked = $derived(grant !== '' && grantAction === action);
 
 	$effect(() => {
 		if (auth.accountId) twofactor.ensure(auth.accountId);
+	});
+
+	$effect(() => {
+		if (!auth.accountId) return;
+		passkeyStepUpOffered(auth.accountId)
+			.then((offered) => {
+				if (password.length === 0) passkeyOffered = offered;
+			})
+			.catch((err) => console.warn('twofa: could not load passkeys', err));
 	});
 
 	const existing = $derived<TwoFactorMethod[]>(enrolledMethods(twofactor.status));
@@ -211,22 +222,27 @@
 	});
 
 	async function confirmIdentity(proof: () => Promise<TwoFactorProof | null>) {
+		await unlock(needsFactor, async (accountId, wanted) => {
+			const res = await enrollmentStepUp({ accountId, password, action: wanted, proof });
+			if (res.ok) return res.grant;
+			confirmError =
+				res.reason === 'scheme'
+					? m.settings_ceremony_twofa_err_upgrade()
+					: m.settings_ceremony_twofa_err_password();
+			return null;
+		});
+	}
+
+	async function unlock(proofSent: boolean, stepUp: (accountId: string, wanted: EnrollmentAction) => Promise<string | null>) {
 		const accountId = auth.accountId;
 		if (busy || !accountId) return;
 		busy = true;
 		confirmError = '';
-		const proofSent = needsFactor;
 		const wanted = action;
 		try {
-			const res = await enrollmentStepUp({ accountId, password, action: wanted, proof });
-			if (!res.ok) {
-				confirmError =
-					res.reason === 'scheme'
-						? m.settings_ceremony_twofa_err_upgrade()
-						: m.settings_ceremony_twofa_err_password();
-				return;
-			}
-			grant = res.grant;
+			const granted = await stepUp(accountId, wanted);
+			if (!granted) return;
+			grant = granted;
 			grantAction = wanted;
 			password = '';
 			twoFaCode = '';
@@ -483,11 +499,16 @@
 				</Button>
 			{/if}
 			{#if hasWebauthn}
-				<Button variant="tonal" size="sm" disabled={busy || password.length === 0} onclick={confirmWithKey}>
+				<Button variant={passkeyOffered ? 'ghost' : 'tonal'} size="sm" disabled={busy || password.length === 0} onclick={confirmWithKey}>
 					<Icon icon="fingerprint" size={14} />{m.settings_ceremony_twofa_use_security_key()}
 				</Button>
 			{/if}
-			{#if noUsableFactor}
+			{#if passkeyOffered}
+				<Button variant="tonal" size="sm" disabled={busy} onclick={() => unlock(true, passkeyEnrollmentStepUp)}>
+					<Icon icon="passkey" size={14} />{m.auth_passkey_use()}
+				</Button>
+			{/if}
+			{#if noUsableFactor && !passkeyOffered}
 				<span class="errtext" role="alert"><Icon icon="error" size={13} /><span>{m.settings_ceremony_twofa_confirm_no_method()}</span></span>
 			{/if}
 			{#if confirmError}

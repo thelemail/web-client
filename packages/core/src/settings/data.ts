@@ -99,6 +99,7 @@ export type CeremonyKind =
 	| 'offlineKitFile'
 	| 'password'
 	| 'twofa'
+	| 'passkey'
 	| 'keys'
 	| 'delete'
 	| 'alias'

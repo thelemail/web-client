@@ -39,6 +39,7 @@ const CEREMONY_MESSAGES: Record<CeremonyKind, () => string> = {
 	member: () => '',
 	offlineKit: () => '',
 	offlineKitFile: () => '',
+	passkey: () => '',
 	familyInvite: () => m.store_ceremony_done_family_invite(),
 	family: () => m.store_ceremony_done_family()
 };
