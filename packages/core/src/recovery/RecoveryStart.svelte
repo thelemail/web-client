@@ -16,6 +16,7 @@
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { deferRecovery } from './deferral';
 	import { KitFlow } from './kit-flow.svelte';
+	import type { RecoveryReason } from './reason';
 	import { PhraseCopies } from './phrase-copies.svelte';
 	import PhraseWords from './PhraseWords.svelte';
 	import { m } from '$paraglide/messages.js';
@@ -23,9 +24,10 @@
 	interface Props {
 		accountId: string;
 		returnTo: string;
+		reason?: RecoveryReason | null;
 	}
 
-	let { accountId, returnTo }: Props = $props();
+	let { accountId, returnTo, reason = null }: Props = $props();
 
 	type Step = 'words' | 'confirm' | 'file' | 'blocked';
 	const order: Step[] = ['words', 'confirm', 'file'];
@@ -40,6 +42,10 @@
 	let signingOut = $state(false);
 	let picker = $state<HTMLInputElement | null>(null);
 
+	const lede = $derived.by(() => {
+		if (reason === 'older') return m.recovery_start_lede_older();
+		return reason === 'none' ? m.recovery_start_lede_none() : m.auth_s_recovery_sentence();
+	});
 	const steps = $derived({ total: order.length, current: order.indexOf(step) });
 	const preparing = delayed(() => !flow.kit && !flow.error);
 	const email = $derived(accounts.list.find((a) => a.accountId === accountId)?.email ?? auth.email ?? '');
@@ -91,8 +97,12 @@
 	async function open() {
 		if (opening) return;
 		opening = true;
-		if (flow.blocked) deferRecovery(accountId);
 		await goto(returnTo);
+	}
+
+	function later() {
+		deferRecovery(accountId);
+		return open();
 	}
 
 	function fileAction() {
@@ -119,14 +129,17 @@
 
 <AuthShell strip={false} action={signOutAction}>
 	{#if step === 'words'}
-		<AuthStep title={m.recovery_start_title()} lede={m.auth_s_recovery_sentence()} width="wide" compact {steps}>
+		<AuthStep title={m.recovery_start_title()} {lede} width="wide" compact {steps}>
 			<PhraseWords {words} {revealed} label={m.recovery_start_phrase_label()}>
 				{#snippet cover()}
 					{#if flow.kit}
 						<Button variant="tonal" onclick={() => (revealed = true)}><Icon icon="eye" />{m.settings_ceremony_recovery_reveal()}</Button>
 					{:else if flow.error}
 						<Status tone="bad">{flow.error}</Status>
-						<Button variant="neutral" size="sm" disabled={flow.working} onclick={prepare}><Icon icon="sync" />{m.recovery_start_retry()}</Button>
+						<Button variant="neutral" size="sm" disabled={flow.working || opening} onclick={prepare}><Icon icon="sync" />{m.recovery_start_retry()}</Button>
+						{#if flow.failed}
+							<Button variant="neutral" size="sm" disabled={opening} onclick={later}>{m.recovery_start_file_later()}</Button>
+						{/if}
 					{:else if preparing.visible}
 						<Status tone="busy">{m.settings_ceremony_recovery_generating()}</Status>
 					{/if}
@@ -160,11 +173,14 @@
 			<Status tone={flow.error || wrong ? 'bad' : 'hint'} reserve="tall">
 				{flow.error || (wrong ? m.recovery_start_confirm_wrong() : '')}
 			</Status>
-			<AuthPrimary type="submit" disabled={!quiz.correct && !flow.working} busy={flow.working} busyLabel={m.settings_ceremony_recovery_saving()}>
+			<AuthPrimary type="submit" disabled={opening || (!quiz.correct && !flow.working)} busy={flow.working} busyLabel={m.settings_ceremony_recovery_saving()}>
 				{m.common_continue()}
 			</AuthPrimary>
 			<p class="af-row">
-				<Button variant="linkMuted" disabled={flow.working} onclick={() => show('words')}>{m.offline_kit_words_again()}</Button>
+				<Button variant="linkMuted" disabled={flow.working || opening} onclick={() => show('words')}>{m.offline_kit_words_again()}</Button>
+				{#if flow.failed}
+					<Button variant="linkMuted" disabled={opening} onclick={later}>{m.recovery_start_file_later()}</Button>
+				{/if}
 			</p>
 		</AuthStep>
 	{:else if step === 'file'}
@@ -192,7 +208,7 @@
 		</AuthStep>
 	{:else if step === 'blocked'}
 		<AuthStep title={m.recovery_start_blocked_title()} lede={m.recovery_start_blocked_lede()} width="wide">
-			<AuthPrimary busy={opening} busyLabel={m.common_loading()} onclick={open}>{m.common_continue()}</AuthPrimary>
+			<AuthPrimary busy={opening} busyLabel={m.common_loading()} onclick={later}>{m.common_continue()}</AuthPrimary>
 			<p class="af-row"><Button variant="linkMuted" disabled={flow.working || opening} onclick={prepare}>{m.recovery_start_retry()}</Button></p>
 		</AuthStep>
 	{/if}

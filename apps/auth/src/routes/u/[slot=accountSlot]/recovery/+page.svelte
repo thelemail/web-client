@@ -11,5 +11,5 @@
 </svelte:head>
 
 {#key data.accountId}
-	<RecoveryStart accountId={data.accountId} returnTo={hasPendingAuthorize() ? `/u/${data.slot}/mail` : `/u/${data.slot}`} />
+	<RecoveryStart accountId={data.accountId} reason={data.reason} returnTo={hasPendingAuthorize() ? `/u/${data.slot}/mail` : `/u/${data.slot}`} />
 {/key}

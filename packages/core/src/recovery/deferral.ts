@@ -8,6 +8,14 @@ export function deferRecovery(accountId: string): void {
 	}
 }
 
+export function clearRecoveryDeferral(accountId: string): void {
+	try {
+		sessionStorage.removeItem(key(accountId));
+	} catch (err) {
+		console.warn('recovery: the deferral was not cleared', err);
+	}
+}
+
 export function recoveryDeferred(accountId: string): boolean {
 	try {
 		return sessionStorage.getItem(key(accountId)) !== null;
