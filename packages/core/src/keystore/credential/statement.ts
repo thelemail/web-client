@@ -6,12 +6,14 @@ import { transcriptHash } from '../productkeys/envelope';
 import { fail } from '../productkeys/errors';
 import { signTranscript } from '../productkeys/pgp';
 
-export type CredentialMigrationKind = 'srp_to_opaque' | 'opaque_reregister' | 'password_change' | 'recovery_enroll' | 'recovery_reset';
+export type PasskeyMigrationKind = 'passkey_enroll' | 'passkey_remove';
+export type CredentialMigrationKind = 'srp_to_opaque' | 'opaque_reregister' | 'password_change' | 'recovery_enroll' | 'recovery_reset' | PasskeyMigrationKind;
 
 export interface MigrationEffects {
 	advancesAuth: boolean;
 	advancesRecovery: boolean;
 	revokesSessions: boolean;
+	passkey?: 'adds' | 'removes';
 }
 
 export const TARGET_PROFILE = 'opaque-current';
@@ -32,16 +34,21 @@ const EFFECTS: Record<CredentialMigrationKind, MigrationEffects> = {
 	opaque_reregister: { advancesAuth: true, advancesRecovery: false, revokesSessions: false },
 	password_change: { advancesAuth: true, advancesRecovery: false, revokesSessions: true },
 	recovery_enroll: { advancesAuth: false, advancesRecovery: true, revokesSessions: false },
-	recovery_reset: { advancesAuth: true, advancesRecovery: true, revokesSessions: true }
+	recovery_reset: { advancesAuth: true, advancesRecovery: true, revokesSessions: true },
+	passkey_enroll: { advancesAuth: false, advancesRecovery: false, revokesSessions: false, passkey: 'adds' },
+	passkey_remove: { advancesAuth: false, advancesRecovery: false, revokesSessions: false, passkey: 'removes' }
 };
 
-export interface MigrationContext {
+export interface MigrationBinding {
 	migrationId: string;
 	operationId: string;
 	kind: CredentialMigrationKind;
 	sourceAuthEpoch: number;
 	sourceCredentialGeneration: number;
 	sourceSessionEpoch: number;
+}
+
+export interface MigrationContext extends MigrationBinding {
 	targetProfileId: string;
 	targetConfigDigest: Uint8Array;
 	targetServerKeyEpoch: number;
@@ -77,12 +84,12 @@ function counter(n: number, min = 0): number {
 	return n;
 }
 
-function digest(b: Uint8Array, name: string, len = HASH_LEN): string {
+export function digest(b: Uint8Array, name: string, len = HASH_LEN): string {
 	if (b.length !== len) fail('malformed', name);
 	return b64encode(b);
 }
 
-function context(accountId: string, m: MigrationContext): { [key: string]: Json } {
+export function bindingFields(accountId: string, m: MigrationBinding): { [key: string]: Json } {
 	effectsOf(m.kind);
 	return {
 		accountId: requireUuid(accountId),
@@ -150,6 +157,7 @@ export async function credentialHash(accountId: string, m: MigrationContext, rec
 }
 
 export function encodeStaged(accountId: string, m: MigrationContext, s: StagedHashes): Uint8Array {
+	if (effectsOf(m.kind).passkey) fail('malformed', 'migration kind');
 	const fromSrp = m.kind === 'srp_to_opaque';
 	if (fromSrp !== (s.protectedKeyHash !== null)) fail('malformed', 'protected key');
 	if (fromSrp && s.headHash) fail('malformed', 'an account without a master key has no head');
@@ -157,7 +165,7 @@ export function encodeStaged(accountId: string, m: MigrationContext, s: StagedHa
 	if (s.masterKeyId.length === 0) fail('malformed', 'master key id');
 	return encodeCanonical({
 		type: STAGED_TYPE,
-		...context(accountId, m),
+		...bindingFields(accountId, m),
 		...recoveryBinding(m),
 		targetProfileId: m.targetProfileId,
 		targetConfigDigest: digest(m.targetConfigDigest, 'config digest'),
@@ -174,10 +182,10 @@ export function stagedDigest(accountId: string, m: MigrationContext, s: StagedHa
 	return transcriptHash(STAGED_DOMAIN, encodeStaged(accountId, m, s));
 }
 
-export function encodeProof(accountId: string, m: MigrationContext, staged: Uint8Array, challenge: Uint8Array): Uint8Array {
+export function encodeProof(accountId: string, m: MigrationBinding, staged: Uint8Array, challenge: Uint8Array): Uint8Array {
 	return encodeCanonical({
 		type: PROOF_TYPE,
-		...context(accountId, m),
+		...bindingFields(accountId, m),
 		challenge: digest(challenge, 'challenge', CHALLENGE_LEN),
 		stagedDigest: digest(staged, 'staged digest')
 	});
@@ -187,13 +195,19 @@ export async function signProof(proof: Uint8Array, key: openpgp.PrivateKey): Pro
 	return signTranscript(PROOF_DOMAIN, proof, key);
 }
 
+export interface RemovedPasskey {
+	credential: Uint8Array;
+	slot: Uint8Array;
+}
+
 export interface HeadMigration {
 	id: string;
 	sourceCredential: Uint8Array | null;
-	targetCredential: Uint8Array;
+	targetCredential: Uint8Array | null;
 	sourceSlot: Uint8Array | null;
-	targetSlot: Uint8Array;
+	targetSlot: Uint8Array | null;
 	removed?: { credential: Uint8Array; slot: Uint8Array; committed: boolean };
+	removedPasskeys?: RemovedPasskey[];
 	effects: MigrationEffects;
 }
 
@@ -211,8 +225,8 @@ export function indexHash(hashes: Uint8Array[], want: Uint8Array | null): number
 	return at;
 }
 
-function projectHashes(m: HeadMigration, hashes: Uint8Array[], source: Uint8Array | null, target: Uint8Array, removed: Uint8Array | undefined): Uint8Array[] {
-	if (target.length !== HASH_LEN) fail('malformed', 'target hash');
+function projectHashes(m: HeadMigration, hashes: Uint8Array[], source: Uint8Array | null, target: Uint8Array | null, removed: Uint8Array | undefined): Uint8Array[] {
+	if (target?.length !== HASH_LEN) fail('malformed', 'target hash');
 	const { advancesAuth, advancesRecovery } = m.effects;
 	if ((advancesAuth && advancesRecovery) !== (removed !== undefined)) fail('malformed', 'removed hash');
 	const out = [...hashes];
@@ -222,15 +236,45 @@ function projectHashes(m: HeadMigration, hashes: Uint8Array[], source: Uint8Arra
 	return out;
 }
 
+function dropPasskeys(state: ProjectedState, removed: RemovedPasskey[]): ProjectedState {
+	const credentialHashes = [...state.credentialHashes];
+	const slotHashes = [...state.slotHashes];
+	for (const p of removed) {
+		credentialHashes.splice(indexHash(credentialHashes, p.credential), 1);
+		slotHashes.splice(indexHash(slotHashes, p.slot), 1);
+	}
+	return { ...state, credentialHashes, slotHashes };
+}
+
+function projectPasskey(m: HeadMigration, s: ProjectedState): ProjectedState {
+	const { advancesAuth, advancesRecovery, revokesSessions, passkey } = m.effects;
+	const removed = m.removedPasskeys ?? [];
+	if (advancesAuth || advancesRecovery || revokesSessions || m.sourceCredential || m.sourceSlot || m.removed) fail('malformed', 'passkey migration');
+	if (passkey === 'removes') {
+		if (removed.length !== 1 || m.targetCredential || m.targetSlot) fail('malformed', 'passkey migration');
+		return dropPasskeys(s, removed);
+	}
+	const { targetCredential, targetSlot } = m;
+	if (targetCredential?.length !== HASH_LEN || targetSlot?.length !== HASH_LEN || removed.length > 0) fail('malformed', 'passkey migration');
+	if (s.credentialHashes.some((h) => bytesEqual(h, targetCredential)) || s.slotHashes.some((h) => bytesEqual(h, targetSlot))) {
+		fail('context', 'the passkey is already active');
+	}
+	return { ...s, credentialHashes: [...s.credentialHashes, targetCredential], slotHashes: [...s.slotHashes, targetSlot] };
+}
+
 export function projectState(m: HeadMigration, s: ProjectedState): ProjectedState {
 	requireUuid(m.id);
+	if (m.effects.passkey) return projectPasskey(m, s);
 	const { advancesAuth, advancesRecovery, revokesSessions } = m.effects;
 	if (!advancesAuth && !advancesRecovery) fail('malformed', 'migration effects');
-	return {
+	const next = {
 		authEpoch: s.authEpoch + (advancesAuth ? 1 : 0),
 		sessionEpoch: s.sessionEpoch + (revokesSessions ? 1 : 0),
 		recoveryEpoch: s.recoveryEpoch + (advancesRecovery ? 1 : 0),
 		credentialHashes: projectHashes(m, s.credentialHashes, m.sourceCredential, m.targetCredential, m.removed?.credential),
 		slotHashes: projectHashes(m, s.slotHashes, m.sourceSlot, m.targetSlot, m.removed?.slot)
 	};
+	if (!m.removedPasskeys?.length) return next;
+	if (!advancesAuth || !advancesRecovery) fail('malformed', 'removed passkeys');
+	return dropPasskeys(next, m.removedPasskeys);
 }
