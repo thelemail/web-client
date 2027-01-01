@@ -26,6 +26,8 @@ const OCR_BATCH = 50;
 const RENEW_BEFORE_MS = 5 * 60_000;
 const IDLE_MS = 60_000;
 const FAILED_MS = 10 * 60_000;
+const PAUSE_MIN_MS = 15_000;
+const PAUSE_MAX_MS = 10 * 60_000;
 const REASON = /^[a-z][A-Za-z]{0,31}$/;
 const FRESH = 'share-fresh';
 
@@ -251,6 +253,8 @@ export const claimsJob: JobFactory = (ctx) => {
 	const claims = ctx.claims;
 	let attempt = 0;
 	let failedAt = 0;
+	let claimAt = 0;
+	let pause = PAUSE_MIN_MS;
 	let session: SyncSession | null = null;
 
 	const wait = (s: SyncSession, f: BridgeFailure): StepOutcome => {
@@ -313,6 +317,13 @@ export const claimsJob: JobFactory = (ctx) => {
 			if (!r.ok) return wait(s, r.failure);
 		}
 		ctx.writer.atomic(() => claims.drop([...done, ...reported.map((x) => x.row)]));
+		if (settled.some((x) => x.outcome !== 'released')) {
+			claimAt = 0;
+			pause = PAUSE_MIN_MS;
+		} else {
+			claimAt = ctx.now() + pause;
+			pause = Math.min(pause * 2, PAUSE_MAX_MS);
+		}
 		return null;
 	};
 
@@ -355,6 +366,8 @@ export const claimsJob: JobFactory = (ctx) => {
 			if (session !== s) {
 				session = s;
 				failedAt = 0;
+				claimAt = 0;
+				pause = PAUSE_MIN_MS;
 				s.fresh ??= claims.fresh(s.generationId, (job) => ctx.writer.checkpoint(job));
 				ctx.writer.atomic(() => claims.clear());
 			}
@@ -375,6 +388,11 @@ export const claimsJob: JobFactory = (ctx) => {
 			}
 			if (claims.count() > 0) {
 				ctx.later(CLAIMS_JOB, IDLE_MS);
+				return 'idle';
+			}
+			const paused = claimAt - ctx.now();
+			if (paused > 0) {
+				ctx.later(CLAIMS_JOB, Math.min(paused, IDLE_MS));
 				return 'idle';
 			}
 			let got = 0;

@@ -403,6 +403,23 @@ describe('shared indexing', () => {
 		await poll(() => server.cloud.artifacts.has(server.cloud.slot({ kind: 'document', sourceKind: 'message', sourceId: fresh })), SLOW_MS);
 		expect(await search(a.client, 'lighthouse')).toEqual([...ids, fresh].sort());
 	}, SLOW_MS * 2);
+
+	it('does not keep claiming a message this browser cannot open', async (ctx) => {
+		const server = new FakeSource();
+		const vault = new Map<string, Uint8Array>();
+		server.cloud.enable();
+		await mailbox(server, 3);
+		const id = crypto.randomUUID();
+		const key = crypto.randomUUID();
+		server.addMessage({ ...message(id, 'Sealed letter', 'Nothing to read yet.'), key });
+		server.locked.add(key);
+		const a = browser(server, vault);
+		await started(a, ctx);
+		const handed = () => server.cloud.handed.filter((h) => h.kind === 'document' && h.sourceId === id).length;
+		await poll(() => handed() > 0, SLOW_MS);
+		await new Promise((done) => setTimeout(done, 10_000));
+		expect(handed()).toBeLessThanOrEqual(3);
+	}, SLOW_MS);
 });
 
 describe('shared OCR', () => {
