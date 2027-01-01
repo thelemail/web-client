@@ -11,7 +11,8 @@ import { expectOwnRp } from './passkey-enrolment';
 import { knownPasskeys } from './known-passkeys';
 import { PasskeyUnlockError } from './passkey-unlock-error';
 import { discardSession, finishSignedIn, type PerformLoginOutcome } from './perform-login';
-import { evaluatePrf, getPrfAssertion, webauthnFailure } from './webauthn';
+import { webauthnFailure } from './webauthn';
+import { evaluatePrf, getPrfAssertion } from './webauthn-prf';
 
 export interface PendingPasskeyLogin {
 	grant: PasskeyLoginGrant;

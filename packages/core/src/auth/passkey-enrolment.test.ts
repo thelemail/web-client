@@ -57,8 +57,7 @@ vi.mock('./credential-migration', () => {
 		}
 	};
 });
-vi.mock('./webauthn', async (original) => ({
-	...(await original<typeof import('./webauthn')>()),
+vi.mock('./webauthn-prf', () => ({
 	createPrfCredential: device.create,
 	evaluatePrf: device.evaluate,
 	getPrfAssertion: device.assert,

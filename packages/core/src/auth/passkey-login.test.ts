@@ -28,8 +28,7 @@ vi.mock('./passkey-enrolment', () => ({
 	}
 }));
 vi.mock('./perform-login', () => ({ discardSession: store.discard, finishSignedIn: store.finish }));
-vi.mock('./webauthn', async (original) => ({
-	...(await original<typeof import('./webauthn')>()),
+vi.mock('./webauthn-prf', () => ({
 	getPrfAssertion: device.assert,
 	evaluatePrf: device.evaluate
 }));

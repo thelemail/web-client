@@ -17,7 +17,8 @@ import { b64decode } from '$core/keystore/productkeys/encoding';
 import type { EnrolledPasskey } from '$core/keystore/protocol';
 import { activate, abandonMigration, CredentialMigrationError, guarded, headState, recordMigration, required, resend, settleHead, type MigrationTicket } from './credential-migration';
 import { knownPasskeys } from './known-passkeys';
-import { createPrfCredential, evaluatePrf, forgetUnknownCredential, getPrfAssertion, webauthnFailure, type PrfEvaluation } from './webauthn';
+import { webauthnFailure } from './webauthn';
+import { createPrfCredential, evaluatePrf, forgetUnknownCredential, getPrfAssertion, type PrfEvaluation } from './webauthn-prf';
 
 export type PasskeyStep = 'create' | 'evaluate' | 'confirm' | 'done';
 

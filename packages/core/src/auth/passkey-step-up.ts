@@ -2,11 +2,9 @@ import { sessionStepUpConfirm } from '$core/api/auth';
 import { listPasskeys, passkeyStepUpInit, type PasskeyAssertion } from '$core/api/passkeys';
 import { stepUpOpaqueConfirm } from '$core/api/twofactor';
 import type { EnrollmentAction, RefreshResponse } from '$core/api/types';
-import { isAuthOrigin } from '$core/products';
-import { getAssertion, webauthnSupported } from './webauthn';
+import { getAssertion } from './webauthn';
 
 export async function passkeyStepUpOffered(accountId: string): Promise<boolean> {
-	if (!isAuthOrigin || !webauthnSupported()) return false;
 	return (await listPasskeys(accountId)).passkeys.length > 0;
 }
 

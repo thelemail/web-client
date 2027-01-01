@@ -1,5 +1,5 @@
 import { b64decode, b64encode } from '$core/keystore/productkeys/encoding';
-import type { PrfEvaluation } from './webauthn';
+import type { PrfEvaluation } from './webauthn-prf';
 
 const KEY = 'thelemail:passkeys';
 const CREDENTIAL_ID = /^[A-Za-z0-9_-]{1,1366}$/;

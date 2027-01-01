@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiCallError } from '$core/api/types';
-import { createCredential, createPrfCredential, evaluatePrf, getAssertion, getPrfAssertion, webauthnFailure, webauthnFailureMessage } from './webauthn';
+import { createCredential, getAssertion, webauthnFailure, webauthnFailureMessage } from './webauthn';
+import { createPrfCredential, evaluatePrf, getPrfAssertion } from './webauthn-prf';
 import { m } from '$paraglide/messages.js';
 
 const creationOptions = {

@@ -14,7 +14,7 @@
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { reauth } from './reauth.svelte';
 	import { sessionStepUp } from './session-step-up';
-	import { passkeySessionStepUp, passkeyStepUpOffered } from './passkey-step-up';
+	import { passkeyConfirmation, type PasskeyConfirmation } from './passkey-confirmation';
 
 	interface Props {
 		accountId: string;
@@ -32,7 +32,7 @@
 
 	let live = true;
 	let methodsFailed = $state(false);
-	let passkeyOffered = $state(false);
+	let passkey = $state.raw<PasskeyConfirmation | null>(null);
 
 	function loadMethods() {
 		methodsFailed = false;
@@ -51,9 +51,9 @@
 
 	onMount(() => {
 		loadMethods();
-		passkeyStepUpOffered(accountId)
+		passkeyConfirmation(accountId)
 			.then((offered) => {
-				if (live && password.length === 0) passkeyOffered = offered;
+				if (live && password.length === 0) passkey = offered;
 			})
 			.catch((err) => console.warn('reauth: could not load passkeys', err));
 		return () => {
@@ -131,7 +131,8 @@
 	}
 
 	function submitPasskey() {
-		void confirm(true, () => passkeySessionStepUp(accountId));
+		const confirmation = passkey;
+		if (confirmation) void confirm(true, () => confirmation.passkeySessionStepUp(accountId));
 	}
 
 	function cancel() {
@@ -205,16 +206,16 @@
 		</Button>
 	{/if}
 	{#if hasWebauthn}
-		<Button variant={passkeyOffered ? 'ghost' : 'tonal'} size="sm" disabled={busy || password.length === 0} onclick={submitKey}>
+		<Button variant={passkey ? 'ghost' : 'tonal'} size="sm" disabled={busy || password.length === 0} onclick={submitKey}>
 			<Icon icon="fingerprint" size={14} />{m.settings_ceremony_twofa_use_security_key()}
 		</Button>
 	{/if}
-	{#if passkeyOffered}
+	{#if passkey}
 		<Button variant="tonal" size="sm" disabled={busy} onclick={submitPasskey}>
 			<Icon icon="passkey" size={14} />{m.auth_passkey_use()}
 		</Button>
 	{/if}
-	{#if needsFactor && !needsCode && !hasWebauthn && !passkeyOffered}
+	{#if needsFactor && !needsCode && !hasWebauthn && !passkey}
 		<p class="dialog-hint">{m.settings_ceremony_twofa_confirm_no_method()}</p>
 	{/if}
 {/snippet}
