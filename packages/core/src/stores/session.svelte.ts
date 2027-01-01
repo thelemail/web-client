@@ -30,6 +30,7 @@ import {
 	forgetAllAvatars,
 	hydrateAvatarCache
 } from '$core/avatarCache.svelte';
+import { knownPasskeys } from '$core/auth/known-passkeys';
 import { platform } from '$platform';
 import { currentProduct, isAuthOrigin } from '$core/products';
 
@@ -608,6 +609,7 @@ class SessionStore {
 		csrfStore.forget(accountId);
 		await keystore.clear({ accountId });
 		await forgetAccountAvatar(accountId);
+		knownPasskeys.forget(accountId);
 		if (platform.session) {
 			try {
 				await platform.session.forget(accountId);
@@ -640,6 +642,7 @@ class SessionStore {
 		this.#lost = new Set();
 		await keystore.clearAll();
 		await forgetAllAvatars();
+		knownPasskeys.clear();
 		if (platform.session) {
 			for (const rec of accounts.list) {
 				try {

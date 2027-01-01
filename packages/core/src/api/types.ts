@@ -1254,6 +1254,8 @@ export type SecurityEventAction =
 	| 'totp_disabled'
 	| 'webauthn_added'
 	| 'webauthn_removed'
+	| 'passkey_added'
+	| 'passkey_removed'
 	| 'backup_codes_regenerated'
 	| 'account_deletion_requested'
 	| 'account_deletion_canceled';

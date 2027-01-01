@@ -1,4 +1,5 @@
 import { apiFetch } from './client';
+import type { PasskeyAssertion } from './passkeys';
 import type {
 	LoginCompleteRequest,
 	LoginCompleteResponse,
@@ -204,7 +205,7 @@ export function sessionStepUpInit(req: { ke1: string }, accountId: string) {
 }
 
 export function sessionStepUpConfirm(
-	req: { challengeId: string; ke3: string; proof?: TwoFactorProof },
+	req: { challengeId: string; ke3: string; proof?: TwoFactorProof } | { passkey: PasskeyAssertion },
 	accountId: string
 ) {
 	return apiFetch<RefreshResponse>('/v1/auth/step-up/opaque/confirm', {
