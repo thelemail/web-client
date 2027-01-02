@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { authorizeAccount, authorizeIntent, clearPendingAuthorize, otherAccountUrl, setAuthorizeAccount, setAuthorizeTarget, takeAuthorizeFragment } from './pending';
+import { authorizeAccount, authorizeIntent, clearPendingAuthorize, otherAccountUrl, setAuthorizeAccount, setAuthorizeTarget, takeAuthorizeFragment, takeRecoverTried } from './pending';
 
 const w = window as unknown as { __thelemailAuthorize?: string };
 
@@ -17,6 +17,21 @@ describe('what a request asks for', () => {
 		expect(authorizeIntent('#request=a&intent=delete')).toBeNull();
 		expect(authorizeIntent('#request=a')).toBeNull();
 		expect(authorizeIntent(null)).toBeNull();
+	});
+});
+
+describe('opening a request for recovery', () => {
+	it('is tried once, then recovery goes on without one', () => {
+		expect(takeRecoverTried()).toBe(false);
+		expect(takeRecoverTried()).toBe(true);
+		expect(takeRecoverTried()).toBe(false);
+	});
+
+	it('is open again once a request arrives', () => {
+		takeRecoverTried();
+		w.__thelemailAuthorize = '#request=a';
+		takeAuthorizeFragment();
+		expect(takeRecoverTried()).toBe(false);
 	});
 });
 

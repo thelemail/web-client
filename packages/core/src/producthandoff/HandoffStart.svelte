@@ -7,7 +7,7 @@
 	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
 	import { recoverAtAuth, signInAtAuth, unlockAtAuth } from '$core/custody/unlock';
 	import { localForkPath } from '$core/fork';
-	import { appOrigin, productHost } from '$core/products';
+	import { appOrigin, productHost, recoverUrl } from '$core/products';
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { m } from '$paraglide/messages.js';
 	import { startFor } from './fallback';
@@ -49,6 +49,7 @@
 		const account = params.get('account');
 		const accountId = account && /^[0-9a-f-]{36}$/.test(account) ? account : null;
 		void open(accountId, params.get('route') ?? '/').catch(() => {
+			if (intent === 'recover') return window.location.replace(recoverUrl(hint));
 			error = m.handoff_failed();
 		});
 	});
