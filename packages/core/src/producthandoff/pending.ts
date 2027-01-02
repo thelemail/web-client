@@ -7,6 +7,8 @@ const ROUTE_KEY = 'thelemail-authorize-route';
 const ACCOUNT_KEY = 'thelemail-authorize-account';
 const TARGET_KEY = 'thelemail-authorize-target';
 
+export type AuthorizeIntent = 'register' | 'recover';
+
 const REGISTER_KEYS = ['plan', 'billing', 'src'] as const;
 
 export function registerParams(query: string | null | undefined): string | null {
@@ -43,9 +45,13 @@ export function authorizeHint(fragment: string | null): string | null {
 	return addressHint(new URLSearchParams(fragment.replace(/^#/, '')).get('hint'));
 }
 
-export function authorizeIntent(fragment: string | null): 'register' | null {
+export function parseIntent(value: string | null): AuthorizeIntent | null {
+	return value === 'register' || value === 'recover' ? value : null;
+}
+
+export function authorizeIntent(fragment: string | null): AuthorizeIntent | null {
 	if (!fragment) return null;
-	return new URLSearchParams(fragment.replace(/^#/, '')).get('intent') === 'register' ? 'register' : null;
+	return parseIntent(new URLSearchParams(fragment.replace(/^#/, '')).get('intent'));
 }
 
 export function authorizeSlots(fragment: string | null): SlotMap | null {

@@ -1,9 +1,20 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import RecoverFlow from '$core/auth/RecoverFlow.svelte';
 	import { requestPersistence } from '$core/auth/storage-persistence';
+	import { addressHint, hasPendingAuthorize } from '$core/producthandoff/pending';
+	import { productTarget, recoverStartUrl } from '$core/products';
 	import { recoveryPath } from '$core/recovery/gate';
 	import { auth } from '$core/stores/session.svelte';
+
+	let ready = $state(false);
+
+	onMount(() => {
+		if (hasPendingAuthorize() || !productTarget('app')) ready = true;
+		else window.location.replace(recoverStartUrl(addressHint(page.url.searchParams.get('email'))));
+	});
 
 	async function afterReset(slot: number) {
 		await requestPersistence();
@@ -11,4 +22,6 @@
 	}
 </script>
 
-<RecoverFlow {afterReset} />
+{#if ready}
+	<RecoverFlow {afterReset} />
+{/if}

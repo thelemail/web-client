@@ -6,7 +6,7 @@ import { productTarget } from '$core/products';
 import { accounts } from '$core/stores/accounts.svelte';
 import { forgetDpopKey, pendingDpopSlot } from '$core/dpop/client';
 import { bootstrap, createRequest } from './api';
-import { registerParams } from './pending';
+import { registerParams, type AuthorizeIntent } from './pending';
 import { encodeSlots, slotsOf } from './slots';
 
 export const HANDOFF_TAB_PREFIX = 'thelemail-handoff:';
@@ -36,7 +36,7 @@ export interface StartOptions {
 	freshAuth?: boolean;
 	existingSessionId?: string | null;
 	hint?: string | null;
-	intent?: 'register';
+	intent?: AuthorizeIntent;
 	registerQuery?: string;
 }
 

@@ -1,11 +1,23 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { authorizeAccount, clearPendingAuthorize, otherAccountUrl, setAuthorizeAccount, setAuthorizeTarget, takeAuthorizeFragment } from './pending';
+import { authorizeAccount, authorizeIntent, clearPendingAuthorize, otherAccountUrl, setAuthorizeAccount, setAuthorizeTarget, takeAuthorizeFragment } from './pending';
 
 const w = window as unknown as { __thelemailAuthorize?: string };
 
 beforeEach(() => {
 	sessionStorage.clear();
 	delete w.__thelemailAuthorize;
+});
+
+describe('what a request asks for', () => {
+	it.each(['register', 'recover'])('reads %s', (intent) => {
+		expect(authorizeIntent(`#request=a&intent=${intent}`)).toBe(intent);
+	});
+
+	it('ignores anything else', () => {
+		expect(authorizeIntent('#request=a&intent=delete')).toBeNull();
+		expect(authorizeIntent('#request=a')).toBeNull();
+		expect(authorizeIntent(null)).toBeNull();
+	});
 });
 
 describe('the account signed in for a request', () => {

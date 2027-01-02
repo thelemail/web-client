@@ -8,7 +8,7 @@
 	import { Button } from '$core/components/ui/button';
 	import Rich from '$core/i18n/Rich.svelte';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
-	import { accountStartUrl, productHost } from '$core/products';
+	import { accountStartUrl, mailStartUrl, productHost } from '$core/products';
 	import ReauthDialog from '$core/auth/ReauthDialog.svelte';
 	import { ApiCallError } from '$core/api/types';
 	import { checkAccountHead } from '$core/auth/account-head';
@@ -65,6 +65,14 @@
 		error = message;
 	}
 
+	function restartSignedIn(): boolean {
+		const rec = accounts.byId(authorizeAccount() ?? '');
+		if (!rec) return false;
+		clearPendingAuthorize();
+		window.location.replace(mailStartUrl(rec.accountId, rec.slot));
+		return true;
+	}
+
 	function failMismatch() {
 		mismatch = true;
 		fail(asked?.accountId ? m.handoff_auth_other_account() : m.handoff_failed());
@@ -77,7 +85,9 @@
 		}
 		markLoginTried(requestId);
 		const hint = authorizeHint(fragment);
-		if (authorizeIntent(fragment) === 'register' && slot === null) await goto(`/register${authorizeRegisterQuery(fragment)}`);
+		const intent = authorizeIntent(fragment);
+		if (intent === 'recover') await goto(hint ? `/recover?${new URLSearchParams({ email: hint }).toString()}` : '/recover');
+		else if (intent === 'register' && slot === null) await goto(`/register${authorizeRegisterQuery(fragment)}`);
 		else if (slot !== null) await goto(`/login?slot=${slot}`);
 		else if (hint) await goto(`/login?${new URLSearchParams({ hint }).toString()}`);
 		else await goto('/login');
@@ -135,6 +145,7 @@
 			clearPendingAuthorize();
 			window.location.replace(withSlots(callback, rec.slot, slotsOf(accounts.list), route));
 		} catch (err) {
+			if (!asked && restartSignedIn()) return;
 			const code = err instanceof ApiCallError ? err.envelope?.error?.code : undefined;
 			if (code === 'handoff_account_mismatch') failMismatch();
 			else fail(m.handoff_auth_invalid());
