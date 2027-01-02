@@ -5,6 +5,7 @@
 	import TextField from '$core/auth/form/TextField.svelte';
 	import PasswordField from '$core/auth/PasswordField.svelte';
 	import Status from '$core/auth/form/Status.svelte';
+	import Note from '$core/auth/form/Note.svelte';
 	import FormError from '$core/auth/form/FormError.svelte';
 	import AuthStep from '$core/auth/AuthStep.svelte';
 	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
@@ -28,8 +29,13 @@
 
 	let {
 		afterSignIn,
-		intercept
-	}: { afterSignIn: (slot: number) => Promise<unknown>; intercept?: (identifier: string) => Promise<boolean> } = $props();
+		intercept,
+		notice
+	}: {
+		afterSignIn: (slot: number) => Promise<unknown>;
+		intercept?: (identifier: string) => Promise<boolean>;
+		notice?: string;
+	} = $props();
 
 	const addMode = $derived(page.url.searchParams.get('addAccount') === '1');
 	const targetSlot = $derived(page.url.searchParams.get('slot'));
@@ -314,6 +320,7 @@
 		headerSwitch={addMode || unlocking}
 		onsubmit={step === 'identify' ? continueToPassword : submit}
 	>
+		{#if notice}<Note tone="ok">{notice}</Note>{/if}
 		{#if step === 'identify'}
 			<TextField
 				id="login-email"

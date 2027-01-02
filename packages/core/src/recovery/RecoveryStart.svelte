@@ -18,6 +18,7 @@
 	import { KitFlow } from './kit-flow.svelte';
 	import type { RecoveryReason } from './reason';
 	import { PhraseCopies } from './phrase-copies.svelte';
+	import { clearPasswordReset } from './reset-notice';
 	import PhraseWords from './PhraseWords.svelte';
 	import { m } from '$paraglide/messages.js';
 
@@ -41,6 +42,7 @@
 	let signingOut = $state(false);
 
 	const lede = $derived.by(() => {
+		if (reason === 'reset') return m.recovery_start_lede_reset();
 		if (reason === 'older') return m.recovery_start_lede_older();
 		return reason === 'none' ? m.recovery_start_lede_none() : m.auth_s_recovery_sentence();
 	});
@@ -81,6 +83,7 @@
 	async function open() {
 		if (opening) return;
 		opening = true;
+		clearPasswordReset();
 		await goto(returnTo);
 	}
 

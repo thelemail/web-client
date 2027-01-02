@@ -7,7 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { passwordReqs } from '$core/auth/password-policy';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import TextField from '$core/auth/form/TextField.svelte';
 	import PasswordField from '$core/auth/PasswordField.svelte';
 	import PasswordChecks from '$core/auth/form/PasswordChecks.svelte';
@@ -26,7 +26,12 @@
 		type VerifyRecoveryPhraseOutcome,
 		type VerifyRecoveryPhraseResult
 	} from '$core/auth/perform-recovery';
-	import { TwoFactorExpiredError, TwoFactorRejectedError } from '$core/auth/perform-login';
+	import { performLogin, TwoFactorExpiredError, TwoFactorRejectedError } from '$core/auth/perform-login';
+	import { TwoFactorSignIn } from '$core/auth/two-factor-sign-in.svelte';
+	import { loginIdentifier } from '$core/auth/login-identifier';
+	import { clearRecoveryDeferral } from '$core/recovery/deferral';
+	import { markPasswordReset } from '$core/recovery/reset-notice';
+	import { accounts } from '$core/stores/accounts.svelte';
 	import TwoFactorChallenge from '$core/auth/TwoFactorChallenge.svelte';
 	import { webauthnFailure, webauthnFailureMessage } from '$core/auth/webauthn';
 	import { validateMnemonic } from '@scure/bip39';
@@ -41,14 +46,17 @@
 	import Rich from '$core/i18n/Rich.svelte';
 	import { m } from '$paraglide/messages.js';
 
+	let { afterReset }: { afterReset: (slot: number) => Promise<unknown> } = $props();
+
 	const workLines = $derived([
 		m.auth_recover_work_open(),
 		m.auth_recover_work_derive(),
 		m.auth_recover_work_rewrap(),
-		m.auth_recover_work_retire()
+		m.auth_recover_work_retire(),
+		m.auth_recover_work_sign_in()
 	]);
 
-	type Step = 'phrase' | 'nophrase' | 'twofa' | 'password' | 'working' | 'done';
+	type Step = 'phrase' | 'nophrase' | 'twofa' | 'password' | 'working';
 	let step = $state<Step>('phrase');
 
 	function show(next: Step) {
@@ -98,6 +106,32 @@
 	let confirm = $state('');
 	let workIdx = $state(0);
 	let workError = $state('');
+	let sealed = $state(false);
+	const signIn = new AbortController();
+	const signInFactor = new TwoFactorSignIn({
+		complete: signedIn,
+		reset: (_, leaving) => {
+			if (leaving) window.addEventListener('pageshow', toSignIn, { once: true });
+			else toSignIn();
+		},
+		explain: () => ''
+	});
+	$effect(() => signInFactor.watch());
+
+	onDestroy(() => {
+		signIn.abort();
+		window.removeEventListener('pageshow', toSignIn);
+		clearPasswords();
+	});
+
+	function clearPasswords() {
+		pw = '';
+		confirm = '';
+	}
+
+	function toSignIn() {
+		void goto(`/login?${new URLSearchParams({ hint: loginIdentifier(email), reset: '1' })}`);
+	}
 
 	function exitToLogin() {
 		void goto('/login');
@@ -269,6 +303,7 @@
 
 	async function runReset() {
 		if (!recovered) return;
+		const { accountId } = recovered;
 		try {
 			await completeRecoveryReset({
 				recovery: recovered,
@@ -281,10 +316,6 @@
 			});
 			held = null;
 			recovered = null;
-			workIdx = workLines.length;
-			pw = '';
-			confirm = '';
-			setTimeout(() => show('done'), 500);
 		} catch (err) {
 			platform.reportError?.('recover', err);
 			workError =
@@ -294,7 +325,37 @@
 					: err instanceof RecoveryOutcomeUnknownError
 						? m.auth_recover_reset_unknown()
 						: m.auth_recover_reset_failed());
+			return;
 		}
+		markPasswordReset(accountId ?? '');
+		workIdx = workLines.length - 1;
+		await signInAgain();
+	}
+
+	async function signInAgain() {
+		try {
+			const outcome = await performLogin({ email: loginIdentifier(email), password: pw, signal: signIn.signal }).finally(clearPasswords);
+			if (outcome.status === 'twoFactorRequired') signInFactor.start(outcome.pending);
+			else await signedIn(outcome.result.slot);
+		} catch (err) {
+			if (signIn.signal.aborted) return;
+			console.warn('recovery: sign-in after the reset failed', err);
+			toSignIn();
+		}
+	}
+
+	async function signedIn(slot: number) {
+		const accountId = accounts.bySlot(slot)?.accountId;
+		if (accountId) {
+			markPasswordReset(accountId);
+			clearRecoveryDeferral(accountId);
+		}
+		sealed = true;
+		workIdx = workLines.length;
+		await afterReset(slot).catch((err) => {
+			console.warn('recovery: the new words did not open', err);
+			toSignIn();
+		});
 	}
 </script>
 
@@ -305,7 +366,28 @@
 	<title>{m.auth_recover_page_title()}</title>
 </svelte:head>
 
-{#if step === 'twofa'}
+{#if signInFactor.pending}
+	{@const pending = signInFactor.pending}
+	{#key pending.pendingToken}
+		<TwoFactorChallenge
+			email={pending.email}
+			methods={pending.methods}
+			busy={signInFactor.busy}
+			{sealed}
+			sealedLabel={m.auth_recover_signed_in()}
+			error={signInFactor.error}
+			keyNotice={signInFactor.keyNotice}
+			steps={{ total: totalSteps, current: totalSteps - 1 }}
+			backLabel={signInFactor.skippable ? m.auth_family_invite_not_now() : undefined}
+			onTotp={(code) => signInFactor.totp(code)}
+			onBackupCode={(code) => signInFactor.backupCode(code)}
+			onWebauthn={() => signInFactor.webauthn()}
+			onBack={() => signInFactor.cancel()}
+		>
+			{#snippet lede()}{m.auth_recover_sign_in_2fa()}{/snippet}
+		</TwoFactorChallenge>
+	{/key}
+{:else if step === 'twofa'}
 	{#if pendingTwoFactor}
 		<TwoFactorChallenge
 			{email}
@@ -420,13 +502,13 @@
 		<AuthPrimary type="submit" disabled={!passwordReady}>{m.auth_recover_reset_password()}</AuthPrimary>
 		<p class="af-row"><Button variant="linkMuted" onclick={() => show('phrase')}>{m.common_back()}</Button></p>
 	</AuthStep>
-{:else if step === 'working'}
+{:else}
 	<AuthStep
 		title={m.auth_recover_working_title()}
 		lede={m.auth_s_recover_working_note()}
 		width="wide"
 		steps={{ total: totalSteps, current: totalSteps - 1 }}
-		gate="half"
+		gate={sealed ? 'open' : 'half'}
 	>
 		<WorkSteps lines={workLines} at={workIdx} failed={!!workError} />
 		{#if workError}
@@ -434,11 +516,5 @@
 			<AuthPrimary onclick={startOver}>{m.auth_recover_start_over()}</AuthPrimary>
 			<p class="af-row"><Button variant="linkMuted" onclick={exitToLogin}>{m.auth_2fa_back_to_sign_in()}</Button></p>
 		{/if}
-	</AuthStep>
-{:else}
-	<AuthStep title={m.auth_recover_done_title()} lede={m.auth_s_recover_done()} width="wide" gate="ajar">
-		<Note tone="ok">{m.auth_recover_done_signed_out()}</Note>
-		<Note tone="ok">{m.auth_recover_done_phrase_retired()}</Note>
-		<AuthPrimary onclick={exitToLogin}>{m.auth_recover_done_sign_in()}</AuthPrimary>
 	</AuthStep>
 {/if}
