@@ -8,7 +8,8 @@ import {
 	startPasskeyEnrolment,
 	startPasskeyRemoval,
 	type CredentialMigration,
-	type PasskeyEnrolmentStarted
+	type PasskeyEnrolmentStarted,
+	type RegisteredPasskey
 } from '$core/api/credentialMigrations';
 import { loadCommittedBundles } from '$core/auth/product-keys';
 import { keystore } from '$core/keystore/keystore-client';
@@ -53,7 +54,10 @@ export class PasskeyEnrolment {
 	#opened: Opened | null = null;
 	#created: Created | null = null;
 
-	constructor(readonly accountId: string) {}
+	constructor(
+		readonly accountId: string,
+		readonly pausedId?: string
+	) {}
 
 	async advance(): Promise<PasskeyStep> {
 		const opened = (this.#opened ??= await this.#open());
@@ -80,26 +84,35 @@ export class PasskeyEnrolment {
 		const { accountId } = this;
 		await settleHead(accountId);
 		const operationId = crypto.randomUUID();
-		const start = await resend(() => startPasskeyEnrolment(accountId, operationId));
+		const start = await resend(() => startPasskeyEnrolment(accountId, operationId, this.pausedId));
 		const ticket = ticketOf(accountId, start.started.migration, start.started.migrationGrant);
 		recordMigration(ticket);
 		return guarded(ticket, async () => {
 			expectOwnRp(start.rpId);
+			if (!!start.resumed !== !!this.pausedId) throw new CredentialMigrationError('refused', 'the server opened another enrolment');
 			return { ticket, start };
 		});
 	}
 
 	async #create({ ticket, start }: Opened): Promise<PasskeyStep> {
 		const prfInput = b64decode(start.prfInput);
+		if (start.resumed) {
+			this.#created = this.#createdFrom(start, start.resumed, prfInput);
+			return this.#evaluate({ ticket, start });
+		}
 		const { credential, prfOutput, prfRefused } = await createPrfCredential(start.publicKey, prfInput);
 		const registered = await resend(() => registerMigrationPasskey(ticket.migrationId, ticket.grant, this.name, credential));
-		this.#created = {
-			passkey: { ...registered, prfInput: start.prfInput },
-			evaluation: { credentialId: bytesToBase64Url(b64decode(registered.webauthnCredentialId)), prfInput }
-		};
+		this.#created = this.#createdFrom(start, registered, prfInput);
 		if (prfRefused) throw new PasskeyCannotUnlockError();
 		if (!prfOutput) return 'evaluate';
 		return this.#stage(ticket, start, prfOutput);
+	}
+
+	#createdFrom(start: PasskeyEnrolmentStarted, registered: RegisteredPasskey, prfInput: Uint8Array): Created {
+		return {
+			passkey: { ...registered, prfInput: start.prfInput },
+			evaluation: { credentialId: bytesToBase64Url(b64decode(registered.webauthnCredentialId)), prfInput }
+		};
 	}
 
 	async #evaluate({ ticket, start }: Opened): Promise<PasskeyStep> {
@@ -139,7 +152,7 @@ export class PasskeyEnrolment {
 	}
 
 	#discardCredential({ start }: Opened): void {
-		if (this.#created) forgetUnknownCredential(start.rpId, this.#created.evaluation.credentialId);
+		if (this.#created && !start.resumed) forgetUnknownCredential(start.rpId, this.#created.evaluation.credentialId);
 		this.#created = null;
 	}
 

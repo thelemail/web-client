@@ -170,6 +170,34 @@ describe('adding a passkey', () => {
 	});
 });
 
+describe('turning a paused passkey on again', () => {
+	const resumed = { webauthnCredentialId: 'AwMDAw==', publicKeyHash: 'hash' };
+	const resume = () => new PasskeyEnrolment(ACCOUNT, PASSKEY);
+
+	it('uses the credential it has and never creates or forgets one', async () => {
+		const opened = await api.startPasskeyEnrolment();
+		api.startPasskeyEnrolment.mockResolvedValue({ ...opened, resumed });
+		const e = resume();
+		expect(await e.advance()).toBe('confirm');
+		expect(api.startPasskeyEnrolment).toHaveBeenLastCalledWith(ACCOUNT, expect.any(String), PASSKEY);
+		expect(device.evaluate).toHaveBeenCalledWith(window.location.hostname, expect.objectContaining({ credentialId: 'AwMDAw' }));
+		expect(worker.passkeyStage).toHaveBeenCalledWith(expect.objectContaining({ passkey: expect.objectContaining(resumed) }));
+		expect(await e.advance()).toBe('done');
+		expect(device.create).not.toHaveBeenCalled();
+		expect(api.registerMigrationPasskey).not.toHaveBeenCalled();
+
+		device.evaluate.mockResolvedValue(null);
+		await expect(resume().advance()).rejects.toBeInstanceOf(PasskeyCannotUnlockError);
+		expect(device.forget).not.toHaveBeenCalled();
+	});
+
+	it('stops when the server opens an enrolment of a new passkey', async () => {
+		await expect(resume().advance()).rejects.toThrow('another enrolment');
+		expect(device.evaluate).not.toHaveBeenCalled();
+		expect(flow.abandon).toHaveBeenCalledOnce();
+	});
+});
+
 describe('removing a passkey', () => {
 	const removal = (passkeyId: string) => ({ ...started('passkey_remove'), removedPasskeys: [{ passkeyId, credentialHash: 'c', wrapperHash: 'w' }] });
 

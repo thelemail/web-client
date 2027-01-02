@@ -1,10 +1,11 @@
 <script lang="ts">
 	import Icon from '$core/components/Icon.svelte';
 	import LoadState from '$core/components/LoadState.svelte';
+	import { Badge } from '$core/components/ui/badge';
 	import { Button } from '$core/components/ui/button';
 	import ConfirmDialog from '$core/mail/ConfirmDialog.svelte';
 	import { Latest } from '$core/async/latest';
-	import { listPasskeys, type PasskeyInfo, type PasskeyList } from '$core/api/passkeys';
+	import { listPasskeys, removePausedPasskey, type PasskeyInfo, type PasskeyList } from '$core/api/passkeys';
 	import { removePasskey } from '$core/auth/passkey-enrolment';
 	import { accountHeadMessage } from '$core/auth/account-head-message';
 	import { resumeCredentialMigration } from '$core/auth/credential-migration';
@@ -20,7 +21,7 @@
 	interface Props {
 		accountId: string;
 		version: number;
-		launch: (k: CeremonyKind) => void;
+		launch: (k: CeremonyKind, opts?: { passkey?: PasskeyInfo }) => void;
 	}
 
 	let { accountId, version, launch }: Props = $props();
@@ -69,7 +70,7 @@
 		removeError = null;
 		try {
 			await resumeCredentialMigration(accountId);
-			await removePasskey(accountId, target.passkeyId);
+			await (target.paused ? removePausedPasskey : removePasskey)(accountId, target.passkeyId);
 			removing = null;
 			securityActivity.touch();
 			await load(accountId);
@@ -84,6 +85,7 @@
 	}
 
 	function meta(p: PasskeyInfo): string {
+		if (p.paused) return m.settings_passkeys_paused_desc();
 		const parts = [m.settings_security_key_added({ date: fmtDate(p.createdAt) })];
 		if (p.lastUsedAt) parts.push(m.settings_security_key_last_used({ date: fmtDate(p.lastUsedAt) }));
 		if (p.synced) parts.push(m.settings_security_key_synced());
@@ -101,10 +103,23 @@
 				<div class="tfa-row">
 					<span class="tfa-ic"><Icon icon="passkey" size={18} /></span>
 					<div class="tfa-info">
-						<div class="tfa-t">{passkey.name}</div>
+						<div class="tfa-t">
+							{passkey.name}
+							{#if passkey.paused}<Badge tone="warning" status>{m.settings_passkeys_paused()}</Badge>{/if}
+						</div>
 						<div class="tfa-d">{meta(passkey)}</div>
 					</div>
 					<div class="tfa-act">
+						{#if passkey.paused && list.available && webauthnSupported()}
+							<Button
+								variant="tonal"
+								size="sm"
+								aria-label={`${m.settings_passkeys_resume()}: ${passkey.name}`}
+								onclick={() => launch('passkey', { passkey })}
+							>
+								{m.settings_passkeys_resume()}
+							</Button>
+						{/if}
 						<Button
 							variant="ghost"
 							size="sm"

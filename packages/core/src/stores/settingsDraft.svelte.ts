@@ -40,6 +40,7 @@ const CEREMONY_MESSAGES: Record<CeremonyKind, () => string> = {
 	offlineKit: () => '',
 	offlineKitFile: () => '',
 	passkey: () => '',
+	masterKey: () => '',
 	familyInvite: () => m.store_ceremony_done_family_invite(),
 	family: () => m.store_ceremony_done_family()
 };
@@ -62,7 +63,7 @@ const SECTION_KEYS: ReadonlyArray<keyof SettingsState> = [
 	...COMPOSING_KEYS
 ];
 
-const ACCOUNT_ORIGIN_CEREMONIES: ReadonlySet<CeremonyKind> = new Set(['offlineKit', 'offlineKitFile', 'password', 'twofa', 'keys', 'delete']);
+const ACCOUNT_ORIGIN_CEREMONIES: ReadonlySet<CeremonyKind> = new Set(['offlineKit', 'offlineKitFile', 'password', 'twofa', 'keys', 'masterKey', 'delete']);
 
 class SettingsDraftStore {
 	s = $state<SettingsState>({ ...SETTINGS_DEFAULTS });

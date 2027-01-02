@@ -14,7 +14,10 @@ export class PasskeySetup {
 	#enrolment: PasskeyEnrolment | null = null;
 	#left = false;
 
-	constructor(readonly accountId: string) {}
+	constructor(
+		readonly accountId: string,
+		readonly pausedId?: string
+	) {}
 
 	async advance(name: string): Promise<void> {
 		if (this.busy) return;
@@ -45,7 +48,7 @@ export class PasskeySetup {
 			return null;
 		}
 		await resumeCredentialMigration(accountId);
-		return new PasskeyEnrolment(accountId);
+		return new PasskeyEnrolment(accountId, this.pausedId);
 	}
 
 	async #drop(): Promise<void> {
@@ -74,6 +77,6 @@ export class PasskeySetup {
 		const unknown = err instanceof CredentialMigrationError && err.reason === 'unknown_outcome';
 		this.error =
 			accountHeadMessage(err) ??
-			(unknown ? m.settings_passkey_err_unconfirmed() : securityActionError(err, m.settings_passkey_err_failed));
+			(unknown ? m.settings_passkey_err_unconfirmed() : securityActionError(err, this.pausedId ? m.settings_passkey_resume_failed : m.settings_passkey_err_failed));
 	}
 }

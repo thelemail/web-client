@@ -6,6 +6,7 @@ export interface PasskeyInfo {
 	passkeyId: string;
 	name: string;
 	synced: boolean;
+	paused?: boolean;
 	createdAt: string;
 	lastUsedAt?: string;
 }
@@ -41,6 +42,10 @@ export interface PasskeyLoginGrant {
 
 export function listPasskeys(accountId: string) {
 	return apiFetch<PasskeyList>('/v1/auth/passkeys', { method: 'GET', accountId });
+}
+
+export function removePausedPasskey(accountId: string, passkeyId: string) {
+	return apiFetch<void>(`/v1/auth/passkeys/${encodeURIComponent(passkeyId)}`, { method: 'DELETE', accountId });
 }
 
 export function getPasskeyStatus() {
