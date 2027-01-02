@@ -5504,7 +5504,8 @@
   "recovery_start_downloaded": "Vérifiez que le PDF est dans vos téléchargements, puis continuez. Conservez-le en dehors de ce compte.",
   "auth_recover_work_sign_in": "Connexion en cours",
   "auth_recover_signed_in": "Connecté. Ouverture de vos nouveaux mots…",
-  "auth_recover_sign_in_2fa": "Votre mot de passe a été modifié. Confirmez encore une fois pour vous connecter. Un code ne sert qu’une fois : attendez le suivant.",
+  "auth_recover_sign_in_2fa": "Votre mot de passe a été modifié. Confirmez encore une fois pour vous connecter. Si vous utilisez un code, attendez le suivant.",
+  "auth_recover_sign_in_key": "Votre mot de passe a été modifié. Confirmez encore une fois pour vous connecter.",
   "auth_login_after_reset": "Votre mot de passe a été modifié. Connectez-vous avec le nouveau, puis enregistrez vos nouveaux mots de récupération.",
   "recovery_start_lede_reset": "Votre mot de passe a été modifié et vos anciens mots ne fonctionnent plus. Ces 24 nouveaux mots les remplacent."
 }

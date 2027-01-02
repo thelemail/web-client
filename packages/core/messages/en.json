@@ -5504,7 +5504,8 @@
 	"recovery_start_downloaded": "Check that the PDF is in your downloads, then continue. Keep it somewhere outside this account.",
 	"auth_recover_work_sign_in": "Signing you in",
 	"auth_recover_signed_in": "Signed in. Opening your new words…",
-	"auth_recover_sign_in_2fa": "Your password was changed. Confirm once more to sign in. A code works only once, so wait for a new one.",
+	"auth_recover_sign_in_2fa": "Your password was changed. Confirm once more to sign in. If you use a code, wait for a new one.",
+	"auth_recover_sign_in_key": "Your password was changed. Confirm once more to sign in.",
 	"auth_login_after_reset": "Your password was changed. Sign in with the new one, then save your new recovery words.",
 	"recovery_start_lede_reset": "Your password was changed, and your old words no longer work. These 24 new words replace them."
 }

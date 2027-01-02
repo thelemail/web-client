@@ -5504,7 +5504,8 @@
 	"recovery_start_downloaded": "Prüfen Sie, ob das PDF in Ihren Downloads liegt, und fahren Sie dann fort. Bewahren Sie es außerhalb dieses Kontos auf.",
 	"auth_recover_work_sign_in": "Sie werden angemeldet",
 	"auth_recover_signed_in": "Angemeldet. Ihre neuen Wörter werden geöffnet…",
-	"auth_recover_sign_in_2fa": "Ihr Passwort wurde geändert. Bestätigen Sie die Anmeldung noch einmal. Ein Code gilt nur einmal, warten Sie also auf einen neuen.",
+	"auth_recover_sign_in_2fa": "Ihr Passwort wurde geändert. Bestätigen Sie die Anmeldung noch einmal. Wenn Sie einen Code verwenden, warten Sie auf den nächsten.",
+	"auth_recover_sign_in_key": "Ihr Passwort wurde geändert. Bestätigen Sie die Anmeldung noch einmal.",
 	"auth_login_after_reset": "Ihr Passwort wurde geändert. Melden Sie sich mit dem neuen an und sichern Sie dann Ihre neuen Wiederherstellungswörter.",
 	"recovery_start_lede_reset": "Ihr Passwort wurde geändert, und Ihre alten Wörter funktionieren nicht mehr. Diese 24 neuen Wörter ersetzen sie."
 }

@@ -5504,7 +5504,8 @@
 	"recovery_start_downloaded": "Confirme que o PDF está nas suas transferências e continue. Guarde-o fora desta conta.",
 	"auth_recover_work_sign_in": "A iniciar sessão",
 	"auth_recover_signed_in": "Sessão iniciada. A abrir as suas novas palavras…",
-	"auth_recover_sign_in_2fa": "A sua palavra-passe foi alterada. Confirme mais uma vez para iniciar sessão. Cada código só serve uma vez, por isso aguarde por um novo.",
+	"auth_recover_sign_in_2fa": "A sua palavra-passe foi alterada. Confirme mais uma vez para iniciar sessão. Se usar um código, aguarde por um novo.",
+	"auth_recover_sign_in_key": "A sua palavra-passe foi alterada. Confirme mais uma vez para iniciar sessão.",
 	"auth_login_after_reset": "A sua palavra-passe foi alterada. Inicie sessão com a nova e guarde depois as suas novas palavras de recuperação.",
 	"recovery_start_lede_reset": "A sua palavra-passe foi alterada e as palavras antigas já não funcionam. Estas 24 novas palavras substituem-nas."
 }

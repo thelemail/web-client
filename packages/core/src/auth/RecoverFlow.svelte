@@ -384,7 +384,7 @@
 			onWebauthn={() => signInFactor.webauthn()}
 			onBack={() => signInFactor.cancel()}
 		>
-			{#snippet lede()}{m.auth_recover_sign_in_2fa()}{/snippet}
+			{#snippet lede()}{pending.methods.includes('totp') ? m.auth_recover_sign_in_2fa() : m.auth_recover_sign_in_key()}{/snippet}
 		</TwoFactorChallenge>
 	{/key}
 {:else if step === 'twofa'}
