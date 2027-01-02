@@ -88,8 +88,8 @@ export class KitFlow {
 	activate(): Promise<boolean> {
 		return this.#run(
 			async () => {
-				const { accountId, kit, quiz } = this;
-				if (!kit || !quiz?.correct) return false;
+				const { accountId, kit } = this;
+				if (!kit) return false;
 				this.#stored ??= await storeKit(accountId, kit);
 				if (!(await this.#alreadyActive())) {
 					this.#attempted = true;
@@ -97,10 +97,6 @@ export class KitFlow {
 				}
 				auth.markRecoveryEnabled(accountId);
 				void auth.loadProfile(accountId);
-				this.file = await latestKit(accountId).catch((err) => {
-					console.warn('recovery kit: file not loaded', err);
-					return null;
-				});
 				return true;
 			},
 			(err) => explain(err, () => activationFailure(err))

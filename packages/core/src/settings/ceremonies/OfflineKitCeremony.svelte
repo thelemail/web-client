@@ -50,10 +50,10 @@
 	}
 
 	async function activate() {
-		if (!(await flow.activate())) return;
+		if (!flow.quiz?.correct || !(await flow.activate())) return;
 		go('file');
 		flow.forgetWords();
-		if (!flow.file) await flow.load();
+		await flow.load();
 	}
 
 	async function checkFile(picked: File) {

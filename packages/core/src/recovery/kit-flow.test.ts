@@ -41,10 +41,9 @@ beforeEach(() => {
 	kits.latestKit.mockResolvedValue({ stored: {}, pkg: new Uint8Array() });
 });
 
-async function answered() {
+async function prepared() {
 	const flow = new KitFlow(ACCOUNT);
 	expect(await flow.prepare()).toBe(true);
-	flow.quiz!.questions.forEach((q, i) => (flow.quiz!.answers[i] = q.word));
 	return flow;
 }
 
@@ -56,7 +55,7 @@ describe('KitFlow activation', () => {
 		['the keystore refused', new CredentialMigrationError('refused', 'wrapper'), m.offline_kit_store_unfinished],
 		['the server refused', refusal(409, 'crypto_state_stale'), m.offline_kit_store_unfinished]
 	])('explains that %s', async (_, err, message) => {
-		const flow = await answered();
+		const flow = await prepared();
 		migration.enrollRecovery.mockRejectedValueOnce(err);
 		expect(await flow.activate()).toBe(false);
 		expect(flow.error).toBe(message());
@@ -65,7 +64,7 @@ describe('KitFlow activation', () => {
 	});
 
 	it('clears the failure when a retry works', async () => {
-		const flow = await answered();
+		const flow = await prepared();
 		migration.enrollRecovery.mockRejectedValueOnce(offline());
 		await flow.activate();
 		expect(await flow.activate()).toBe(true);
@@ -75,7 +74,7 @@ describe('KitFlow activation', () => {
 	});
 
 	it('does not count a cancelled confirmation as a failure', async () => {
-		const flow = await answered();
+		const flow = await prepared();
 		migration.enrollRecovery.mockRejectedValueOnce(refusal(403, 'reauthentication_required'));
 		await flow.activate();
 		expect(flow.error).toBe(m.recovery_start_confirm_needed());
