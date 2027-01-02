@@ -11,11 +11,18 @@ export interface RecoveryKitPackage {
 	checkedAt: string | null;
 }
 
+export interface PreparedKitWrapper {
+	kitId: string;
+	wrapper: string;
+	createdAt: string;
+}
+
 export interface RecoveryKitStatus {
 	available: boolean;
 	online: boolean;
 	kitId: string | null;
 	createdAt: string | null;
+	prepared?: PreparedKitWrapper;
 	latest: RecoveryKitPackage | null;
 	checked: RecoveryKitPackage | null;
 	refreshDue: boolean;

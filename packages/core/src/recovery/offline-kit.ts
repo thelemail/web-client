@@ -6,11 +6,12 @@ import {
 	markRecoveryKitChecked,
 	putRecoveryKitPackage,
 	reserveRecoveryKit,
+	type PreparedKitWrapper,
 	type RecoveryKitPackage,
 	type RecoveryKitStatus
 } from '$core/api/recoveryKits';
 import { keystore } from '$core/keystore/keystore-client';
-import { b64encode } from '$core/keystore/productkeys/encoding';
+import { b64decode, b64encode } from '$core/keystore/productkeys/encoding';
 import type { RecoveryKitRefusal, RecoveryKitSummary } from '$core/keystore/protocol';
 
 export type OfflineKitState = 'none' | 'phrase' | 'offline' | 'unchecked' | 'checked' | 'refresh' | 'replace';
@@ -101,8 +102,25 @@ export function refreshKitIfDue(accountId: string): Promise<boolean> {
 	return run;
 }
 
+async function finishPrepared(accountId: string, { kitId, wrapper }: PreparedKitWrapper): Promise<boolean> {
+	const sources = await getRecoveryKitSources(accountId);
+	const { pkg, summary } = accepted(await keystore.assembleRecoveryKit({ accountId, wrapper: b64decode(wrapper), sources }));
+	if (summary.kitId !== kitId) throw new OfflineKitError('other-file');
+	await putRecoveryKitPackage(accountId, kitId, summary.snapshotRevision, pkg);
+	return true;
+}
+
+export async function checkWords(accountId: string, words: string[]): Promise<boolean> {
+	const { pkg } = await latestKit(accountId);
+	const res = await keystore.openRecoveryKit({ pkg, phrase: words.join(' ') });
+	if (res.ok) return true;
+	if (res.code === 'phrase') return false;
+	throw new OfflineKitError(res.code);
+}
+
 async function refresh(accountId: string): Promise<boolean> {
-	const { latest, refreshDue, replaceDue } = await getRecoveryKit(accountId);
+	const { latest, prepared, refreshDue, replaceDue } = await getRecoveryKit(accountId);
+	if (prepared) return finishPrepared(accountId, prepared);
 	if (!latest || !refreshDue || replaceDue) return false;
 	const [previous, sources] = await Promise.all([
 		getRecoveryKitPackage(accountId, latest.kitId, latest.snapshotRevision),
