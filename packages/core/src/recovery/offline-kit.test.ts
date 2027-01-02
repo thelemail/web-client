@@ -170,9 +170,10 @@ describe('checking the current words', () => {
 		const latest = await stored(second);
 		api.getRecoveryKit.mockResolvedValue(status({ latest }));
 		api.getRecoveryKitPackage.mockResolvedValue(second);
-		keystore.openRecoveryKit.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, code: 'phrase' }).mockResolvedValueOnce({ ok: false, code: 'signature' });
+		for (const res of [{ ok: true }, { ok: false, code: 'phrase' }, { ok: false, code: 'decrypt' }, { ok: false, code: 'signature' }]) keystore.openRecoveryKit.mockResolvedValueOnce(res);
 		expect(await checkWords('acc', ['one', 'two'])).toBe(true);
 		expect(keystore.openRecoveryKit).toHaveBeenCalledWith({ pkg: second, phrase: 'one two' });
+		expect(await checkWords('acc', ['one', 'two'])).toBe(false);
 		expect(await checkWords('acc', ['one', 'two'])).toBe(false);
 		await expect(checkWords('acc', ['one', 'two'])).rejects.toMatchObject({ code: 'signature' });
 	});

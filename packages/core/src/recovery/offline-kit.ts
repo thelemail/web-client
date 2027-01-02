@@ -114,7 +114,7 @@ export async function checkWords(accountId: string, words: string[]): Promise<bo
 	const { pkg } = await latestKit(accountId);
 	const res = await keystore.openRecoveryKit({ pkg, phrase: words.join(' ') });
 	if (res.ok) return true;
-	if (res.code === 'phrase') return false;
+	if (res.code === 'phrase' || res.code === 'decrypt') return false;
 	throw new OfflineKitError(res.code);
 }
 
