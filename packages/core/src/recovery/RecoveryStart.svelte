@@ -14,6 +14,7 @@
 	import { PHRASE_WORDS } from '$core/keystore/recoverykit/phrase';
 	import { auth } from '$core/stores/session.svelte';
 	import { accounts } from '$core/stores/accounts.svelte';
+	import { headPublication } from '$core/stores/headPublication.svelte';
 	import { deferRecovery } from './deferral';
 	import { KitFlow } from './kit-flow.svelte';
 	import type { RecoveryReason } from './reason';
@@ -47,6 +48,11 @@
 		return reason === 'none' ? m.recovery_start_lede_none() : m.auth_s_recovery_sentence();
 	});
 	const preparing = delayed(() => !flow.kit && !flow.error);
+	const publication = $derived(headPublication.status(accountId));
+	const progress = $derived.by(() => {
+		if (publication === 'delayed') return m.head_publication_delayed();
+		return publication ? m.head_publication_waiting() : m.settings_ceremony_recovery_generating();
+	});
 	const email = $derived(accounts.list.find((a) => a.accountId === accountId)?.email ?? auth.email ?? '');
 	const words = $derived(flow.kit?.words ?? Array.from({ length: PHRASE_WORDS }, () => ''));
 	const problem = $derived(flow.kit ? copies.error || flow.error : '');
@@ -119,11 +125,11 @@
 							<Button variant="neutral" size="sm" disabled={opening} onclick={later}>{m.recovery_start_file_later()}</Button>
 						{/if}
 					{:else if preparing.visible}
-						<Status tone="busy">{m.settings_ceremony_recovery_generating()}</Status>
+						<Status tone="busy">{progress}</Status>
 					{/if}
 				{/snippet}
 			</PhraseWords>
-			<Note icon="warning">{m.recovery_start_warning()}</Note>
+			<Note>{m.recovery_start_warning()}</Note>
 			<Button variant="outline" size="lg" block disabled={!flow.kit || flow.working || opening} onclick={download}>
 				<Icon icon={copies.pdf ? 'check' : 'download'} size={17} />{m.recovery_start_way_pdf()}
 			</Button>
