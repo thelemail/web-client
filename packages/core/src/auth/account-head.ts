@@ -33,6 +33,11 @@ async function check(accountId: string): Promise<HeadCheck> {
 	});
 }
 
+async function settleReplacement(accountId: string): Promise<boolean> {
+	const migrations = await import('./credential-migration');
+	return migrations.settleReplacement(accountId);
+}
+
 function mayBeOutdated(result: HeadCheck): boolean {
 	return (
 		result.status === 'superseded' ||
@@ -44,6 +49,7 @@ export async function checkAccountHead(accountId: string): Promise<AccountHeadSt
 	try {
 		let result = await check(accountId);
 		if (mayBeOutdated(result)) result = await check(accountId);
+		if (result.status === 'refused' && result.reason !== 'log' && (await settleReplacement(accountId))) result = await check(accountId);
 		if (result.status === 'superseded') return result.pending ? 'held' : 'refused';
 		if (result.status !== 'refused') return result.status;
 		console.warn('account head refused', result.reason);
