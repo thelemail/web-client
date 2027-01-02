@@ -95,6 +95,11 @@
 		return () => window.removeEventListener('pagehide', onPageHide);
 	});
 
+	const recoverHref = $derived.by(() => {
+		const address = loginIdentifier(step === 'identify' ? email : identifier);
+		return isLoginIdentifier(address) ? `/recover?${new URLSearchParams({ email: address })}` : '/recover';
+	});
+	const rejected = $derived(loginError !== null && loginError === m.auth_login_wrong_credentials());
 	const canSignIn = $derived(isLoginIdentifier(identifier) && pw.length >= 1);
 	const unlocking = $derived(!addMode && !!resumeEmail && identifier === loginIdentifier(resumeEmail));
 	const heading = $derived(
@@ -257,7 +262,13 @@
 		{/if}
 	{/if}
 {/snippet}
-{#snippet forgotLink()}<Button variant="link" href={`/recover?email=${encodeURIComponent(identifier)}`}>{m.auth_login_forgot_password()}</Button>{/snippet}
+{#snippet forgotLink()}<Button variant="link" href={recoverHref} disabled={busy || passkey.busy || sealed}>{m.auth_login_forgot_password()}</Button>{/snippet}
+{#snippet forgotRow()}<p class="af-row">{@render forgotLink()}</p>{/snippet}
+{#snippet failure()}
+	{#if loginError ?? passkey.error}
+		<FormError id="login-err">{loginError ?? passkey.error}{#if rejected}{' '}{@render forgotLink()}{/if}</FormError>
+	{/if}
+{/snippet}
 
 <svelte:head>
 	<title>{m.auth_login_page_title()}</title>
@@ -323,8 +334,9 @@
 			/>
 			<Status id="login-email-err" tone={identifyError ? 'bad' : 'hint'} reserve>{identifyError ?? ''}</Status>
 			{#if passkeyShown}{@render remember()}{/if}
-			{#if loginError ?? passkey.error}<FormError id="login-err">{loginError ?? passkey.error}</FormError>{/if}
+			{@render failure()}
 			<AuthPrimary type="submit" disabled={email.trim().length === 0 || passkey.busy || sealed}>{m.common_continue()}</AuthPrimary>
+			{@render forgotRow()}
 			{@render passkeyOption()}
 		{:else}
 			<AddressRow id="login-identifier" address={identifier} disabled={busy || passkey.busy} onchange={changeEmail} />
@@ -337,10 +349,9 @@
 				describedby="login-err"
 				disabled={busy || passkey.busy}
 				focus
-				aux={forgotLink}
 			/>
 			{@render remember()}
-			{#if loginError ?? passkey.error}<FormError id="login-err">{loginError ?? passkey.error}</FormError>{/if}
+			{@render failure()}
 			{#if sealed}
 				<div transition:unfold><Status tone="ok">{m.auth_login_signed_in()}</Status></div>
 			{/if}
@@ -352,6 +363,7 @@
 			>
 				{m.auth_sign_in()}
 			</AuthPrimary>
+			{@render forgotRow()}
 			{@render passkeyOption()}
 		{/if}
 		{#if !addMode && !unlocking}<AccountSwitch />{/if}
