@@ -1,6 +1,7 @@
 import * as openpgp from 'openpgp';
 import { arrayBufferBytes } from '../../keys/bytes';
 import type {
+	AssembleRecoveryKitArgs,
 	CheckRecoveryKitArgs,
 	CreateRecoveryKitArgs,
 	CreateRecoveryKitResponse,
@@ -17,7 +18,7 @@ import { ProductKeysError } from '../productkeys/errors';
 import { parseHeadV2 } from '../productkeys/head';
 import { RecoveryKitError, refuse } from '../recoverykit/errors';
 import { readSources, type KitSources } from '../recoverykit/format';
-import { checkKit, clearKit, createKit, lockKeys, openKit, refreshKit, type KitContents } from '../recoverykit/kit';
+import { assembleKit, checkKit, clearKit, createKit, lockKeys, openKit, refreshKit, type KitContents } from '../recoverykit/kit';
 import { acceptHead } from './account-head';
 import type { VaultState } from './state';
 import { vaults } from './state';
@@ -85,14 +86,20 @@ export function handleCreateRecoveryKit(args: CreateRecoveryKitArgs): Promise<Cr
 	});
 }
 
+async function nextPackage(v: VaultState, value: unknown, make: (sources: KitSources) => Promise<{ pkg: Uint8Array; contents: KitContents }>) {
+	const sources = acceptSources(v, value);
+	const { pkg, contents } = await make(sources);
+	const summary = await summarize(contents);
+	await acceptHead(v, sources.headEnvelope.head, v.headVerified);
+	return { ok: true as const, pkg, summary };
+}
+
 export function handleRefreshRecoveryKit(args: RefreshRecoveryKitArgs): Promise<RefreshRecoveryKitResponse> {
-	return withVault(args.accountId, async (v, amk) => {
-		const sources = acceptSources(v, args.sources);
-		const { pkg, contents } = await refreshKit(amk, args.previous, sources);
-		const summary = await summarize(contents);
-		await acceptHead(v, sources.headEnvelope.head, v.headVerified);
-		return { ok: true, pkg, summary };
-	});
+	return withVault(args.accountId, (v, amk) => nextPackage(v, args.sources, (sources) => refreshKit(amk, args.previous, sources)));
+}
+
+export function handleAssembleRecoveryKit(args: AssembleRecoveryKitArgs): Promise<RefreshRecoveryKitResponse> {
+	return withVault(args.accountId, (v, amk) => nextPackage(v, args.sources, (sources) => assembleKit(amk, args.wrapper, sources)));
 }
 
 export function handleCheckRecoveryKit(args: CheckRecoveryKitArgs): Promise<RecoveryKitResponse> {

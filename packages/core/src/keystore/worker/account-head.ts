@@ -26,7 +26,7 @@ export async function acceptHead(v: VaultState, raw: Uint8Array, logged = true):
 export function awaitsHeadCheck(cmd: KeystoreCommand, args: unknown): boolean {
 	if (!HEAD_GATED.has(cmd)) return false;
 	const v = vaults.get((args as { accountId?: string } | undefined)?.accountId ?? '');
-	return !!v && !v.headVerified;
+	return !!v && (!v.headVerified || !!v.replacing);
 }
 
 export async function handleCheckAccountHead(args: CheckAccountHeadArgs): Promise<CheckAccountHeadResponse> {

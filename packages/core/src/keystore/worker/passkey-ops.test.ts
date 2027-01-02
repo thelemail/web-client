@@ -140,6 +140,9 @@ beforeAll(async () => {
 	armored = (await openpgp.encryptKey({ privateKey, passphrase: await derivePgpPassphrase(account.input.amk) })).armor();
 	heads = {
 		build: async (_v, _state, change) => (await buildSuccessor(successorInput(account, account.store, { ...published, migration: change })))!.activation,
+		rotate: async () => {
+			throw new Error('unused');
+		},
 		verify: verifyCommittedSecrets
 	};
 }, 60_000);

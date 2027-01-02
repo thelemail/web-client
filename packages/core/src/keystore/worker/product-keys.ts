@@ -7,7 +7,8 @@ import type {
 	ReadProductKeysArgs,
 	ReadProductKeysResponse,
 	SealProductHandoffArgs,
-	SealProductHandoffResponse
+	SealProductHandoffResponse,
+	SuccessorState
 } from '../protocol';
 import { requireNoHeadMark } from '../headmarks/store';
 import { sealHandoff } from '../handoff/envelope';
@@ -22,6 +23,7 @@ import { openAuthority, openRootDescriptor } from '../productkeys/secretBundle';
 import type { Availability } from '../productkeys/productBundle';
 import { readProductKeys } from '../productkeys/read';
 import { verifyCommittedSecrets } from '../productkeys/committedSecrets';
+import type { SuccessorInput, SuccessorOutput } from '../productkeys/successor';
 import { buildSuccessor } from '../productkeys/successor';
 import { acceptHead } from './account-head';
 import type { CredentialHeads } from './credential-ops';
@@ -124,24 +126,27 @@ export async function handlePrepareSuccessorHead(args: PrepareSuccessorHeadArgs)
 	}
 }
 
+async function transition(v: VaultState, state: SuccessorState, change: Pick<SuccessorInput, 'migration' | 'rotation'>): Promise<SuccessorOutput> {
+	const mail = await mailHistory(v, { accountId: v.accountId, ...state });
+	if (!mail || !v.masterKey) fail('context', 'the account keys are not open');
+	const output = await buildSuccessor({
+		...state,
+		accountId: v.accountId,
+		amk: v.masterKey,
+		keyPassword: v.keyPassword,
+		history: mail.history,
+		availability: mail.availability,
+		pqKeys: mail.pqKeys,
+		...change
+	});
+	if (!output) fail('context', 'no account head to publish');
+	await acceptHead(v, state.previous.raw);
+	return output;
+}
+
 export const credentialHeads: CredentialHeads = {
-	async build(v, state, migration) {
-		const mail = await mailHistory(v, { accountId: v.accountId, ...state });
-		if (!mail || !v.masterKey) fail('context', 'the account keys are not open');
-		const output = await buildSuccessor({
-			...state,
-			accountId: v.accountId,
-			amk: v.masterKey,
-			keyPassword: v.keyPassword,
-			history: mail.history,
-			availability: mail.availability,
-			pqKeys: mail.pqKeys,
-			migration
-		});
-		if (!output) fail('context', 'no account head to publish');
-		await acceptHead(v, state.previous.raw);
-		return output.activation;
-	},
+	build: async (v, state, migration) => (await transition(v, state, { migration })).activation,
+	rotate: (v, state, rotation) => transition(v, state, { rotation }),
 	verify: verifyCommittedSecrets
 };
 

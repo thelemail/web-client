@@ -44,6 +44,8 @@ export interface VaultState {
 	productRoot?: Uint8Array;
 	productKeyEpoch?: number;
 	headVerified?: boolean;
+	replacing?: boolean;
+	replacedBy?: string;
 }
 
 export interface AccountKeyEntry {

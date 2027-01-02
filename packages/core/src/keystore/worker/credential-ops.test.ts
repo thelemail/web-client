@@ -141,6 +141,9 @@ beforeAll(async () => {
 			built = (await buildSuccessor(successorInput(account, published.store, { ...published.settled, migration })))!;
 			return built.activation;
 		},
+		rotate: async () => {
+			throw new Error('unused');
+		},
 		verify: verifyCommittedSecrets
 	};
 }, 60_000);
