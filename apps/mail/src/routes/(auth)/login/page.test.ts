@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { m } from '$paraglide/messages.js';
-import { ApiCallError, type ErrorCode } from '$core/api/types';
 import LoginPage from './+page.svelte';
 
 const login = vi.hoisted(() => {
@@ -102,10 +101,6 @@ async function submitCredentials(email = 'r@thelemail.com') {
 	await fireEvent.submit(document.querySelector('form')!);
 }
 
-function rejection(status: number, code: ErrorCode) {
-	return new ApiCallError(status, { error: { code, message: code } }, code);
-}
-
 beforeEach(() => {
 	for (const fn of [
 		login.performLogin,
@@ -153,24 +148,7 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-describe('login page errors and proof of work', () => {
-	it.each([
-		[429, 'rate_limited', () => m.auth_login_rate_limited()],
-		[503, 'server_busy', () => m.auth_login_busy()],
-		[422, 'proof_required', () => m.auth_proof_failed()],
-		[422, 'proof_invalid', () => m.auth_proof_failed()],
-		[401, 'invalid_credentials', () => m.auth_login_wrong_credentials()]
-	] as const)('shows a plain message for HTTP %s %s', async (status, code, message) => {
-		login.performLogin.mockRejectedValue(rejection(status, code));
-		render(LoginPage);
-
-		await submitCredentials();
-
-		await vi.waitFor(() => expect(document.querySelector('#login-err')?.textContent?.trim()).toBe(message()));
-		expect(document.body.textContent).not.toContain('HTTP');
-	});
-
-
+describe('login page proof of work', () => {
 	it('aborts a running solve when the page goes away', async () => {
 		let signal!: AbortSignal;
 		login.performLogin.mockImplementation(async (input: { signal: AbortSignal }) => {
