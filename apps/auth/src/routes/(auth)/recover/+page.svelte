@@ -5,7 +5,8 @@
 	import RecoverFlow from '$core/auth/RecoverFlow.svelte';
 	import { requestPersistence } from '$core/auth/storage-persistence';
 	import { addressHint, hasPendingAuthorize, takeRecoverTried } from '$core/producthandoff/pending';
-	import { productTarget, recoverStartUrl } from '$core/products';
+	import { recoverStartUrl } from '$core/producthandoff/recover';
+	import { productTarget } from '$core/products';
 	import { recoveryPath } from '$core/recovery/gate';
 	import { auth } from '$core/stores/session.svelte';
 

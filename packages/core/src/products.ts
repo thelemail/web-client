@@ -62,14 +62,6 @@ export function registerStartUrl(): string {
 	return `${appOrigin()}/auth/start#intent=register`;
 }
 
-export function recoverStartUrl(email: string | null): string {
-	return `${appOrigin()}/auth/start#${new URLSearchParams({ intent: 'recover', ...(email ? { hint: email } : {}) }).toString()}`;
-}
-
-export function recoverUrl(email: string | null): string {
-	return `${productTarget('auth')?.origin ?? ''}/recover${email ? `?${new URLSearchParams({ email }).toString()}` : ''}`;
-}
-
 export function handOffToApp(): never {
 	const target = appOrigin();
 	if (typeof window !== 'undefined' && target !== '/') {

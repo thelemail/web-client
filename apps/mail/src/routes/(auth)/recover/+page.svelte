@@ -2,8 +2,9 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { productHost, productTarget, recoverStartUrl } from '$core/products';
+	import { productHost, productTarget } from '$core/products';
 	import { addressHint } from '$core/producthandoff/pending';
+	import { recoverStartUrl } from '$core/producthandoff/recover';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
 	import { m } from '$paraglide/messages.js';
 

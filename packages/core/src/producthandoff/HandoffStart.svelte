@@ -5,13 +5,14 @@
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
 	import AuthStep from '$core/auth/AuthStep.svelte';
 	import AuthPrimary from '$core/auth/AuthPrimary.svelte';
-	import { recoverAtAuth, signInAtAuth, unlockAtAuth } from '$core/custody/unlock';
+	import { signInAtAuth, unlockAtAuth } from '$core/custody/unlock';
 	import { localForkPath } from '$core/fork';
-	import { appOrigin, productHost, recoverUrl } from '$core/products';
+	import { appOrigin, productHost } from '$core/products';
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { m } from '$paraglide/messages.js';
 	import { startFor } from './fallback';
 	import { addressHint, parseIntent } from './pending';
+	import { recoverAtAuth, recoverUrl } from './recover';
 	import { markAuthTab } from './tab';
 
 	const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
