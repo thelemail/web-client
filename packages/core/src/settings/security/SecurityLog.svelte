@@ -103,6 +103,7 @@
 		credential_migration_proved: { icon: 'passkey', label: () => m.settings_security_log_credential_migration_proved() },
 		credential_migration_activated: { icon: 'passkey', label: () => m.settings_security_log_credential_migration_activated() },
 		credential_migration_abandoned: { icon: 'warning', label: () => m.settings_security_log_credential_migration_abandoned() },
+		account_key_replaced: { icon: 'skeleton-key', label: () => m.settings_security_log_account_key_replaced() },
 		recovery_phrase_set: { icon: 'support', label: () => m.settings_security_log_recovery_phrase_set() },
 		recovery_kit_created: { icon: 'archive', label: () => m.settings_security_log_recovery_kit_created() },
 		recovery_kit_checked: { icon: 'archive', label: () => m.settings_security_log_recovery_kit_checked() },

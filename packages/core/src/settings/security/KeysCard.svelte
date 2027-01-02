@@ -7,6 +7,8 @@
 	import CeremonyRow from '../CeremonyRow.svelte';
 	import CopyBtn from '../CopyBtn.svelte';
 	import { Button } from '$core/components/ui/button';
+	import { getMasterKeyReplacement } from '$core/api/credentialMigrations';
+	import { isAuthOrigin } from '$core/products';
 	import { accountKeys } from '$core/stores/accountKeys.svelte';
 	import { auth } from '$core/stores/session.svelte';
 	import { formatFingerprintHex, formatKeyId } from '$core/directory/format';
@@ -25,9 +27,28 @@
 
 	interface Props {
 		launch: (k: CeremonyKind) => void;
+		version?: number;
 	}
 
-	let { launch }: Props = $props();
+	let { launch, version = 0 }: Props = $props();
+
+	let replaceable = $state(false);
+
+	$effect(() => {
+		void version;
+		const accountId = auth.accountId;
+		if (!accountId || !isAuthOrigin) return;
+		let current = true;
+		getMasterKeyReplacement(accountId)
+			.then(({ available }) => {
+				if (current) replaceable = available;
+			})
+			.catch((err) => console.warn('master key: availability unknown', err));
+		return () => {
+			current = false;
+			replaceable = false;
+		};
+	});
 
 	let checking = $state(false);
 
@@ -295,6 +316,15 @@
 				desc={m.settings_security_rotate_desc()}
 				cta={m.settings_security_rotate_cta()}
 				onLaunch={() => launch('keys')}
+			/>
+		{/if}
+		{#if replaceable}
+			<CeremonyRow
+				icon="skeleton-key"
+				title={m.settings_master_key_title()}
+				desc={m.settings_master_key_desc()}
+				cta={m.settings_master_key_cta()}
+				onLaunch={() => launch('masterKey')}
 			/>
 		{/if}
 	</div>
