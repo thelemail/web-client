@@ -386,7 +386,7 @@ async function upgradeFailed(err: unknown, signedIn: SignedIn, required: boolean
 	throw new Error(m.auth_login_unlock_failed());
 }
 
-async function discardSession(accountId: string): Promise<void> {
+export async function discardSession(accountId: string): Promise<void> {
 	await keystore.lock({ accountId });
 	try {
 		await logout(accountId);
@@ -396,7 +396,7 @@ async function discardSession(accountId: string): Promise<void> {
 	auth.forgetSession(accountId);
 }
 
-async function finishSignedIn(s: SignedIn): Promise<PerformLoginOutcome> {
+export async function finishSignedIn(s: SignedIn): Promise<PerformLoginOutcome> {
 	if (s.rememberMe && s.serverHalf) {
 		try {
 			await keystore.enrollPersistent({ accountId: s.accountId, serverHalf: s.serverHalf });

@@ -15,6 +15,12 @@ import type {
 	CredentialTargetStartResponse,
 	CredentialTargetVerifyArgs,
 	CredentialTargetVerifyResponse,
+	PasskeyRemoveArgs,
+	PasskeyStageArgs,
+	PasskeyStageResponse,
+	PasskeyUnlockArgs,
+	PasskeyUnlockResponse,
+	PasskeyVerifyArgs,
 	AttachmentBytesArgs,
 	AttachmentBytesResponse,
 	AttachmentHeaderArgs,
@@ -403,6 +409,10 @@ export const keystore = {
 	credentialTargetVerify: (args: CredentialTargetVerifyArgs) => call<CredentialTargetVerifyResponse>('credentialTargetVerify', args),
 	credentialTargetCommit: (args: CredentialTargetCommitArgs) => call<CredentialTargetCommitResponse>('credentialTargetCommit', args),
 	credentialTargetAbandon: (args: CredentialTargetAbandonArgs) => call<void>('credentialTargetAbandon', args),
+	passkeyStage: (args: PasskeyStageArgs) => call<PasskeyStageResponse>('passkeyStage', args, undefined, [args.prfOutput.buffer]),
+	passkeyVerify: (args: PasskeyVerifyArgs) => call<CredentialTargetVerifyResponse>('passkeyVerify', args, undefined, [args.prfOutput.buffer]),
+	passkeyRemove: (args: PasskeyRemoveArgs) => call<PasskeyStageResponse>('passkeyRemove', args),
+	passkeyUnlock: (args: PasskeyUnlockArgs) => call<PasskeyUnlockResponse>('passkeyUnlock', args, undefined, [args.prfOutput.buffer]),
 	prepareRecoveryLogin: (args: PrepareRecoveryLoginArgs) =>
 		call<PrepareRecoveryLoginResponse>('prepareRecoveryLogin', args),
 	verifyRecoveryProof: (args: VerifyRecoveryProofArgs) =>

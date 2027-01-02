@@ -6,16 +6,17 @@
 
 	interface Props {
 		icon?: IconName;
+		tone?: 'success' | 'warning';
 		title: string;
 		desc: string;
 		children?: Snippet;
 	}
 
-	let { icon = 'check', title, desc, children }: Props = $props();
+	let { icon = 'check', tone = 'success', title, desc, children }: Props = $props();
 </script>
 
 <div class="cer-done">
-	<span class="cd-badge"><Icon {icon} size={30} /></span>
+	<span class="cd-badge" class:warn={tone === 'warning'}><Icon {icon} size={30} /></span>
 	<Heading class="cd-title">{title}</Heading>
 	<p class="cd-desc">{desc}</p>
 	{#if children}{@render children()}{/if}

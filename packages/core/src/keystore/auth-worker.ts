@@ -8,6 +8,10 @@ import type {
 	CredentialTargetStageArgs,
 	CredentialTargetStartArgs,
 	CredentialTargetVerifyArgs,
+	PasskeyRemoveArgs,
+	PasskeyStageArgs,
+	PasskeyUnlockArgs,
+	PasskeyVerifyArgs,
 	CheckAccountHeadArgs,
 	ClearArgs,
 	DisablePersistentArgs,
@@ -116,6 +120,7 @@ import {
 	handleCredentialTargetVerify,
 	handleCredentialUpgradeStart
 } from './worker/credential-ops';
+import { handlePasskeyRemove, handlePasskeyStage, handlePasskeyUnlock, handlePasskeyVerify } from './worker/passkey-ops';
 import type { RequestMessage } from './worker/serve';
 import { respond, respondError } from './worker/serve';
 
@@ -282,6 +287,18 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 			case 'credentialTargetAbandon':
 				handleCredentialTargetAbandon(msg.args as CredentialTargetAbandonArgs);
 				respond(port, msg.id, undefined);
+				break;
+			case 'passkeyStage':
+				respond(port, msg.id, await handlePasskeyStage(msg.args as PasskeyStageArgs, credentialHeads));
+				break;
+			case 'passkeyVerify':
+				respond(port, msg.id, await handlePasskeyVerify(msg.args as PasskeyVerifyArgs, credentialHeads));
+				break;
+			case 'passkeyRemove':
+				respond(port, msg.id, await handlePasskeyRemove(msg.args as PasskeyRemoveArgs, credentialHeads));
+				break;
+			case 'passkeyUnlock':
+				respond(port, msg.id, await handlePasskeyUnlock(msg.args as PasskeyUnlockArgs));
 				break;
 			case 'invalidatePersistedVault':
 				respond(

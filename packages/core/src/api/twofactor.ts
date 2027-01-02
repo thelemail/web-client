@@ -1,4 +1,5 @@
 import { apiFetch } from './client';
+import type { PasskeyAssertion } from './passkeys';
 import type {
 	EnrollmentAction,
 	RefreshResponse,
@@ -89,7 +90,7 @@ export function stepUpOpaqueInit(
 }
 
 export function stepUpOpaqueConfirm(
-	req: { challengeId: string; ke3: string; action: EnrollmentAction; proof?: TwoFactorProof },
+	req: { action: EnrollmentAction } & ({ challengeId: string; ke3: string; proof?: TwoFactorProof } | { passkey: PasskeyAssertion }),
 	accountId?: string
 ) {
 	return apiFetch<{ grant: string; grantExpiresInSeconds: number }>(P.stepUpConfirm, {

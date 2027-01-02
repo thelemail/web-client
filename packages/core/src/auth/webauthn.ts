@@ -27,23 +27,45 @@ export async function platformAuthenticatorAvailable(): Promise<boolean> {
 	}
 }
 
-function unwrap<T>(options: unknown): T {
+export function unwrap<T>(options: unknown): T {
 	const o = options as { publicKey?: T };
 	return (o?.publicKey ?? options) as T;
 }
 
-export async function getAssertion(options: unknown): Promise<AuthenticationResponseJSON> {
-	return startAuthentication({
-		optionsJSON: unwrap<PublicKeyCredentialRequestOptionsJSON>(options)
-	});
+export type AssertionCredential = Pick<AuthenticationResponseJSON, 'id' | 'rawId' | 'type' | 'authenticatorAttachment' | 'response'>;
+export type AttestationCredential = Pick<RegistrationResponseJSON, 'id' | 'rawId' | 'type' | 'authenticatorAttachment' | 'response'>;
+
+interface PublicCredential {
+	id: string;
+	rawId: string;
+	type: 'public-key';
+	authenticatorAttachment?: AuthenticationResponseJSON['authenticatorAttachment'];
+}
+
+function envelope({ id, rawId, type, authenticatorAttachment }: PublicCredential): PublicCredential {
+	return { id, rawId, type, ...(authenticatorAttachment ? { authenticatorAttachment } : {}) };
+}
+
+export function assertionOf(res: AuthenticationResponseJSON): AssertionCredential {
+	const { clientDataJSON, authenticatorData, signature, userHandle } = res.response;
+	return { ...envelope(res), response: { clientDataJSON, authenticatorData, signature, ...(userHandle ? { userHandle } : {}) } };
+}
+
+export function attestationOf(res: RegistrationResponseJSON): AttestationCredential {
+	const { clientDataJSON, attestationObject, transports } = res.response;
+	return { ...envelope(res), response: { clientDataJSON, attestationObject, ...(transports ? { transports } : {}) } };
+}
+
+export async function getAssertion(options: unknown): Promise<AssertionCredential> {
+	return assertionOf(await startAuthentication({ optionsJSON: unwrap<PublicKeyCredentialRequestOptionsJSON>(options) }));
 }
 
 export async function createCredential(
 	options: unknown,
 	hints?: PublicKeyCredentialHint[]
-): Promise<RegistrationResponseJSON> {
+): Promise<AttestationCredential> {
 	const optionsJSON = unwrap<PublicKeyCredentialCreationOptionsJSON>(options);
-	return startRegistration({ optionsJSON: hints ? { ...optionsJSON, hints } : optionsJSON });
+	return attestationOf(await startRegistration({ optionsJSON: hints ? { ...optionsJSON, hints } : optionsJSON }));
 }
 
 export type WebauthnFailure =

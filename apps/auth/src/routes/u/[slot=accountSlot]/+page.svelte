@@ -9,6 +9,8 @@
 	import OfflineKitCeremony from '$core/settings/ceremonies/OfflineKitCeremony.svelte';
 	import { securityActivity } from '$core/settings/security/activity.svelte';
 	import SignInCard from '$core/settings/security/SignInCard.svelte';
+	import PasskeysCard from '$core/settings/security/PasskeysCard.svelte';
+	import PasskeyCeremony from '$core/settings/ceremonies/PasskeyCeremony.svelte';
 	import SessionsCard from '$core/settings/security/SessionsCard.svelte';
 	import KeysCard from '$core/settings/security/KeysCard.svelte';
 	import KeysCeremony from '$core/settings/ceremonies/KeysCeremony.svelte';
@@ -33,6 +35,7 @@
 
 	const PUBLICATION_NOTICE_MS = 3000;
 	let kitVersion = $state(0);
+	let passkeyVersion = $state(0);
 	const publication = $derived(headPublication.status(data.accountId));
 	const kitSource = $derived(`${kitVersion}:${publication !== null}`);
 	const publishing = delayed(() => publication !== null, { delay: PUBLICATION_NOTICE_MS, key: () => data.accountId });
@@ -43,7 +46,7 @@
 	let signingOut = $state(false);
 
 	function launch(kind: CeremonyKind, opts?: { method?: TwoFaSetupMethod; replacing?: boolean }) {
-		if (kind !== 'offlineKit' && kind !== 'offlineKitFile' && kind !== 'password' && kind !== 'keys' && kind !== 'twofa' && kind !== 'delete') return;
+		if (kind !== 'offlineKit' && kind !== 'offlineKitFile' && kind !== 'password' && kind !== 'keys' && kind !== 'twofa' && kind !== 'passkey' && kind !== 'delete') return;
 		twoFaMethod = opts?.method;
 		replacingKit = opts?.replacing ?? false;
 		active = kind;
@@ -56,6 +59,12 @@
 	function closeKit() {
 		active = null;
 		kitVersion++;
+		securityActivity.touch();
+	}
+
+	function closePasskey() {
+		settle();
+		passkeyVersion++;
 		securityActivity.touch();
 	}
 
@@ -106,6 +115,7 @@
 					<SecGroup id="sec-access" title={m.settings_security_group_access()}>
 						<RecoveryCard accountId={data.accountId} version={kitSource} {launch} />
 						<SignInCard {launch} />
+						<PasskeysCard accountId={data.accountId} version={passkeyVersion} {launch} />
 						<SessionsCard />
 					</SecGroup>
 
@@ -152,6 +162,15 @@
 	<KeysCeremony onClose={settle} onComplete={settle} />
 {:else if active === 'twofa'}
 	<TwoFactorCeremony onClose={close} onComplete={close} initialMethod={twoFaMethod} />
+{:else if active === 'passkey'}
+	<PasskeyCeremony
+		accountId={data.accountId}
+		onClose={closePasskey}
+		onSecondFactor={() => {
+			closePasskey();
+			launch('twofa', { method: 'device' });
+		}}
+	/>
 {:else if active === 'delete'}
 	<DeleteCeremony onClose={close} onComplete={close} />
 {/if}

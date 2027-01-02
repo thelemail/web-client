@@ -44,6 +44,7 @@ import type {
 	OpaqueStartRegistrationArgs,
 	OpaqueStartRegistrationResponse
 } from '../protocol';
+import { openVault } from './open-vault';
 import { openRecoveryVault } from './recovery-vault';
 import type { VaultState } from './state';
 import {
@@ -274,52 +275,19 @@ export async function handleOpaqueCompleteLoginUnlock(
 		if (!constantTimeEqual(derivedMasterKeyId, args.masterKeyId)) {
 			return { ok: false, code: 'master_key_mismatch' };
 		}
-		const pgpPassphrase = await derivePgpPassphrase(amk);
-		const privateKey = await openpgp.readPrivateKey({ armoredKey: args.encryptedPrivateKey });
-		const unlocked = await openpgp.decryptKey({ privateKey, passphrase: pgpPassphrase });
-
-		const previous = cachedRecords.get(args.accountId) ?? (await getVault(args.accountId)) ?? undefined;
-		const record: VaultRecord = {
+		const v = await openVault({
 			accountId: args.accountId,
 			email: op.email ?? '',
-			authScheme: args.serverAuthScheme,
-			wrappedMasterKey: args.wrappedMasterKey,
-			masterKeyId: args.masterKeyId,
-			opaqueParamsVersion: args.opaqueParamsVersion,
-			armoredEncryptedPrivateKey: args.encryptedPrivateKey,
-			accountKeys: previous?.accountKeys,
-			keyVersion: previous?.keyVersion,
-			updatedAt: Date.now()
-		};
-
-		const v: VaultState = {
-			accountId: args.accountId,
-			email: op.email ?? '',
-			authScheme: args.serverAuthScheme,
-			wrappedMasterKey: args.wrappedMasterKey,
-			masterKeyId: args.masterKeyId,
-			opaqueParamsVersion: args.opaqueParamsVersion,
 			masterKey: amk,
-			armoredEncryptedPrivateKey: args.encryptedPrivateKey,
-			privateKey: unlocked,
-			keyPassword: pgpPassphrase,
-			accountKeys: new Map(),
-			keyVersion: 1,
-			aliasKeys: new Map(),
-			aliasCurrent: new Map()
-		};
-		await seedAccountKeys(v, record);
-		const persisted: VaultRecord = {
-			...record,
-			armoredEncryptedPrivateKey: v.armoredEncryptedPrivateKey,
-			...storedAccountKeys(v)
-		};
-		await putVault(persisted);
-		cachedRecords.set(args.accountId, persisted);
-		vaults.set(args.accountId, v);
+			encryptedPrivateKey: args.encryptedPrivateKey,
+			credential: {
+				authScheme: args.serverAuthScheme,
+				wrappedMasterKey: args.wrappedMasterKey,
+				masterKeyId: args.masterKeyId,
+				opaqueParamsVersion: args.opaqueParamsVersion
+			}
+		});
 		handedOver = true;
-
-		broadcast({ type: 'vaultChanged', accountId: v.accountId, email: v.email });
 		return { ok: true, accountId: v.accountId, email: v.email };
 	} catch (err) {
 		console.warn('keystore: opaqueCompleteLoginUnlock failed', err);

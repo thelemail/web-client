@@ -487,6 +487,7 @@
 
 .cer-panel .lbl-opt { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-muted); background: var(--bg-sunken); border-radius: var(--radius-control); corner-shape: var(--corner-control); padding: 1px 7px; margin-left: 6px; }
 
+.cer-panel .cd-badge.warn { background: var(--warning-100); color: var(--warning-700); }
 .cer-panel .cd-badge.fail { background: var(--danger-100); color: var(--danger-700); }
 
 .settings-app .tfa-sub { display: flex; align-items: center; gap: 7px; padding: 14px 0 9px; border-top: 1px solid var(--border-row); font-size: 13px; font-weight: 600; color: var(--fg-muted); }

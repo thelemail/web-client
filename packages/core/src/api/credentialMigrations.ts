@@ -1,5 +1,6 @@
 import { apiFetch } from './client';
-import type { StagedCredential, TargetCredentialMigration } from '$core/keystore/protocol';
+import type { AssertionCredential, AttestationCredential } from '$core/auth/webauthn';
+import type { RemovedPasskeyHashes, StagedCredential, StagedPasskey, TargetCredentialMigration } from '$core/keystore/protocol';
 import type { AliasKeyGrant } from './aliases';
 import type { CryptoStateResponse } from './productKeys';
 import type { AccountKeyListResponse, CredentialMigrationOffer, TargetProof, TwoFactorPending } from './types';
@@ -21,9 +22,24 @@ export interface CredentialMigrationStarted {
 	removedRecordHash?: string;
 	removedWrapperHash?: string;
 	removedKitId?: string;
+	removedPasskeys?: RemovedPasskeyHashes[];
 	headRequired: boolean;
 	migrationGrant: string;
 	migrationGrantTtlSeconds: number;
+}
+
+export interface PasskeyEnrolmentStarted {
+	started: CredentialMigrationStarted;
+	slotId: string;
+	rpId: string;
+	prfInput: string;
+	publicKey: unknown;
+}
+
+export interface StagedPasskeyState {
+	migration: CredentialMigration;
+	descriptor: string;
+	staged: StagedPasskey;
 }
 
 export interface ResetAccountState {
@@ -56,7 +72,7 @@ export function startRecoveryEnrolment(accountId: string, operationId: string, k
 }
 
 export function startRecoveryReset(resetToken: string, operationId: string) {
-	return apiFetch<CredentialMigrationStarted>(`${BASE}/from-recovery`, post({ resetToken, operationId }));
+	return apiFetch<CredentialMigrationStarted>(`${BASE}/from-recovery`, post({ resetToken, operationId, removesPasskeys: true }));
 }
 
 export function getResetAccountState(migrationId: string, grantToken: string) {
@@ -101,4 +117,36 @@ export function getCredentialMigration(accountId: string, migrationId: string) {
 
 export function cancelCredentialMigration(accountId: string, migrationId: string) {
 	return apiFetch<CredentialMigration>(at(migrationId, '/cancel'), { method: 'POST', accountId });
+}
+
+export function startPasskeyEnrolment(accountId: string, operationId: string) {
+	return apiFetch<PasskeyEnrolmentStarted>(`${BASE}/passkey-enrolment`, { method: 'POST', body: { operationId }, accountId });
+}
+
+export function startPasskeyRemoval(accountId: string, operationId: string, passkeyId: string) {
+	return apiFetch<CredentialMigrationStarted>(`${BASE}/passkey-removal`, { method: 'POST', body: { operationId, passkeyId }, accountId });
+}
+
+export function registerMigrationPasskey(migrationId: string, grantToken: string, name: string, credential: AttestationCredential) {
+	return apiFetch<{ webauthnCredentialId: string; publicKeyHash: string }>(at(migrationId, '/passkey/registration'), post({ grantToken, name, credential }));
+}
+
+export function stagePasskey(migrationId: string, grantToken: string, staged: StagedPasskey) {
+	return apiFetch<CredentialMigration>(at(migrationId, '/passkey/stage'), post({ grantToken, staged }));
+}
+
+export function passkeyTargetInit(migrationId: string, grantToken: string) {
+	return apiFetch<{ publicKey: unknown }>(at(migrationId, '/passkey/target/init'), post({ grantToken }));
+}
+
+export function passkeyTargetComplete(migrationId: string, grantToken: string, credential: AssertionCredential) {
+	return apiFetch<TargetProof>(at(migrationId, '/passkey/target/complete'), post({ grantToken, credential }));
+}
+
+export function getStagedPasskey(migrationId: string, targetProof: string) {
+	return apiFetch<StagedPasskeyState>(at(migrationId, '/passkey/staged-state'), {
+		method: 'GET',
+		skipAuth: true,
+		headers: { 'X-Migration-Grant': targetProof }
+	});
 }
