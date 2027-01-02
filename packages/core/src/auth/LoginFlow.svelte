@@ -13,23 +13,11 @@
 	import { currentStage } from '$core/auth/stage.svelte';
 	import { advance } from '$core/auth/advance';
 	import { ApiCallError } from '$core/api/types';
-	import {
-		abandonTwoFactorLogin,
-		performLogin,
-		skipCredentialUpgrade,
-		submitTwoFactorBackupCode,
-		submitTwoFactorTotp,
-		submitTwoFactorWebauthn,
-		TwoFactorExpiredError,
-		TwoFactorRejectedError,
-		upgradeSkippable,
-		type PendingTwoFactorLogin,
-		type PerformLoginOutcome
-	} from '$core/auth/perform-login';
+	import { abandonTwoFactorLogin, performLogin } from '$core/auth/perform-login';
 	import { PasskeySignIn } from '$core/auth/passkey-sign-in.svelte';
+	import { TwoFactorSignIn } from '$core/auth/two-factor-sign-in.svelte';
 	import TwoFactorChallenge from '$core/auth/TwoFactorChallenge.svelte';
 	import { unfold } from '$core/auth/form/unfold';
-	import { webauthnFailure, webauthnFailureMessage } from '$core/auth/webauthn';
 	import { isLoginIdentifier, loginIdentifier } from '$core/auth/login-identifier';
 	import { auth } from '$core/stores/session.svelte';
 	import { accounts } from '$core/stores/accounts.svelte';
@@ -64,13 +52,11 @@
 	let verifying = $state(false);
 	let loginError = $state<string | null>(null);
 	let rememberMe = $state(false);
-	let pendingTwoFactor = $state.raw<PendingTwoFactorLogin | null>(null);
-	let twoFaBusy = $state(false);
-	let twoFaError = $state<string | null>(null);
-	let twoFaKeyNotice = $state<string | null>(null);
-	let twoFaFailures = $state(0);
-	let twoFaAgain = $state(false);
-	let heldTwoFactor: PendingTwoFactorLogin | null = null;
+	const twoFactor = new TwoFactorSignIn({
+		complete: navigateAfterLogin,
+		reset: (message) => (loginError = message),
+		explain: loginErrorMessage
+	});
 	let attempt: AbortController | null = null;
 	const passkey = new PasskeySignIn(loginErrorMessage);
 	let passkeyShown = $state(false);
@@ -79,7 +65,7 @@
 		const resume = resumeEmail;
 		const next = initialEmail;
 		untrack(() => {
-			if (touched || busy || pendingTwoFactor) return;
+			if (touched || busy || twoFactor.pending) return;
 			if (resume) {
 				email = resume;
 				identifier = loginIdentifier(resume);
@@ -169,13 +155,13 @@
 		advance(toPassword);
 	}
 
-	async function changeEmail() {
+	function changeEmail() {
 		if (busy || passkey.busy) return;
 		touched = true;
 		attempt?.abort();
 		attempt = null;
 		pw = '';
-		await resetToPasswordStep(null);
+		loginError = null;
 		identifyError = null;
 		passkey.clearError();
 		passkeyShown = passkey.available;
@@ -234,14 +220,7 @@
 			}
 			if (outcome.status === 'twoFactorRequired') {
 				pw = '';
-				heldTwoFactor = outcome.pending;
-				twoFaError = null;
-				twoFaKeyNotice = null;
-				twoFaFailures = 0;
-				advance(() => {
-					pendingTwoFactor = outcome.pending;
-					busy = false;
-				});
+				twoFactor.start(outcome.pending, () => (busy = false));
 				return;
 			}
 			await navigateAfterLogin(outcome.result.slot);
@@ -256,109 +235,7 @@
 		}
 	}
 
-	async function continueWithoutUpgrade(held: PendingTwoFactorLogin) {
-		heldTwoFactor = null;
-		twoFaBusy = true;
-		try {
-			const outcome = await skipCredentialUpgrade(held);
-			if (outcome.status === 'complete') await navigateAfterLogin(outcome.result.slot);
-		} catch (err) {
-			console.error('login failed', err);
-			await resetToPasswordStep(loginErrorMessage(err));
-		}
-	}
-
-	async function resetToPasswordStep(message: string | null, leaving = false) {
-		const held = heldTwoFactor;
-		if (held && !leaving && upgradeSkippable(held)) return continueWithoutUpgrade(held);
-		heldTwoFactor = null;
-		if (held) await abandonTwoFactorLogin(held);
-		const reset = () => {
-			pendingTwoFactor = null;
-			twoFaError = null;
-			twoFaKeyNotice = null;
-			twoFaFailures = 0;
-			twoFaAgain = false;
-			twoFaBusy = false;
-			loginError = message;
-		};
-		if (pendingTwoFactor) advance(reset);
-		else reset();
-	}
-
-	async function runTwoFactor(fn: (pending: PendingTwoFactorLogin) => Promise<PerformLoginOutcome>) {
-		const pending = pendingTwoFactor;
-		if (!pending || twoFaBusy) return;
-		if (Date.now() > pending.expiresAt) {
-			await resetToPasswordStep(m.auth_login_2fa_expired());
-			return;
-		}
-		twoFaBusy = true;
-		twoFaError = null;
-		twoFaKeyNotice = null;
-		try {
-			const outcome = await fn(pending);
-			if (heldTwoFactor === pending) heldTwoFactor = null;
-			if (outcome.status === 'twoFactorRequired') {
-				heldTwoFactor = outcome.pending;
-				pendingTwoFactor = outcome.pending;
-				twoFaAgain = true;
-				twoFaFailures = 0;
-				twoFaBusy = false;
-				return;
-			}
-			await navigateAfterLogin(outcome.result.slot);
-		} catch (err) {
-			if (err instanceof TwoFactorRejectedError) {
-				twoFaFailures += 1;
-				if (twoFaFailures >= 5 || Date.now() > pending.expiresAt) {
-					await resetToPasswordStep(m.auth_login_2fa_expired());
-					return;
-				}
-				twoFaError = m.auth_login_2fa_rejected();
-				twoFaBusy = false;
-				return;
-			}
-			if (err instanceof TwoFactorExpiredError) {
-				await resetToPasswordStep(m.auth_login_2fa_expired());
-				return;
-			}
-			const failure = webauthnFailure(err);
-			if (failure) {
-				if (failure !== 'aborted') twoFaKeyNotice = webauthnFailureMessage(failure);
-				twoFaBusy = false;
-				return;
-			}
-			console.error('two-factor failed', err);
-			if (pending.upgrade && !(err instanceof ApiCallError)) {
-				heldTwoFactor = null;
-				await resetToPasswordStep(loginErrorMessage(err));
-				return;
-			}
-			twoFaError = m.auth_login_2fa_failed();
-			twoFaBusy = false;
-		}
-	}
-
-	$effect(() => {
-		const pending = pendingTwoFactor;
-		if (!pending) return;
-		const expire = () => {
-			if (twoFaBusy) expiry = setTimeout(expire, 1000);
-			else void resetToPasswordStep(m.auth_login_2fa_expired());
-		};
-		let expiry = setTimeout(expire, Math.max(0, pending.expiresAt - Date.now()));
-		const onPageHide = () => void resetToPasswordStep(null, true);
-		window.addEventListener('pagehide', onPageHide);
-		return () => {
-			clearTimeout(expiry);
-			window.removeEventListener('pagehide', onPageHide);
-			if (heldTwoFactor === pending) {
-				heldTwoFactor = null;
-				void abandonTwoFactorLogin(pending);
-			}
-		};
-	});
+	$effect(() => twoFactor.watch());
 </script>
 
 {#snippet addr(t: string)}<span class="mono">{t}</span>{/snippet}
@@ -386,27 +263,24 @@
 	<title>{m.auth_login_page_title()}</title>
 </svelte:head>
 
-{#if pendingTwoFactor}
-	{#key pendingTwoFactor.pendingToken}
+{#if twoFactor.pending}
+	{@const pending = twoFactor.pending}
+	{#snippet againLede()}<Rich text={m.auth_login_2fa_again_lede({ email: pending.email })} tags={{ addr }} />{/snippet}
+	{#key pending.pendingToken}
 		<TwoFactorChallenge
-			email={pendingTwoFactor.email}
-			methods={pendingTwoFactor.methods}
-			busy={twoFaBusy}
+			email={pending.email}
+			methods={pending.methods}
+			busy={twoFactor.busy}
 			{sealed}
-			error={twoFaError}
-			keyNotice={twoFaKeyNotice}
-			onTotp={(code) => runTwoFactor((p) => submitTwoFactorTotp(p, code))}
-			onBackupCode={(code) => runTwoFactor((p) => submitTwoFactorBackupCode(p, code))}
-			onWebauthn={() => runTwoFactor((p) => submitTwoFactorWebauthn(p))}
-			backLabel={upgradeSkippable(pendingTwoFactor) ? m.auth_family_invite_not_now() : undefined}
-			onBack={() => resetToPasswordStep(null)}
-		>
-			{#snippet lede()}
-				{#if twoFaAgain}
-					<Rich text={m.auth_login_2fa_again_lede({ email: pendingTwoFactor?.email ?? '' })} tags={{ addr }} />
-				{/if}
-			{/snippet}
-		</TwoFactorChallenge>
+			error={twoFactor.error}
+			keyNotice={twoFactor.keyNotice}
+			onTotp={(code) => twoFactor.totp(code)}
+			onBackupCode={(code) => twoFactor.backupCode(code)}
+			onWebauthn={() => twoFactor.webauthn()}
+			backLabel={twoFactor.skippable ? m.auth_family_invite_not_now() : undefined}
+			onBack={() => twoFactor.cancel()}
+			lede={twoFactor.again ? againLede : undefined}
+		/>
 	{/key}
 {:else if passkey.pending}
 	{@const email = passkey.pending.email}
