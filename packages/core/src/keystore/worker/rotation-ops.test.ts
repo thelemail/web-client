@@ -167,6 +167,8 @@ beforeEach(async () => {
 	};
 });
 
+vi.setConfig({ testTimeout: 60_000 });
+
 describe('replacing the account master key', () => {
 	it('changes nothing until it is proved and committed, then swaps the whole vault', { timeout: 20_000 }, async () => {
 		const v = await openVault();

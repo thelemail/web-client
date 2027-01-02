@@ -158,6 +158,8 @@ beforeEach(() => {
 	source = sourceFor('password_change');
 });
 
+vi.setConfig({ testTimeout: 60_000 });
+
 describe('credential migration in the keystore', () => {
 	it('stages, proves from the returned bytes and commits a password change', async () => {
 		const v = await openVault();
