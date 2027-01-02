@@ -3,12 +3,13 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { productHost, productTarget } from '$core/products';
+	import { addressHint } from '$core/producthandoff/pending';
+	import { recoverStartUrl } from '$core/producthandoff/recover';
 	import HandoffCard from '$core/auth/form/HandoffCard.svelte';
 	import { m } from '$paraglide/messages.js';
 
 	function go() {
-		const target = productTarget('auth');
-		if (target) window.location.assign(`${target.origin}/recover${page.url.search}`);
+		if (productTarget('auth')) window.location.assign(recoverStartUrl(addressHint(page.url.searchParams.get('email'))));
 		else void goto('/login', { replace: true });
 	}
 

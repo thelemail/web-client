@@ -6,6 +6,9 @@ const LOGIN_TRIED_KEY = 'thelemail-authorize-login';
 const ROUTE_KEY = 'thelemail-authorize-route';
 const ACCOUNT_KEY = 'thelemail-authorize-account';
 const TARGET_KEY = 'thelemail-authorize-target';
+const RECOVER_TRIED_KEY = 'thelemail-recover-start';
+
+export type AuthorizeIntent = 'register' | 'recover';
 
 const REGISTER_KEYS = ['plan', 'billing', 'src'] as const;
 
@@ -29,6 +32,7 @@ export function takeAuthorizeFragment(): string | null {
 		sessionStorage.setItem(PENDING_KEY, fresh);
 		sessionStorage.removeItem(ACCOUNT_KEY);
 		sessionStorage.removeItem(TARGET_KEY);
+		sessionStorage.removeItem(RECOVER_TRIED_KEY);
 		return fresh;
 	}
 	return sessionStorage.getItem(PENDING_KEY);
@@ -43,9 +47,13 @@ export function authorizeHint(fragment: string | null): string | null {
 	return addressHint(new URLSearchParams(fragment.replace(/^#/, '')).get('hint'));
 }
 
-export function authorizeIntent(fragment: string | null): 'register' | null {
+export function parseIntent(value: string | null): AuthorizeIntent | null {
+	return value === 'register' || value === 'recover' ? value : null;
+}
+
+export function authorizeIntent(fragment: string | null): AuthorizeIntent | null {
 	if (!fragment) return null;
-	return new URLSearchParams(fragment.replace(/^#/, '')).get('intent') === 'register' ? 'register' : null;
+	return parseIntent(new URLSearchParams(fragment.replace(/^#/, '')).get('intent'));
 }
 
 export function authorizeSlots(fragment: string | null): SlotMap | null {
@@ -101,6 +109,13 @@ export function otherAccountUrl(email: string): string | null {
 	if (!raw) return null;
 	const [origin, expected] = JSON.parse(raw) as [string, string];
 	return expected.toLowerCase() === email.toLowerCase() ? null : accountStartUrl(origin, { hint: email });
+}
+
+export function takeRecoverTried(): boolean {
+	const tried = sessionStorage.getItem(RECOVER_TRIED_KEY) !== null;
+	if (tried) sessionStorage.removeItem(RECOVER_TRIED_KEY);
+	else sessionStorage.setItem(RECOVER_TRIED_KEY, '1');
+	return tried;
 }
 
 export function markLoginTried(requestId: string): void {

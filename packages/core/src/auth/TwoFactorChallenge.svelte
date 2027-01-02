@@ -21,6 +21,7 @@
 		methods: TwoFactorMethod[];
 		busy: boolean;
 		sealed?: boolean;
+		sealedLabel?: string;
 		error: string | null;
 		keyNotice?: string | null;
 		lede?: Snippet;
@@ -37,6 +38,7 @@
 		methods,
 		busy,
 		sealed = false,
+		sealedLabel,
 		error,
 		keyNotice = null,
 		lede,
@@ -173,7 +175,7 @@
 			/>
 		{/if}
 		{#if sealed}
-			<Status tone="ok" reserve="tall">{m.auth_login_signed_in()}</Status>
+			<Status tone="ok" reserve="tall">{sealedLabel ?? m.auth_login_signed_in()}</Status>
 		{:else if method === 'key'}
 			<Status id="twofa-msg" tone={busy ? 'busy' : showBad ? 'bad' : 'hint'} reserve="tall">
 				{#if busy}

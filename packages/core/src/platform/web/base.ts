@@ -2,6 +2,8 @@ import type { Platform } from '../types';
 import { readLocaleCookie, writeLocaleCookie } from '../../i18n/cookie';
 import { m } from '$paraglide/messages.js';
 
+const BLOB_URL_LIFETIME_MS = 60_000;
+
 function exposedHeaders(xhr: XMLHttpRequest): Headers {
 	const headers = new Headers();
 	for (const line of xhr.getAllResponseHeaders().split(/\r?\n/)) {
@@ -89,6 +91,6 @@ export const webPlatform: Platform = {
 		document.body.appendChild(a);
 		a.click();
 		a.remove();
-		URL.revokeObjectURL(href);
+		setTimeout(() => URL.revokeObjectURL(href), BLOB_URL_LIFETIME_MS);
 	}
 };

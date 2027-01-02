@@ -11,14 +11,21 @@
 	import { accounts } from '$core/stores/accounts.svelte';
 	import { m } from '$paraglide/messages.js';
 	import { startFor } from './fallback';
-	import { addressHint } from './pending';
+	import { addressHint, parseIntent } from './pending';
+	import { recoverAtAuth, recoverUrl } from './recover';
 	import { markAuthTab } from './tab';
 
 	const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
 	history.replaceState(null, '', window.location.pathname);
 	let error = $state<string | null>(null);
 	const hint = addressHint(params.get('hint'));
-	const registering = params.get('intent') === 'register';
+	const intent = parseIntent(params.get('intent'));
+	const copy = $derived.by(() => {
+		const host = productHost('auth');
+		if (intent === 'register') return { title: m.handoff_to_auth_register_title(), lede: m.handoff_to_auth_register_lede({ host }) };
+		if (intent === 'recover') return { title: m.handoff_to_auth_recover_title(), lede: m.handoff_to_auth_recover_lede({ host }) };
+		return { title: m.handoff_start_title(), lede: m.handoff_start_lede({ host }) };
+	});
 
 	async function inTab(accountId: string | null, route: string): Promise<never> {
 		window.opener = null;
@@ -29,19 +36,21 @@
 
 	async function open(accountId: string | null, route: string): Promise<void> {
 		if (params.get('tab') === '1') return inTab(accountId, route);
+		if (intent === 'recover') return recoverAtAuth(hint);
 		if (!accountId && hint) return signInAtAuth(route, hint);
 		if (accountId) {
 			await accounts.load();
 			const known = accounts.byId(accountId);
 			if (known) return goto(localForkPath(route, known.slot), { replace: true });
 		}
-		return startFor(accountId, route, params.get('intent') === 'register' ? 'register' : undefined);
+		return startFor(accountId, route, intent === 'register' ? intent : undefined);
 	}
 
 	onMount(() => {
 		const account = params.get('account');
 		const accountId = account && /^[0-9a-f-]{36}$/.test(account) ? account : null;
 		void open(accountId, params.get('route') ?? '/').catch(() => {
+			if (intent === 'recover') return window.location.replace(recoverUrl(hint));
 			error = m.handoff_failed();
 		});
 	});
@@ -54,10 +63,8 @@
 		</AuthStep>
 	{:else}
 		<HandoffCard
-			title={registering ? m.handoff_to_auth_register_title() : m.handoff_start_title()}
-			lede={registering
-				? m.handoff_to_auth_register_lede({ host: productHost('auth') })
-				: m.handoff_start_lede({ host: productHost('auth') })}
+			title={copy.title}
+			lede={copy.lede}
 			to={productHost('auth')}
 			retry={() => location.assign(appOrigin())}
 		/>

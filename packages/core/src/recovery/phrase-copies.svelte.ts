@@ -5,7 +5,7 @@ import { RECOVERY_KIT_FILENAME, recoveryKitBlob } from './kit';
 export class PhraseCopies {
 	pdf = $state(false);
 	copied = $state(false);
-	printed = $state(false);
+	failures = $state(0);
 	error = $state('');
 
 	async download(words: string[], email: string): Promise<void> {
@@ -13,8 +13,10 @@ export class PhraseCopies {
 		try {
 			await platform.saveBlob(recoveryKitBlob(words, email), RECOVERY_KIT_FILENAME);
 			this.pdf = true;
+			this.failures = 0;
 		} catch (err) {
 			console.warn('recovery: kit download failed', err);
+			this.failures += 1;
 			this.error = m.recovery_start_save_failed();
 		}
 	}
@@ -28,11 +30,5 @@ export class PhraseCopies {
 			console.warn('recovery: clipboard write failed', err);
 			this.error = m.recovery_start_copy_failed();
 		}
-	}
-
-	print(): void {
-		this.error = '';
-		window.print();
-		this.printed = true;
 	}
 }
