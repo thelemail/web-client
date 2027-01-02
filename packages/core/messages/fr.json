@@ -5506,7 +5506,7 @@
   "settings_master_key_err_rejected": "La nouvelle clé principale n’a pas passé la vérification : l’actuelle reste en place. Recommencez.",
   "settings_master_key_err_busy": "Une autre modification des clés ou de la connexion est en cours, ou la demande a expiré. Recommencez dans quelques minutes.",
   "settings_master_key_err_unknown": "Impossible de confirmer si la clé principale a été remplacée. Fermez cette fenêtre puis rouvrez-la pour vérifier.",
-  "settings_master_key_file_instruct": "Votre clé principale est remplacée. Votre ancien fichier de récupération n’est plus à jour : enregistrez le nouveau, puis choisissez la copie enregistrée pour la vérifier.",
+  "settings_master_key_file_instruct": "Votre clé principale est remplacée. Enregistrez votre nouveau fichier de récupération, puis choisissez la copie enregistrée pour la vérifier. Un fichier plus ancien n’est plus à jour.",
   "settings_master_key_done_title": "Clé principale remplacée",
   "settings_master_key_done_desc": "Vos autres appareils sont déconnectés. Si des clés d’accès ouvrent vos e-mails, réactivez-les dans la liste des clés d’accès.",
   "settings_passkeys_paused": "Suspendue",

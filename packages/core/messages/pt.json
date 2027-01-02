@@ -5506,7 +5506,7 @@
 	"settings_master_key_err_rejected": "A nova chave principal não passou na verificação, por isso a atual mantém-se. Comece de novo.",
 	"settings_master_key_err_busy": "Está em curso outra alteração das chaves ou do início de sessão, ou o pedido expirou. Comece de novo dentro de alguns minutos.",
 	"settings_master_key_err_unknown": "Não foi possível confirmar se a chave principal foi substituída. Feche esta janela e volte a abri-la para verificar.",
-	"settings_master_key_file_instruct": "A sua chave principal foi substituída. O ficheiro de recuperação antigo está desatualizado: guarde o novo e depois escolha a cópia guardada para a verificarmos.",
+	"settings_master_key_file_instruct": "A sua chave principal foi substituída. Guarde o seu novo ficheiro de recuperação e depois escolha a cópia guardada para a verificarmos. Um ficheiro mais antigo já não está atualizado.",
 	"settings_master_key_done_title": "Chave principal substituída",
 	"settings_master_key_done_desc": "Os seus outros dispositivos terminaram a sessão. Se usa chaves de acesso para abrir o correio, reative-as na lista de chaves de acesso.",
 	"settings_passkeys_paused": "Em pausa",

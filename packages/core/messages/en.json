@@ -5506,7 +5506,7 @@
 	"settings_master_key_err_rejected": "The new master key didn’t pass the check, so the current one stays in place. Start over and try again.",
 	"settings_master_key_err_busy": "Another key or sign-in change is open, or this request expired. Start over in a few minutes.",
 	"settings_master_key_err_unknown": "We couldn’t confirm whether the master key was replaced. Close this window and open it again to check.",
-	"settings_master_key_file_instruct": "Your master key is replaced. Your old recovery file is out of date. Save the new one, then choose the saved copy so we can check it.",
+	"settings_master_key_file_instruct": "Your master key is replaced. Save your new recovery file, then choose the saved copy so we can check it. Any older one is out of date.",
 	"settings_master_key_done_title": "Master key replaced",
 	"settings_master_key_done_desc": "Your other devices are signed out. If you use passkeys to open your mail, turn them on again in the list of passkeys.",
 	"settings_passkeys_paused": "Paused",

@@ -5506,7 +5506,7 @@
 	"settings_master_key_err_rejected": "Der neue Hauptschlüssel hat die Prüfung nicht bestanden, der aktuelle bleibt bestehen. Beginnen Sie von vorn.",
 	"settings_master_key_err_busy": "Eine andere Schlüssel- oder Anmeldeänderung läuft noch, oder die Anfrage ist abgelaufen. Beginnen Sie in einigen Minuten von vorn.",
 	"settings_master_key_err_unknown": "Wir konnten nicht bestätigen, ob der Hauptschlüssel ersetzt wurde. Schließen Sie dieses Fenster und öffnen Sie es erneut, um nachzusehen.",
-	"settings_master_key_file_instruct": "Ihr Hauptschlüssel ist ersetzt. Ihre alte Wiederherstellungsdatei ist veraltet. Speichern Sie die neue und wählen Sie dann die gespeicherte Kopie zur Prüfung aus.",
+	"settings_master_key_file_instruct": "Ihr Hauptschlüssel ist ersetzt. Speichern Sie Ihre neue Wiederherstellungsdatei und wählen Sie dann die gespeicherte Kopie zur Prüfung aus. Eine ältere ist nicht mehr aktuell.",
 	"settings_master_key_done_title": "Hauptschlüssel ersetzt",
 	"settings_master_key_done_desc": "Ihre anderen Geräte sind abgemeldet. Wenn Passkeys Ihre E-Mails öffnen, schalten Sie sie in der Passkey-Liste wieder ein.",
 	"settings_passkeys_paused": "Pausiert",
