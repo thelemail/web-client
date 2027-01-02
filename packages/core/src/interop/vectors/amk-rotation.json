@@ -1,0 +1,208 @@
+{
+  "schema": "thelemail-vectors/amk-rotation/v1",
+  "signingKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxioGapYVgBsAAAAg9WiQjcf3DnpqiOyB6CGXF/wArDo4DRZfetz5E6FkyprCrwYf\nGwoAAABABYJqlhWAAwsJBwMVCggCFgACmwMCHgkioQYbhgQfG/kFLBCbNL2tK0wl\nDfyl28IADUnGu1kYAF7UhAUnCQIHAgAAAADN8yBu3MaOHWFEQ7ztKxQnWhZ11WYg\nzATcS05yR/dhs46Mz8rcarGtjvDu7cbcHxc08WsZmsZENsmqRH7yju/zuXcqRMRF\nLGNTXTWpzx6baEUz0XDwqkbph5haDFlvjqStCQnNLE1hcmEgQ2FsbG93YXkgPG1h\ncmEuY2FsbG93YXlAdGhlbGVtYWlsLnRlc3Q+wpsGExsKAAAALAWCapYVgAIZASKh\nBhuGBB8b+QUsEJs0va0rTCUN/KXbwgANSca7WRgAXtSEAAAAAKk9IF0GM+DxW658\nihBzFTFbGFAmqPt56eJYWAHij673YPlZZLqznPS0L1dEu64Kgq73KbalkOuPIPmu\n/ZZV5DkAOj603m4wIcGIqttlRMsveysASF5FIfrBSE3jkbSyRmbnA84qBmqWFYAZ\nAAAAIHy3XA6iDPjzV9nppvBVKjrtqZulh411R4A3L2CsVRZIwpsGGBsKAAAALAWC\napYVgAKbDCKhBhuGBB8b+QUsEJs0va0rTCUN/KXbwgANSca7WRgAXtSEAAAAAPGr\nIJp8uCVePaQ+PMlQs39hPp91AUk1ZZk1ocIqw+13erYqL8EqFN6BJprGpr1ANjHE\n0TUBdEP1iP8+YZDc1XCNKmn23ZjGALE4zKwAIGkAgwHR0AzXouXTbsiCLzV9j4MB\nBQ==\n=cPE4\n-----END PGP PUBLIC KEY BLOCK-----",
+  "cases": [
+    {
+      "name": "one key",
+      "staged": "{\"accountId\":\"6f1c2a7e-3b9d-4c58-a1e0-9d2f4b7c8e15\",\"headHash\":\"CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=\",\"keys\":[{\"keyVersion\":1,\"privateKeyHash\":\"CgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo=\",\"scope\":\"external\"}],\"kind\":\"amk_rotation\",\"kitId\":\"5b1d7c1e-8f3a-4c62-9e0b-7a4d2f6c8b15\",\"kitWrapperHash\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"masterKeyId\":\"CAgICAgICAgICAgICAgICA==\",\"migrationId\":\"0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4\",\"operationId\":\"9a3f7b52-6c1e-4d0b-b5f0-3a7e1c2d4f68\",\"passwordRecordHash\":\"AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=\",\"passwordWrapperHash\":\"BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=\",\"recoveryRecordHash\":\"BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=\",\"recoveryWrapperHash\":\"BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY=\",\"sourceAmkEpoch\":0,\"sourceAuthEpoch\":3,\"sourceCredentialGeneration\":4,\"sourceRecoveryEpoch\":6,\"sourceSessionEpoch\":5,\"targetConfigDigest\":\"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=\",\"targetProfileId\":\"opaque-current\",\"targetServerKeyEpoch\":2,\"type\":\"thelemail-amk-rotation-staged/v1\"}",
+      "stagedDigest": "5PrE63xszcY+Tf0T+6oNCVEpsJhTnbDwpahj3FnNjzY=",
+      "recoveryCredentialHash": "7LdNF7NldiOTa2Eyh62JhV6ouKjJFr9sAv+Dyce3ZhA=",
+      "challenge": "Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4=",
+      "proof": "{\"accountId\":\"6f1c2a7e-3b9d-4c58-a1e0-9d2f4b7c8e15\",\"challenge\":\"Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4=\",\"kind\":\"amk_rotation\",\"migrationId\":\"0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4\",\"operationId\":\"9a3f7b52-6c1e-4d0b-b5f0-3a7e1c2d4f68\",\"sourceAuthEpoch\":3,\"sourceCredentialGeneration\":4,\"sourceSessionEpoch\":5,\"stagedDigest\":\"5PrE63xszcY+Tf0T+6oNCVEpsJhTnbDwpahj3FnNjzY=\",\"type\":\"thelemail-credential-proof/v1\"}",
+      "signature": "wpgGABsKAAAAKQWCar5LQCKhBhuGBB8b+QUsEJs0va0rTCUN/KXbwgANSca7WRgAXtSEAAAAAJVgIJ//W5P3gQNwaN2/aaxVR9OFmveKNN793Dbq6r3LbxeyCjj3Q9L9gYO+vnxZbVzclt2WWx+4RGuML4fjsJHkBG8d0imCVwIjFsFLUsT6jTDLIc7lhhy2kUY9/BYhDn4DAA=="
+    },
+    {
+      "name": "several keys in two scopes",
+      "staged": "{\"accountId\":\"6f1c2a7e-3b9d-4c58-a1e0-9d2f4b7c8e15\",\"headHash\":\"CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=\",\"keys\":[{\"keyVersion\":2,\"privateKeyHash\":\"DQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0=\",\"scope\":\"external\"},{\"keyVersion\":10,\"privateKeyHash\":\"DAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAw=\",\"scope\":\"external\"},{\"keyVersion\":1,\"privateKeyHash\":\"CwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCws=\",\"scope\":\"internal-pq\"}],\"kind\":\"amk_rotation\",\"kitId\":\"5b1d7c1e-8f3a-4c62-9e0b-7a4d2f6c8b15\",\"kitWrapperHash\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"masterKeyId\":\"CAgICAgICAgICAgICAgICA==\",\"migrationId\":\"0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4\",\"operationId\":\"9a3f7b52-6c1e-4d0b-b5f0-3a7e1c2d4f68\",\"passwordRecordHash\":\"AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=\",\"passwordWrapperHash\":\"BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=\",\"recoveryRecordHash\":\"BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=\",\"recoveryWrapperHash\":\"BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY=\",\"sourceAmkEpoch\":1,\"sourceAuthEpoch\":3,\"sourceCredentialGeneration\":4,\"sourceRecoveryEpoch\":6,\"sourceSessionEpoch\":5,\"targetConfigDigest\":\"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=\",\"targetProfileId\":\"opaque-current\",\"targetServerKeyEpoch\":2,\"type\":\"thelemail-amk-rotation-staged/v1\"}",
+      "stagedDigest": "7/fZY/uanJGM7qUQiO4Hh/6kRMcq0mf8Qho0i0nGRqI=",
+      "recoveryCredentialHash": "7LdNF7NldiOTa2Eyh62JhV6ouKjJFr9sAv+Dyce3ZhA=",
+      "challenge": "Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4=",
+      "proof": "{\"accountId\":\"6f1c2a7e-3b9d-4c58-a1e0-9d2f4b7c8e15\",\"challenge\":\"Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4=\",\"kind\":\"amk_rotation\",\"migrationId\":\"0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4\",\"operationId\":\"9a3f7b52-6c1e-4d0b-b5f0-3a7e1c2d4f68\",\"sourceAuthEpoch\":3,\"sourceCredentialGeneration\":4,\"sourceSessionEpoch\":5,\"stagedDigest\":\"7/fZY/uanJGM7qUQiO4Hh/6kRMcq0mf8Qho0i0nGRqI=\",\"type\":\"thelemail-credential-proof/v1\"}",
+      "signature": "wpgGABsKAAAAKQWCar5LQCKhBhuGBB8b+QUsEJs0va0rTCUN/KXbwgANSca7WRgAXtSEAAAAABIBIBkK915byUDJll4wH6C7XZPC/0//gmK2FbHv77deWBfhV6yQbrM8JTkLK1lfBGlJqxL3yrSofDQJjzoS3gHfd2GeqpeiXBH34+saQ+ST9TP6ICMHsNnMKcqG7IfVtAsHCQ=="
+    }
+  ],
+  "projections": [
+    {
+      "name": "password and recovery",
+      "from": {
+        "authEpoch": 3,
+        "sessionEpoch": 5,
+        "recoveryEpoch": 6,
+        "amkEpoch": 0,
+        "credentials": [
+          "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU=",
+          "FhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhY="
+        ],
+        "slots": [
+          "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
+          "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+        ]
+      },
+      "sourcePassword": {
+        "credential": "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU=",
+        "slot": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8="
+      },
+      "targetPassword": {
+        "credential": "GBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg=",
+        "slot": "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI="
+      },
+      "sourceRecovery": {
+        "credential": "FhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhY=",
+        "slot": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+      },
+      "targetRecovery": {
+        "credential": "GRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRk=",
+        "slot": "IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyM="
+      },
+      "pausedPasskeys": null,
+      "next": {
+        "authEpoch": 4,
+        "sessionEpoch": 6,
+        "recoveryEpoch": 7,
+        "amkEpoch": 1,
+        "credentials": [
+          "GBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg=",
+          "GRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRk="
+        ],
+        "slots": [
+          "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI=",
+          "IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyM="
+        ]
+      }
+    },
+    {
+      "name": "no recovery credential",
+      "from": {
+        "authEpoch": 3,
+        "sessionEpoch": 5,
+        "recoveryEpoch": 6,
+        "amkEpoch": 0,
+        "credentials": [
+          "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU="
+        ],
+        "slots": [
+          "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8="
+        ]
+      },
+      "sourcePassword": {
+        "credential": "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU=",
+        "slot": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8="
+      },
+      "targetPassword": {
+        "credential": "GBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg=",
+        "slot": "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI="
+      },
+      "sourceRecovery": {
+        "credential": null,
+        "slot": null
+      },
+      "targetRecovery": {
+        "credential": "GRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRk=",
+        "slot": "IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyM="
+      },
+      "pausedPasskeys": null,
+      "next": {
+        "authEpoch": 4,
+        "sessionEpoch": 6,
+        "recoveryEpoch": 7,
+        "amkEpoch": 1,
+        "credentials": [
+          "GBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg=",
+          "GRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRk="
+        ],
+        "slots": [
+          "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI=",
+          "IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyM="
+        ]
+      }
+    },
+    {
+      "name": "passkey paused",
+      "from": {
+        "authEpoch": 3,
+        "sessionEpoch": 5,
+        "recoveryEpoch": 6,
+        "amkEpoch": 0,
+        "credentials": [
+          "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU=",
+          "FhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhY=",
+          "FxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxc="
+        ],
+        "slots": [
+          "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
+          "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA=",
+          "ISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISE="
+        ]
+      },
+      "sourcePassword": {
+        "credential": "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU=",
+        "slot": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8="
+      },
+      "targetPassword": {
+        "credential": "GBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg=",
+        "slot": "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI="
+      },
+      "sourceRecovery": {
+        "credential": "FhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhY=",
+        "slot": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+      },
+      "targetRecovery": {
+        "credential": "GRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRk=",
+        "slot": "IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyM="
+      },
+      "pausedPasskeys": [
+        {
+          "credential": "FxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxc=",
+          "slot": "ISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISE="
+        }
+      ],
+      "next": {
+        "authEpoch": 4,
+        "sessionEpoch": 6,
+        "recoveryEpoch": 7,
+        "amkEpoch": 1,
+        "credentials": [
+          "GBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg=",
+          "GRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRk="
+        ],
+        "slots": [
+          "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI=",
+          "IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyM="
+        ]
+      }
+    },
+    {
+      "name": "unknown recovery credential",
+      "from": {
+        "authEpoch": 3,
+        "sessionEpoch": 5,
+        "recoveryEpoch": 6,
+        "amkEpoch": 0,
+        "credentials": [
+          "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU="
+        ],
+        "slots": [
+          "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8="
+        ]
+      },
+      "sourcePassword": {
+        "credential": "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU=",
+        "slot": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8="
+      },
+      "targetPassword": {
+        "credential": "GBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBg=",
+        "slot": "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI="
+      },
+      "sourceRecovery": {
+        "credential": "FhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhY=",
+        "slot": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+      },
+      "targetRecovery": {
+        "credential": "GRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRk=",
+        "slot": "IyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyM="
+      },
+      "pausedPasskeys": null,
+      "next": null
+    }
+  ]
+}

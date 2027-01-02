@@ -1,8 +1,9 @@
 import type { KitEvidence } from './recoverykit/format';
 import type { LockedKey } from './recoverykit/kit';
 import type { RecoveryKitErrorCode } from './recoverykit/errors';
+import type { KeyScope } from './credential/rotation';
 import type { CredentialMigrationKind, MigrationBinding } from './credential/statement';
-import type { ConversionOutput } from './productkeys/convert';
+import type { ConversionOutput, SecretBundleUpload } from './productkeys/convert';
 import type { Availability } from './productkeys/productBundle';
 import type { ProductReadInput, ReadInput, ReadResult, StoredBundle } from './productkeys/read';
 import type { ProductKeysErrorCode } from './productkeys/errors';
@@ -691,6 +692,7 @@ export interface TargetCredentialMigration {
 	targetConfigDigest: string;
 	targetServerKeyEpoch: number;
 	sourceRecoveryEpoch?: number;
+	sourceAmkEpoch?: number;
 	kitId?: string;
 }
 
@@ -815,6 +817,66 @@ export type CredentialTargetVerifyResponse =
 	| { ok: false; code: 'locked' | 'no_pending_operation' | 'unsupported' }
 	| { ok: false; code: 'rejected'; message: string };
 
+export interface LockedAccountKey {
+	scope: KeyScope;
+	keyVersion: number;
+	encryptedPrivateKey: string;
+}
+
+export interface RotatedCredential {
+	opaqueRecord: string;
+	wrappedMasterKey: string;
+}
+
+export interface StagedSecretBundle {
+	bundleId: string;
+	revision: number;
+	kind: SecretBundleUpload['kind'];
+	bundle: string;
+}
+
+export interface StagedRotation {
+	password: RotatedCredential;
+	recovery: RotatedCredential;
+	opaqueParamsVersion: number;
+	masterKeyId: string;
+	kitId: string;
+	kitWrapper: string;
+	keys: LockedAccountKey[];
+	secretBundles: StagedSecretBundle[];
+	head: string;
+	headMac: string;
+	authoritySignature: string;
+}
+
+export interface RotationRegistration {
+	operationId: string;
+	registrationResponse: string;
+}
+
+export interface RotationStageArgs extends AccountScopedArgs {
+	source: SourceCredential;
+	password: RotationRegistration;
+	recovery: RotationRegistration;
+	phrase: string;
+	origin: string;
+	keys: LockedAccountKey[];
+	successor: SuccessorState;
+}
+
+export type RotationStageResponse =
+	| { ok: true; staged: StagedRotation }
+	| { ok: false; code: 'locked' | 'no_pending_operation' | 'unsupported' }
+	| { ok: false; code: 'rejected'; message: string };
+
+export interface RotationVerifyArgs extends AccountScopedArgs {
+	source: SourceCredential;
+	operationId: string;
+	recoveryOperationId: string;
+	staged: StagedRotation;
+	challenge: string;
+}
+
 export interface CredentialTargetCommitArgs extends AccountScopedArgs {
 	migrationId: string;
 }
@@ -919,6 +981,10 @@ export type KeystoreCommand =
 	| 'credentialTargetVerify'
 	| 'credentialTargetCommit'
 	| 'credentialTargetAbandon'
+	| 'recoveryPhrase'
+	| 'rotationStage'
+	| 'rotationVerify'
+	| 'rotationCommit'
 	| 'passkeyStage'
 	| 'passkeyVerify'
 	| 'passkeyRemove'
@@ -965,6 +1031,7 @@ export type KeystoreCommand =
 	| 'readProductKeys'
 	| 'sealProductHandoff'
 	| 'createRecoveryKit'
+	| 'assembleRecoveryKit'
 	| 'refreshRecoveryKit'
 	| 'checkRecoveryKit'
 	| 'openRecoveryKit'
@@ -1048,6 +1115,10 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	credentialTargetVerify: ['account', 'auth'],
 	credentialTargetCommit: ['account', 'auth'],
 	credentialTargetAbandon: ['account', 'auth'],
+	recoveryPhrase: ['auth'],
+	rotationStage: ['auth'],
+	rotationVerify: ['auth'],
+	rotationCommit: ['auth'],
 	passkeyStage: ['auth'],
 	passkeyVerify: ['auth'],
 	passkeyRemove: ['auth'],
@@ -1100,6 +1171,7 @@ export const commandVaultModes: Record<KeystoreCommand, readonly VaultMode[]> = 
 	readProductKeys: ['auth'],
 	sealProductHandoff: ['auth'],
 	createRecoveryKit: ['auth'],
+	assembleRecoveryKit: ['auth'],
 	refreshRecoveryKit: ['auth'],
 	checkRecoveryKit: ['auth'],
 	openRecoveryKit: ['auth'],
@@ -1299,6 +1371,11 @@ export interface CreateRecoveryKitArgs extends AccountScopedArgs {
 }
 
 export type CreateRecoveryKitResponse = { ok: true; pkg: Uint8Array; phrase: string; summary: RecoveryKitSummary } | RecoveryKitRefusal;
+
+export interface AssembleRecoveryKitArgs extends AccountScopedArgs {
+	wrapper: Uint8Array;
+	sources: unknown;
+}
 
 export interface RefreshRecoveryKitArgs extends AccountScopedArgs {
 	previous: Uint8Array;

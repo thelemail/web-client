@@ -9,6 +9,9 @@ vi.mock('./logged-head', () => logged);
 vi.mock('$core/keystore/keystore-client', () => ({ keystore }));
 vi.mock('$core/products', () => ({ isAuthOrigin: true }));
 
+const migrations = vi.hoisted(() => ({ settleReplacement: vi.fn() }));
+vi.mock('./credential-migration', () => migrations);
+
 import { checkAccountHead } from './account-head';
 import { requireAccountHead } from './require-account-head';
 
@@ -18,6 +21,7 @@ beforeEach(() => {
 	api.getCryptoState.mockReset().mockResolvedValue({ head: { version: 2, head: 'AQ==', mac: 'Ag==' } });
 	keystore.checkAccountHead.mockReset();
 	logged.checkLoggedHead.mockReset().mockResolvedValue('verified');
+	migrations.settleReplacement.mockReset().mockResolvedValue(false);
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -32,6 +36,15 @@ describe('account head check', () => {
 		keystore.checkAccountHead.mockResolvedValue({ status: 'refused', reason: 'rollback', enforced: true });
 		expect(await checkAccountHead(accountId)).toBe('refused');
 		await expect(requireAccountHead(accountId)).rejects.toMatchObject({ status: 'refused' });
+	});
+
+	it('takes an unfinished master key replacement before it refuses the head', async () => {
+		keystore.checkAccountHead.mockResolvedValueOnce({ status: 'refused', reason: 'signature', enforced: true }).mockResolvedValueOnce({ status: 'verified' });
+		migrations.settleReplacement.mockResolvedValue(true);
+		expect(await checkAccountHead(accountId)).toBe('verified');
+		keystore.checkAccountHead.mockResolvedValue({ status: 'refused', reason: 'signature', enforced: true });
+		migrations.settleReplacement.mockResolvedValue(false);
+		expect(await checkAccountHead(accountId)).toBe('refused');
 	});
 
 	it('does not lock out a browser that never accepted a head', async () => {

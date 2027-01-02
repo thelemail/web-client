@@ -13,6 +13,8 @@
 	import PasskeyCeremony from '$core/settings/ceremonies/PasskeyCeremony.svelte';
 	import SessionsCard from '$core/settings/security/SessionsCard.svelte';
 	import KeysCard from '$core/settings/security/KeysCard.svelte';
+	import MasterKeyCeremony from '$core/settings/ceremonies/MasterKeyCeremony.svelte';
+	import type { PasskeyInfo } from '$core/api/passkeys';
 	import KeysCeremony from '$core/settings/ceremonies/KeysCeremony.svelte';
 	import { ensureProductKeys } from '$core/auth/product-keys';
 	import { delayed } from '$core/async/delayed.svelte';
@@ -42,12 +44,14 @@
 
 	let active = $state<CeremonyKind | null>(null);
 	let twoFaMethod = $state<TwoFaSetupMethod | undefined>(undefined);
+	let pausedPasskey = $state.raw<PasskeyInfo | undefined>(undefined);
 	let replacingKit = $state(false);
 	let signingOut = $state(false);
 
-	function launch(kind: CeremonyKind, opts?: { method?: TwoFaSetupMethod; replacing?: boolean }) {
-		if (kind !== 'offlineKit' && kind !== 'offlineKitFile' && kind !== 'password' && kind !== 'keys' && kind !== 'twofa' && kind !== 'passkey' && kind !== 'delete') return;
+	function launch(kind: CeremonyKind, opts?: { method?: TwoFaSetupMethod; replacing?: boolean; passkey?: PasskeyInfo }) {
+		if (kind !== 'offlineKit' && kind !== 'offlineKitFile' && kind !== 'password' && kind !== 'keys' && kind !== 'masterKey' && kind !== 'twofa' && kind !== 'passkey' && kind !== 'delete') return;
 		twoFaMethod = opts?.method;
+		pausedPasskey = opts?.passkey;
 		replacingKit = opts?.replacing ?? false;
 		active = kind;
 	}
@@ -64,6 +68,13 @@
 
 	function closePasskey() {
 		settle();
+		passkeyVersion++;
+		securityActivity.touch();
+	}
+
+	function closeMasterKey() {
+		settle();
+		kitVersion++;
 		passkeyVersion++;
 		securityActivity.touch();
 	}
@@ -120,7 +131,7 @@
 					</SecGroup>
 
 					<SecGroup id="sec-encryption" title={m.settings_security_group_encryption()}>
-						<KeysCard {launch} />
+						<KeysCard {launch} version={kitVersion} />
 					</SecGroup>
 
 					<Card title={m.settings_account_export_title()}>
@@ -160,11 +171,14 @@
 	<PasswordCeremony onClose={settle} onComplete={settle} />
 {:else if active === 'keys'}
 	<KeysCeremony onClose={settle} onComplete={settle} />
+{:else if active === 'masterKey'}
+	<MasterKeyCeremony accountId={data.accountId} onClose={closeMasterKey} />
 {:else if active === 'twofa'}
 	<TwoFactorCeremony onClose={close} onComplete={close} initialMethod={twoFaMethod} />
 {:else if active === 'passkey'}
 	<PasskeyCeremony
 		accountId={data.accountId}
+		paused={pausedPasskey}
 		onClose={closePasskey}
 		onSecondFactor={() => {
 			closePasskey();

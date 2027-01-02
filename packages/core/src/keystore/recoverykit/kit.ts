@@ -16,7 +16,7 @@ import { readProductSecrets } from '../productkeys/read';
 import { asAsync, as, refuse } from './errors';
 import type { KitEvidence, KitHeader, KitManifest, KitPackage, KitSources } from './format';
 import { authenticate, bundleKey, encodeManifest, encodePackage, ENTROPY_LEN, manifestMac, parsePackage, parseWrapper, unwrapAmk, wrapAmk } from './format';
-import { decodePhrase } from './phrase';
+import { decodePhrase, phraseWords } from './phrase';
 
 export const MIN_PASSPHRASE_LEN = 12;
 
@@ -48,25 +48,39 @@ export function clearKit(contents: KitContents): void {
 	for (const k of contents.keys) k.material?.fill(0);
 }
 
-export async function createKit(amk: Uint8Array, origin: string, sources: KitSources, words?: string, now = new Date()): Promise<{ pkg: Uint8Array; phrase: string; contents: KitContents }> {
-	const head = as('contents', () => parseHeadV2(sources.headEnvelope.head));
-	const entropy = words ? decodePhrase(words) : randomBytes(ENTROPY_LEN);
+export function newPhrase(): string {
+	const entropy = randomBytes(ENTROPY_LEN);
 	try {
-		const wrapped = await wrapAmk(entropy, amk, {
-			kitId: randomUuid(),
-			accountId: head.accountId,
-			origin,
-			createdAt: formatTime(now),
-			amkEpoch: head.amkEpoch,
-			salt: randomBytes(SALT_LEN),
-			nonce: randomBytes(NONCE_LEN)
-		});
-		const phrase = entropyToMnemonic(entropy, wordlist);
-		const pkg = await assemble(amk, wrapped, 1, sources, now);
-		return { pkg, phrase, contents: await openKit(pkg, phrase) };
+		return entropyToMnemonic(entropy, wordlist);
 	} finally {
 		entropy.fill(0);
 	}
+}
+
+export async function newWrapper(amk: Uint8Array, phrase: string, kit: Pick<KitHeader, 'accountId' | 'origin' | 'amkEpoch'>, now = new Date()): Promise<{ kitId: string; raw: Uint8Array }> {
+	const entropy = decodePhrase(phrase);
+	try {
+		const kitId = randomUuid();
+		return { kitId, raw: await wrapAmk(entropy, amk, { ...kit, kitId, createdAt: formatTime(now), salt: randomBytes(SALT_LEN), nonce: randomBytes(NONCE_LEN) }) };
+	} finally {
+		entropy.fill(0);
+	}
+}
+
+export async function assembleKit(amk: Uint8Array, wrapper: Uint8Array, sources: KitSources, now = new Date()): Promise<{ pkg: Uint8Array; contents: KitContents }> {
+	const header = parseWrapper(wrapper);
+	const head = as('contents', () => parseHeadV2(sources.headEnvelope.head));
+	if (head.accountId !== header.accountId) refuse('context', 'wrapper belongs to another account');
+	if (head.amkEpoch !== header.amkEpoch) refuse('epoch');
+	const pkg = await assemble(amk, wrapper, 1, sources, now);
+	return { pkg, contents: await checkKit(pkg, amk) };
+}
+
+export async function createKit(amk: Uint8Array, origin: string, sources: KitSources, words?: string, now = new Date()): Promise<{ pkg: Uint8Array; phrase: string; contents: KitContents }> {
+	const { accountId, amkEpoch } = as('contents', () => parseHeadV2(sources.headEnvelope.head));
+	const phrase = words ? phraseWords(words).join(' ') : newPhrase();
+	const wrapper = await newWrapper(amk, phrase, { accountId, origin, amkEpoch }, now);
+	return { phrase, ...(await assembleKit(amk, wrapper.raw, sources, now)) };
 }
 
 export async function refreshKit(amk: Uint8Array, previousRaw: Uint8Array, sources: KitSources, now = new Date()): Promise<{ pkg: Uint8Array; contents: KitContents }> {

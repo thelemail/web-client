@@ -21,11 +21,13 @@ import { committedBundles, ensureCurrentHead, loadCommittedBundles, resetState, 
 import { requireAccountHead } from '$core/auth/require-account-head';
 import type { CredentialMigrationKind } from '$core/keystore/credential/statement';
 import { accountKeyArgs } from '$core/keys/accountKeyList';
+import { getPersistentHalf } from '$core/api/auth';
 import { keystore } from '$core/keystore/keystore-client';
 import type { SourceCredential, SuccessorState } from '$core/keystore/protocol';
 import { b64decode } from '$core/keystore/productkeys/encoding';
 import { parseHeadV2 } from '$core/keystore/productkeys/head';
 import type { StoredBundle } from '$core/keystore/productkeys/read';
+import { knownPasskeys } from './known-passkeys';
 import { isAuthOrigin } from '$core/products';
 import { headPublication } from '$core/stores/headPublication.svelte';
 
@@ -134,8 +136,35 @@ const journal = {
 	}
 };
 
+const replacementKey = (accountId: string) => `thelemail:master-key-replacement:${accountId}`;
+
+const replacement = {
+	read(accountId: string): string | null {
+		try {
+			return localStorage.getItem(replacementKey(accountId));
+		} catch {
+			return null;
+		}
+	},
+	write(accountId: string, migrationId: string): void {
+		try {
+			localStorage.setItem(replacementKey(accountId), migrationId);
+		} catch (err) {
+			console.warn('credential migration: the replacement was not noted', err);
+		}
+	},
+	clear(accountId: string): void {
+		try {
+			localStorage.removeItem(replacementKey(accountId));
+		} catch (err) {
+			console.warn('credential migration: the replacement note was not cleared', err);
+		}
+	}
+};
+
 export function recordMigration({ accountId, migrationId, kind }: MigrationTicket): void {
 	journal.write(accountId, { migrationId, kind });
+	if (kind === 'amk_rotation') replacement.write(accountId, migrationId);
 }
 
 type Answer = { ok: true } | { ok: false; code: string; message?: string };
@@ -153,6 +182,7 @@ async function drop(accountId: string, migrationId: string, kind: CredentialMigr
 	} catch (err) {
 		console.warn('credential migration: cancel failed', err);
 	}
+	if (kind === 'amk_rotation') replacement.clear(accountId);
 	journal.clear(accountId);
 }
 
@@ -239,9 +269,40 @@ async function proveAndActivate(run: Run, operationId: string, target: TargetPro
 	await activate(run, grant);
 }
 
+async function rememberAgain(accountId: string): Promise<void> {
+	try {
+		const { serverHalf } = await getPersistentHalf(accountId);
+		await keystore.enrollPersistent({ accountId, serverHalf });
+	} catch (err) {
+		console.warn('credential migration: this device will ask for the password next time', err);
+	}
+}
+
+async function adoptMasterKey(accountId: string, migrationId: string): Promise<void> {
+	const { accounts } = await keystore.status();
+	const remembered = accounts.find((a) => a.accountId === accountId)?.hasPersistent ?? false;
+	const committed = await keystore.rotationCommit({ accountId, migrationId });
+	if (!committed.ok) {
+		console.warn('credential migration: this device did not take the new master key', committed.code);
+		await keystore.invalidatePersistedVault({ accountId });
+		await keystore.lock({ accountId });
+	} else if (!committed.persisted) {
+		await keystore.invalidatePersistedVault({ accountId });
+	} else if (remembered) {
+		await rememberAgain(accountId);
+	}
+	knownPasskeys.forget(accountId);
+	replacement.clear(accountId);
+}
+
 async function commit(accountId: string, migrationId: string, kind: CredentialMigrationKind): Promise<void> {
 	if (kind === 'passkey_enroll' || kind === 'passkey_remove') {
 		await keystore.credentialTargetAbandon({ accountId });
+		journal.clear(accountId);
+		return;
+	}
+	if (kind === 'amk_rotation') {
+		await adoptMasterKey(accountId, migrationId);
 		journal.clear(accountId);
 		return;
 	}
@@ -303,6 +364,18 @@ export async function guarded<T>({ accountId, migrationId, kind }: MigrationTick
 	}
 }
 
+export function sourceOf(started: CredentialMigrationStarted): SourceCredential {
+	return {
+		migration: started.migration,
+		sourceRecordHash: started.sourceRecordHash,
+		sourceWrapperHash: started.sourceWrapperHash,
+		removedRecordHash: started.removedRecordHash,
+		removedWrapperHash: started.removedWrapperHash,
+		removedKitId: started.removedKitId,
+		removedPasskeys: started.removedPasskeys
+	};
+}
+
 async function migrate(options: RunOptions, open: (operationId: string) => Promise<CredentialMigrationStarted>): Promise<CredentialMigrationOutcome> {
 	const { accountId, secret } = options;
 	options.onStep?.('staging');
@@ -312,15 +385,7 @@ async function migrate(options: RunOptions, open: (operationId: string) => Promi
 	const run: Run = {
 		accountId,
 		kind: migration.kind,
-		source: {
-			migration,
-			sourceRecordHash: started.sourceRecordHash,
-			sourceWrapperHash: started.sourceWrapperHash,
-			removedRecordHash: started.removedRecordHash,
-			removedWrapperHash: started.removedWrapperHash,
-			removedKitId: started.removedKitId,
-			removedPasskeys: started.removedPasskeys
-		},
+		source: sourceOf(started),
 		migrationId: migration.migrationId,
 		grant: started.migrationGrant,
 		secret,
@@ -399,4 +464,14 @@ export async function resumeCredentialMigration(accountId: string): Promise<{ ki
 	if (current.state === 'active') await commit(accountId, entry.migrationId, entry.kind);
 	else await drop(accountId, entry.migrationId, entry.kind);
 	return { kind: entry.kind, active: current.state === 'active' };
+}
+
+export async function settleReplacement(accountId: string): Promise<boolean> {
+	const migrationId = replacement.read(accountId);
+	if (!migrationId) return false;
+	const read = () => getCredentialMigration(accountId, migrationId);
+	const closed = await untilClosed(accountId, await resend(read), read);
+	if (closed.state !== 'active') return false;
+	await adoptMasterKey(accountId, migrationId);
+	return true;
 }

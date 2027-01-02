@@ -15,14 +15,14 @@ const api = vi.hoisted(() => ({
 	putRecoveryKitPackage: vi.fn(),
 	reserveRecoveryKit: vi.fn()
 }));
-const keystore = vi.hoisted(() => ({ checkRecoveryKit: vi.fn(), createRecoveryKit: vi.fn(), refreshRecoveryKit: vi.fn() }));
+const keystore = vi.hoisted(() => ({ checkRecoveryKit: vi.fn(), createRecoveryKit: vi.fn(), assembleRecoveryKit: vi.fn(), openRecoveryKit: vi.fn(), refreshRecoveryKit: vi.fn() }));
 
 vi.mock('$core/api/recoveryKits', () => api);
 vi.mock('$core/keystore/keystore-client', () => ({ keystore }));
 
 import { checkKit } from '$core/keystore/recoverykit/kit';
 import { RecoveryKitError } from '$core/keystore/recoverykit/errors';
-import { confirmSavedFile, kitState, refreshKitIfDue, storeKit } from './offline-kit';
+import { checkWords, confirmSavedFile, kitState, refreshKitIfDue, storeKit } from './offline-kit';
 
 const vectors = JSON.parse(raw) as { refresh: { amk: string; previous: string; sources: unknown; package?: string }[] };
 const { amk, previous, package: refreshed, sources } = vectors.refresh.find((c) => c.package)!;
@@ -149,5 +149,32 @@ describe('refreshing', () => {
 			expect(await refreshKitIfDue('acc')).toBe(false);
 		}
 		expect(api.putRecoveryKitPackage).not.toHaveBeenCalled();
+	});
+
+	it('builds the first package of a kit whose words already work', async () => {
+		api.getRecoveryKit.mockResolvedValue(status({ prepared: { kitId: 'next', wrapper: btoa('wrapper'), createdAt: '' } }));
+		api.getRecoveryKitSources.mockResolvedValue(sources);
+		keystore.assembleRecoveryKit.mockResolvedValue({ ok: true, pkg: first, summary: { kitId: 'next', snapshotRevision: 1 } });
+		expect(await refreshKitIfDue('acc')).toBe(true);
+		expect(keystore.assembleRecoveryKit).toHaveBeenCalledWith({ accountId: 'acc', wrapper: utf8('wrapper'), sources });
+		expect(api.putRecoveryKitPackage).toHaveBeenCalledExactlyOnceWith('acc', 'next', 1, first);
+
+		keystore.assembleRecoveryKit.mockResolvedValue({ ok: true, pkg: first, summary: { kitId: 'another', snapshotRevision: 1 } });
+		await expect(refreshKitIfDue('acc')).rejects.toMatchObject({ code: 'other-file' });
+		expect(api.putRecoveryKitPackage).toHaveBeenCalledOnce();
+	});
+});
+
+describe('checking the current words', () => {
+	it('tells wrong words from a kit that could not be read', async () => {
+		const latest = await stored(second);
+		api.getRecoveryKit.mockResolvedValue(status({ latest }));
+		api.getRecoveryKitPackage.mockResolvedValue(second);
+		for (const res of [{ ok: true }, { ok: false, code: 'phrase' }, { ok: false, code: 'decrypt' }, { ok: false, code: 'signature' }]) keystore.openRecoveryKit.mockResolvedValueOnce(res);
+		expect(await checkWords('acc', ['one', 'two'])).toBe(true);
+		expect(keystore.openRecoveryKit).toHaveBeenCalledWith({ pkg: second, phrase: 'one two' });
+		expect(await checkWords('acc', ['one', 'two'])).toBe(false);
+		expect(await checkWords('acc', ['one', 'two'])).toBe(false);
+		await expect(checkWords('acc', ['one', 'two'])).rejects.toMatchObject({ code: 'signature' });
 	});
 });

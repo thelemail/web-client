@@ -101,6 +101,7 @@ export type CeremonyKind =
 	| 'twofa'
 	| 'passkey'
 	| 'keys'
+	| 'masterKey'
 	| 'delete'
 	| 'alias'
 	| 'member'

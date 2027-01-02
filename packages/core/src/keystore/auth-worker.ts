@@ -39,7 +39,10 @@ import type {
 	GetPublicKeyArgs,
 	ListAccountKeysArgs,
 	CheckRecoveryKitArgs,
+	AssembleRecoveryKitArgs,
 	CreateRecoveryKitArgs,
+	RotationStageArgs,
+	RotationVerifyArgs,
 	ExportRecoveryKitArgs,
 	OpenRecoveryKitArgs,
 	RefreshRecoveryKitArgs,
@@ -99,7 +102,9 @@ import {
 } from './worker/vault-persist';
 import { awaitsHeadCheck, handleCheckAccountHead } from './worker/account-head';
 import { credentialHeads, handlePrepareProductKeys, handlePrepareSuccessorHead, handleReadProductKeys, handleSealProductHandoff } from './worker/product-keys';
-import { handleCheckRecoveryKit, handleCreateRecoveryKit, handleExportRecoveryKit, handleOpenRecoveryKit, handleRefreshRecoveryKit } from './worker/recovery-kit';
+import { newPhrase } from './recoverykit/kit';
+import { handleRotationCommit, handleRotationStage, handleRotationVerify } from './worker/rotation-ops';
+import { handleAssembleRecoveryKit, handleCheckRecoveryKit, handleCreateRecoveryKit, handleExportRecoveryKit, handleOpenRecoveryKit, handleRefreshRecoveryKit } from './worker/recovery-kit';
 import { handleCommitReformattedKey, handleReformatKeyWithUids } from './worker/uid-ops';
 import {
 	handleAbandonKeyRotation,
@@ -352,6 +357,21 @@ async function dispatch(port: MessagePort, msg: RequestMessage) {
 				break;
 			case 'sealProductHandoff':
 				respond(port, msg.id, await handleSealProductHandoff(msg.args as SealProductHandoffArgs));
+				break;
+			case 'recoveryPhrase':
+				respond(port, msg.id, newPhrase());
+				break;
+			case 'rotationStage':
+				respond(port, msg.id, await handleRotationStage(msg.args as RotationStageArgs, credentialHeads));
+				break;
+			case 'rotationVerify':
+				respond(port, msg.id, await handleRotationVerify(msg.args as RotationVerifyArgs, credentialHeads));
+				break;
+			case 'rotationCommit':
+				respond(port, msg.id, await handleRotationCommit(msg.args as CredentialTargetCommitArgs));
+				break;
+			case 'assembleRecoveryKit':
+				respond(port, msg.id, await handleAssembleRecoveryKit(msg.args as AssembleRecoveryKitArgs));
 				break;
 			case 'createRecoveryKit':
 				respond(port, msg.id, await handleCreateRecoveryKit(msg.args as CreateRecoveryKitArgs));

@@ -2,7 +2,7 @@ import type { Candidate } from './candidate';
 import { candidateBundlesHash, candidateHash, encodeCandidate, parseCandidate } from './candidate';
 import { utf8 } from './canonical';
 import type { ConversionInput, ProductBundleUpload } from './convert';
-import { BUNDLE_BUDGET, deriveImportDedupKey, deriveSearchLeaf, mailEntries, sealPages, unlockAccountKeys } from './convert';
+import { BUNDLE_BUDGET, deriveImportDedupKey, derivedSecrets, deriveSearchLeaf, mailEntries, sealPages, unlockAccountKeys } from './convert';
 import { bytesEqual, randomUuid, sha256 } from './encoding';
 import { randomBytes, SECRET_LEN, transcriptHash } from './envelope';
 import { fail } from './errors';
@@ -54,7 +54,7 @@ export async function buildMailCandidate(input: MailCandidateInput): Promise<Mai
 	const root = randomBytes(SECRET_LEN);
 	try {
 		const forbidden = [input.amk, utf8(input.keyPassword), root];
-		const mail = await mailEntries(input, unlocked, forbidden);
+		const mail = await mailEntries(input, unlocked, forbidden, await derivedSecrets(input.accountId, input.keyPassword));
 		const sealed = await sealPages(root, input.accountId, 'app', mail.entries, forbidden, Math.min(input.bundleBudget ?? BUNDLE_BUDGET, BUNDLE_BUDGET));
 		for (const e of mail.entries) e.material?.fill(0);
 		const rootBundleId = randomUuid();
@@ -93,11 +93,27 @@ async function openBundles(accountId: string, root: Uint8Array, refs: BundleRef[
 	return entries;
 }
 
-async function checkLocalSecrets(entries: Entry[], keyPassword: string, accountId: string): Promise<void> {
-	const dedup = entries.find((e) => e.purpose === ENTRY.mailImportDedup)?.material;
-	const leaf = entries.find((e) => e.purpose === ENTRY.mailSearchIndex)?.material;
-	if (!dedup || !bytesEqual(dedup, await deriveImportDedupKey(keyPassword))) fail('context', 'import dedup secret differs');
-	if (!leaf || !bytesEqual(leaf, await deriveSearchLeaf(keyPassword, accountId))) fail('context', 'search leaf differs');
+const MAIL_SECRETS: string[] = [ENTRY.mailImportDedup, ENTRY.mailSearchIndex];
+
+function mailSecrets(entries: Entry[]): { dedup: Uint8Array; leaf: Uint8Array } {
+	const held = entries.filter((e) => MAIL_SECRETS.includes(e.purpose) && e.material);
+	const dedup = held.find((e) => e.purpose === ENTRY.mailImportDedup)?.material;
+	const leaf = held.find((e) => e.purpose === ENTRY.mailSearchIndex)?.material;
+	if (held.length !== 2 || !dedup || !leaf) fail('context', 'mail secrets are missing from the product bundles');
+	return { dedup, leaf };
+}
+
+async function checkDerivedSecrets(entries: Entry[], keyPassword: string, accountId: string): Promise<void> {
+	const { dedup, leaf } = mailSecrets(entries);
+	if (!bytesEqual(dedup, await deriveImportDedupKey(keyPassword))) fail('context', 'import dedup secret differs');
+	if (!bytesEqual(leaf, await deriveSearchLeaf(keyPassword, accountId))) fail('context', 'search leaf differs');
+}
+
+export async function keptSecrets(accountId: string, root: Uint8Array, refs: BundleRef[], stored: StoredBundle[], forbidden: Uint8Array[]): Promise<Entry[]> {
+	const entries = await openBundles(accountId, root, refs, stored, forbidden);
+	for (const e of entries) if (!MAIL_SECRETS.includes(e.purpose)) e.material?.fill(0);
+	mailSecrets(entries);
+	return entries.filter((e) => MAIL_SECRETS.includes(e.purpose));
 }
 
 export async function openMailCandidate(accountId: string, amk: Uint8Array, keyPassword: string, stored: StoredCandidate): Promise<OpenedMailKeys> {
@@ -110,7 +126,7 @@ export async function openMailCandidate(accountId: string, amk: Uint8Array, keyP
 			fail('context', 'candidate root does not name these bundles');
 		}
 		const entries = await openBundles(accountId, opened.productRoot, c.bundles, stored.bundles, [amk, utf8(keyPassword)]);
-		await checkLocalSecrets(entries, keyPassword, accountId);
+		await checkDerivedSecrets(entries, keyPassword, accountId);
 		return { kind: 'candidate', root: opened.productRoot.slice(), entries, digest: await candidateHash(stored.record), currentKeyId: null, manifest: null };
 	} finally {
 		opened.productRoot.fill(0);
@@ -148,7 +164,7 @@ export async function openCommittedMailKeys(accountId: string, amk: Uint8Array, 
 			const e = entries.find((x) => x.keyId === k.keyId);
 			if (!e || e.availability !== k.privateAvailability || e.keyEpoch !== k.keyEpoch) fail('context', `identity key ${k.keyId}`);
 		}
-		await checkLocalSecrets(entries, keyPassword, accountId);
+		mailSecrets(entries);
 		return {
 			kind: 'committed',
 			root: root.productRoot.slice(),

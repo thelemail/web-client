@@ -40,7 +40,7 @@
 		loading = true;
 		try {
 			let next = await getRecoveryKit(id);
-			if (next.refreshDue && !next.replaceDue) {
+			if (next.prepared || (next.refreshDue && !next.replaceDue)) {
 				const refreshed = await refreshKitIfDue(id).catch((err) => {
 					console.warn('offline kit: refresh failed', err);
 					return false;

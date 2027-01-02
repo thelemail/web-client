@@ -5,7 +5,8 @@ import raw from '../../interop/vectors/recovery-kit-v2.json?raw';
 import { utf8 } from '../productkeys/canonical';
 import { b64decode, b64encode, bytesEqual, sha256 } from '../productkeys/encoding';
 import { parsePackage, readSources, unwrapAmk } from './format';
-import { checkKit, createKit, lockKeys, openKit, refreshKit } from './kit';
+import { parseHeadV2 } from '../productkeys/head';
+import { assembleKit, checkKit, createKit, lockKeys, newPhrase, newWrapper, openKit, refreshKit } from './kit';
 import { decodePhrase, loginSecret, onlineSecret } from './phrase';
 
 interface OpenCase {
@@ -115,6 +116,20 @@ describe('a kit made here', () => {
 		expect(locked.isDecrypted()).toBe(false);
 		const unlocked = await openpgp.decryptKey({ privateKey: locked, passphrase });
 		expect(bytesEqual(unlocked.write(), opened.keys[0].material!)).toBe(true);
+	});
+
+	it('is assembled later from a stored wrapper', async () => {
+		const sources = readSources(source.sources);
+		const { accountId, amkEpoch } = parseHeadV2(sources.headEnvelope.head);
+		const kit = { accountId, amkEpoch, origin: 'https://auth.thelemail.test' };
+		const phrase = newPhrase();
+		const wrapper = await newWrapper(amk, phrase, kit);
+		const { pkg } = await assembleKit(amk, wrapper.raw, sources);
+		const opened = await openKit(pkg, phrase);
+		expect(opened.manifest).toMatchObject({ kitId: wrapper.kitId, snapshotRevision: 1 });
+		const behind = await newWrapper(amk, phrase, { ...kit, amkEpoch: amkEpoch + 1 });
+		await expect(assembleKit(amk, behind.raw, sources)).rejects.toMatchObject({ code: 'epoch' });
+		await expect(assembleKit(new Uint8Array(32), wrapper.raw, sources)).rejects.toBeDefined();
 	});
 
 	it('can be made again around the same words', async () => {

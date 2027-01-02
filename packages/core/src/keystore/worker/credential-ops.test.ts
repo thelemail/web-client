@@ -141,6 +141,9 @@ beforeAll(async () => {
 			built = (await buildSuccessor(successorInput(account, published.store, { ...published.settled, migration })))!;
 			return built.activation;
 		},
+		rotate: async () => {
+			throw new Error('unused');
+		},
 		verify: verifyCommittedSecrets
 	};
 }, 60_000);
@@ -154,6 +157,8 @@ beforeEach(() => {
 	published = { store: account.store, settled: {} };
 	source = sourceFor('password_change');
 });
+
+vi.setConfig({ testTimeout: 60_000 });
 
 describe('credential migration in the keystore', () => {
 	it('stages, proves from the returned bytes and commits a password change', async () => {

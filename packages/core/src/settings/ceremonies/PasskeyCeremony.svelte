@@ -11,15 +11,17 @@
 
 	interface Props {
 		accountId: string;
+		paused?: { passkeyId: string; name: string };
 		onClose: () => void;
 		onSecondFactor: () => void;
 	}
 
-	let { accountId, onClose, onSecondFactor }: Props = $props();
+	let { accountId, paused, onClose, onSecondFactor }: Props = $props();
 
 	// svelte-ignore state_referenced_locally
-	const setup = new PasskeySetup(accountId);
-	let name = $state(defaultKeyName('device'));
+	const setup = new PasskeySetup(accountId, paused?.passkeyId);
+	// svelte-ignore state_referenced_locally
+	let name = $state(paused?.name ?? defaultKeyName('device'));
 	const named = $derived(name.trim().length > 0);
 	const position = $derived(setup.step === 'done' ? 2 : setup.step === 'evaluate' || setup.step === 'confirm' ? 1 : 0);
 
@@ -39,12 +41,17 @@
 <CeremonyShell
 	icon="passkey"
 	eyebrow={m.settings_passkeys_title()}
-	title={m.settings_passkeys_add()}
-	steps={setup.step === 'unfit' ? undefined : [m.settings_passkey_step_name(), m.settings_passkey_step_confirm(), m.common_done()]}
+	title={paused ? m.settings_passkeys_resume() : m.settings_passkeys_add()}
+	steps={setup.step === 'unfit' ? undefined : [paused ? m.settings_passkeys_resume() : m.settings_passkey_step_name(), m.settings_passkey_step_confirm(), m.common_done()]}
 	step={position}
 	onClose={requestClose}
 >
-	{#if setup.step === 'create'}
+	{#if setup.step === 'create' && paused}
+		<div class="cer-pane">
+			<div class="cer-lede"><p>{m.settings_passkey_resume_lede({ name: paused.name })}</p></div>
+			{@render problem()}
+		</div>
+	{:else if setup.step === 'create'}
 		<div class="cer-pane">
 			<div class="cer-lede"><p>{m.settings_passkey_lede()}</p></div>
 			<div class="field">
@@ -82,7 +89,7 @@
 	{:else if setup.step === 'unfit'}
 		<DoneScreen icon="warning" tone="warning" title={m.settings_passkey_unfit_title()} desc={m.settings_passkey_unfit_desc()} />
 	{:else}
-		<DoneScreen icon="check" title={m.settings_passkey_done_title()} desc={m.settings_passkey_done_desc({ name: name.trim() })} />
+		<DoneScreen icon="check" title={paused ? m.settings_passkey_resume_done() : m.settings_passkey_done_title()} desc={m.settings_passkey_done_desc({ name: name.trim() })} />
 	{/if}
 
 	{#snippet footer()}
@@ -94,7 +101,7 @@
 		{:else}
 			<Button variant="neutral" disabled={setup.busy} onclick={onClose}>{m.common_cancel()}</Button>
 			<Button variant="primary" disabled={!named} busy={setup.busy} busyLabel={m.auth_passkey_waiting()} onclick={next}>
-				{setup.step === 'create' ? m.settings_passkey_create() : m.auth_passkey_use()}
+				{setup.step === 'create' && !paused ? m.settings_passkey_create() : m.auth_passkey_use()}
 			</Button>
 		{/if}
 	{/snippet}
