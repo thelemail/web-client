@@ -1,4 +1,5 @@
 // @vitest-environment node
+import * as openpgp from 'openpgp';
 import { describe, expect, it } from 'vitest';
 import { effectsOf } from '../credential/statement';
 import { verifyCommittedSecrets } from './committedSecrets';
@@ -6,11 +7,12 @@ import { verifySuccessor } from './headVerify';
 import { parseDataManifest, parseDelegation, parseIdentityManifest } from './manifests';
 import { parsePublicKey } from './pgp';
 import type { Availability } from './productBundle';
-import { readProductKeys } from './read';
+import { ENTRY } from './productBundle';
+import { readProductKeys, readProductSecrets } from './read';
 import type { SuccessorOutput } from './successor';
 import { buildSuccessor } from './successor';
-import type { Stored } from './successor.fixture';
-import { accountId, apply, converted, grant, historyOf, mailKey, readOf, successorInput } from './successor.fixture';
+import type { Converted, Stored } from './successor.fixture';
+import { accountId, apply, converted, grant, historyOf, keyPassword, mailKey, readOf, successorInput } from './successor.fixture';
 
 async function chained(prev: Stored, next: SuccessorOutput) {
 	const authority = await parsePublicKey(prev.authorityKey);
@@ -117,6 +119,83 @@ describe('successor heads', () => {
 		}
 		await expect(check(new Uint8Array(32), store.mac, store.secretBundles)).rejects.toMatchObject({ code: 'signature' });
 		await expect(check(input.amk, new Uint8Array(32), store.secretBundles)).rejects.toMatchObject({ code: 'signature' });
+	});
+
+	const fill = (n: number) => new Uint8Array(32).fill(n);
+
+	function rotationOf(c: Converted, amk: Uint8Array) {
+		return {
+			id: '0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4',
+			amk,
+			sourcePassword: { credential: c.input.credentialHashes[0], slot: c.input.slotHashes[0] },
+			targetPassword: { credential: fill(9), slot: fill(8) },
+			sourceRecovery: { credential: null, slot: null },
+			targetRecovery: { credential: fill(6), slot: fill(5) },
+			pausedPasskeys: []
+		};
+	}
+
+	async function mailSecrets(c: Converted, s: Stored, amk: Uint8Array) {
+		const { secrets } = await readProductSecrets(readOf(s, amk, c.keys.map((k) => k.toPublic())));
+		const kept = secrets.flatMap((p) => p.entries).filter((e) => e.purpose === ENTRY.mailImportDedup || e.purpose === ENTRY.mailSearchIndex);
+		return kept.map((e) => [e.purpose, e.keyId, e.material]).sort();
+	}
+
+	it('moves every bundle to a new master key and keeps what they hold', async () => {
+		const c = await converted();
+		const amk = fill(3);
+		const next = (await buildSuccessor(successorInput(c, c.store, { rotation: rotationOf(c, amk) })))!;
+		expect(next).toMatchObject({ productBundles: [], identityManifests: [], dataManifests: [], activation: { delegations: [] } });
+		expect(next.secretBundles.map((b) => [b.kind, b.revision]).sort()).toEqual([
+			['auth-authority', 2],
+			['product-root', 2],
+			['product-root', 2]
+		]);
+		const head = await chained(c.store, next);
+		const { scope, sessionEpoch } = c.input;
+		expect(head).toMatchObject({ amkEpoch: scope.amkEpoch + 1, authEpoch: scope.authEpoch + 1, recoveryEpoch: scope.recoveryEpoch + 1, observedSessionEpoch: sessionEpoch + 1 });
+		expect(head.credentialDescriptorHashes).toEqual([fill(6), fill(9)]);
+		expect(head.slotDescriptorHashes).toEqual([fill(5), fill(8)]);
+
+		const { mac, head: raw } = next.activation;
+		await expect(verifyCommittedSecrets(amk, accountId, raw, mac, next.secretBundles)).resolves.toBeUndefined();
+		await expect(verifyCommittedSecrets(c.input.amk, accountId, raw, mac, next.secretBundles)).rejects.toMatchObject({ code: 'signature' });
+		const after = apply(c.store, next);
+		expect(await mailSecrets(c, after, amk)).toEqual(await mailSecrets(c, c.store, c.input.amk));
+	});
+
+	it('keeps the stored import and search secrets when mail keys change after a rotation', async () => {
+		const c = await converted();
+		const amk = fill(3);
+		const rotated = (await buildSuccessor(successorInput(c, c.store, { rotation: rotationOf(c, amk) })))!;
+		const store = apply(c.store, rotated);
+		const unlocked = await Promise.all(c.keys.map((k) => openpgp.decryptKey({ privateKey: k, passphrase: keyPassword })));
+		const { scope, sessionEpoch } = c.input;
+		const next = await buildSuccessor(
+			successorInput(c, store, {
+				amk,
+				keyPassword: 'another-passphrase',
+				scope: { ...scope, stateRevision: 2, amkEpoch: scope.amkEpoch + 1, authEpoch: scope.authEpoch + 1, recoveryEpoch: scope.recoveryEpoch + 1 },
+				sessionEpoch: sessionEpoch + 1,
+				credentialHashes: [fill(9), fill(6)],
+				slotHashes: [fill(8), fill(5)],
+				accountKeys: unlocked.map((k, i) => ({ armoredEncrypted: k.armor(), isCurrent: i === unlocked.length - 1 })),
+				aliasKeys: [await grant(c.keys[1], 2)]
+			})
+		);
+		expect(next!.productBundles.length).toBeGreaterThan(0);
+		expect(await mailSecrets(c, apply(store, next!), amk)).toEqual(await mailSecrets(c, c.store, c.input.amk));
+	});
+
+	it('refuses a rotation over missing bundles, pending key changes or the same master key', async () => {
+		const c = await converted();
+		const rotation = rotationOf(c, fill(3));
+		await expect(buildSuccessor(successorInput(c, c.store, { rotation: { ...rotation, amk: c.input.amk } }))).rejects.toMatchObject({ code: 'context' });
+		await expect(buildSuccessor(successorInput(c, c.store, { rotation, aliasKeys: [await grant(c.keys[1], 2)] }))).rejects.toMatchObject({ code: 'behind' });
+		for (let i = 0; i < c.store.secretBundles.length; i++) {
+			const secretBundles = c.store.secretBundles.filter((_, n) => n !== i);
+			await expect(buildSuccessor(successorInput(c, c.store, { rotation, secretBundles }))).rejects.toMatchObject({ code: 'context' });
+		}
 	});
 
 	it('refuses a head under another master key or a moved revision', async () => {

@@ -176,10 +176,19 @@ export async function unlockAccountKeys(input: Pick<ConversionInput, 'accountKey
 	return { unlocked, current };
 }
 
+export async function derivedSecrets(accountId: string, keyPassword: string): Promise<Entry[]> {
+	const shared = { scopeId: accountId, keyEpoch: 1, availability: 'available' as const };
+	return [
+		{ ...shared, keyId: randomUuid(), purpose: ENTRY.mailImportDedup, profileId: PROFILE.mailImportDedup, material: await deriveImportDedupKey(keyPassword) },
+		{ ...shared, keyId: randomUuid(), purpose: ENTRY.mailSearchIndex, profileId: PROFILE.mailSearchIndex, material: await deriveSearchLeaf(keyPassword, accountId) }
+	];
+}
+
 export async function mailEntries(
-	input: Pick<ConversionInput, 'accountId' | 'keyPassword' | 'history' | 'availability' | 'aliasKeys' | 'pqKeys'>,
+	input: Pick<ConversionInput, 'accountId' | 'history' | 'availability' | 'aliasKeys' | 'pqKeys'>,
 	unlocked: openpgp.PrivateKey[],
-	forbidden: Uint8Array[]
+	forbidden: Uint8Array[],
+	secrets: Entry[] = []
 ): Promise<{ entries: Entry[]; keys: IdentityKey[] }> {
 	const material = new Map<string, Uint8Array>();
 	for (const key of unlocked) material.set(keyId(input.accountId, fingerprintBytes(key)), secretKeyBytes(key));
@@ -205,30 +214,17 @@ export async function mailEntries(
 		entries.push({ keyId: id, scopeId: g.aliasId, purpose: ENTRY.mailAlias, profileId, keyEpoch: g.keyVersion, availability: 'available', material: secretKeyBytes(alias) });
 		keys.push({ keyId: id, profileId, usage: USAGE.mailAlias, keyEpoch: g.keyVersion, publicKeyDigest: await sha256(stripUserIds(alias)), privateAvailability: 'available' });
 	}
-	entries.push({
-		keyId: randomUuid(),
-		scopeId: input.accountId,
-		purpose: ENTRY.mailImportDedup,
-		profileId: PROFILE.mailImportDedup,
-		keyEpoch: 1,
-		availability: 'available',
-		material: await deriveImportDedupKey(input.keyPassword)
-	});
-	entries.push({
-		keyId: randomUuid(),
-		scopeId: input.accountId,
-		purpose: ENTRY.mailSearchIndex,
-		profileId: PROFILE.mailSearchIndex,
-		keyEpoch: 1,
-		availability: 'available',
-		material: await deriveSearchLeaf(input.keyPassword, input.accountId)
-	});
+	entries.push(...secrets);
 	for (const e of entries) {
 		for (const f of forbidden) if (e.material && bytesEqual(e.material, f)) fail('forbidden', 'root material as an entry');
 	}
-	entries.sort((a, b) => (a.keyId < b.keyId ? -1 : 1));
+	sortEntries(entries);
 	keys.sort((a, b) => (a.keyId < b.keyId ? -1 : 1));
 	return { entries, keys };
+}
+
+export function sortEntries(entries: Entry[]): Entry[] {
+	return entries.sort((a, b) => (a.keyId < b.keyId ? -1 : 1));
 }
 
 function chunk(entries: Entry[], budget: number): Entry[][] {
@@ -289,7 +285,7 @@ export async function buildConversion(input: ConversionInput): Promise<Conversio
 	const calRoot = randomBytes(SECRET_LEN);
 	const roots = [input.amk, utf8(input.keyPassword), appRoot, calRoot];
 
-	const mail = await mailEntries(input, unlocked, roots);
+	const mail = await mailEntries(input, unlocked, roots, await derivedSecrets(accountId, input.keyPassword));
 	const budget = Math.min(input.bundleBudget ?? BUNDLE_BUDGET, BUNDLE_BUDGET);
 	const appSealed = await sealPages(appRoot, accountId, 'app', mail.entries, roots, budget);
 	const calEntries: Entry[] = [

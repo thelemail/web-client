@@ -1,19 +1,23 @@
 import * as openpgp from 'openpgp';
 import type { HeadMigration } from '../credential/statement';
 import { indexHash, projectState } from '../credential/statement';
+import type { AmkRotation } from '../credential/rotation';
+import { projectRotation } from '../credential/rotation';
 import { utf8 } from './canonical';
 import type { ConversionInput, DelegationUpload, HistoryKey, ManifestUpload, ProductBundleUpload, SecretBundleUpload } from './convert';
-import { BUNDLE_BUDGET, mailEntries, sealPages, unlockAccountKeys } from './convert';
+import { BUNDLE_BUDGET, mailEntries, sealPages, sortEntries, unlockAccountKeys } from './convert';
 import { bytesEqual, compareBytes, keyId, sha256 } from './encoding';
 import { transcriptHash } from './envelope';
 import { fail } from './errors';
 import { formatTime } from './fields';
 import type { HeadV2, ProductDescriptor } from './head';
 import { encodeHeadV2, HEAD_DOMAIN, headHash, headMac, parseHeadV2, verifyHeadMac } from './head';
+import { keptSecrets } from './mailCandidate';
 import type { IdentityKey } from './manifests';
 import { DOMAIN, encodeDataManifest, encodeDelegation, encodeIdentityManifest, parseDelegation, parseIdentityManifest, verifyDataManifestPages } from './manifests';
 import { fingerprintBytes, signTranscript } from './pgp';
 import type { ProductReadInput, StoredBundle } from './read';
+import { resealBundles } from './reseal';
 import { openAuthority, openRootDescriptor, sealRootDescriptor } from './secretBundle';
 
 export interface SuccessorInput extends Pick<
@@ -25,6 +29,7 @@ export interface SuccessorInput extends Pick<
 	secretBundles: StoredBundle[];
 	products: ProductReadInput[];
 	migration?: HeadMigration;
+	rotation?: AmkRotation & { amk: Uint8Array };
 }
 
 export interface SuccessorOutput {
@@ -72,9 +77,11 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 	if (prev.stateRevision !== input.scope.stateRevision) fail('context', 'head is not the active head');
 	if (prev.amkEpoch !== input.scope.amkEpoch) fail('context', 'account master key changed');
 	const now = formatTime(input.now ?? new Date());
-	const live = { authEpoch: input.scope.authEpoch, sessionEpoch: input.sessionEpoch, recoveryEpoch: input.scope.recoveryEpoch, credentialHashes: input.credentialHashes, slotHashes: input.slotHashes };
-	if (input.migration?.removed?.committed) indexHash(prev.credentialDescriptorHashes, input.migration.removed.credential);
-	const state = input.migration ? projectState(input.migration, live) : live;
+	const live = { authEpoch: input.scope.authEpoch, sessionEpoch: input.sessionEpoch, recoveryEpoch: input.scope.recoveryEpoch, amkEpoch: input.scope.amkEpoch, credentialHashes: input.credentialHashes, slotHashes: input.slotHashes };
+	const { migration, rotation } = input;
+	if (migration?.removed?.committed) indexHash(prev.credentialDescriptorHashes, migration.removed.credential);
+	if (migration && rotation) fail('malformed', 'a head carries either a credential migration or a master key rotation');
+	const state = rotation ? projectRotation(rotation, live) : migration ? { ...live, ...projectState(migration, live) } : live;
 
 	const committed = new Set(prev.bundleDescriptorHashes.map((h) => h.join(',')));
 	const authority = await authorityFor(input, prev, committed);
@@ -98,12 +105,13 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 		const forbidden = [input.amk, utf8(input.keyPassword), root.productRoot];
 		const mail = await mailEntries(input, unlocked, forbidden);
 
+		if (!bytesEqual(await transcriptHash(DOMAIN.identityManifest, app.identityManifest.record), appDescriptor.identityManifestHash)) fail('context', 'identity manifest does not match the head');
 		const prevManifest = parseIdentityManifest(app.identityManifest.record);
 		const prevDelegation = parseDelegation(app.delegation.record);
 		const rotated = prevDelegation.signingKeyId !== currentId;
 		const appChanged = rotated || !sameKeys(mail.keys, prevManifest.identityKeys);
 
-		if (input.migration && appChanged) fail('behind');
+		if ((migration || rotation) && appChanged) fail('behind');
 
 		const out: SuccessorOutput = {
 			secretBundles: [],
@@ -139,7 +147,8 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 			}
 			const delegationHash = await transcriptHash(DOMAIN.delegation, delegation);
 			const budget = Math.min(input.bundleBudget ?? BUNDLE_BUDGET, BUNDLE_BUDGET);
-			const sealed = await sealPages(root.productRoot, accountId, 'app', mail.entries, forbidden, budget);
+			const kept = await keptSecrets(accountId, root.productRoot, prevManifest.bundles, app.bundles, forbidden);
+			const sealed = await sealPages(root.productRoot, accountId, 'app', sortEntries([...mail.entries, ...kept]), forbidden, budget);
 			out.productBundles.push(...sealed.uploads);
 
 			const manifestRevision = prevManifest.revision + 1;
@@ -198,12 +207,20 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 			}
 		}
 
+		if (rotation) {
+			const next = await resealBundles(input.amk, rotation.amk, prev, input.secretBundles);
+			out.secretBundles = next.uploads;
+			descriptors = next.descriptors;
+			bundleHashes = next.hashes;
+		}
+
 		const sorted = (hs: Uint8Array[]) => [...hs].sort(compareBytes);
 		const fields: HeadV2 = {
 			...prev,
 			authEpoch: state.authEpoch,
 			observedSessionEpoch: state.sessionEpoch,
 			recoveryEpoch: state.recoveryEpoch,
+			amkEpoch: state.amkEpoch,
 			keyEpoch: input.scope.activeKeyEpoch,
 			cryptoGeneration: input.scope.activeGeneration,
 			minimumWriteProfile: input.scope.minimumWriteProfile,
@@ -215,13 +232,13 @@ export async function buildSuccessor(input: SuccessorInput): Promise<SuccessorOu
 			slotDescriptorHashes: sorted(state.slotHashes),
 			bundleDescriptorHashes: sorted(bundleHashes),
 			productDescriptors: descriptors,
-			migrationId: input.migration?.id ?? prev.migrationId
+			migrationId: rotation?.id ?? migration?.id ?? prev.migrationId
 		};
 		if (!appChanged && bytesEqual(encodeHeadV2(fields), input.previous.raw)) return null;
 
 		const head = encodeHeadV2({ ...fields, stateRevision: prev.stateRevision + 1, previousHeadHash: await headHash(input.previous.raw), issuedAt: now });
 		out.activation.head = head;
-		out.activation.mac = await headMac(input.amk, accountId, head);
+		out.activation.mac = await headMac(rotation?.amk ?? input.amk, accountId, head);
 		out.activation.authoritySignature = await signTranscript(HEAD_DOMAIN, head, authority);
 		return out;
 	} finally {

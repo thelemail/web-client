@@ -7,7 +7,7 @@ import { fail } from '../productkeys/errors';
 import { signTranscript } from '../productkeys/pgp';
 
 export type PasskeyMigrationKind = 'passkey_enroll' | 'passkey_remove';
-export type CredentialMigrationKind = 'srp_to_opaque' | 'opaque_reregister' | 'password_change' | 'recovery_enroll' | 'recovery_reset' | PasskeyMigrationKind;
+export type CredentialMigrationKind = 'srp_to_opaque' | 'opaque_reregister' | 'password_change' | 'recovery_enroll' | 'recovery_reset' | 'amk_rotation' | PasskeyMigrationKind;
 
 export interface MigrationEffects {
 	advancesAuth: boolean;
@@ -27,7 +27,7 @@ const RECORD_DOMAIN = 'thelemail/credential-record/v1';
 const RECOVERY_TYPE = 'thelemail-recovery-credential/v1';
 const RECOVERY_DOMAIN = 'thelemail/recovery-credential/v1';
 const CHALLENGE_LEN = 32;
-const HASH_LEN = 32;
+export const HASH_LEN = 32;
 
 const EFFECTS: Record<CredentialMigrationKind, MigrationEffects> = {
 	srp_to_opaque: { advancesAuth: true, advancesRecovery: false, revokesSessions: false },
@@ -35,6 +35,7 @@ const EFFECTS: Record<CredentialMigrationKind, MigrationEffects> = {
 	password_change: { advancesAuth: true, advancesRecovery: false, revokesSessions: true },
 	recovery_enroll: { advancesAuth: false, advancesRecovery: true, revokesSessions: false },
 	recovery_reset: { advancesAuth: true, advancesRecovery: true, revokesSessions: true },
+	amk_rotation: { advancesAuth: true, advancesRecovery: true, revokesSessions: true },
 	passkey_enroll: { advancesAuth: false, advancesRecovery: false, revokesSessions: false, passkey: 'adds' },
 	passkey_remove: { advancesAuth: false, advancesRecovery: false, revokesSessions: false, passkey: 'removes' }
 };
@@ -79,7 +80,7 @@ export function recordHash(...parts: Uint8Array[]): Promise<Uint8Array> {
 	return sha256(concat(...chunks));
 }
 
-function counter(n: number, min = 0): number {
+export function counter(n: number, min = 0): number {
 	if (!Number.isSafeInteger(n) || n < min) fail('malformed', 'counter');
 	return n;
 }
@@ -157,7 +158,7 @@ export async function credentialHash(accountId: string, m: MigrationContext, rec
 }
 
 export function encodeStaged(accountId: string, m: MigrationContext, s: StagedHashes): Uint8Array {
-	if (effectsOf(m.kind).passkey) fail('malformed', 'migration kind');
+	if (effectsOf(m.kind).passkey || m.kind === 'amk_rotation') fail('malformed', 'migration kind');
 	const fromSrp = m.kind === 'srp_to_opaque';
 	if (fromSrp !== (s.protectedKeyHash !== null)) fail('malformed', 'protected key');
 	if (fromSrp && s.headHash) fail('malformed', 'an account without a master key has no head');
@@ -236,7 +237,7 @@ function projectHashes(m: HeadMigration, hashes: Uint8Array[], source: Uint8Arra
 	return out;
 }
 
-function dropPasskeys(state: ProjectedState, removed: RemovedPasskey[]): ProjectedState {
+export function dropPasskeys<T extends ProjectedState>(state: T, removed: RemovedPasskey[]): T {
 	const credentialHashes = [...state.credentialHashes];
 	const slotHashes = [...state.slotHashes];
 	for (const p of removed) {
