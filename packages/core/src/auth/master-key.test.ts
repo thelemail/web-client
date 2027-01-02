@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiCallError } from '$core/api/types';
+import { memoryStorage } from './memory-storage.fixture';
+
+vi.stubGlobal('localStorage', memoryStorage());
 
 const ACCOUNT = '5b0d1f8e-6a43-4c3e-9f1a-2c7d0e4b8a61';
 const MIGRATION = '0c7f0a0e-2f0c-4a53-8a57-6d3ce5a1b0f4';
